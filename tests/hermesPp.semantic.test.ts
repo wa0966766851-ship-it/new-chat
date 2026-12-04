@@ -24,14 +24,15 @@ for(const side of ['p1','p2'] as const){
  };
  const fire=()=>{for(const change of tracker.collect(teams))handleHermesPpChange(ctx(side,holder),change);};
  enemy.skills[1].pp--;fire();
- assert.deepEqual(heals,[50],`${side}: dead bag holder still triggers exactly once`);
- assert.equal(own.currentHp,60);assert.equal(own.skills[0].pp,2);assert.equal(own.skills[1].pp,8,'same slot gains ceil(max/2)');
- assert.equal(damage[0].kind,'percent');assert.equal(damage[0].n,50);
+ // 2026-12-04 平衡：恢復量 ½→⅓、PP 回復 ½→⅓、附加傷害 350→150。
+ assert.deepEqual(heals,[33],`${side}: dead bag holder still triggers exactly once`);
+ assert.equal(own.currentHp,43);assert.equal(own.skills[0].pp,2);assert.equal(own.skills[1].pp,7,'same slot gains ceil(max/3)');
+ assert.equal(damage[0].kind,'percent');assert.equal(damage[0].n,33);
  assert.ok(banks.get(enemy.id)?.[HERMES_NEXT_USE]);
  consumeHermesNextUse(ctx(other,enemy));consumeHermesNextUse(ctx(other,enemy));
  const nextHit=damage.filter(d=>d.kind==='skill_attribute');
  assert.equal(nextHit.length,1,'next-use damage consumes once as attached skill damage');
- assert.equal(nextHit[0].elem,'遠古.超能');assert.equal(nextHit[0].n,350);
+ assert.equal(nextHit[0].elem,'遠古.超能');assert.equal(nextHit[0].n,150);
  // 方向與來源：對方（other）在自己身上受技能傷害，來源標示「界主·技能回響」＝效果施加者赫爾墨斯。
  assert.equal(nextHit[0].side,other,`${side}: 傷害記在對方陣營`);
  assert.equal(nextHit[0].targetIsSelf,true,`${side}: 對方對自己造成技能傷害`);

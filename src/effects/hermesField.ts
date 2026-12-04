@@ -25,19 +25,20 @@ function observeField(c:C,change:ObservedStateChange){
   }
  }
  if(change.panelDelta>0){
-  // 2026-12-04 平衡：基礎能力值每「合計」變化 666 點 +1 次（原為每變化10點+3次、初始3次）。
+  // 2026-12-04 平衡：基礎能力值每「合計」變化 666 點 +1 次；每次為「技能傷害提升 6%」（原本是翻倍）。
   // panelDelta 是單次事件的變化量，故需自行累計總量；初始為 1 次。
   const total=(Number(c.getPlayerState('hermesPanelTotal'))||0)+change.panelDelta;
   c.setPlayerState('hermesPanelTotal',total);
   const count=Math.max(Number(c.getPlayerState('hermesDoublingRecord'))||0,1+Math.floor(total/666));
   c.setPlayerState('hermesDoublingRecord',count);
-  timed(c,c.actor,DOUBLE,3,{block:{skillDamageDoublings:count}},false,'soulmark',false,undefined,`技能傷害翻倍${count}次`);
+  timed(c,c.actor,DOUBLE,3,{block:{skillDamagePercent:count*.06}},false,'soulmark',false,undefined,`技能傷害提升${count*6}%`);
  }
  if(change.statusesChanged){
   const fieldId=identity(active(c,c.targetSide));
   for(const elf of c.getFullTeam(c.targetSide)){
    if(elf.isVanished||(!elf.isExtra&&identity(elf)===fieldId))continue;
-   const next=Math.floor(elf.maxHp*.95);
+   // 削減比例由 5% 下修為 1%。
+   const next=Math.floor(elf.maxHp*.99);
    if(elf.isExtra&&next<=1){c.vanishElf(c.targetSide,elf);continue;}
    const maxHp=Math.max(1,next);c.updateAnyElf(c.targetSide,identity(elf),{maxHp,currentHp:Math.min(elf.currentHp,maxHp),calculatedStats:{...elf.calculatedStats,hp:maxHp}});
   }
@@ -54,20 +55,23 @@ export function runHermesField(c:C,event:E,data:any={}){
    if(!result.success){c.applyStatusWithImmunityCheck(c.targetSide,'沉睡',3);uses(c,c.targetSide,'hermes_next_received_crit',1,{incomingAttackCritical:true},false,'下次受到攻擊必定致命');}
   }
  }
- if(event===E.AFTER_STATUS_INFLICT&&!data.success)timed(c,c.actor,CONVERT,2,{block:{nonTrueDamageConversionRatio:.5}},false,'soulmark',false,undefined,'非真實傷害50%轉為盾罩');
+ if(event===E.AFTER_STATUS_INFLICT&&!data.success)timed(c,c.actor,CONVERT,1,{block:{nonTrueDamageConversionRatio:.35,firstOnly:true}},false,'soulmark',false,undefined,'首次非真實傷害35%轉為盾罩');
  if(event===E.BEFORE_DAMAGE){
   const comp:DamageComputation&{isIncoming?:boolean}=data.damageComp||data;
   const timers=timersFor(c,c.actor).filter(t=>t.remaining>0&&!t.pendingActivation&&(!t.ownerBattleId||t.ownerBattleId===identity(c.self)));
   if(!comp.isIncoming&&isSkillDamageType(comp.damageCategory)){
-   const count=timers.find(t=>t.id===DOUBLE)?.payload?.block?.skillDamageDoublings;
-   if(count)comp.binaryExponent=(comp.binaryExponent||0)+count;
+   const pct=timers.find(t=>t.id===DOUBLE)?.payload?.block?.skillDamagePercent;
+   if(pct)comp.increasePercent=(comp.increasePercent||0)+pct;
   }
   if(comp.isIncoming&&isNonTrueDamageType(comp.damageCategory)&&timers.some(t=>t.id===CONVERT)){
+   const convertTimer=timers.find(t=>t.id===CONVERT)!;
    comp.partialDamageConversions??=new Map();
-   comp.partialDamageConversions.set(CONVERT,{ratio:.5,apply:amount=>{
+   comp.partialDamageConversions.set(CONVERT,{ratio:.35,apply:amount=>{
     c.applyShield(c.actor,amount);
     const latest=c.getFullTeam(c.actor).find(e=>identity(e)===identity(c.self));
     if(latest)c.updateAnyElf(c.actor,identity(latest),{barrier:(latest.barrier||0)+amount});
+    // 「首次」：套用一次後即消耗，後續非真實傷害不再轉化。
+    if(convertTimer.payload?.block?.firstOnly)c.consumeTimer?.(c.actor,CONVERT);
    }});
   }
  }
