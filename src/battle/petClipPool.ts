@@ -30,6 +30,8 @@ export function createPetClipPool<K,T>(options:{bytes:(id:K)=>number;load:(id:K,
    const current=e;current.users++;current.last=now();let released=false;
    return {clip:current.promise,release:()=>{if(released)return;released=true;current.users--;current.last=now();if(!current.users&&entries.get(id)===current)releaseLater(current);}};
   },
+  /** 記憶體回收：立刻釋放所有沒人使用的圖集（載入中與使用中的不動）；回傳釋放的位元組。 */
+  purgeIdle:()=>{let freed=0;for(const e of [...entries.values()])if(!e.users&&e.state!=='loading'){freed+=e.bytes;remove(e);}return freed;},
   snapshot:()=>[...entries.values()].map(e=>({id:e.id,users:e.users,rgbaBytes:e.bytes,stage:e.stage,loadMs:e.loadMs,elapsedMs:now()-e.start})),
   diagnostics:()=>({loads,hits,history:[...history]}),
  };

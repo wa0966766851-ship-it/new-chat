@@ -1,5 +1,6 @@
 // 2026-11-14 Aegis 精靈培養頁：與舊版詳情同功能（能力／性格／學習力、抗性、魂印特質、刻印、技能替換、資料），
 // 但版面與元件全部重做為 Aegis／戰鬥介面風格。資料寫回沿用 StartScreen 的同一個 onChange（倉庫＋隊伍同步）。
+import { InscriptionIcon } from '../../training/InscriptionIcon';
 import React, { Suspense, lazy, useMemo, useState } from "react";
 import { X, Pencil, Info, Crown, ArrowLeftRight, Swords,Shield,Sparkles,Diamond,List,Palette,Tags } from "lucide-react";
 import {normalizeElfStats} from '../../utils/elfStats';
@@ -244,7 +245,7 @@ function InscTab({ elf, readonly, onEdit }: { elf: Elf; readonly?: boolean; onEd
       <div className="atr-insc">
         {getEffectiveInscriptions(elf.inscriptions).map((inscription,i)=><button type="button" className="atr-inscription-card" disabled={readonly} key={i} aria-label={`編輯第 ${i+1} 刻印孔`} onClick={()=>onEdit(i)}>
           <span className="atr-inscription-number">{String(i+1).padStart(2,'0')}</span>
-          {inscription.skinIcon?<img alt="刻印外觀" src={inscription.skinIcon} loading="lazy"/>:<Diamond size={36}/>}
+          <InscriptionIcon src={inscription.skinIcon}/>
           <b>{inscription.name}</b><span className="atr-inscription-values">{STAT_KEYS.map(k=><small key={k}>{STAT_LABEL[k]} +{inscription.stats[k]||0}</small>)}</span>
           <span className="atr-inscription-gem">{inscription.gem?`◆ ${GEM_BY_ID[inscription.gem.id]?.name||'已嵌寶石'}`:'◇ 未嵌寶石'}</span>
           <small>調整能力 · 寶石 · 外觀</small>

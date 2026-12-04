@@ -1,7 +1,7 @@
 # 本批342份效果定義追蹤
 
 固定任務開始時的342份來源；新增可轉換候選不移出本表，不將解析率當成實裝率。正常／失敗／P1P2／場下／期限及傷害分類均須有情境證據才可驗收。
-待補定義205，候選待驗77，原文已變9，來源缺失51；本表未授予整份語意通過。
+待補定義197，候選待驗79，原文已變15，來源缺失51；本表未授予整份語意通過。
 
 | # | ID | 精靈 | 效果 | 狀態 | 未解分支數 |
 |---:|---|---|---|---|---:|
@@ -52,7 +52,7 @@
 | 45 | 300 | 譜尼 | 落芳天華 | candidate-unverified | 0 |
 | 46 | 300 | 譜尼 | 聖靈悲魂曲 | needs-definition | 1 |
 | 47 | 5006 | 星光·魔焰猩猩 | 灼 | missing-source | 0 |
-| 48 | 5006 | 星光·魔焰猩猩 | 星光·音速火拳 | needs-definition | 1 |
+| 48 | 5006 | 星光·魔焰猩猩 | 星光·音速火拳 | candidate-unverified | 0 |
 | 49 | 5006 | 星光·魔焰猩猩 | 星光·冥想 | candidate-unverified | 0 |
 | 50 | 5006 | 星光·魔焰猩猩 | 星光·不滅之火 | candidate-unverified | 0 |
 | 51 | 5006 | 星光·魔焰猩猩 | 星光·覺醒 | needs-definition | 1 |
@@ -107,9 +107,9 @@
 | 100 | 5000 | 聖靈譜尼 | 聖光氣 | candidate-unverified | 0 |
 | 101 | 5010 | 星光·魯斯王 | 海 | missing-source | 0 |
 | 102 | 5010 | 星光·魯斯王 | 星光·閃擊 | needs-definition | 1 |
-| 103 | 5010 | 星光·魯斯王 | 星光·隨風逐浪 | needs-definition | 2 |
+| 103 | 5010 | 星光·魯斯王 | 星光·隨風逐浪 | needs-definition | 1 |
 | 104 | 5010 | 星光·魯斯王 | 克制 | needs-definition | 1 |
-| 105 | 5010 | 星光·魯斯王 | 星光·排山倒海 | needs-definition | 2 |
+| 105 | 5010 | 星光·魯斯王 | 星光·排山倒海 | needs-definition | 1 |
 | 106 | 5010 | 星光·魯斯王 | 星光·浪打千擊 | needs-definition | 2 |
 | 107 | 5010 | 星光·魯斯王 | 閃擊 | candidate-unverified | 0 |
 | 108 | 5010 | 星光·魯斯王 | 玩水 | candidate-unverified | 0 |
@@ -147,7 +147,7 @@
 | 140 | 5012 | 冰魄·柯爾德 | 王·霜祲霞罰 | needs-definition | 2 |
 | 141 | 5012 | 冰魄·柯爾德 | 霜凍之錮 | needs-definition | 1 |
 | 142 | 5013 | 柯爾霍德 | 凕 | missing-source | 0 |
-| 143 | 5013 | 柯爾霍德 | 寒淵之殤 | needs-definition | 1 |
+| 143 | 5013 | 柯爾霍德 | 寒淵之殤 | candidate-unverified | 0 |
 | 144 | 5013 | 柯爾霍德 | 蒼白冥步 | needs-definition | 1 |
 | 145 | 5013 | 柯爾霍德 | 寒夜未央 | needs-definition | 1 |
 | 146 | 5013 | 柯爾霍德 | 王·夜予寒吟 | needs-definition | 4 |
@@ -179,7 +179,7 @@
 | 172 | 5017 | 人皇·帝辛 | 九鼎震八荒 | needs-definition | 4 |
 | 173 | 5018 | 蟲后·奧佩婭 | 后 | missing-source | 0 |
 | 174 | 5018 | 蟲后·奧佩婭 | 毒噬魂絲 | needs-definition | 2 |
-| 175 | 5018 | 蟲后·奧佩婭 | 蟲群庇護 | needs-definition | 2 |
+| 175 | 5018 | 蟲后·奧佩婭 | 蟲群庇護 | needs-definition | 1 |
 | 176 | 5018 | 蟲后·奧佩婭 | 蟲后之冠 | needs-definition | 4 |
 | 177 | 5018 | 蟲后·奧佩婭 | 王.噬心毒蝕 | needs-definition | 2 |
 | 178 | 5018 | 蟲后·奧佩婭 | 王·鏽腑喰心 | needs-definition | 4 |
@@ -211,7 +211,7 @@
 | 204 | 5021 | 治癒.龍魂再臨 次元龍 | 神懺福音之章 | needs-definition | 3 |
 | 205 | 5021 | 治癒.龍魂再臨 次元龍 | 遺典.妄世律裁 | needs-definition | 4 |
 | 206 | 5022 | 無序.六刃 | 專屬特性 | missing-source | 0 |
-| 207 | 5022 | 無序.六刃 | 亂舞 | needs-definition | 1 |
+| 207 | 5022 | 無序.六刃 | 亂舞 | source-changed | 1 |
 | 208 | 5022 | 無序.六刃 | 無我 / 戰士 | missing-source | 0 |
 | 209 | 5022 | 無序.六刃 | 無序星魂使徒 | missing-source | 0 |
 | 210 | 5022 | 無序.六刃 | 狂刃無生 | needs-definition | 1 |
@@ -220,7 +220,7 @@
 | 213 | 5022 | 無序.六刃 | 六刃碎界斷 | needs-definition | 3 |
 | 214 | 5022 | 無序.六刃 | 終焉·六花斬 | needs-definition | 4 |
 | 215 | 5023 | 無序·蝕言 | 蝕言 | missing-source | 0 |
-| 216 | 5023 | 無序·蝕言 | 亂舞 | needs-definition | 1 |
+| 216 | 5023 | 無序·蝕言 | 亂舞 | source-changed | 1 |
 | 217 | 5023 | 無序·蝕言 | 修復 / 咒術師 | missing-source | 0 |
 | 218 | 5023 | 無序·蝕言 | 無序星魂使徒 | missing-source | 0 |
 | 219 | 5023 | 無序·蝕言 | 影契·噬滅 | needs-definition | 4 |
@@ -233,7 +233,7 @@
 | 226 | 5024 | 湮滅之主・咤克斯 | 沉寂・永夜悼亡 | needs-definition | 2 |
 | 227 | 5024 | 湮滅之主・咤克斯 | 崩解・萬念劫灰 | needs-definition | 2 |
 | 228 | 5024 | 湮滅之主・咤克斯 | 劫數・限界歸無 | needs-definition | 4 |
-| 229 | 5024 | 湮滅之主・咤克斯 | 絕滅・萬物哀鳴 | needs-definition | 2 |
+| 229 | 5024 | 湮滅之主・咤克斯 | 絕滅・萬物哀鳴 | source-changed | 3 |
 | 230 | 5024 | 湮滅之主・咤克斯 | 超重力壓迫 | needs-definition | 1 |
 | 231 | 5024 | 湮滅之主・咤克斯 | 無盡入侵 | needs-definition | 1 |
 | 232 | 5024 | 湮滅之主・咤克斯 | 絕滅死亡 | needs-definition | 1 |
@@ -246,7 +246,7 @@
 | 239 | 5025 | 恐懼的化身·咤克斯 | 懼噬.虛實逆寫 | needs-definition | 4 |
 | 240 | 5025 | 恐懼的化身·咤克斯 | 劫數.萬念歸墟 | needs-definition | 2 |
 | 241 | 5026 | 無序.墜星 | 專屬特性 | missing-source | 0 |
-| 242 | 5026 | 無序.墜星 | 亂舞 | needs-definition | 1 |
+| 242 | 5026 | 無序.墜星 | 亂舞 | source-changed | 1 |
 | 243 | 5026 | 無序.墜星 | 豪邁 / 投石者 | missing-source | 0 |
 | 244 | 5026 | 無序.墜星 | 無序星魂使徒 | missing-source | 0 |
 | 245 | 5026 | 無序.墜星 | 自然石之力-S | needs-definition | 1 |
@@ -261,7 +261,7 @@
 | 254 | 5026 | 無序.墜星 | 邪靈石之力-S | needs-definition | 1 |
 | 255 | 5026 | 無序.墜星 | 蟲石之力-S | needs-definition | 3 |
 | 256 | 5027 | 蓓麗安特 | 蓓 | missing-source | 0 |
-| 257 | 5027 | 蓓麗安特 | 曙天 | needs-definition | 3 |
+| 257 | 5027 | 蓓麗安特 | 曙天 | needs-definition | 2 |
 | 258 | 5027 | 蓓麗安特 | 星垂穹儀 | needs-definition | 4 |
 | 259 | 5027 | 蓓麗安特 | 星河入眸 | needs-definition | 1 |
 | 260 | 5027 | 蓓麗安特 | 星祈·繞指星瀾 | needs-definition | 2 |
@@ -300,7 +300,7 @@
 | 293 | 5032 | 星核寰宇·艾斯菲亞 | 殞星衝擊 | needs-definition | 5 |
 | 294 | 5032 | 星核寰宇·艾斯菲亞 | 寰宇幻影閃 | needs-definition | 4 |
 | 295 | 5033 | 星軌重構·艾斯菲格 | 格 | missing-source | 0 |
-| 296 | 5033 | 星軌重構·艾斯菲格 | 星軌念刃 | needs-definition | 4 |
+| 296 | 5033 | 星軌重構·艾斯菲格 | 星軌念刃 | needs-definition | 3 |
 | 297 | 5033 | 星軌重構·艾斯菲格 | 幻象帷幔 | needs-definition | 1 |
 | 298 | 5033 | 星軌重構·艾斯菲格 | 心像重構 | needs-definition | 4 |
 | 299 | 5033 | 星軌重構·艾斯菲格 | 念力傾瀉 | needs-definition | 4 |
@@ -316,7 +316,7 @@
 | 309 | 5035 | 御天龍神·哈莫 | 逐波 | needs-definition | 4 |
 | 310 | 5035 | 御天龍神·哈莫 | 燼世 | needs-definition | 4 |
 | 311 | 5035 | 御天龍神·哈莫 | 纏根 | needs-definition | 5 |
-| 312 | 5035 | 御天龍神·哈莫 | 龍神·御天陣 | needs-definition | 6 |
+| 312 | 5035 | 御天龍神·哈莫 | 龍神·御天陣 | needs-definition | 5 |
 | 313 | arena_12 | 無為龍者 | 無為之境 | missing-source | 0 |
 | 314 | arena_12 | 無為龍者 | 千秋虔 | needs-definition | 5 |
 | 315 | arena_12 | 無為龍者 | 百法拜 | needs-definition | 3 |
@@ -326,11 +326,11 @@
 | 319 | arena_13 | 龍錄天鋒 | 專屬特性 | missing-source | 0 |
 | 320 | arena_13 | 龍錄天鋒 | 鋒毫浸血雨 | needs-definition | 6 |
 | 321 | arena_13 | 龍錄天鋒 | 艷羅劍典 | needs-definition | 3 |
-| 322 | arena_13 | 龍錄天鋒 | 法咒共鳴斬 | needs-definition | 2 |
+| 322 | arena_13 | 龍錄天鋒 | 法咒共鳴斬 | needs-definition | 1 |
 | 323 | arena_13 | 龍錄天鋒 | 敕赦千銘 | needs-definition | 3 |
 | 324 | arena_13 | 龍錄天鋒 | 萬蒼書帝錄 | needs-definition | 3 |
 | 325 | arena_14 | 無極聖武 | 無極聖武 | missing-source | 0 |
-| 326 | arena_14 | 無極聖武 | 極武稜殺 | needs-definition | 3 |
+| 326 | arena_14 | 無極聖武 | 極武稜殺 | needs-definition | 2 |
 | 327 | arena_14 | 無極聖武 | 烈武天徵 | needs-definition | 2 |
 | 328 | arena_14 | 無極聖武 | 亂武天傀 | needs-definition | 4 |
 | 329 | arena_14 | 無極聖武 | 鋭武銘戈 | needs-definition | 4 |
@@ -344,8 +344,8 @@
 | 337 | arena_16 | 鎮世龍魂・龍之治癒 | 龍之治癒 | missing-source | 0 |
 | 338 | arena_16 | 鎮世龍魂・龍之治癒 | 剛莖棍壓 | needs-definition | 3 |
 | 339 | arena_16 | 鎮世龍魂・龍之治癒 | 挨打要立正 | source-changed | 6 |
-| 340 | arena_16 | 鎮世龍魂・龍之治癒 | 幽魔相嘯 | needs-definition | 6 |
-| 341 | arena_16 | 鎮世龍魂・龍之治癒 | 雅髯獅嘯 | needs-definition | 5 |
+| 340 | arena_16 | 鎮世龍魂・龍之治癒 | 幽魔相嘯 | source-changed | 6 |
+| 341 | arena_16 | 鎮世龍魂・龍之治癒 | 雅髯獅嘯 | source-changed | 5 |
 | 342 | arena_16 | 鎮世龍魂・龍之治癒 | 但願不會是個怪物 | needs-definition | 8 |
 
 逐句原文及問題詳見同名JSON，完整原文及部分積木草稿在block-migration.json；不將只有日誌或借用專屬handler的資料算成可用原子。

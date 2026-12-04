@@ -49,7 +49,17 @@ export const ZHAOYUN_SKINS:readonly ElfSkin[]=[
  {id:'zhaoyun-canglang',name:'滄浪龍吟',elfId:'5052',elfName:'趙雲',body:'/seer/body/1400748.png',head:'/seer/head/1400748.png',animationAssetId:'zhaoyunCanglang'},
  {id:'zhaoyun-shengguan',name:'聖貫宙合',elfId:'5052',elfName:'趙雲',body:'/seer/body/1400887.png',head:'/seer/head/1400887.png',animationAssetId:'zhaoyunShengguan'},
 ];
+/** 起始災厄.潘朵拉（5056）：使用者指定不用原本外觀；預設最新皮膚夜宴餘杯·潘多拉，萌皮災厄萌妃可切換。純外觀。 */
+export const PANDORA_SKINS:readonly ElfSkin[]=[
+ {id:'pandora-banquet',name:'夜宴餘杯·潘多拉',elfId:'5056',elfName:'起始災厄.潘朵拉',body:'/seer/body/1400893.png',head:'/seer/head/1400893.png',animationAssetId:'pandoraBanquet'},
+ {id:'pandora-moe',name:'災厄萌妃',elfId:'5056',elfName:'起始災厄.潘朵拉',body:'/seer/body/1400334.png',head:'/seer/head/1400334.png',animationAssetId:'pandoraMoe'},
+];
+/** 不提供「原始外觀」選項的精靈（使用者指定不用原本皮膚）。 */
+const NO_ORIGINAL_SKIN=new Set(['5056']);
 export const ELF_SKINS:readonly ElfSkin[]=[
+ ...[{id:'hermes-original',name:'赫爾墨斯',resource:2102,animationAssetId:'hermesOriginal' as const},{id:'hermes-dream',name:'夢赫爾墨斯',resource:3420,animationAssetId:'hermesDream' as const}].map(s=>({id:s.id,name:s.name,elfId:'5059',elfName:'夢境之神.赫爾墨斯',body:`/seer/body/${s.resource}.png`,head:`/seer/head/${s.resource}.png`,animationAssetId:s.animationAssetId})),
+ ...[{id:'hathaway-original',name:'幻世·海瑟薇',resource:3529,animationAssetId:'hathawayOriginal' as const},{id:'hathaway-police',name:'時空女警',resource:1400299,animationAssetId:'hathawayPolice' as const},{id:'hathaway-moe',name:'萌瞳薇薇',resource:1400239,animationAssetId:'hathawayMoe' as const}].map(s=>({id:s.id,name:s.name,elfId:'5058',elfName:'幻世·海瑟薇',body:`/seer/body/${s.resource}.png`,head:`/seer/head/${s.resource}.png`,animationAssetId:s.animationAssetId})),
+ ...PANDORA_SKINS,
  ...[{id:'dido-detective',name:'剖玄析微·蒂小朵',resource:1400473,animationAssetId:'didoDetective' as const},{id:'dido-original',name:'蒂朵',resource:4377,animationAssetId:'didoOriginal' as const},{id:'dido-summer',name:'汐風微涼·蒂朵',resource:1400467,animationAssetId:'didoSummer' as const}].map(s=>({id:s.id,name:s.name,elfId:'5055',elfName:'蒂朵',body:`/seer/body/${s.resource}.png`,head:`/seer/head/${s.resource}.png`,animationAssetId:s.animationAssetId})),
  { id: 'huoguang-beiming', name: '北冥之怒·霍光', elfId: '5051', elfName: '霍光', body: '/seer/body/1400551.png', head: '/seer/head/1400551.png', animationAssetId: 'huoguangBeiming' }, ...GAIA_SKINS,...ZHAOYUN_SKINS,...OSCAR_SKINS,...ZHAKESI_AVATAR_SKINS,ORIGINAL_PUNI_SKIN,...CASSIUS_SKINS,{
  id:'rey-thunder-dragon-v1',name:'雷龍之翼',elfId:'5029',elfName:'異境神霆·雷伊',body:'/elf-skins/rey-thunder-dragon-v1.png',portrait:{scale:3,origin:'50% 70%',position:'50% 60%'},
@@ -58,7 +68,8 @@ export const ELF_SKINS:readonly ElfSkin[]=[
 }))];
 export function availableElfSkins(elf:Pick<Elf,'id'|'name'>){
  const original:ElfSkin={id:'',name:'原始外觀',elfId:String(elf.id),elfName:elf.name,body:''};
- return [original,...ELF_SKINS.filter(s=>String(elf.id)===s.elfId||elf.name===s.elfName)];
+ const own=ELF_SKINS.filter(s=>String(elf.id)===s.elfId||elf.name===s.elfName);
+ return NO_ORIGINAL_SKIN.has(String(elf.id))&&own.length?own:[original,...own];
 }
 export function selectedElfSkin(elf:Pick<Elf,'id'|'name'|'skinId'>){
  return availableElfSkins(elf).find(s=>s.id===elf.skinId);

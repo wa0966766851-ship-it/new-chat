@@ -1,5 +1,5 @@
 import type { Elf, Skill } from '../types';
-import legacy from './legacyJiuqingDefinitions.json';
+import {legacyJiuqingDefinitions as legacy} from './legacyCorrectionData';
 import { modifiedBuiltinDefinitions } from './builtinEffectBindings';
 
 const stable=(value:unknown):string=>JSON.stringify(value,(_key,v)=>v&&typeof v==='object'&&!Array.isArray(v)

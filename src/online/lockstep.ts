@@ -11,6 +11,7 @@ import type { BattleState } from '../components/BattleManager';
 import type { LockstepSelection } from '../engine/battleEngine';
 import { compactBuiltinOverrides } from '../data/savedTeamCompact';
 import { normalizeElfStats } from '../utils/elfStats';
+import { catalogSkills, sanitizeOnlinePatch } from './loadoutRules';
 
 export type { LockstepSelection };
 export type OnlineSide = 'p1' | 'p2';
@@ -43,15 +44,31 @@ export function canonical(value: unknown): string {
   return '{' + entries.map(([k, v]) => JSON.stringify(k) + ':' + canonical(v)).join(',') + '}';
 }
 
+const baseOf = (catalog: Elf[], id: unknown) => catalog.find(e => String(e.id) === String(id) && !e.isExtra && !e.isCustom);
+
+/** 整理整隊差異資料（見 loadoutRules.ts：只留培養欄位、技能定義取本機）；格式不符時拋出可顯示的錯誤。 */
+export function sanitizeTeam(patches: Partial<Elf>[], catalog: Elf[], who: string): Partial<Elf>[] {
+  const errors: string[] = [], skills = catalogSkills(catalog);
+  const out = patches.map(patch => {
+    const base = baseOf(catalog, patch?.id);
+    if (!base) throw Error(`${who}隊伍含有本機沒有的精靈（自製或額外精靈不能連線對戰），請確認雙方版本相同`);
+    const r = sanitizeOnlinePatch(patch, base, skills);
+    errors.push(...r.errors);
+    return r.patch;
+  });
+  if (errors.length) throw Error(`${who}隊伍資料格式不符：${errors.slice(0, 4).join('；')}${errors.length > 4 ? `…等 ${errors.length} 項` : ''}`);
+  return out;
+}
+
 export function encodeLoadout(team: Elf[], starterId: string, equipment: OnlineLoadout['equipment'], catalog: Elf[]): OnlineLoadout {
   const patches = compactBuiltinOverrides(Object.fromEntries(team.map(e => [e.id, e])), catalog);
-  const hydrated = hydrateTeam(team.map(e => patches[e.id] as Partial<Elf>), catalog);
-  return { team: team.map(e => patches[e.id] as Partial<Elf>), starterId, equipment: { ...equipment }, digest: fnv1a(canonical(hydrated)) };
+  const clean = sanitizeTeam(team.map(e => patches[e.id] as Partial<Elf>), catalog, '你的');
+  return { team: clean, starterId, equipment: { ...equipment }, digest: fnv1a(canonical(hydrateTeam(clean, catalog))) };
 }
 
 export function hydrateTeam(patches: Partial<Elf>[], catalog: Elf[]): Elf[] {
   return patches.map(patch => {
-    const base = catalog.find(e => String(e.id) === String(patch?.id) && !e.isExtra && !e.isCustom);
+    const base = baseOf(catalog, patch?.id);
     if (!base) throw Error('對手隊伍含有本機沒有的精靈，請確認雙方版本相同');
     return normalizeElfStats({ ...structuredClone(base), ...structuredClone(patch) }) as Elf;
   });
@@ -67,9 +84,11 @@ export function decodeLoadout(value: unknown, catalog: Elf[], expectedSize?: num
   const ids = v.team.map(e => String(e?.id));
   if (new Set(ids).size !== ids.length) throw Error('對手隊伍有重複精靈');
   if (!ids.includes(v.starterId)) throw Error('對手首發不在隊伍中');
-  const team = hydrateTeam(v.team, catalog);
+  // 摘要只證明「雙方解出同一份資料」；資料本身另外整理（只留培養欄位、技能定義取本機）。
+  const clean = sanitizeTeam(v.team, catalog, '對手');
+  const team = hydrateTeam(clean, catalog);
   if (fnv1a(canonical(team)) !== v.digest) throw Error('雙方精靈資料不同，請確認雙方是同一個遊戲版本');
-  return { team, loadout: v };
+  return { team, loadout: { team: clean, starterId: v.starterId, digest: v.digest, equipment: { suit: v.equipment.suit, eyewear: v.equipment.eyewear, title: v.equipment.title, flame: v.equipment.flame } } };
 }
 
 /** 大訊息切片（資料通道單筆上限 48KB）。 */
@@ -103,12 +122,23 @@ export function battleChecksum(state: BattleState): string {
  * 對手選擇的佇列：選擇只在引擎進到「該回合、該階段」時才套用；
  * 太早到的先排隊，每次引擎狀態提交後重試。順序固定，雙方引擎看到的輸入序列相同。
  */
-export function createRemoteQueue(apply: (selection: LockstepSelection) => boolean) {
+/** 佇列上限：正常對手最多只會領先一兩步；超過代表灌訊息，由呼叫端結束對戰。 */
+export const REMOTE_QUEUE_LIMIT = 8;
+/**
+ * isCurrent：引擎目前正停在這個選擇的「回合＋階段」。這時套用失敗代表選擇被拒
+ * （例如 P2 的預選因 P1 的選擇而變得不可用；雙方引擎同樣拒絕），丟掉它，等對手重選。
+ */
+export function createRemoteQueue(apply: (selection: LockstepSelection) => boolean, isCurrent?: (selection: LockstepSelection) => boolean) {
   const queue: LockstepSelection[] = [];
   return {
-    push(selection: LockstepSelection) { queue.push(selection); this.flush(); },
+    /** 回傳 false 表示佇列已滿（對手灌訊息）。 */
+    push(selection: LockstepSelection) { if (queue.length >= REMOTE_QUEUE_LIMIT) return false; queue.push(selection); this.flush(); return true; },
     flush() {
-      while (queue.length && apply(queue[0])) queue.shift();
+      while (queue.length) {
+        if (apply(queue[0])) queue.shift();
+        else if (isCurrent?.(queue[0])) queue.shift();
+        else break;
+      }
     },
     get pending() { return queue.length; },
   };

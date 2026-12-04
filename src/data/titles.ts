@@ -1,5 +1,4 @@
 import { BaseStats } from "../types";
-import {TITLE_PERKS,perkText} from '../modes/interstellar/v2/suitPerks';
 
 export interface TitleDefinition {
   id: string;
@@ -642,7 +641,3 @@ export const TITLE_CATALOG: Record<string, TitleDefinition> = {
     statBonus: { atk: 120 },
   },
 };
-for(const [id,perk] of Object.entries(TITLE_PERKS)){
- const title=TITLE_CATALOG[id];
- if(title)title.description+='\n【星蝕迴廊適應】'+perkText(perk).join('；')+'。N12起不生效。';
-}

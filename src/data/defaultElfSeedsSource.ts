@@ -1,4 +1,4 @@
-﻿import { ELF_TEXT } from "./elfDescriptions";
+import { ELF_TEXT } from "./elfDescriptions";
 import { SOURCE_TEXT, SKILL_REFERENCES } from './descriptionSources';
 import { ELF_ID_MAPPING } from "./elfRegistry";
 import { Elf, Skill, StatChange } from "../types";
@@ -2797,3 +2797,36 @@ export const SEED_ELVES: (Omit<Elf, "id" | "calculatedStats" | "currentHp" | "ma
 const zhakesi=SEED_ELVES.find(e=>e.id==='5024')!;
 SEED_ELVES.find(e=>e.id==='5025')!.skillPool=structuredClone(zhakesi.skillPool);
 for(let i=0;i<SEED_ELVES.length;i++)SEED_ELVES[i]=fillElfPhysicalMeasurements(SEED_ELVES[i]);
+
+/**
+ * 底層邏輯精靈（原始內建基底）唯讀投影（2026-12-04）。
+ *
+ * SEED_ELVES 是內建基底：玩家覆寫、刪除隱藏與封裝校正之前的原始資料，
+ * 提供預設值、舊存檔校正與新精靈種子的來源。它「不是」畫面名冊（DEFAULT_ELVES）。
+ * 這裡只回傳展示用投影，不回寫、不進戰鬥、不進存檔，也不套用 hidden 清單。
+ */
+export interface BaseElfEntry {
+  key: string;
+  id: string;
+  name: string;
+  type: string;
+  level: number;
+  baseStats: Elf['baseStats'];
+  skillNames: string[];
+  hasSoulMark: boolean;
+  source: 'builtin';
+}
+
+export function baseElfCatalog(): BaseElfEntry[] {
+  return SEED_ELVES.map(e => ({
+    key: `base:${e.id ?? e.name}`,
+    id: String(e.id ?? ''),
+    name: String(e.name ?? ''),
+    type: String(e.type ?? ''),
+    level: Number(e.level) || 0,
+    baseStats: { ...e.baseStats },
+    skillNames: [...(e.skills || []), ...(e.skillPool || [])].map((s: Skill) => String(s.name ?? '')).filter((n, i, a) => n && a.indexOf(n) === i),
+    hasSoulMark: !!e.soulMark,
+    source: 'builtin' as const,
+  }));
+}

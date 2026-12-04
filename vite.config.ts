@@ -43,11 +43,18 @@ export default defineConfig(() => {
         onlyExplicitManualChunks: true,
         manualChunks(id) {
           const file = id.replace(/\\/g, '/');
+          // 依轉譯後相依圖驗證為獨立模組；避免驗證器把執行器整包併入同一個 Worker 區塊。
+          const operation = file.match(/\/src\/blocks\/ops\/(stageShieldRules|finalOdinDeluBeliente|keldSoul)\.ts$/);
+          if (operation) return `ai-ops-${operation[1]}`;
+          const savedData = file.match(/\/src\/data\/((?:legacy[^/]+|reviewedKits\.(?:homepage|compressed|deferred)))\.json$/);
+          if (savedData) return `ai-data-${savedData[1].replaceAll('.', '-')}`;
           // 資料／精靈註冊模組／通用引擎依既有模組邊界分塊。
           // 初始化順序與跨塊相容性由正式Worker測試鎖定，不改寫任何handler。
           if (/\/src\/engine\/battleEngine\.ts$/.test(file)) return 'ai-battle-engine';
           if (file.includes('/src/effects/elves/')) return 'ai-elf-effects';
           if (/\/src\/effects\/(sequenceContract|sequenceClosureContract|astralContract)\.ts$/.test(file)) return 'ai-kit-contracts';
+          // 赫爾墨斯註冊表群組（2026-12-04）：Worker 內亦獨立成塊，避免 battle-engine 區塊超過500 kB 上限。
+          if (/\/src\/effects\/hermes(?:Aura|Field|Fifths|Pp|Registry|Skills|StatusLifecycle)?\.ts$/.test(file)) return 'ai-elf-hermes';
           if (/\/src\/blocks\/runtime\.ts$/.test(file)) return 'ai-block-runtime';
           if (/\/src\/data\/(blockLibraryData\.ts|blockLibrary\.packed\.json|packedJson\.ts)$/.test(file)) return 'ai-data-blocks';
           if (file.includes('/src/data/elfProfiles/')) return 'ai-data-profiles';
@@ -83,6 +90,21 @@ export default defineConfig(() => {
           manualChunks(id) {
             // 不可變的純資料獨立快取；不將含執行邏輯的模組強行拆入，以免循環初始化。
             const normalized = id.replace(/\\/g, '/');
+            // 唯讀編輯頁不再引入戰鬥實作後，Rollup會將其合回單一大塊。
+            // 以下入口已按轉譯後相依圖核對為獨立群組；正式建置仍檢查區塊循環及原有500kB上限。
+            if(normalized.endsWith('/src/engine/battleEngine.ts'))return 'battle-engine';
+            if(normalized.endsWith('/src/battle/contextBuilders.ts'))return 'battle-context';
+            if(normalized.endsWith('/src/blocks/runtime.ts'))return 'battle-operations';
+            if(normalized.endsWith('/src/effects/battleEventRegistry.ts'))return 'battle-registry';
+            // 赫爾墨斯獨立註冊表群組（2026-12-04）：模組較大且被 global lifecycles 共用，
+            // 不讓它自動併入 turnTimer 等入口造成的 500kB 超標；與 battle-registry 分塊避免循環。
+            if (/\/src\/effects\/hermes(?:Aura|Field|Fifths|Pp|Registry|Skills|StatusLifecycle)?\.ts$/.test(normalized)) return 'elf-hermes';
+            // 純 JSON 葉節點獨立快取；資料內容與存檔相容流程保持完整。
+            const savedData = normalized.match(/\/src\/data\/((?:legacy[^/]+|reviewedKits\.(?:homepage|compressed|deferred)))\.json$/);
+            if (savedData) return `data-${savedData[1].replaceAll('.', '-')}`;
+            const operation = normalized.match(/\/src\/blocks\/ops\/(stageShieldRules|finalOdinDeluBeliente|keldSoul)\.ts$/);
+            if (operation) return `ops-${operation[1]}`;
+            if (/\/src\/effects\/sequenceContract\.ts$/.test(normalized)) return 'effect-sequence-contract';
             // 官方原始碼已依循環依賴群組／拓樸順序生成 ESM，不重新合回單體。
             const blocklyModule = normalized.match(/\/src\/vendor\/blockly\/(core-\d+)\.js$/);
             if (blocklyModule) return `blockly-${blocklyModule[1]}`;
@@ -92,9 +114,12 @@ export default defineConfig(() => {
             // 僅切分沒有執行依賴的封裝 JSON，保留資料快取與正確求值順序。
             if (/\/src\/data\/defaultElfSeeds\.packed\.json$/.test(normalized)) return 'data-elf-seeds';
             // 百科壓縮資料（約350 kB）為純資料；獨立成塊，codexRegistry 邏輯塊才不會超過500 kB預算。
-            if (/\/src\/data\/codex\.packed\.json$/.test(normalized)) return 'data-codex';
+              if (/\/src\/data\/codex\.(?:packed|compressed)\.json$/.test(normalized)) return 'data-codex';
             // 跨首頁／百科／特殊模式共用的純函數，沒有 React 或狀態初始化相依。
             if (/\/src\/utils\/(elfSearch|controlSettings|safeStorage|elfDisplayRank)\.ts$/.test(normalized)) return 'ui-foundation';
+            // 唯讀狀態／效果身分與共用樣式：OpCodePanel／官方效果查詢與百科都需要，
+            // 不讓它們被自動合併進 Encyclopedia 大塊，讓百科與查詢頁各自只拉必要模組。
+            if (/\/src\/(design\/tacticalPageCss|components\/destiny\/injectStyle)\.ts$/.test(normalized)) return 'ui-foundation';
             // 這些清單在頂層讀取特權與亂舞定義；依賴亦須留在同一純資料塊，
             // 否則自動分塊可能把依賴放回入口，形成 data-reference → index → data-reference 的初始化循環。
             if (/\/src\/modes\/interstellar\/v2\/suitPerks\.ts$/.test(normalized)) return 'data-reference';

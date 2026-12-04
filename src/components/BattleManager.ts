@@ -146,7 +146,7 @@ export const battleReducer = (state: BattleState, action: BattleAction): BattleS
         if (targetIndex < 0) return state;
         const resolvedIndex = targetIndex;
         const before = newTeam[resolvedIndex] || state.p1;
-        const newElf = { ...before, ...normalizePpPatch(trackIllusionStatWrite(before, action.elf)) };
+        const newElf = { ...before, ...normalizePpPatch(trackIllusionStatWrite(before, action.elf),before) };
         newTeam[resolvedIndex] = newElf;
         const isActive = resolvedIndex === state.p1ActiveIndex;
         const next = {
@@ -163,7 +163,7 @@ export const battleReducer = (state: BattleState, action: BattleAction): BattleS
         if (targetIndex < 0) return state;
         const resolvedIndex = targetIndex;
         const before = newTeam[resolvedIndex] || state.p2;
-        const newElf = { ...before, ...normalizePpPatch(trackIllusionStatWrite(before, action.elf)) };
+        const newElf = { ...before, ...normalizePpPatch(trackIllusionStatWrite(before, action.elf),before) };
         newTeam[resolvedIndex] = newElf;
         const isActive = resolvedIndex === state.p2ActiveIndex;
         const next = {

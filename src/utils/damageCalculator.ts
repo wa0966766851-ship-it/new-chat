@@ -4,7 +4,7 @@ import {battleResistances} from '../battle/resistances';
 ﻿import { applyStageViewAs } from './stageViewAs';
 import { readStatPercent } from '../effects/soulProperty';
 import { specialDamageFormula } from '../effects/specialDamageFormulaRegistry';
-import { skillTypeMultiplier } from '../battle/skillTypeOverride';
+import { skillTypeMultiplier, bestTypeMultiplier } from '../battle/skillTypeOverride';
 import { Elf, Skill } from "../types";
 import { calculateEffectiveStat, getTypeMatchup } from "./statCalculator";
 import { SUIT_CATALOG } from "../data/suitsAndEyewears";
@@ -17,9 +17,11 @@ import { isStoneThrower, isSkillStone } from '../data/skillStones';
 import { getElfAdvancedMechanics } from '../data/traitsRegistry';
 import { equipmentDamageFactors } from '../battle/damagePipeline';
 import { hpPowerScale } from '../battle/actionDamageModifiers';
+import {applyFormulaDamageFloor} from '../blocks/ops/formulaDamageFloor';
+import {capActionPower} from '../blocks/ops/consecutivePower';
 import {readIncomingPanelAttack} from '../battle/panelAttack';
 import {activeResourceQueryRules,resourceOppStageFloor,resourceIgnoresOppUp} from '../battle/resourceQueryRules';
-import {viewedOppExtraDown} from '../battle/stageViewRules';
+import {viewedOppExtraDown,ownStageView} from '../battle/stageViewRules';
 import {statusTypeMultiplier} from '../effects/statusMechanics';
 import {markCapability} from '../battle/markCapabilities';
 
@@ -109,8 +111,9 @@ export const calculateDamage = (
   const actorResourceRules=activeResourceQueryRules(actor,actorMarks||[]);
   const targetResourceRules=activeResourceQueryRules(target,targetMarks||[]);
 
-  let atkS = rawAtkS;
-  let defS = rawDefS;
+  // 能力視圖規則（潘朵拉）：自身能力下降視為 N 倍同等級提升（攻方看自己的攻擊、防方看自己的防禦）。
+  let atkS = ownStageView(actor, rawAtkS);
+  let defS = ownStageView(target, rawDefS);
   if (actor.treatOpponentBoostAsDoubleDrop && defS > 0) defS = -2 * defS;
   if (target.treatOpponentBoostAsDoubleDrop && atkS > 0) atkS = -2 * atkS;
 
@@ -153,7 +156,7 @@ export const calculateDamage = (
   if (atkPanelRatio) atkS = 0; // 「最終」攻擊／特攻＝面板原始值×比例，不再套能力等級
   const formula = specialDamageFormula(actor, target, skill, (oppSide === 'p1' ? p1Team : p2Team) || [], atkS, calculateEffectiveStat(atk, atkS));
   // 公式替換：結果即總傷，不吃暴擊、也不乘連擊（使用者確認 2026-10-11）
-  if (formula) return { ...formula, damage: Math.floor(formula.damage), hitCount: Math.max(1, Math.floor(options?.hitCount || 1)), formulaReplaced: true, equipmentMultiplier: 1 };
+  if (formula) return { ...formula, damage: applyFormulaDamageFloor(Math.floor(formula.damage),statRegA,actor,options?.actionId,formula.typeMultiplier!==0), hitCount: Math.max(1, Math.floor(options?.hitCount || 1)), formulaReplaced: true, equipmentMultiplier: 1 };
 
   // 積木：能力下降視為同級全屬性提升
   if (!atkPanelRatio && (side === "p1" ? p1RegistryState : p2RegistryState)?.blkStageAsBoost) atkS = Math.max(atkS, (side === "p1" ? p1RegistryState : p2RegistryState).blkStageAsBoost);
@@ -177,7 +180,8 @@ export const calculateDamage = (
     effDef = Math.max(1, Math.floor(Math.min(effDef, otherEff) * ratio));
   }
   const atkTraitMult = 1 + readStatPercent(actor, isPhys ? 'atk' : 'spatk') / 100;
-  const base = ((levelFactor * Math.floor(calculateEffectiveStat(atk, atkS) * atkTraitMult) * ((skill.power + powerAdd) * powerMultiplier+gemFlatPower(actor,skill)) / Math.max(1, effDef)) / 50 + 2);
+  const finalPower=capActionPower((skill.power+powerAdd)*powerMultiplier+gemFlatPower(actor,skill),powerRegistry,actor,options?.actionId);
+  const base = ((levelFactor * Math.floor(calculateEffectiveStat(atk, atkS) * atkTraitMult) * finalPower / Math.max(1, effDef)) / 50 + 2);
   
   const actorReg = side === "p1" ? p1RegistryState : p2RegistryState;
   // 通用：下N次攻擊的屬性克制計算改以指定屬性（attackTypeOverride 自身攻擊屬性／targetTypeOverride 對手屬性；attackTypeOverrideUses 次數）
@@ -185,19 +189,30 @@ export const calculateDamage = (
   const targetType = actorReg?.targetTypeThisAction || (typeOverrideActive && actorReg?.targetTypeOverride) || target.type;
   let typeMult = skill.resolvedTypeMultiplier ?? skillTypeMultiplier(actorReg, (typeOverrideActive && actorReg?.attackTypeOverride) || skill.type, targetType);
   // 特質「戰士」：克制倍數取技能擁有的屬性中對對手最優的系別
-  if (atkMech.bestElementAdvantage && !(typeOverrideActive && actorReg?.attackTypeOverride)) {
-    const parts = battleTypeParts(skill.type);
-    for (const part of parts) typeMult = Math.max(typeMult, skillTypeMultiplier(actorReg, part, targetType));
-  }
+  // 最優屬性一律走 bestTypeMultiplier（skillTypeOverride.ts 的定義）；候選＝本次技能的系別組成。
+  const partRate = (part: string) => skillTypeMultiplier(actorReg, part, targetType);
+  const parts = battleTypeParts(skill.type);
+  const pinnedType = typeOverrideActive && actorReg?.attackTypeOverride;
+  const targetReg = side === "p1" ? p2RegistryState : p1RegistryState;
+  // 攻方最有利（取最高）：特質「戰士」、受方 incoming_best_part_turns、受方 matchup_favor_turns（對手受到的技能傷害）。
+  if (!pinnedType && (atkMech.bestElementAdvantage || Number(targetReg?.incomingBestPartTurns) > 0 || Number(targetReg?.matchupFavorTurns) > 0))
+    typeMult = Math.max(typeMult, bestTypeMultiplier(parts, partRate, 'max') ?? typeMult);
+  // 受方最有利（取最低）：攻方 matchup_favor_turns（對手造成的技能傷害）。
+  if (!pinnedType && Number(actorReg?.matchupFavorTurns) > 0)
+    typeMult = Math.min(typeMult, bestTypeMultiplier(parts, partRate, 'min') ?? typeMult);
   if (actorReg?.minimumTypeMultiplierThisAction !== undefined) typeMult = Math.max(typeMult, actorReg.minimumTypeMultiplierThisAction);
   typeMult=statusTypeMultiplier(actor,typeMult);
   if(typeMult>0&&typeMult<1&&gemHas(actor,skill,1716))typeMult=1;
   if(markCapability(actor,'typeAdvantageDisabled',actorMarks)>0||options?.typeAdvantageDisabled)typeMult=Math.min(1,typeMult);
   // 積木：克制倍數取指定屬性中最高者
-  // 本系加成 1.5 倍：技能屬性（含雙屬性技能的任一屬性）為自身系別中含有的屬性
+  // 本系加成 1.5 倍（2026-12-04 使用者規則）：技能屬性的「每一項」都必須屬於自身系別，
+  // 才算本系；雙屬性精靈（A.B）用 A／B／A.B 都有加成，用 A.C／B.C／C 都沒有（技能摻入非自身属性）。
+  // 與官方「任一相同即加成」不同，此為使用者指定的自訂規則。
   const splitT = battleTypeParts;
   const actorTypes = splitT(actor.type);
-  const stab = (markCapability(actor,'stabDisabled',actorMarks)>0||options?.stabDisabled)?1:(skill.resolvedForceStab || skill.resolvedNeutralStab&&typeMult===1 || actorReg?.grantStabThisAction || (isStoneThrower(actor) && isSkillStone(skill)) || (skill.type && skill.type !== "無屬性" && splitT(skill.type).some(t => actorTypes.includes(t))) ? 1.5 : 1.0);
+  const skillTypes = splitT(skill.type);
+  const fullSameType = !!skill.type && skill.type !== "無屬性" && skillTypes.length > 0 && skillTypes.every(t => actorTypes.includes(t));
+  const stab = (markCapability(actor,'stabDisabled',actorMarks)>0||options?.stabDisabled)?1:(skill.resolvedForceStab || skill.resolvedNeutralStab&&typeMult===1 || actorReg?.grantStabThisAction || (isStoneThrower(actor) && isSkillStone(skill)) || fullSameType ? 1.5 : 1.0);
   // 浮動取整數 217~255
   const roll = Math.max(217, Math.min(255, Math.round(randomValue * 255)));
 
@@ -236,7 +251,7 @@ export const calculateDamage = (
   }
 
   return { 
-    damage: Math.max(0, final), 
+    damage: applyFormulaDamageFloor(Math.max(0,final),statRegA,actor,options?.actionId,typeMult>0),
     isCrit, 
     typeMultiplier: typeMult,
     hitCount,

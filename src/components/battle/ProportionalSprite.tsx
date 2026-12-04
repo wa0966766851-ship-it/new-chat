@@ -17,12 +17,26 @@ import {usePetFormPlayback} from './usePetFormPlayback';
 import {useFullscreenFxActive} from '../../battle/fullscreenFx';
 import {isFifthSkillAnim,ultimateSequenceOf} from '../../battle/petActionRouting';
 import {UnknownElfAction} from './UnknownElfAction';
+import {PET_ANIMATION_ASSETS,type PetAnimationAsset} from '../../battle/petAnimationAssets';
 const PetActionSprite=React.lazy(()=>import('./PetActionSprite').then(m=>({default:m.PetActionSprite})));
 
 /**
  * 把子層（飄字、技能名）放在該側立繪「實際可見框」上：水平置中於可見框、垂直取可見框高度的 fraction 處（自上緣往下）。
  * 位置讀 getVisibleBox（有動畫時為動畫當前包圍框）；resize、換人、載圖、動畫切換時重算；讀不到時沿用 fallbackBottom。
  */
+/** 同一幀內多次「可見框變了」只量一次版面。 */
+const framePlacements = new Set<() => void>();
+let framePlacementScheduled = false;
+function placeNextFrame(place: () => void) {
+  framePlacements.add(place);
+  if (framePlacementScheduled) return;
+  framePlacementScheduled = true;
+  requestAnimationFrame(() => {
+    framePlacementScheduled = false;
+    const jobs = [...framePlacements]; framePlacements.clear();
+    for (const job of jobs) job();
+  });
+}
 export const AnchoredToVisible: React.FC<{ side: "p1" | "p2"; fraction: number; fallbackBottom: number; className?: string; z?: number; children?: React.ReactNode; deps?: unknown }> = ({ side, fraction, fallbackBottom, className, z, children, deps }) => {
   const ref = React.useRef<HTMLDivElement>(null);
   const place = React.useCallback(() => {
@@ -34,9 +48,12 @@ export const AnchoredToVisible: React.FC<{ side: "p1" | "p2"; fraction: number; 
     el.style.left = `${a.x - pr.left}px`;
     el.style.bottom = `${Math.max(0, pr.bottom - y)}px`;
   }, [side, fraction, fallbackBottom]);
-  React.useLayoutEffect(() => { place(); }, [place, deps, children]);
+  // 2026-11-29 效能：children 每次重繪都是新物件，原本每次重繪都強制量一次版面（戰鬥一回合數十次）。
+  // 改成只在「飄字數量變了」或 deps 改變時同步重算；可見框變動（動畫影格、換人）合併到下一個畫面幀一次處理。
+  const count = React.Children.count(children);
+  React.useLayoutEffect(() => { place(); }, [place, deps, count]);
   React.useEffect(() => subscribeVisibleBox(() => {
-    if (ref.current?.firstChild) place();
+    if (ref.current?.firstChild) placeNextFrame(place);
   }), [place]);
   return <div ref={ref} className={className} style={{ bottom: fallbackBottom, zIndex: z }}>{children}</div>;
 };
@@ -133,7 +150,10 @@ export const ProportionalSprite: React.FC<ProportionalSpriteProps> = ({ elf, sid
   // 所有立繪（含首領）一律以同一塊場地高度為基準；首領只透過 heightRatio 略高，
   // 不再另外換用更大的場地高度，否則實際高度會變成一般精靈的兩倍、頂端直接穿出畫面。
   const layoutH=stageH;
-  const ratio = placeholder ? battleSpriteSizeRatio(NaN) : heightRatio??profile?.heightRatio??battleSpriteSizeRatio(Number(elf.height));
+  // 舊素材原生尺寸校準（petAnimationAssets.nativeScale）：靜態與動作共用同一倍率，切換演出模式不跳大小。
+  const nativeScale = requestedAsset ? Number((PET_ANIMATION_ASSETS[requestedAsset] as PetAnimationAsset | undefined)?.nativeScale) || 1 : 1;
+  const baseRatio = placeholder ? battleSpriteSizeRatio(NaN) : heightRatio??profile?.heightRatio??battleSpriteSizeRatio(Number(elf.height));
+  const ratio = baseRatio * (placeholder ? 1 : nativeScale);
   const place = m && layoutH > 0 ? placeSprite(m.box, stageW, layoutH, ratio, 1, m.mirrored, colossal?'colossal':'area') : null;
   // 首領（咤克斯）比場地高：多出來的高度往下沉，頭頂留在場地上緣、腳底被下緣裁掉，
   // 與原廠實戰畫面一致；往上長就會變成「太上去了」。
@@ -169,7 +189,7 @@ export const ProportionalSprite: React.FC<ProportionalSpriteProps> = ({ elf, sid
   React.useEffect(() => { notifyVisibleBoxChanged(); }, [action, showActions, dead]);
 
   return (
-    <div className="absolute bottom-0 pointer-events-none" style={{ left: displayAnchor, bottom:colossal?0:stageH*BATTLE_GROUND_LIFT, opacity, zIndex:fxActive||(showActions&&action!=='standby')?BATTLE_LAYERS.SPRITES:undefined, display: opacity === 0 ? "none" : undefined }} data-form-assets-ready={form.formsReady} data-sprite-side={side} data-sprite-ratio={ratio.toFixed(2)} data-sprite-visible={visible.toFixed(1)} data-sprite-opaque={opaque ? `${opaque.left.toFixed(1)},${opaque.right.toFixed(1)},${opaque.bottomY.toFixed(1)},${opaque.topY.toFixed(1)}` : undefined} data-sprite-sink={sink.toFixed(1)}>
+    <div className="absolute bottom-0 pointer-events-none" style={{ left: displayAnchor, bottom:colossal?0:stageH*BATTLE_GROUND_LIFT, opacity, zIndex:fxActive||(showActions&&action!=='standby')?BATTLE_LAYERS.SPRITES:undefined, display: opacity === 0 ? "none" : undefined }} data-form-assets-ready={form.formsReady} data-sprite-side={side} data-sprite-ratio={baseRatio.toFixed(2)} data-native-scale={nativeScale!==1?nativeScale.toFixed(2):undefined} data-sprite-visible={visible.toFixed(1)} data-sprite-opaque={opaque ? `${opaque.left.toFixed(1)},${opaque.right.toFixed(1)},${opaque.bottomY.toFixed(1)},${opaque.topY.toFixed(1)}` : undefined} data-sprite-sink={sink.toFixed(1)}>
       <motion.div ref={wrap} animate={mode==='static'||showActions||concealed||m?.src.includes('/unknown_myth_ghost_')?{x:0,filter:'brightness(1)'}:anim} transition={{ duration: (animDuration ?? 0.35)/animationSpeed(settings.speed) }} style={{...style,visibility:showActions?'hidden':undefined}}
         className={`${dead ? "opacity-30 grayscale" : ""} will-change-transform`}>
         <ElfAvatar elf={elf} kind="body" battleSide={side} className="w-full h-full object-fill"

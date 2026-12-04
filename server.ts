@@ -5,11 +5,12 @@ import https from "https";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
 import { registerLauncherPreferences } from './server/launcherPreferences';
-import { registerLauncherIdentity } from './server/launcherIdentity';
+import { registerLauncherIdentity,launcherStartupProof } from './server/launcherIdentity';
 import { registerPetAnimations } from './server/petAnimations';
 import { createP2PSignalRouter } from './server/p2pSignal';
 import { registerPlayerSaves } from './server/playerSaves';
 import { registerMusicMeta } from './server/musicMeta';
+import { registerNpcAssets } from './server/npcAssets';
 import { registerBattleAI } from './server/battleAI/routes';
 import { registerSpotlightExport } from './server/spotlightExport';
 import { AssetCache } from './electron/update/assetCache.cjs';
@@ -19,6 +20,7 @@ dotenv.config();
 
 const distRoot=path.resolve(process.env.SEER_DIST_DIR || path.join(process.cwd(),'dist'));
 const app = express();
+registerNpcAssets(app,process.cwd(),distRoot);
 const PORT = Number(process.env.PORT || 3000);
 
 registerPlayerSaves(app);
@@ -527,7 +529,8 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = distRoot;
-    app.use(express.static(distPath,{setHeaders(res,file){if(/(?:\.html|(?:^|[\\/])sw\.js)$/.test(file))res.setHeader('Cache-Control','no-store');}}));
+    // 2026-11-29 效能：assets/ 底下是內容雜湊檔名（內容變就換檔名），可長期快取，省掉每次開啟的重新驗證。
+    app.use(express.static(distPath,{setHeaders(res,file){if(/(?:\.html|(?:^|[\\/])sw\.js)$/.test(file))res.setHeader('Cache-Control','no-store');else if(/[\\/]assets[\\/][^\\/]+-[\w-]{8}\.(?:js|css)$/.test(file))res.setHeader('Cache-Control','public, max-age=31536000, immutable');}}));
     app.get("*", (req, res) => {
       res.sendFile(path.join(distPath, "index.html"));
     });
@@ -539,6 +542,9 @@ async function startServer() {
     new Promise((resolve, reject) => {
       const server = app.listen(port, process.env.SEER_HOST || "0.0.0.0", () => {
         console.log(`Server running on http://localhost:${port}`);
+        if(process.env.SEER_VERIFY_STARTUP==='1'&&process.send){
+          try{process.send(launcherStartupProof(app));}catch(error){process.send({type:'seer-startup-proof-error',message:String(error)});}
+        }
         resolve(port);
       });
       server.on("error", (err: any) => {

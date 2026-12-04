@@ -11,5 +11,13 @@ export function viewedOppExtraDown(viewer:Elf|undefined|null,stat:string):number
   const n=Number((viewer!.statStages as any)?.[stat])||0;
   return n>0?n:0;
 }
+/** 自身能力下降視為 mult 倍同等級提升（只影響能力值計算；-n → +n×mult，上限+6）。 */
+export function ownStageView(elf:Elf|undefined|null,raw:number):number{
+  const mult=Number((elf as any)?.stageViewRules?.selfDownAsUpMult)||0;
+  if(!mult||elf?.isInherentInvalid||!(raw<0))return raw;
+  return Math.min(6,-raw*mult);
+}
+/** 處於能力下降時免疫對手以「是否處於能力下降」為條件的效果：對手判定時視為不處於能力下降。 */
+export const hidesDownFromOpponent=(elf:Elf|undefined|null)=>!!(elf as any)?.stageViewRules?.immuneDownChecks&&!elf?.isInherentInvalid&&Object.values(elf?.statStages||{}).some(v=>Number(v)<0);
 /** 持有者自身有任一項能力提升：效果判定時對手視為處於能力下降。 */
 export const viewsOppAsDown=(viewer:Elf|undefined|null)=>selfUpAsOppDown(viewer)&&Object.values(viewer!.statStages||{}).some(v=>Number(v)>0);

@@ -1,5 +1,5 @@
 {
-  "count": 65,
+  "count": 68,
   "rows": [
     {
       "id": "5001",
@@ -756,7 +756,7 @@
       "sourceId": 88,
       "height": 145,
       "weight": 600,
-      "gender": "无性别",
+      "gender": "無性別",
       "body": "/seer/body/88.png",
       "appearances": [
         {
@@ -1068,6 +1068,80 @@
       ]
     },
     {
+      "id": "5056",
+      "name": "起始災厄.潘朵拉",
+      "seerId": 1400893,
+      "sourceId": 1400893,
+      "gender": "雌性",
+      "body": "/seer/body/1400893.png",
+      "appearances": [
+        {
+          "id": "pandora-banquet",
+          "name": "夜宴餘杯·潘多拉",
+          "body": "/seer/body/1400893.png",
+          "animation": "pandoraBanquet"
+        },
+        {
+          "id": "pandora-moe",
+          "name": "災厄萌妃",
+          "body": "/seer/body/1400334.png",
+          "animation": "pandoraMoe"
+        }
+      ]
+    },
+    {
+      "id": "5057",
+      "name": "無序·怒殛",
+      "seerId": 925,
+      "sourceId": 925,
+      "weight": 2000,
+      "body": "/seer/body/925.png",
+      "appearances": [
+        {
+          "id": "",
+          "name": "原始外觀",
+          "body": "/seer/body/925.png",
+          "animation": "gulzadi925"
+        }
+      ]
+    },
+    {
+      "id": "5058",
+      "name": "幻世·海瑟薇",
+      "seerId": 3529,
+      "sourceId": 3529,
+      "height": 180,
+      "weight": 60,
+      "gender": "雌性",
+      "body": "/seer/body/3529.png",
+      "appearances": [
+        {
+          "id": "",
+          "name": "原始外觀",
+          "body": "/seer/body/3529.png",
+          "animation": "hathawayOriginal"
+        },
+        {
+          "id": "hathaway-original",
+          "name": "幻世·海瑟薇",
+          "body": "/seer/body/3529.png",
+          "animation": "hathawayOriginal"
+        },
+        {
+          "id": "hathaway-police",
+          "name": "時空女警",
+          "body": "/seer/body/1400299.png",
+          "animation": "hathawayPolice"
+        },
+        {
+          "id": "hathaway-moe",
+          "name": "萌瞳薇薇",
+          "body": "/seer/body/1400239.png",
+          "animation": "hathawayMoe"
+        }
+      ]
+    },
+    {
       "id": "5041",
       "name": "岳峙淵渟.卡修斯",
       "sourceId": 3568,
@@ -1204,7 +1278,7 @@
       "sourceId": 4937,
       "height": 89,
       "weight": 130,
-      "gender": "无性别",
+      "gender": "無性別",
       "body": "/seer/body/4937.png",
       "appearances": [
         {

@@ -4,6 +4,7 @@ import {
   Home, Swords, Settings, Book, TestTubes, Sparkles, Disc, Package, Layers,
 } from "lucide-react";
 import type { ShellBridge } from "./bridge";
+import {requestPageBack} from './pageBack';
 import { LegacyScenes } from "./scenes/LegacyScenes";
 // 舊版首頁不需要先下載新版大廳；切到新版首頁時才載入，維持首頁大小預算。
 const LobbyScene = lazy(() => import("./scenes/LobbyScene").then(m => ({ default: m.LobbyScene })));
@@ -140,6 +141,7 @@ export function AegisShell({ b, onSwitchShell }: { b: ShellBridge; onSwitchShell
   const canGoBack = b.view !== "start" && b.view !== "battle";
   // 殼層返回＝頁面原本的返回語意：編輯器（編成內）回背包並清掉編輯狀態，背包走自己的返回，其餘回首頁。
   const shellBack = () => {
+    if(requestPageBack())return;
     if (b.view === "bag" && b.goBackFromBag) return b.goBackFromBag();
     if (b.view === "custom" && (b.editingElf || b.editorTab)) { b.setEditingElf(null); b.setEditorTab(undefined); return b.setView("bag"); }
     b.setView("start");
@@ -210,10 +212,10 @@ export function AegisShell({ b, onSwitchShell }: { b: ShellBridge; onSwitchShell
               {b.view === "start"
                 ? <Suspense fallback={<TechLoadingScreen />}><LobbyScene b={b} /></Suspense>
                 : b.view === "custom"
-                  ? <LegacyScenes b={b} workspace />
+                  ? <LegacyScenes b={b} workspace aegis />
                   : b.view === "bag"
-                    ? <LegacyScenes b={b} workspace />
-                    : <LegacyScenes b={b} />}
+                    ? <LegacyScenes b={b} workspace aegis />
+                    : <LegacyScenes b={b} aegis />}
             </PageErrorBoundary>
           </SceneTransition>
           </ShellBackContext.Provider>

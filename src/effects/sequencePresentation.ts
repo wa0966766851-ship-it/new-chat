@@ -215,7 +215,9 @@ export function sequenceActionLabel(a: Act, triggerLabels: Record<string, string
     case 'convert_status': return `${side}${p.from||'現有異常'}轉化為${p.status}（${p.turns}回合）`;
     case 'immune_status_turns': return `${p.turns}回合內免疫${p.reflect ? '並反彈' : ''}${p.exclude?.length?`除${p.exclude.join('、')}外`:''}${p.cls || '所有'}異常`;
     case 'immune_statdown_turns': return `${p.turns}回合內免疫能力下降`;
-    case 'clear_turn': return `消除${side}${p.polarity==='positive'?'正面':''}回合類效果`;
+    case 'clear_turn': return `消除${side}${({positive:'正面',negative:'負面',neutral:'中性',mixed:'正負兼具'} as Record<string,string>)[p.polarity]||''}回合類效果`;
+    case 'turn_effect_guard_turns': return `${p.next?'下':''}${p.turns}回合內${side}回合類效果無法被${p.from==='opponent'?'對手':''}消除`;
+    case 'not_turn_effect': return '以下效果不被視為回合類效果';
     case 'cure_status':return `解除${side}${p.statuses?.join('、')||p.cls||'所有'}異常狀態（保留BOSS特性）`;
     case 'at_round_end':return `當回合結束時執行${p.originalTarget?'（僅限原目標）':''}`;
     case 'stat_clear': return `消除${side}能力${p.kind === 'up' ? '提升' : p.kind === 'down' ? '下降' : '變化'}狀態${p.captureLevels?'，記錄實際消除級數':''}`;

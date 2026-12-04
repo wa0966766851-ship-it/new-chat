@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "summary": {
     "total": 342,
-    "needsDefinition": 205,
-    "candidateUnverified": 77,
-    "sourceChanged": 9,
+    "needsDefinition": 197,
+    "candidateUnverified": 79,
+    "sourceChanged": 15,
     "missingSource": 51,
     "semanticallyAccepted": 0
   },
@@ -993,16 +993,10 @@
       "category": "技能",
       "sourceSha256": "75df774282983c3d3a82289ab8cf306eb4dd91161928de495b2b31a029ceb99d",
       "index": 48,
-      "status": "needs-definition",
+      "status": "candidate-unverified",
       "currentRoute": "kit",
-      "convertedClauses": 2,
-      "unresolved": [
-        {
-          "index": 2,
-          "text": "🎯 50%的概率造成傷害翻倍，對手處於能力下降狀態時概率翻倍",
-          "reason": "action.chanceX2If尚無已核對的參數合約"
-        }
-      ],
+      "convertedClauses": 3,
+      "unresolved": [],
       "requiredCases": [
         "觸發及精確數值",
         "條件／成功與失敗分支",
@@ -1244,7 +1238,7 @@
         {
           "index": 0,
           "text": "必中；反轉自身能力下降狀態；出手時自身不處於能力下降狀態則恢復自身所有技能2點PP值；2回合內將受到的攻擊傷害轉化為自身體力；15%秒殺對手，若對手處於燒傷狀態，則提升至30%概率秒殺對手；下次擊敗對手時，令對方下隻出戰精靈出戰時進入焚燼狀態。",
-          "reason": "出手時自身不處於能力下降狀態則恢復自身所有技能2點PP值；2回合內將受到的攻擊傷害轉化為自身體力；15%秒殺對手；若對手處於燒傷狀態則提升至30%機率秒殺對手；下次擊敗對手時；令對方下隻出戰精靈出戰時進入焚燼狀態。"
+          "reason": "出手時自身不處於能力下降狀態則恢復自身所有技能2點PP值；15%秒殺對手；若對手處於燒傷狀態則提升至30%機率秒殺對手；下次擊敗對手時；令對方下隻出戰精靈出戰時進入焚燼狀態。"
         }
       ],
       "requiredCases": [
@@ -2369,13 +2363,8 @@
       "index": 103,
       "status": "needs-definition",
       "currentRoute": "kit",
-      "convertedClauses": 3,
+      "convertedClauses": 4,
       "unresolved": [
-        {
-          "index": 2,
-          "text": "🎯 下2回合自身造成的攻擊傷害翻倍",
-          "reason": "下2回合自身造成的攻擊傷害翻倍"
-        },
         {
           "index": 4,
           "text": "🎯 下2回合若自身選擇使用技能則無視對手能力提升狀態",
@@ -2426,17 +2415,12 @@
       "index": 105,
       "status": "needs-definition",
       "currentRoute": "kit",
-      "convertedClauses": 2,
+      "convertedClauses": 3,
       "unresolved": [
         {
           "index": 2,
           "text": "🎯 命中後100%使對手冰封，未觸發則對手下2回合先制-2",
           "reason": "對手下2回合先制-2"
-        },
-        {
-          "index": 3,
-          "text": "🎯 給對手造成傷害時，傷害數值的50%恢復自身體力",
-          "reason": "給對手造成傷害時；傷害數值的50%恢復自身體力"
         }
       ],
       "requiredCases": [
@@ -2462,7 +2446,7 @@
         {
           "index": 1,
           "text": "🎯 1回合做5~10次攻擊，每次攻擊都有20%的幾率令自身攻擊+1，速度+1，命中+1",
-          "reason": "1回合做5~10次攻擊；每次攻擊都20%的幾率令自身攻擊+1"
+          "reason": "每次攻擊都20%的幾率令自身攻擊+1"
         },
         {
           "index": 2,
@@ -3310,16 +3294,10 @@
       "category": "技能",
       "sourceSha256": "1d8ca133cb3e22be21d31963d61c003f9347d0dae6aea0de2984d3d102285593",
       "index": 143,
-      "status": "needs-definition",
+      "status": "candidate-unverified",
       "currentRoute": "kit",
-      "convertedClauses": 3,
-      "unresolved": [
-        {
-          "index": 1,
-          "text": "🎯 4回合免疫並反彈所有異常",
-          "reason": "4回合免疫並反彈所有異常"
-        }
-      ],
+      "convertedClauses": 4,
+      "unresolved": [],
       "requiredCases": [
         "觸發及精確數值",
         "條件／成功與失敗分支",
@@ -4304,13 +4282,8 @@
       "index": 175,
       "status": "needs-definition",
       "currentRoute": "kit",
-      "convertedClauses": 4,
+      "convertedClauses": 5,
       "unresolved": [
-        {
-          "index": 1,
-          "text": "🎯 5回合免疫並反彈所有異常狀態",
-          "reason": "5回合免疫並反彈所有異常狀態"
-        },
         {
           "index": 3,
           "text": "🎯 3回合內，每回合開始時使對手3項能力值-1並附加給自身，執行後若對手不處於全屬性能力下降狀態則下2回合內無法主動切換精靈",
@@ -4381,7 +4354,7 @@
         {
           "index": 2,
           "text": "■ 自身體力低於200時必定先手",
-          "reason": "自身體力低於200時必定先手"
+          "reason": "僅辨認說明標籤，尚無符合此行為的執行查詢。"
         },
         {
           "index": 3,
@@ -5180,14 +5153,14 @@
       "category": "通用特性",
       "sourceSha256": "f7cf7d126f8567418c0312d8b42827eb89c42a5807768beb2848fbbb79eb91be",
       "index": 207,
-      "status": "needs-definition",
+      "status": "source-changed",
       "currentRoute": "kit",
       "convertedClauses": 0,
       "unresolved": [
         {
           "index": 0,
-          "text": "攻擊/特攻提升 12% 且造成技能傷害時隨機選擇對方任意場下精靈/額外精靈作為增加一個攻擊目標",
-          "reason": "攻擊/特攻提升 12% 且造成技能傷害時隨機選擇對方任意場下精靈/額外精靈作為增加一個攻擊目標"
+          "text": "攻擊／特攻提升12%。登場時及每回合結束時，從對方存活的場下精靈／額外精靈中隨機預選1名額外攻擊目標，取代上次預選。自身造成技能傷害時，對預選目標另行計算並造成技能傷害，不追加該技能的其他效果。預選目標不再符合範圍時不觸發；自身離場時清除預選。",
+          "reason": "攻擊／特攻提升12%。登場時及每回合結束時；從對方存活的場下精靈／額外精靈中隨機預選1名額外攻擊目標；取代上次預選。自身造成技能傷害時；對預選目標另行計算；不追加該技能的其他效果。預選目標不再符合範圍時不觸發；自身離場時清除預選。"
         }
       ],
       "requiredCases": [
@@ -5425,14 +5398,14 @@
       "category": "通用特性",
       "sourceSha256": "f7cf7d126f8567418c0312d8b42827eb89c42a5807768beb2848fbbb79eb91be",
       "index": 216,
-      "status": "needs-definition",
+      "status": "source-changed",
       "currentRoute": "kit",
       "convertedClauses": 0,
       "unresolved": [
         {
           "index": 0,
-          "text": "攻擊/特攻提升 12% 且造成技能傷害時隨機選擇對方任意場下精靈/額外精靈作為增加一個攻擊目標",
-          "reason": "攻擊/特攻提升 12% 且造成技能傷害時隨機選擇對方任意場下精靈/額外精靈作為增加一個攻擊目標"
+          "text": "攻擊／特攻提升12%。登場時及每回合結束時，從對方存活的場下精靈／額外精靈中隨機預選1名額外攻擊目標，取代上次預選。自身造成技能傷害時，對預選目標另行計算並造成技能傷害，不追加該技能的其他效果。預選目標不再符合範圍時不觸發；自身離場時清除預選。",
+          "reason": "攻擊／特攻提升12%。登場時及每回合結束時；從對方存活的場下精靈／額外精靈中隨機預選1名額外攻擊目標；取代上次預選。自身造成技能傷害時；對預選目標另行計算；不追加該技能的其他效果。預選目標不再符合範圍時不觸發；自身離場時清除預選。"
         }
       ],
       "requiredCases": [
@@ -5823,19 +5796,24 @@
       "category": "技能",
       "sourceSha256": "2b59f7a118a9bab845de10419b656f7172dcd218631f12339c3965e2c9e40ee9",
       "index": 229,
-      "status": "needs-definition",
+      "status": "source-changed",
       "currentRoute": "kit",
       "convertedClauses": 2,
       "unresolved": [
         {
           "index": 2,
-          "text": "🎯 廢除此技能，恢復對方精靈的全部體力，消耗此技能的全部PP值並獲得等量的魔王咒怨，然後若魔王咒怨層數高於5則秒殺對手且本次造成的攻擊傷害不低於對方所有精靈體力上限之和",
-          "reason": "廢除此技能；恢復對方精靈的全部體力；消耗此技能的全部PP值並獲得等量的魔王咒怨；然後若魔王咒怨層數高於5則秒殺對手且本次造成的攻擊傷害不低於對方所有精靈體力上限之和"
+          "text": "■ 出手時，當回合內使用技能不消耗PP值",
+          "reason": "出手時；當回合內使用技能不消耗PP值"
         },
         {
           "index": 3,
-          "text": "🎯 當回合出手流程結束後若擊敗對手則對方下隻精靈出戰時100%進入詛咒狀態",
-          "reason": "當回合出手流程結束後若擊敗對手則對方下隻精靈出戰時100%進入詛咒狀態"
+          "text": "🎯 廢除此技能，恢復對方精靈的全部體力，消耗自身所有技能的全部PP值並獲得等量的魔王咒怨，然後若魔王咒怨層數高於5則秒殺對手且本次造成的攻擊傷害不低於對方所有精靈體力上限之和",
+          "reason": "廢除此技能；恢復對方精靈的全部體力；消耗自身所有技能的全部PP值並獲得等量的魔王咒怨；然後若魔王咒怨層數高於5則秒殺對手且本次造成的攻擊傷害不低於對方所有精靈體力上限之和"
+        },
+        {
+          "index": 4,
+          "text": "🎯 下次擊敗對手時，令對方下隻精靈出戰時100%進入詛咒狀態（自身下場後此待觸發效果消失）",
+          "reason": "下次擊敗對手時；令對方下隻精靈出戰時100%進入詛咒狀態；括號內機制尚未結構化：自身下場後此待觸發效果消失"
         }
       ],
       "requiredCases": [
@@ -6184,14 +6162,14 @@
       "category": "通用特性",
       "sourceSha256": "f7cf7d126f8567418c0312d8b42827eb89c42a5807768beb2848fbbb79eb91be",
       "index": 242,
-      "status": "needs-definition",
+      "status": "source-changed",
       "currentRoute": "kit",
       "convertedClauses": 0,
       "unresolved": [
         {
           "index": 0,
-          "text": "攻擊/特攻提升 12% 且造成技能傷害時隨機選擇對方任意場下精靈/額外精靈作為增加一個攻擊目標",
-          "reason": "攻擊/特攻提升 12% 且造成技能傷害時隨機選擇對方任意場下精靈/額外精靈作為增加一個攻擊目標"
+          "text": "攻擊／特攻提升12%。登場時及每回合結束時，從對方存活的場下精靈／額外精靈中隨機預選1名額外攻擊目標，取代上次預選。自身造成技能傷害時，對預選目標另行計算並造成技能傷害，不追加該技能的其他效果。預選目標不再符合範圍時不觸發；自身離場時清除預選。",
+          "reason": "攻擊／特攻提升12%。登場時及每回合結束時；從對方存活的場下精靈／額外精靈中隨機預選1名額外攻擊目標；取代上次預選。自身造成技能傷害時；對預選目標另行計算；不追加該技能的其他效果。預選目標不再符合範圍時不觸發；自身離場時清除預選。"
         }
       ],
       "requiredCases": [
@@ -6533,13 +6511,8 @@
       "index": 257,
       "status": "needs-definition",
       "currentRoute": "kit",
-      "convertedClauses": 3,
+      "convertedClauses": 4,
       "unresolved": [
-        {
-          "index": 2,
-          "text": "🎯 消除對手回合類效果，消除成功則100%令對手束縛，未觸發則本次造成的攻擊傷害翻倍",
-          "reason": "本次造成的攻擊傷害翻倍"
-        },
         {
           "index": 4,
           "text": "🎯 傷害大於300吸取對手最大體力1/3",
@@ -7067,7 +7040,7 @@
         {
           "index": 0,
           "text": "■ 自身體力低於210則必定先手",
-          "reason": "自身體力低於210則必定先手"
+          "reason": "僅辨認說明標籤，尚無符合此行為的執行查詢。"
         },
         {
           "index": 1,
@@ -7655,13 +7628,8 @@
       "index": 296,
       "status": "needs-definition",
       "currentRoute": "kit",
-      "convertedClauses": 3,
+      "convertedClauses": 4,
       "unresolved": [
-        {
-          "index": 2,
-          "text": "🎯 1回合做10-20次攻擊\r",
-          "reason": "1回合做10-20次攻擊"
-        },
         {
           "index": 4,
           "text": "🎯 若對手不處於能力提升狀態則2回合內對手體力與PP值恢復量降低100%\r",
@@ -8240,13 +8208,8 @@
       "index": 312,
       "status": "needs-definition",
       "currentRoute": "kit",
-      "convertedClauses": 5,
+      "convertedClauses": 6,
       "unresolved": [
-        {
-          "index": 2,
-          "text": "■ 無視傷害限制效果\r",
-          "reason": "無視傷害限制效果"
-        },
         {
           "index": 3,
           "text": "■ 無視免疫受到的攻擊效果\r",
@@ -8614,13 +8577,8 @@
       "index": 322,
       "status": "needs-definition",
       "currentRoute": "kit",
-      "convertedClauses": 0,
+      "convertedClauses": 1,
       "unresolved": [
-        {
-          "index": 0,
-          "text": "■ 無視傷害限制效果",
-          "reason": "無視傷害限制效果"
-        },
         {
           "index": 1,
           "text": "■ 無視攻擊技能免疫效果，但不能無視攻擊技能無效",
@@ -8730,13 +8688,8 @@
       "index": 326,
       "status": "needs-definition",
       "currentRoute": "kit",
-      "convertedClauses": 0,
+      "convertedClauses": 1,
       "unresolved": [
-        {
-          "index": 0,
-          "text": "■ 無視傷害限制效果",
-          "reason": "無視傷害限制效果"
-        },
         {
           "index": 1,
           "text": "🎯 未擊敗對手，則下回合造成的傷害提升 65%",
@@ -9211,7 +9164,7 @@
       "category": "技能",
       "sourceSha256": "785c978533f1be7f9248daae8dafc069572329368e924c2fa193306cc00db23c",
       "index": 340,
-      "status": "needs-definition",
+      "status": "source-changed",
       "currentRoute": "kit",
       "convertedClauses": 1,
       "unresolved": [
@@ -9242,7 +9195,7 @@
         },
         {
           "index": 6,
-          "text": "■ 技能無效時，自身獲得 1 層【龍魂印記】",
+          "text": "🎯 技能無效時，自身獲得 1 層【龍魂印記】",
           "reason": "自身獲得 1 層【龍魂印記】"
         }
       ],
@@ -9262,7 +9215,7 @@
       "category": "技能",
       "sourceSha256": "e076d3d3444e012e48c71b735bbc6ffd1d45a765c17accbf15c6fc0bccd26024",
       "index": 341,
-      "status": "needs-definition",
+      "status": "source-changed",
       "currentRoute": "kit",
       "convertedClauses": 0,
       "unresolved": [
@@ -9288,7 +9241,7 @@
         },
         {
           "index": 4,
-          "text": "■ 技能無效時，消除對手回合類效果，令對手【疲憊】3 回合並使其下 3 回合屬性技能命中效果失效，恢復自身全部體力",
+          "text": "🎯 技能無效時，消除對手回合類效果，令對手【疲憊】3 回合並使其下 3 回合屬性技能命中效果失效，恢復自身全部體力",
           "reason": "令對手【疲憊】3 回合並使其下 3 回合屬性技能命中效果失效"
         }
       ],

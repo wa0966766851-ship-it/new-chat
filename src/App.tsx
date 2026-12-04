@@ -12,6 +12,7 @@ import { applySavedSkillCorrections } from './data/savedSkillCorrections';
 import { resetElfStateForBattle, setDynamicMatchups } from "./utils/statCalculator";
 import {readFreeBattleSetup} from './battle/freeBattleSetup';
 import { useShellMode } from "./shell/shellMode";
+import { ONLINE_ENTRY_FROM_URL } from "./online/onlineEntry";
 import { LegacyShell, ShellSwitchButton } from "./shell/LegacyShell";
 
 import { controlScene, type ShellBridge, type AppView, type BattleFormat } from "./shell/bridge";
@@ -47,9 +48,14 @@ export default function App() {
 
 function AppContent() {
   const { allElves, customElves, addCustomElf, updateElf, deleteCustomElf, restoreDeletedElves, deletedCount } = useGameData();
-  const { mode: shellMode, toggle: toggleShell } = useShellMode();
+  const { mode: storedShellMode, toggle: toggleStoredShell } = useShellMode();
+  // 「雙人連線」捷徑（?online=1）一律用新版殼並直接進背包頁；切換介面後回到使用者自己的偏好。
+  const [onlineEntry, setOnlineEntry] = useState(ONLINE_ENTRY_FROM_URL);
+  const shellMode = onlineEntry ? "aegis" : storedShellMode;
+  // 原本偏好就是舊版時，解除強制就等於切到舊版；原本是新版則照常切換。
+  const toggleShell = () => { if (onlineEntry) { setOnlineEntry(false); if (storedShellMode === "legacy") return; } toggleStoredShell(); };
 
-  const [view, setView] = useState<AppView>("start");
+  const [view, setView] = useState<AppView>(ONLINE_ENTRY_FROM_URL ? "bag" : "start");
   /**
    * 2026-10-29：記錄「進入 bag 之前在哪」。
    * 背包已從主導航隱藏，只能從編成（custom）或大廳（start）進入；
@@ -236,7 +242,7 @@ function AppContent() {
       )}
       {showPerformanceProbe && (
         <Suspense fallback={null}>
-          <PerformanceProbe onClose={() => setShowPerformanceProbe(false)} />
+          <PerformanceProbe skin={shellMode === "aegis" ? "aegis" : "legacy"} onClose={() => setShowPerformanceProbe(false)} />
         </Suspense>
       )}
     </>

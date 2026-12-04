@@ -2,6 +2,8 @@ import type { AISettings, DecisionReport } from './types';
 import { AI_STYLES, AI_RISKS } from './styles';
 
 export const AI_SETTINGS_KEY = 'seer_local_battle_ai_v1';
+/** 官方文件範例使用的快速模型；設定頁可改成金鑰可用的其他 Gemini 模型。 */
+export const DEFAULT_MODEL_NAME = 'gemini-decision-1';
 export const AI_SETTINGS_EVENT = 'seer-ai-settings';
 export const AI_DECISION_EVENT = 'seer-ai-decision';
 export const DEFAULT_AI_SETTINGS: AISettings = { mode: 'planner', difficulty: 'balanced', style: 'balanced', risk:'balanced', budgetMs: 600, explain: true };
@@ -20,6 +22,8 @@ export function normalizeAISettings(input: Partial<AISettings> | null | undefine
     explain: typeof input?.explain === 'boolean' ? input.explain : true,
     modelEnabled: input?.modelEnabled === true,
     modelTimeoutMs: number(input?.modelTimeoutMs, 1000, 120000, 15000),
+    modelName: typeof input?.modelName === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(input.modelName) ? input.modelName : DEFAULT_MODEL_NAME,
+    modelAuthority: input?.modelAuthority === 'assist' ? 'assist' : 'lead',
     allowOffensivePotions: input?.allowOffensivePotions !== false,
     allowStatusPotions: input?.allowStatusPotions !== false,
     allowDamagePotions: input?.allowDamagePotions !== false,

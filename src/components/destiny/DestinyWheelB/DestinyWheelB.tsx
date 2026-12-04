@@ -55,10 +55,11 @@ function WheelRitual({ animated }: { animated: boolean }) {
 }
 
 /**
- * 命運之輪 B 頁：以拾光行記為基礎重新打造的介面。與舊頁共用 useDestinyDraft（資料流、onStartBattle 簽名不變）。
- * 章節：00 序章／01 輪盤／02 圖版／03 禁選／04 編隊。
+ * 命運之輪 B 頁：以拾光行記為基礎重新打造的介面，2026-12-03 起為唯一頁面。
+ * 與舊頁共用 useDestinyDraft（資料流、onStartBattle 簽名不變）；經典版已從所有入口隱藏，
+ * 故不再提供 onSwitchToA／「經典版」按鈕。章節：00 序章／01 輪盤／02 圖版／03 禁選／04 編隊。
  */
-export default function DestinyWheelB({ draft, onBack, onSwitchToA }: { draft: DestinyDraft; onBack: () => void; onSwitchToA: () => void }) {
+export default function DestinyWheelB({ draft, onBack }: { draft: DestinyDraft; onBack: () => void }) {
   useScopedStyle("destiny-wheel-b-css", dwbCss + draftLayoutCss);
   const d = draft;
   const shellBack = useShellBack();
@@ -165,7 +166,6 @@ export default function DestinyWheelB({ draft, onBack, onSwitchToA }: { draft: D
             onClick={() => d.setBattleMode(m => (m === "PVE" ? "PVP" : "PVE"))}>{battleMode}</button>
           <button type="button" className={`dwb-tbtn${blueprint ? " on" : ""}`} data-testid="b-blueprint" data-key="B" aria-pressed={blueprint} title="圖紙：說明層與判定來源" onClick={() => setBlueprint(v => !v)}>圖紙</button>
           <button type="button" className={`dwb-tbtn${staticMode ? " on" : ""}`} data-testid="b-static" aria-pressed={staticMode} title="靜態：關閉視差與動畫" onClick={() => setStaticMode(v => !v)}>靜態</button>
-          <button type="button" className="dwb-tbtn" data-testid="b-switch-a" title="切到經典版面（進度保留）" onClick={onSwitchToA}>經典版</button>
         </div>
       </header>
 

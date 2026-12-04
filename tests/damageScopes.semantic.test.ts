@@ -37,7 +37,7 @@ for (const side of ['p1','p2'] as const) {
     assert.equal(switched.multiplier,1);
   }
 }
-const vite=await createServer({server:{middlewareMode:true,hmr:false,watch:null},appType:'custom'});
+const vite=await createServer({configFile:false,optimizeDeps:{noDiscovery:true,include:[]},resolve:{preserveSymlinks:true},server:{middlewareMode:true,hmr:false,watch:null},appType:'custom'});
 try {
   const {buildDamageAPIs}=await vite.ssrLoadModule('/src/battle/contextBuilders.ts');
   for (const side of ['p1','p2'] as const) {
@@ -45,7 +45,9 @@ try {
     const state:any={p1:elf('a'),p2:elf('b'),p1Marks:[],p2Marks:[],p1Timers:[],p2Timers:[],p1RegistryState:{},p2RegistryState:{}};
     state[`${side}Marks`]=[{id:'nt',name:'非真實',count:1,ownerBattleId:state[side].battleId,effects:{nonTrueDamageDealtMultiplier:2}}];
     state[`${target}Marks`]=[{id:'atk',name:'攻擊易傷',count:1,ownerBattleId:state[target].battleId,effects:{damageTakenIncreasePercentPerStack:0.5}}];
-    const api=buildDamageAPIs({side,self:state[side],opp:state[target],syncStateRef:{current:state},pushEffect:(e:any)=>emitted.push(e),getBattleEventContext:()=>({})});
+    const context=(owner:'p1'|'p2')=>({actor:owner,targetSide:owner==='p1'?'p2':'p1',self:state[owner],target:state[owner==='p1'?'p2':'p1'],activeP1:state.p1,activeP2:state.p2,
+      p1Timers:state.p1Timers,p2Timers:state.p2Timers,getMarks:()=>[],getStatuses:()=>({}),getPlayerState:()=>undefined,getOpponentState:()=>undefined,getFullTeam:(s:'p1'|'p2')=>[state[s]],addLog(){}});
+    const api=buildDamageAPIs({side,self:state[side],opp:state[target],syncStateRef:{current:state},pushEffect:(e:any)=>emitted.push(e),getBattleEventContext:context});
     assert.equal(api.applyTrueDamage(target,100),100,'真實排除非真實與攻擊易傷');
     assert.equal(api.applyFixedDamage(target,100),200);
     assert.equal(api.applyPercentDamage(target,0.1),200);
@@ -91,7 +93,7 @@ for(const side of ['p1','p2'] as const){
  for(const category of categories){const d=comp(category,true);OPS.nullify_incoming(ctx,{kind:'非真實'},{event:{data:{damageComp:d}}} as any);assert.equal(d.multiplier,matchesDamageTypes(['non_true'],category)?0:1,`神降/${category}`);}
 }
 function isSkill(category:string){return matchesDamageTypes(['skill'],category);}
-const engine=await createServer({server:{middlewareMode:true,hmr:false,watch:null},appType:'custom'});
+const engine=await createServer({configFile:false,optimizeDeps:{noDiscovery:true,include:[]},resolve:{preserveSymlinks:true},server:{middlewareMode:true,hmr:false,watch:null},appType:'custom'});
 try{
  const {buildDamageAPIs}=await engine.ssrLoadModule('/src/battle/contextBuilders.ts');
  // 雷神增傷已是 Kit op：以測試用魂印註冊表入口（舊 handler 已空殼）轉呼叫同一組 op，驗證真正造成方入口的乘算組合。

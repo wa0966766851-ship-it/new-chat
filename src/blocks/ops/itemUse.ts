@@ -132,11 +132,13 @@ export function itemUseOperations(deps: { addBlockTimer?: AddBlockTimer } = {}) 
         changePp(ctx,ctx.targetSide,opponent,s=>Math.min(getMaxPp(s,opponent),s.pp+Math.floor(pp*p.restoreRatio)),true);
       }
       const elf=ctx.getFullTeam(ctx.actor).find(e=>identity(e)===identity(active))||active;
-      changePp(ctx,ctx.actor,elf,s=>Math.max(0,s.pp-pp));
+      // 倍率扣除（2×1.15＝2.3）會出現小數：扣除後的 PP 與 PP 上限一律無條件捨去（2026-12-01 使用者規則）。
+      changePp(ctx,ctx.actor,elf,s=>Math.max(0,Math.floor(s.pp-pp)));
       const now=ctx.getFullTeam(ctx.actor).find(e=>identity(e)===identity(elf))||elf;
       ctx.updateElf(ctx.actor,{skills:now.skills.map(s=>{
-        const max=Math.max(0,getMaxPp(s,now)-pp);
-        return {...s,ppMaxOffset:(s.ppMaxOffset||0)-pp,pp:Math.min(s.pp,max),currentPp:Math.min(s.pp,max)};
+        const before=getMaxPp(s,now),max=Math.max(0,Math.floor(before-pp));
+        const cur=Math.floor(Math.min(s.pp,max));
+        return {...s,ppMaxOffset:(s.ppMaxOffset||0)-(before-max),pp:cur,currentPp:cur};
       })});return true;
     },
     damage_parity_next:(ctx:BattleEventContext,p:any,st:RunState):boolean=>{

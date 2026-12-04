@@ -43,8 +43,8 @@ export function constraint(ctx: BattleEventContext, side: Side, key: string): an
 }
 
 export function timed(ctx: BattleEventContext, side: Side, id: string, rounds: number,
-  payload: Timer['payload'], next = false, source: 'skill' | 'soulmark' = 'skill', missed = true, kind?:'turn_effect'|'round_counter'): void {
-  const presentation = makeEffectPresentation(payload, source === 'skill' ? ctx.skill?.name || ctx.self.soulMark?.name || ctx.self.name : ctx.self.soulMark?.name || ctx.self.name);
+    payload: Timer['payload'], next = false, source: 'skill' | 'soulmark' = 'skill', missed = true, kind?:'turn_effect'|'round_counter', label?: string): void {
+    const presentation = makeEffectPresentation(payload, source === 'skill' ? ctx.skill?.name || ctx.self.soulMark?.name || ctx.self.name : ctx.self.soulMark?.name || ctx.self.name, label);
   ctx.addTimerTo(side, { id, name: presentation.label, presentation, description: presentation.description, remaining: rounds, tickAt: 'round_end',
     kind: kind??(source === 'skill' ? 'turn_effect' : 'round_counter'), source, scope: 'elf',
     persistsOffField: false, pendingActivation: next, payload }, ctx.goesFirst === false && missed);
@@ -97,5 +97,5 @@ export function drain(ctx: BattleEventContext, amount: number, type: 'fixed' | '
     else ctx.applyHeal(ctx.actor, receipt.settledAmount, opts);
   };
   if (type === 'true') ctx.applyTrueDamage(ctx.targetSide, Math.floor(amount), undefined, undefined, undefined, { onSettled: finish });
-  else ctx.applyPinkDamage(ctx.targetSide, Math.floor(amount), undefined, undefined, undefined, type, { onSettled: finish });
+  else ctx.applyPinkDamage(ctx.targetSide, Math.floor(amount), undefined, undefined, undefined, type, { onSettled: finish,...(type==='percent'&&ctx.target.maxHp>0?{percentBasis:{base:ctx.target.maxHp,ratio:amount/ctx.target.maxHp}}:{}) });
 }

@@ -220,7 +220,7 @@ export function resetElfStateForBattle(elf: Elf, isStarter: boolean = false, sui
       const originalMax = isSkillStone(s) ? stoneBasePp(s) : s.maxPp !== undefined ? s.maxPp : (s.pp !== undefined ? s.pp : 5);
       // 投石者（墜星特有）：裝備的技能石 PP 上限 +10
       const stoneOffset = isSkillStone(s) && isStoneThrower(cloned) ? 10 : 0;
-      const effectiveMax = Math.max(0, originalMax + (s.ppMaxOffset || 0) + (cloned.globalPpMaxOffset || 0) + stoneOffset);
+      const effectiveMax = Math.max(0, Math.floor(originalMax + (s.ppMaxOffset || 0) + (cloned.globalPpMaxOffset || 0) + stoneOffset));
       const cleanSk: any = {
         ...s,
         maxPp: originalMax,
@@ -264,6 +264,10 @@ export function resetElfStateForBattle(elf: Elf, isStarter: boolean = false, sui
   cloned.battleStatuses = {};
   cloned.effects = [];
   cloned.marks = [];
+  // Per-battle views and fatal seals must not leak through a saved/team elf.
+  // Entrance registries rebuild permanent soul/trait rules for this battle.
+  delete (cloned as any).stageViewRules;
+  delete (cloned as any).fatalResistSeal;
   cloned.demonShackles = undefined;
   
   const suitDef = suit ? SUIT_CATALOG[suit] : undefined;
@@ -291,12 +295,9 @@ export function resetElfStateForBattle(elf: Elf, isStarter: boolean = false, sui
   delete (cloned as any).puniShengYingStacks;
   delete (cloned as any).puniHolyLightTurns;
   delete (cloned as any).marsRecordedStatuses;
-  const isWarrior = Boolean(cloned.name === "無序.六刃" || cloned.name === "無序·六刃" || cloned.soulMark?.name === "無序" || cloned.soulMark?.wuxu_trait || cloned.soulMark?.trait_warrior || cloned.alienTraits?.gen2Trait?.name?.includes("戰士"));
-  if (isWarrior) {
-    cloned.isConcealed = true;
-  } else {
-    delete (cloned as any).isConcealed;
-  }
+  // 隱匿是戰鬥效果，清除存檔殘留後由登場註冊表／實際特質附加。
+  // 名稱、共用皮膚或魂印的顯示名稱都不能令精靈自動失去身分。
+  delete cloned.isConcealed;
   if (cloned.name === "湮滅之主・咤克斯" || cloned.id === "zhakesi" || cloned.soulMark?.name === "咤") {
     delete cloned.alienTraits;
     delete cloned.isAlienElf;

@@ -137,7 +137,7 @@ try {
   for (const side of ['p2']) {
     await act(async () => root.render(React.createElement(ElfAvatar, { elf: { id: 'secret', name: '秘密身份', path: '/secret-real-image.png', isConcealed: true }, kind: 'body', battleSide: side })));
     const ghost = document.querySelector('img')!;
-    assert.ok(ghost.src.endsWith('/elf-art/unknown_myth_ghost_body.png'));
+    assert.ok(/\/elf-art\/unknown_myth_ghost_body\.(webp|png)$/.test(ghost.src)); // 2026-11-29：WebP 優先、PNG 備援
     assert.equal(ghost.alt, '未知精靈'); assert.equal(ghost.style.transform, '');
     assert.ok(!document.body.innerHTML.includes('/secret-real-image.png'));
   }

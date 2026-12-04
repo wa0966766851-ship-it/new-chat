@@ -5,6 +5,11 @@ import type { SettlementOptions } from '../battle/settlementReceipt';
 import type {StatusOrigin} from '../battle/statusOrigin';
 
 export enum EffectTiming {
+  POTION_DAMAGE = 'POTION_DAMAGE',
+  RECOVERY_RESOLVED = 'RECOVERY_RESOLVED',
+  BEFORE_STATUS_INFLICT = 'BEFORE_STATUS_INFLICT',
+  /** 施加異常的正式結果，派給來源個體；反彈／免疫失敗不算成功附加。 */
+  AFTER_STATUS_INFLICT = 'AFTER_STATUS_INFLICT',
   ACTUAL_SKILL_USE = 'ACTUAL_SKILL_USE',
   ACTIVE_HP_CHANGED = 'ACTIVE_HP_CHANGED',
   STAT_CHANGED = "STAT_CHANGED",
@@ -99,6 +104,7 @@ export enum EffectTiming {
   ON_PP_CONSUME = "ON_PP_CONSUME",
   BEFORE_TURN_RESOLVE = "BEFORE_TURN_RESOLVE",
   MODIFY_PRIORITY = "MODIFY_PRIORITY",
+  FINALIZE_PRIORITY = "FINALIZE_PRIORITY",
   CHECK_REBIRTH_PENDING = "CHECK_REBIRTH_PENDING",
   /** 異常附加前（受方魂印）。data: { status, duration, prevented, targetSide（受方）, sourceSide（施加方） } */
   BEFORE_STATUS_APPLY = "BEFORE_STATUS_APPLY",
@@ -112,6 +118,7 @@ export enum EffectTiming {
   TURN_EFFECTS_CLEARED = "TURN_EFFECTS_CLEARED",
   BEFORE_STAT_CHANGE = 'BEFORE_STAT_CHANGE',
   PP_CHANGED = 'PP_CHANGED',
+  ELF_STATE_CHANGED = 'ELF_STATE_CHANGED',
   STAT_BOOST_CLEARED = 'STAT_BOOST_CLEARED',
   RESOURCE_CHANGED = 'RESOURCE_CHANGED',
   BEFORE_INSTANT_KILL = 'BEFORE_INSTANT_KILL',
@@ -193,8 +200,15 @@ export type DamageCategory = "skill_attack" | "skill_attribute" | "skill_extra_a
 export type DamageNode = "attack_damage" | "skill_effect" | "extra_action";
 
 export interface DamageComputation {
+  /** 延後計算2的次方，避免大量翻倍先溢位，再與免疫相乘產生NaN。 */
+  binaryExponent?:number;
+  partialDamageConversions?:Map<string,{ratio:number;apply:(amount:number)=>void}>;
   /** 實際造成傷害的一方；供受方效果區分敵方傷害與自身傷害。 */
   sourceSide?: 'p1' | 'p2';
+  sourceBattleId?: string;
+  percentBase?:number;
+  percentRatio?:number;
+  percentFlat?:number;
   incomingDamageImmunity?:boolean; // 正式受方100%免傷；不同於抵擋、上限、取整或造成者傷害歸零。
   incomingDamageCancellation?:'block'|'conversion'; // 明確抵擋／轉化不以倍率0冒充免疫。
   damageBlocks?:Map<string,(amount:number)=>void>;
@@ -259,7 +273,7 @@ export interface BattleEventContext {
   contextForElf?: (side:'p1'|'p2',owner:Elf) => BattleEventContext;
   /** 所有傷害類型的指定精靈入口；場下不偷換成真實傷害。 */
   applyDamageToElf?: (side: 'p1' | 'p2', targetId: string, amount: number, type: DamageCategory,
-    opts?: { elem?: string; label?: string; onSettled?: import('../battle/settlementReceipt').SettlementCallback; onCalculated?:import('../battle/damageCalculation').DamageCalculationOptions['onCalculated']; reaction?: boolean; applyTypeMatchup?: boolean; pure?: boolean }) => number;
+    opts?: { elem?: string; label?: string; onSettled?: import('../battle/settlementReceipt').SettlementCallback; onCalculated?:import('../battle/damageCalculation').DamageCalculationOptions['onCalculated']; reaction?: boolean; applyTypeMatchup?: boolean; pure?: boolean;formulaSkill?:Skill;isCrit?:boolean;percentBasis?:import('../battle/damageCalculation').DamageCalculationOptions['percentBasis'] }) => number;
   /** 驅逐：以共用切換隔離狀態，但跳過主動／死亡／登場鉤子。 */
   expel?: (side: 'p1' | 'p2') => boolean;
   /** 當前傷害及其衍生反應收尾；不是下一次出招，不重跑傷害或PP。 */
@@ -310,7 +324,7 @@ export interface BattleEventContext {
   getStatuses: (elf: Elf) => Record<string, number>;
   applyPinkDamage: (side: "p1" | "p2", amount: number, label?: string, activeP1?: Elf, activeP2?: Elf, dmgType?: string, opts?: { pure?: boolean } & import('../battle/damageCalculation').DamageCalculationOptions) => number;
   applyTrueDamage: (side: "p1" | "p2", amount: number, label?: string, activeP1?: Elf, activeP2?: Elf, opts?: SettlementOptions) => number;
-  applySkillTypeDamage: (side: "p1" | "p2", amount: number, label?: string, opts?: { ignoreBlock?: boolean; ignoreLimit?: boolean; ignoreShield?: boolean; floor?: number; elem?: string; category?: "skill_attack" | "skill_attribute" | "skill_extra_action"; node?: DamageNode; pure?: boolean; applyTypeMatchup?: boolean; appendToAttack?: boolean }) => number;
+  applySkillTypeDamage: (side: "p1" | "p2", amount: number, label?: string, opts?: { ignoreBlock?: boolean; ignoreLimit?: boolean; ignoreShield?: boolean; floor?: number; elem?: string; category?: "skill_attack" | "skill_attribute" | "skill_extra_action"; node?: DamageNode; pure?: boolean; applyTypeMatchup?: boolean; appendToAttack?: boolean;formulaSkill?:Skill;isCrit?:boolean }) => number;
   /** 舊汲取入口（真實傷害）。吸取請使用明確 fixed／percent 的 queueHpDrain。 */
   applyAbsorb: (side: "p1" | "p2", amount: number, label?: string, opts?: SettlementOptions) => void;
   
@@ -345,8 +359,8 @@ export interface BattleEventContext {
   trackCodeExec: (blockName: string, description: string, codeSnippet: string) => void;
   
   // Utilities
-  clearTurnEffectsOf: (side: "p1" | "p2", elf?: Elf, polarity?:'positive') => boolean;
-  hasTurnEffectOn: (side: "p1" | "p2") => boolean;
+  clearTurnEffectsOf: (side: "p1" | "p2", elf?: Elf, polarity?:import('../battle/turnEffectPolarity').TurnEffectFilter) => boolean;
+  hasTurnEffectOn: (side: "p1" | "p2", polarity?: import('../battle/turnEffectPolarity').TurnEffectFilter) => boolean;
   addTimerTo: (side: "p1" | "p2", timer: Timer, isLateMover: boolean) => void;
   consumeTimer?: (side: "p1" | "p2", id: string) => void;
   /** 額外行動：於該方出手流程結束後（後手出手前）逐一執行，每次為獨立的傷害節點（類別：額外行動傷害） */

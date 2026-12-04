@@ -15,7 +15,20 @@ Object.assign(globalThis, { window: dom.window, document: dom.window.document, l
 let seed = 11; const realRandom = Math.random; Math.random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
 
 const { createRoot } = await import('react-dom/client');
-const { default: Wheel } = await import('../src/components/DestinyWheelScreen');
+// 2026-12-03：經典版已從入口隱藏，此測試直接 import Classic 保留 D-02~D-11 回歸。
+// Classic 需要 draft prop，與 DestinyWheelScreen 一樣用 useDestinyDraft 建立。
+const { default: Classic } = await import('../src/components/destiny/DestinyWheelClassic');
+const { default: WheelB } = await import('../src/components/destiny/DestinyWheelB/DestinyWheelB');
+const { useDestinyDraft } = await import('../src/components/destiny/useDestinyDraft');
+const Wheel = ({ allElves, onBack, onStartBattle }: any) => {
+  const draft = useDestinyDraft({ allElves, onBack, onStartBattle });
+  return React.createElement(Classic, { draft, allElves, onBack, onSwitchToB: () => {} });
+};
+// B 頁無 emoji 的檢查用真正的 DestinyWheelB（經典版已隱藏，但 B 頁仍要验）。
+const WheelBWrap = ({ allElves, onBack, onStartBattle }: any) => {
+  const draft = useDestinyDraft({ allElves, onBack, onStartBattle });
+  return React.createElement(WheelB, { draft, onBack });
+};
 const { describeAllRankRules, DESTINY_RANK_LABEL } = await import('../src/utils/destinyRankMeta');
 const { DISPLAY_RANK_RULES } = await import('../src/utils/elfDisplayRank');
 const { default: legacyCss } = await import('../src/components/destiny/destinyLegacyPaperCss');
@@ -32,7 +45,7 @@ const btn = (t: string) => [...document.querySelectorAll('button')].find(b => b.
 const click = async (el: Element | null | undefined, w = '') => { assert.ok(el, w); await act(async () => (el as HTMLElement).click()); };
 const emoji = /\p{Extended_Pictographic}/u;
 const noEmoji = (where: string) => { const m = document.body.textContent!.match(emoji); assert.ok(!m, `${where} 不得有 emoji：${m?.[0]}`); };
-const mount = async () => { localStorage.setItem('destinyWheelView', 'A'); await act(async () => root.render(React.createElement(Wheel, { key: Math.random(), allElves: elves, onBack: () => {}, onStartBattle: () => {} }))); await wait(60); };
+const mount = async () => { await act(async () => root.render(React.createElement(Wheel, { key: Math.random(), allElves: elves, onBack: () => {}, onStartBattle: () => {} }))); await wait(60); };
 
 try {
   // ---- D-03 / D-10：介紹頁規則文字由規則表產生，無舊門檻、無 emoji、無裝飾字 ----
@@ -58,7 +71,8 @@ try {
 } finally { /* 第二段流程使用新的 root */ }
 
 const root3 = createRoot(document.getElementById('root')!);
-const mount3 = async (view: 'A' | 'B') => { localStorage.setItem('destinyWheelView', view); await act(async () => root3.render(React.createElement(Wheel, { key: Math.random(), allElves: elves, onBack: () => {}, onStartBattle: () => {} }))); await wait(60); };
+const mount3 = async (_view: 'A' | 'B' = 'A') => { await act(async () => root3.render(React.createElement(Wheel, { key: Math.random(), allElves: elves, onBack: () => {}, onStartBattle: () => {} }))); await wait(60); };
+const mountB = async () => { await act(async () => root3.render(React.createElement(WheelBWrap, { key: Math.random(), allElves: elves, onBack: () => {}, onStartBattle: () => {} }))); await wait(60); };
 try {
   await mount3('A'); await click(btn('立即前往抽卡')); await wait(1600);
   await click(btn('點一次全翻所有牌')); noEmoji('揭曉頁');
@@ -102,7 +116,7 @@ try {
   console.log('通過：D-11 魔術邊距改為具名變數');
 
   // ---- B 頁各階段無 emoji ----
-  await mount3('B'); noEmoji('B 序章'); await click(document.querySelector('[data-testid="b-start"]')); noEmoji('B 輪盤'); await wait(1600);
+  await mountB(); noEmoji('B 序章'); await click(document.querySelector('[data-testid="b-start"]')); noEmoji('B 輪盤'); await wait(1600);
   await click(document.querySelector('[data-testid="b-reveal-all"]')); noEmoji('B 圖版'); await click(document.querySelector('[data-testid="b-blueprint"]')); noEmoji('B 圖紙');
   await click(document.querySelector('[data-testid="b-next-ban"]')); noEmoji('B 禁選'); console.log('通過：B 頁無 emoji');
 } finally { Math.random = realRandom; (globalThis as any).setTimeout = realST; (globalThis as any).clearTimeout = realCT; await act(async () => root3.unmount()); dom.window.close(); }

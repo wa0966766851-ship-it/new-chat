@@ -3,9 +3,11 @@ import {randomBytes} from 'node:crypto';
 import {P2P_RULES_VERSION,type RoomAdmission} from '../src/online/protocol';
 
 type Mode='peak'|'destiny';
-type Ticket={token:string;mode:Mode;expires:number;admission?:RoomAdmission;opponent?:string};
+type Ticket={token:string;mode:Mode;expires:number;admission?:RoomAdmission;opponent?:string;owner:string};
+/** 同一來源同時排隊的上限（同機兩個視窗仍可互配；避免單一來源塞滿 256 張配對券）。 */
+const TICKETS_PER_OWNER=4;
 /** Queue owns no player saves, API credentials or battle engine state. */
-export function matchmakingRouter(createPair:(mode:Mode)=>[RoomAdmission,RoomAdmission]|undefined,closeRoom:(code:string)=>void,now=Date.now){
+export function matchmakingRouter(createPair:(mode:Mode,owner:string)=>[RoomAdmission,RoomAdmission]|undefined,closeRoom:(code:string)=>void,now=Date.now,ownerOf:(req:express.Request)=>string=req=>req.ip||'unknown'){
  const router=express.Router(),tickets=new Map<string,Ticket>();
  const sweep=()=>{for(const [id,t]of tickets)if(now()>=t.expires){if(t.admission)closeRoom(t.admission.code);tickets.delete(id);}};
  const access=(req:express.Request)=>{
@@ -17,11 +19,13 @@ export function matchmakingRouter(createPair:(mode:Mode)=>[RoomAdmission,RoomAdm
   if(req.body?.version!==P2P_RULES_VERSION){res.status(409).json({error:'配對規則版本不同'});return;}
   if(!['peak','destiny'].includes(req.body?.mode)||Object.keys(req.body).length!==2){res.status(400).json({error:'請選擇巔峰或命運之輪'});return;}
   if(tickets.size>=256){res.status(503).json({error:'配對佇列已滿'});return;}
+  const owner=ownerOf(req);
+  if([...tickets.values()].filter(t=>t.owner===owner).length>=TICKETS_PER_OWNER){res.status(429).json({error:'同時排隊的配對過多'});return;}
   const id=randomBytes(12).toString('base64url'),token=randomBytes(32).toString('base64url');
-  const ticket:Ticket={token,mode:req.body.mode,expires:now()+120000};
+  const ticket:Ticket={token,mode:req.body.mode,expires:now()+120000,owner};
   const waiting=[...tickets].find(([,t])=>t.mode===ticket.mode&&!t.admission);
   if(waiting){
-   const pair=createPair(ticket.mode);
+   const pair=createPair(ticket.mode,owner);
    if(!pair){res.status(503).json({error:'目前無法建立配對房間'});return;}
    const [otherId,other]=waiting;
    other.admission=pair[0];other.opponent=id;other.expires=now()+60000;

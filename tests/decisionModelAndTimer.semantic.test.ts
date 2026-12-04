@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'vite';
-const server=await createServer({server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',logLevel:'silent'});
+const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true,include:[]},resolve:{preserveSymlinks:true},server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',logLevel:'silent'});
 const load=(path:string)=>server.ssrLoadModule('/src/'+path+'.ts');
 const {createBattleEngine}=await load('engine/battleEngine');
 const {normalizeAISettings,DEFAULT_AI_SETTINGS}=await load('battle/ai/settings');
@@ -60,6 +60,38 @@ try {
     const bad=createAssistedAIClient(fake,async()=>{throw Error('network');});assert.deepEqual((await bad.decide(req)).action,report.action);bad.dispose();
     const low=createAssistedAIClient(fake,async()=>({choice:'a1',confidence:0.1}));assert.deepEqual((await low.decide(req)).action,report.action);low.dispose();
   });
+  await check('相同公開局面重用模型結果；能力／模型變更、取消與錯誤不誤用快取',async()=>{
+    let calls=0;
+    const fake={start(){},dispose(){},async decide(){return report;}};
+    const client=createAssistedAIClient(fake,async()=>{calls++;return {choice:'a1',confidence:.95};});
+    await client.decide(req);
+    const hit=await client.decide({...req,state:structuredClone(req.state)});
+    assert.equal(calls,1);assert.equal(hit.model.cacheHit,true);
+    const changed=structuredClone(req);changed.state.p1.currentHp--;
+    await client.decide(changed);assert.equal(calls,2);
+    await client.decide({...req,settings:{...req.settings,modelName:'another-model'}});assert.equal(calls,3);
+    client.cancel();await client.decide(req);assert.equal(calls,4);client.dispose();
+    let errors=0;
+    const bad=createAssistedAIClient(fake,async()=>{errors++;throw Error('temporary');});
+    await bad.decide(req);await bad.decide(req);assert.equal(errors,2);bad.dispose();
+  });
+  await check('模型主導：分數不近也採用；本地驗算會被藥劑擊殺或最差明顯更糟才否決；錯誤寫明原因',async()=>{
+    const base={...report,mode:'planner',candidates:report.candidates.map((c:any,i:number)=>({...c,score:i?c.score-500:c.score,samples:2,worst:i?-50:0}))};
+    const dto=buildDecisionContext(req,base);
+    const fake={start(){},dispose(){},async decide(){return base;}};
+    const used=createAssistedAIClient(fake,async()=>({choice:'a1',confidence:0.7,reason:'先換人保留領先'}));
+    const r1=await used.decide(req);assert.deepEqual(r1.action,dto.shortlist[1].action);assert.equal(r1.model.status,'used');assert.equal(r1.model.reason,'先換人保留領先');used.dispose();
+    const assist=createAssistedAIClient(fake,async()=>({choice:'a1',confidence:0.7}));
+    const r2=await assist.decide({...req,settings:{...req.settings,modelAuthority:'assist'}});assert.deepEqual(r2.action,base.action,'輔助模式分數差太多不採用');assist.dispose();
+    const lethal={...base,candidates:base.candidates.map((c:any,i:number)=>i?{...c,losesToLethalPotion:true}:c)};
+    const veto=createAssistedAIClient({start(){},dispose(){},async decide(){return lethal;}},async()=>({choice:'a1',confidence:0.9}));
+    const r3=await veto.decide(req);assert.deepEqual(r3.action,lethal.action);assert.equal(r3.model.status,'vetoed');assert.match(r3.model.veto,/藥劑擊殺/);veto.dispose();
+    const worse={...base,candidates:base.candidates.map((c:any,i:number)=>i?{...c,worst:-200}:c)};
+    const veto2=createAssistedAIClient({start(){},dispose(){},async decide(){return worse;}},async()=>({choice:'a1',confidence:0.9}));
+    const r4=await veto2.decide(req);assert.equal(r4.model.status,'vetoed');assert.match(r4.model.veto,/最差情況/);veto2.dispose();
+    const err=createAssistedAIClient(fake,async()=>{throw Error('找不到這個模型（HTTP 404）');});
+    const r5=await err.decide(req);assert.equal(r5.model.status,'error');assert.match(r5.model.error,/404/);err.dispose();
+  });
   await check('模型同意與低信心平手可區分；玩家選招前啟動，同局面重用一次結果',async()=>{
     let calls=0, resolve:any, payload:any;
     const fake={start(){},dispose(){},async decide(){return report;}};
@@ -86,13 +118,15 @@ try {
       return new Promise(()=>{});
     });
     try {
-      const slow=client.decide({...req,settings:{...req.settings,mode:'planner',budgetMs:100}});
+      // 2026-11-30：開啟模型時 AI 回合等到「模型請求上限」（+300ms）才放棄模型，不再只等本地思考時間。
+      const slow=client.decide({...req,settings:{...req.settings,mode:'planner',budgetMs:100,modelTimeoutMs:1000}});
       assert.equal(started,1,'不等待本地完成才送模型');
       finishLocal();
       const result=await slow;
       assert.equal(signal?.aborted,true);
       assert.equal(result.mode,'planner');assert.equal(result.completedSweeps,1);
-      assert.equal(result.timing.waitBudgetMs,100);
+      assert.equal(result.timing.waitBudgetMs,1300);
+      assert.equal(result.model?.status,'timeout','逾時要標示出來，不能默默改用本地');
       assert.equal(result.timing.firstSweepMs,18);
       assert.equal(result.timing.modelWaitExpired,true);
     } finally {client.dispose();}

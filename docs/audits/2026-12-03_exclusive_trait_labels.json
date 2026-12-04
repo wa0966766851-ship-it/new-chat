@@ -1,0 +1,1087 @@
+{
+  "schemaVersion": 3,
+  "source": "current DEFAULT_ELVES + imported elves",
+  "scope": "只有專屬特性使用單字；所有特質保持完整名稱",
+  "mnemonic": "只有魂印（專屬特性）用單字；通用特性、通用特質、專屬特質、二代特質一律全名。看欄位不看字數：generalTrait＝通用特性，alienTrait＝通用特質。",
+  "categoryFields": {
+    "exclusive_ability": "soulMark",
+    "general_ability": "trait、alienTraits.generalTrait",
+    "general_trait": "alienTraits.alienTrait",
+    "exclusive_trait": "alienTraits.exclusiveTrait、alienTraits.exclusiveTraits[]",
+    "gen2_trait": "alienTraits.gen2Trait"
+  },
+  "rows": [
+    {
+      "elfId": "5001",
+      "elfName": "悲歌.索比拉特",
+      "kind": "專屬特性",
+      "name": "黯",
+      "nameCharacters": 1,
+      "configuredBadge": "黯",
+      "badgeCharacters": 1,
+      "displayGlyph": "黯"
+    },
+    {
+      "elfId": "5002",
+      "elfName": "帝皇之盾",
+      "kind": "專屬特性",
+      "name": "盾",
+      "nameCharacters": 1,
+      "configuredBadge": "盾",
+      "badgeCharacters": 1,
+      "displayGlyph": "盾"
+    },
+    {
+      "elfId": "5003",
+      "elfName": "天蓬元帥八戒",
+      "kind": "專屬特性",
+      "name": "淨",
+      "nameCharacters": 1,
+      "configuredBadge": "淨",
+      "badgeCharacters": 1,
+      "displayGlyph": "淨"
+    },
+    {
+      "elfId": "5004",
+      "elfName": "皮特薩拉羅",
+      "kind": "專屬特性",
+      "name": "翎",
+      "nameCharacters": 1,
+      "configuredBadge": "翎",
+      "badgeCharacters": 1,
+      "displayGlyph": "翎"
+    },
+    {
+      "elfId": "5005",
+      "elfName": "布萊克",
+      "kind": "專屬特性",
+      "name": "魔",
+      "nameCharacters": 1,
+      "configuredBadge": "魔",
+      "badgeCharacters": 1,
+      "displayGlyph": "魔"
+    },
+    {
+      "elfId": "300",
+      "elfName": "譜尼",
+      "kind": "專屬特性",
+      "name": "聖",
+      "nameCharacters": 1,
+      "configuredBadge": "聖",
+      "badgeCharacters": 1,
+      "displayGlyph": "聖"
+    },
+    {
+      "elfId": "5006",
+      "elfName": "星光·魔焰猩猩",
+      "kind": "專屬特性",
+      "name": "灼",
+      "nameCharacters": 1,
+      "configuredBadge": "灼",
+      "badgeCharacters": 1,
+      "displayGlyph": "灼"
+    },
+    {
+      "elfId": "5007",
+      "elfName": "混濁海妖.布林克克",
+      "kind": "專屬特性",
+      "name": "濁",
+      "nameCharacters": 1,
+      "configuredBadge": "濁",
+      "badgeCharacters": 1,
+      "displayGlyph": "濁"
+    },
+    {
+      "elfId": "5008",
+      "elfName": "鎮魂.巴弗洛",
+      "kind": "專屬特性",
+      "name": "鎮",
+      "nameCharacters": 1,
+      "configuredBadge": "鎮",
+      "badgeCharacters": 1,
+      "displayGlyph": "鎮"
+    },
+    {
+      "elfId": "5009",
+      "elfName": "誑獅魔軀.魔獅迪露",
+      "kind": "專屬特性",
+      "name": "獅",
+      "nameCharacters": 1,
+      "configuredBadge": "獅",
+      "badgeCharacters": 1,
+      "displayGlyph": "獅"
+    },
+    {
+      "elfId": "5000",
+      "elfName": "聖靈譜尼",
+      "kind": "專屬特性",
+      "name": "神",
+      "nameCharacters": 1,
+      "configuredBadge": "神",
+      "badgeCharacters": 1,
+      "displayGlyph": "神"
+    },
+    {
+      "elfId": "5010",
+      "elfName": "星光·魯斯王",
+      "kind": "專屬特性",
+      "name": "海",
+      "nameCharacters": 1,
+      "configuredBadge": "海",
+      "badgeCharacters": 1,
+      "displayGlyph": "海"
+    },
+    {
+      "elfId": "5011",
+      "elfName": "星光·麗莎布布",
+      "kind": "專屬特性",
+      "name": "芳",
+      "nameCharacters": 1,
+      "configuredBadge": "芳",
+      "badgeCharacters": 1,
+      "displayGlyph": "芳"
+    },
+    {
+      "elfId": "5012",
+      "elfName": "冰魄·柯爾德",
+      "kind": "專屬特性",
+      "name": "冰",
+      "nameCharacters": 1,
+      "configuredBadge": "冰",
+      "badgeCharacters": 1,
+      "displayGlyph": "冰"
+    },
+    {
+      "elfId": "5013",
+      "elfName": "柯爾霍德",
+      "kind": "專屬特性",
+      "name": "凕",
+      "nameCharacters": 1,
+      "configuredBadge": "凕",
+      "badgeCharacters": 1,
+      "displayGlyph": "凕"
+    },
+    {
+      "elfId": "5014",
+      "elfName": "聖光斯嘉麗",
+      "kind": "專屬特性",
+      "name": "燦",
+      "nameCharacters": 1,
+      "configuredBadge": "燦",
+      "badgeCharacters": 1,
+      "displayGlyph": "燦"
+    },
+    {
+      "elfId": "5015",
+      "elfName": "混沌·布萊克",
+      "kind": "專屬特性",
+      "name": "夜",
+      "nameCharacters": 1,
+      "configuredBadge": "夜",
+      "badgeCharacters": 1,
+      "displayGlyph": "夜"
+    },
+    {
+      "elfId": "5016",
+      "elfName": "變革·馬爾修斯",
+      "kind": "專屬特性",
+      "name": "械",
+      "nameCharacters": 1,
+      "configuredBadge": "械",
+      "badgeCharacters": 1,
+      "displayGlyph": "械"
+    },
+    {
+      "elfId": "5017",
+      "elfName": "人皇·帝辛",
+      "kind": "專屬特性",
+      "name": "荒",
+      "nameCharacters": 1,
+      "configuredBadge": "荒",
+      "badgeCharacters": 1,
+      "displayGlyph": "荒"
+    },
+    {
+      "elfId": "5018",
+      "elfName": "蟲后·奧佩婭",
+      "kind": "專屬特性",
+      "name": "后",
+      "nameCharacters": 1,
+      "configuredBadge": "后",
+      "badgeCharacters": 1,
+      "displayGlyph": "后"
+    },
+    {
+      "elfId": "5019",
+      "elfName": "眾神之父·奧丁",
+      "kind": "專屬特性",
+      "name": "ᛏ",
+      "nameCharacters": 1,
+      "configuredBadge": "ᛏ",
+      "badgeCharacters": 1,
+      "displayGlyph": "ᛏ"
+    },
+    {
+      "elfId": "5020",
+      "elfName": "皮皮",
+      "kind": "專屬特性",
+      "name": "無",
+      "nameCharacters": 1,
+      "configuredBadge": "無",
+      "badgeCharacters": 1,
+      "displayGlyph": "無"
+    },
+    {
+      "elfId": "5021",
+      "elfName": "治癒·龍魂再臨",
+      "kind": "專屬特性",
+      "name": "龍",
+      "nameCharacters": 1,
+      "configuredBadge": "龍",
+      "badgeCharacters": 1,
+      "displayGlyph": "龍"
+    },
+    {
+      "elfId": "5022",
+      "elfName": "無序.六刃",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "六",
+      "badgeCharacters": 1,
+      "displayGlyph": "六"
+    },
+    {
+      "elfId": "5023",
+      "elfName": "無序·蝕言",
+      "kind": "專屬特性",
+      "name": "蝕言",
+      "nameCharacters": 2,
+      "configuredBadge": "蝕",
+      "badgeCharacters": 1,
+      "displayGlyph": "蝕"
+    },
+    {
+      "elfId": "5024",
+      "elfName": "湮滅之主・咤克斯",
+      "kind": "專屬特性",
+      "name": "咤",
+      "nameCharacters": 1,
+      "configuredBadge": "咤",
+      "badgeCharacters": 1,
+      "displayGlyph": "咤"
+    },
+    {
+      "elfId": "5025",
+      "elfName": "恐懼的化身·咤克斯",
+      "kind": "專屬特性",
+      "name": "懼",
+      "nameCharacters": 1,
+      "configuredBadge": "懼",
+      "badgeCharacters": 1,
+      "displayGlyph": "懼"
+    },
+    {
+      "elfId": "5026",
+      "elfName": "無序.墜星",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "墜",
+      "badgeCharacters": 1,
+      "displayGlyph": "墜"
+    },
+    {
+      "elfId": "5027",
+      "elfName": "蓓麗安特",
+      "kind": "專屬特性",
+      "name": "蓓",
+      "nameCharacters": 1,
+      "configuredBadge": "",
+      "badgeCharacters": 0,
+      "displayGlyph": "蓓"
+    },
+    {
+      "elfId": "5028",
+      "elfName": "怒濤·滄嵐",
+      "kind": "專屬特性",
+      "name": "瀾",
+      "nameCharacters": 1,
+      "configuredBadge": "",
+      "badgeCharacters": 0,
+      "displayGlyph": "瀾"
+    },
+    {
+      "elfId": "5029",
+      "elfName": "異境神霆·雷伊",
+      "kind": "專屬特性",
+      "name": "異",
+      "nameCharacters": 1,
+      "configuredBadge": "",
+      "badgeCharacters": 0,
+      "displayGlyph": "異"
+    },
+    {
+      "elfId": "5030",
+      "elfName": "聖靈邁爾斯",
+      "kind": "專屬特性",
+      "name": "聖",
+      "nameCharacters": 1,
+      "configuredBadge": "",
+      "badgeCharacters": 0,
+      "displayGlyph": "聖"
+    },
+    {
+      "elfId": "5031",
+      "elfName": "六界神王",
+      "kind": "專屬特性",
+      "name": "界",
+      "nameCharacters": 1,
+      "configuredBadge": "界",
+      "badgeCharacters": 1,
+      "displayGlyph": "界"
+    },
+    {
+      "elfId": "5032",
+      "elfName": "星核寰宇·艾斯菲亞",
+      "kind": "專屬特性",
+      "name": "核",
+      "nameCharacters": 1,
+      "configuredBadge": "",
+      "badgeCharacters": 0,
+      "displayGlyph": "核"
+    },
+    {
+      "elfId": "5033",
+      "elfName": "星軌重構·艾斯菲格",
+      "kind": "專屬特性",
+      "name": "格",
+      "nameCharacters": 1,
+      "configuredBadge": "",
+      "badgeCharacters": 0,
+      "displayGlyph": "格"
+    },
+    {
+      "elfId": "5034",
+      "elfName": "邪靈主宰·摩哥斯",
+      "kind": "專屬特性",
+      "name": "邪",
+      "nameCharacters": 1,
+      "configuredBadge": "",
+      "badgeCharacters": 0,
+      "displayGlyph": "邪"
+    },
+    {
+      "elfId": "5036",
+      "elfName": "九青",
+      "kind": "專屬特性",
+      "name": "汨",
+      "nameCharacters": 1,
+      "configuredBadge": "",
+      "badgeCharacters": 0,
+      "displayGlyph": "汨"
+    },
+    {
+      "elfId": "7070",
+      "elfName": "魔化.雷伊",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "魔",
+      "badgeCharacters": 1,
+      "displayGlyph": "魔"
+    },
+    {
+      "elfId": "707070",
+      "elfName": "墜霆.雷伊",
+      "kind": "專屬特性",
+      "name": "墜",
+      "nameCharacters": 1,
+      "configuredBadge": "",
+      "badgeCharacters": 0,
+      "displayGlyph": "墜"
+    },
+    {
+      "elfId": "5037",
+      "elfName": "魔化.瑞爾斯",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "劣",
+      "badgeCharacters": 1,
+      "displayGlyph": "劣"
+    },
+    {
+      "elfId": "5038",
+      "elfName": "不滅.艾恩斯",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "焚",
+      "badgeCharacters": 1,
+      "displayGlyph": "焚"
+    },
+    {
+      "elfId": "5039",
+      "elfName": "毀滅之神.莫迪西斯",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "滅",
+      "badgeCharacters": 1,
+      "displayGlyph": "滅"
+    },
+    {
+      "elfId": "5040",
+      "elfName": "赫爾卡星魂",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "赫",
+      "badgeCharacters": 1,
+      "displayGlyph": "赫"
+    },
+    {
+      "elfId": "5042",
+      "elfName": "滄桑移壤·納多雷",
+      "kind": "專屬特性",
+      "name": "納",
+      "nameCharacters": 1,
+      "configuredBadge": "",
+      "badgeCharacters": 0,
+      "displayGlyph": "納"
+    },
+    {
+      "elfId": "5043",
+      "elfName": "終焉戰神.蓋亞",
+      "kind": "專屬特性",
+      "name": "終焉戰神.蓋亞",
+      "nameCharacters": 7,
+      "configuredBadge": "戰",
+      "badgeCharacters": 1,
+      "displayGlyph": "戰"
+    },
+    {
+      "elfId": "5044",
+      "elfName": "炫彩山之神.迪符特",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "彩",
+      "badgeCharacters": 1,
+      "displayGlyph": "彩"
+    },
+    {
+      "elfId": "5045",
+      "elfName": "月鈴極樂·奈尼芬多",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "樂",
+      "badgeCharacters": 1,
+      "displayGlyph": "樂"
+    },
+    {
+      "elfId": "5046",
+      "elfName": "聖光天馬.珀伽索斯",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "伽",
+      "badgeCharacters": 1,
+      "displayGlyph": "伽"
+    },
+    {
+      "elfId": "5047",
+      "elfName": "難違天律.天邪龍王",
+      "kind": "專屬特性",
+      "name": "難",
+      "nameCharacters": 1,
+      "configuredBadge": "",
+      "badgeCharacters": 0,
+      "displayGlyph": "難"
+    },
+    {
+      "elfId": "5048",
+      "elfName": "聖靈奧斯卡",
+      "kind": "專屬特性",
+      "name": "聖",
+      "nameCharacters": 1,
+      "configuredBadge": "",
+      "badgeCharacters": 0,
+      "displayGlyph": "聖"
+    },
+    {
+      "elfId": "5049",
+      "elfName": "格勞恩斯",
+      "kind": "專屬特性",
+      "name": "格勞恩斯魂印",
+      "nameCharacters": 6,
+      "configuredBadge": "煷",
+      "badgeCharacters": 1,
+      "displayGlyph": "煷"
+    },
+    {
+      "elfId": "5050",
+      "elfName": "洪荒·列奧尼達",
+      "kind": "專屬特性",
+      "name": "洪荒·列奧尼達魂印",
+      "nameCharacters": 9,
+      "configuredBadge": "荒",
+      "badgeCharacters": 1,
+      "displayGlyph": "荒"
+    },
+    {
+      "elfId": "5051",
+      "elfName": "霍光",
+      "kind": "專屬特性",
+      "name": "光",
+      "nameCharacters": 1,
+      "configuredBadge": "光",
+      "badgeCharacters": 1,
+      "displayGlyph": "光"
+    },
+    {
+      "elfId": "5052",
+      "elfName": "趙雲",
+      "kind": "專屬特性",
+      "name": "赤膽",
+      "nameCharacters": 2,
+      "configuredBadge": "膽",
+      "badgeCharacters": 1,
+      "displayGlyph": "膽"
+    },
+    {
+      "elfId": "5053",
+      "elfName": "晻藹夜靈.布萊克",
+      "kind": "專屬特性",
+      "name": "夜靈",
+      "nameCharacters": 2,
+      "configuredBadge": "藹",
+      "badgeCharacters": 1,
+      "displayGlyph": "藹"
+    },
+    {
+      "elfId": "5054",
+      "elfName": "虯螭淵玄.索蘭特",
+      "kind": "專屬特性",
+      "name": "淵",
+      "nameCharacters": 1,
+      "configuredBadge": "",
+      "badgeCharacters": 0,
+      "displayGlyph": "淵"
+    },
+    {
+      "elfId": "5055",
+      "elfName": "蒂朵",
+      "kind": "專屬特性",
+      "name": "朵",
+      "nameCharacters": 1,
+      "configuredBadge": "朵",
+      "badgeCharacters": 1,
+      "displayGlyph": "朵"
+    },
+    {
+      "elfId": "5056",
+      "elfName": "起始災厄.潘朵拉",
+      "kind": "專屬特性",
+      "name": "災厄",
+      "nameCharacters": 2,
+      "configuredBadge": "厄",
+      "badgeCharacters": 1,
+      "displayGlyph": "厄"
+    },
+    {
+      "elfId": "5057",
+      "elfName": "無序·怒殛",
+      "kind": "專屬特性",
+      "name": "無序",
+      "nameCharacters": 2,
+      "configuredBadge": "殛",
+      "badgeCharacters": 1,
+      "displayGlyph": "殛"
+    },
+    {
+      "elfId": "5058",
+      "elfName": "幻世·海瑟薇",
+      "kind": "專屬特性",
+      "name": "薇",
+      "nameCharacters": 1,
+      "configuredBadge": "薇",
+      "badgeCharacters": 1,
+      "displayGlyph": "薇"
+    },
+    {
+      "elfId": "5041",
+      "elfName": "岳峙淵渟.卡修斯",
+      "kind": "專屬特性",
+      "name": "山",
+      "nameCharacters": 1,
+      "configuredBadge": "山",
+      "badgeCharacters": 1,
+      "displayGlyph": "山"
+    },
+    {
+      "elfId": "5035",
+      "elfName": "御天龍神·哈莫",
+      "kind": "專屬特性",
+      "name": "鱗",
+      "nameCharacters": 1,
+      "configuredBadge": "",
+      "badgeCharacters": 0,
+      "displayGlyph": "鱗"
+    },
+    {
+      "elfId": "arena_12",
+      "elfName": "無為龍者",
+      "kind": "專屬特性",
+      "name": "無為之境",
+      "nameCharacters": 4,
+      "configuredBadge": "O",
+      "badgeCharacters": 1,
+      "displayGlyph": "O"
+    },
+    {
+      "elfId": "arena_13",
+      "elfName": "龍錄天鋒",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "鋒",
+      "badgeCharacters": 1,
+      "displayGlyph": "鋒"
+    },
+    {
+      "elfId": "arena_14",
+      "elfName": "無極聖武",
+      "kind": "專屬特性",
+      "name": "無極聖武",
+      "nameCharacters": 4,
+      "configuredBadge": "武",
+      "badgeCharacters": 1,
+      "displayGlyph": "武"
+    },
+    {
+      "elfId": "arena_15",
+      "elfName": "命運龍輪 莫伊萊",
+      "kind": "專屬特性",
+      "name": "命運龍輪",
+      "nameCharacters": 4,
+      "configuredBadge": "輪",
+      "badgeCharacters": 1,
+      "displayGlyph": "輪"
+    },
+    {
+      "elfId": "arena_16",
+      "elfName": "鎮世龍魂・龍之治癒",
+      "kind": "專屬特性",
+      "name": "龍之治癒",
+      "nameCharacters": 4,
+      "configuredBadge": "滯",
+      "badgeCharacters": 1,
+      "displayGlyph": "滯"
+    },
+    {
+      "elfId": "wiki_4937",
+      "elfName": "星光·雷納多",
+      "kind": "專屬特性",
+      "name": "魂印",
+      "nameCharacters": 2,
+      "configuredBadge": "納",
+      "badgeCharacters": 1,
+      "displayGlyph": "納"
+    }
+  ],
+  "multiName": [
+    {
+      "elfId": "5022",
+      "elfName": "無序.六刃",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "六",
+      "badgeCharacters": 1,
+      "displayGlyph": "六"
+    },
+    {
+      "elfId": "5023",
+      "elfName": "無序·蝕言",
+      "kind": "專屬特性",
+      "name": "蝕言",
+      "nameCharacters": 2,
+      "configuredBadge": "蝕",
+      "badgeCharacters": 1,
+      "displayGlyph": "蝕"
+    },
+    {
+      "elfId": "5026",
+      "elfName": "無序.墜星",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "墜",
+      "badgeCharacters": 1,
+      "displayGlyph": "墜"
+    },
+    {
+      "elfId": "7070",
+      "elfName": "魔化.雷伊",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "魔",
+      "badgeCharacters": 1,
+      "displayGlyph": "魔"
+    },
+    {
+      "elfId": "5037",
+      "elfName": "魔化.瑞爾斯",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "劣",
+      "badgeCharacters": 1,
+      "displayGlyph": "劣"
+    },
+    {
+      "elfId": "5038",
+      "elfName": "不滅.艾恩斯",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "焚",
+      "badgeCharacters": 1,
+      "displayGlyph": "焚"
+    },
+    {
+      "elfId": "5039",
+      "elfName": "毀滅之神.莫迪西斯",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "滅",
+      "badgeCharacters": 1,
+      "displayGlyph": "滅"
+    },
+    {
+      "elfId": "5040",
+      "elfName": "赫爾卡星魂",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "赫",
+      "badgeCharacters": 1,
+      "displayGlyph": "赫"
+    },
+    {
+      "elfId": "5043",
+      "elfName": "終焉戰神.蓋亞",
+      "kind": "專屬特性",
+      "name": "終焉戰神.蓋亞",
+      "nameCharacters": 7,
+      "configuredBadge": "戰",
+      "badgeCharacters": 1,
+      "displayGlyph": "戰"
+    },
+    {
+      "elfId": "5044",
+      "elfName": "炫彩山之神.迪符特",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "彩",
+      "badgeCharacters": 1,
+      "displayGlyph": "彩"
+    },
+    {
+      "elfId": "5045",
+      "elfName": "月鈴極樂·奈尼芬多",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "樂",
+      "badgeCharacters": 1,
+      "displayGlyph": "樂"
+    },
+    {
+      "elfId": "5046",
+      "elfName": "聖光天馬.珀伽索斯",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "伽",
+      "badgeCharacters": 1,
+      "displayGlyph": "伽"
+    },
+    {
+      "elfId": "5049",
+      "elfName": "格勞恩斯",
+      "kind": "專屬特性",
+      "name": "格勞恩斯魂印",
+      "nameCharacters": 6,
+      "configuredBadge": "煷",
+      "badgeCharacters": 1,
+      "displayGlyph": "煷"
+    },
+    {
+      "elfId": "5050",
+      "elfName": "洪荒·列奧尼達",
+      "kind": "專屬特性",
+      "name": "洪荒·列奧尼達魂印",
+      "nameCharacters": 9,
+      "configuredBadge": "荒",
+      "badgeCharacters": 1,
+      "displayGlyph": "荒"
+    },
+    {
+      "elfId": "5052",
+      "elfName": "趙雲",
+      "kind": "專屬特性",
+      "name": "赤膽",
+      "nameCharacters": 2,
+      "configuredBadge": "膽",
+      "badgeCharacters": 1,
+      "displayGlyph": "膽"
+    },
+    {
+      "elfId": "5053",
+      "elfName": "晻藹夜靈.布萊克",
+      "kind": "專屬特性",
+      "name": "夜靈",
+      "nameCharacters": 2,
+      "configuredBadge": "藹",
+      "badgeCharacters": 1,
+      "displayGlyph": "藹"
+    },
+    {
+      "elfId": "5056",
+      "elfName": "起始災厄.潘朵拉",
+      "kind": "專屬特性",
+      "name": "災厄",
+      "nameCharacters": 2,
+      "configuredBadge": "厄",
+      "badgeCharacters": 1,
+      "displayGlyph": "厄"
+    },
+    {
+      "elfId": "5057",
+      "elfName": "無序·怒殛",
+      "kind": "專屬特性",
+      "name": "無序",
+      "nameCharacters": 2,
+      "configuredBadge": "殛",
+      "badgeCharacters": 1,
+      "displayGlyph": "殛"
+    },
+    {
+      "elfId": "arena_12",
+      "elfName": "無為龍者",
+      "kind": "專屬特性",
+      "name": "無為之境",
+      "nameCharacters": 4,
+      "configuredBadge": "O",
+      "badgeCharacters": 1,
+      "displayGlyph": "O"
+    },
+    {
+      "elfId": "arena_13",
+      "elfName": "龍錄天鋒",
+      "kind": "專屬特性",
+      "name": "專屬特性",
+      "nameCharacters": 4,
+      "configuredBadge": "鋒",
+      "badgeCharacters": 1,
+      "displayGlyph": "鋒"
+    },
+    {
+      "elfId": "arena_14",
+      "elfName": "無極聖武",
+      "kind": "專屬特性",
+      "name": "無極聖武",
+      "nameCharacters": 4,
+      "configuredBadge": "武",
+      "badgeCharacters": 1,
+      "displayGlyph": "武"
+    },
+    {
+      "elfId": "arena_15",
+      "elfName": "命運龍輪 莫伊萊",
+      "kind": "專屬特性",
+      "name": "命運龍輪",
+      "nameCharacters": 4,
+      "configuredBadge": "輪",
+      "badgeCharacters": 1,
+      "displayGlyph": "輪"
+    },
+    {
+      "elfId": "arena_16",
+      "elfName": "鎮世龍魂・龍之治癒",
+      "kind": "專屬特性",
+      "name": "龍之治癒",
+      "nameCharacters": 4,
+      "configuredBadge": "滯",
+      "badgeCharacters": 1,
+      "displayGlyph": "滯"
+    },
+    {
+      "elfId": "wiki_4937",
+      "elfName": "星光·雷納多",
+      "kind": "專屬特性",
+      "name": "魂印",
+      "nameCharacters": 2,
+      "configuredBadge": "納",
+      "badgeCharacters": 1,
+      "displayGlyph": "納"
+    }
+  ],
+  "multiBadge": [],
+  "otherKinds": [
+    {
+      "elfId": "5022",
+      "elfName": "無序.六刃",
+      "categoryId": "general_ability",
+      "category": "general_ability",
+      "kind": "通用特性",
+      "name": "亂舞",
+      "description": "攻擊／特攻提升12%。登場時及每回合結束時，從對方存活的場下精靈／額外精靈中隨機預選1名額外攻擊目標，取代上次預選。自身造成技能傷害時，對預選目標另行計算並造成技能傷害，不追加該技能的其他效果。預選目標不再符合範圍時不觸發；自身離場時清除預選。"
+    },
+    {
+      "elfId": "5022",
+      "elfName": "無序.六刃",
+      "categoryId": "gen2_trait",
+      "category": "gen2_trait",
+      "kind": "二代特質",
+      "name": "無我 / 戰士",
+      "description": "【無我】每次受到異常狀態時立即轉化為平靜，若轉化的異常中帶有狂暴則轉化觸發後令自身平靜異常回合數翻倍。\n【戰士】戰鬥中始終被視為異能精靈；自身戰鬥開始時與每次登場時獲得隱匿；自身下場後若己方隱匿精靈不超過3個，則恢復下隻出戰精靈所有技能PP值並附加隱匿印記；自身造成攻擊傷害時計算傷害始終以弱點傷害計算，計算弱點時若對方每存在1點護盾、1%傷害減少時弱點傷害則計算傷害時對手剩餘雙防值60%效果額外降低1%，最低降低至1；自身攻擊克制倍數取技能擁有的屬性中攻擊對手的最優克制系別計算傷害；自身攻擊無視對手攻擊免疫效果、傷害限制效果、免疫、抵擋、轉化傷害效果與護盾承傷效果。"
+    },
+    {
+      "elfId": "5022",
+      "elfName": "無序.六刃",
+      "categoryId": "exclusive_trait",
+      "category": "exclusive_trait",
+      "kind": "專屬特質",
+      "name": "無序星魂使徒",
+      "description": "對異能精靈造成傷害翻倍且擊敗後令其消逝"
+    },
+    {
+      "elfId": "5023",
+      "elfName": "無序·蝕言",
+      "categoryId": "general_ability",
+      "category": "general_ability",
+      "kind": "通用特性",
+      "name": "亂舞",
+      "description": "攻擊／特攻提升12%。登場時及每回合結束時，從對方存活的場下精靈／額外精靈中隨機預選1名額外攻擊目標，取代上次預選。自身造成技能傷害時，對預選目標另行計算並造成技能傷害，不追加該技能的其他效果。預選目標不再符合範圍時不觸發；自身離場時清除預選。"
+    },
+    {
+      "elfId": "5023",
+      "elfName": "無序·蝕言",
+      "categoryId": "gen2_trait",
+      "category": "gen2_trait",
+      "kind": "二代特質",
+      "name": "修復 / 咒術師",
+      "description": "【修復】\n己方其他精靈受到任意衍化類異常時，當回合戰鬥階段時會立即衍化並恢復自身與該精靈所有技能1點PP值與250點體力\n\n【咒術師】\n>戰鬥中被視為異能精靈\n每次登場時:\n>召喚與自身能力值相等的賽博怨靈作為額外精靈加入己方(特防始終與無序·蝕言經過專屬特性調整過後的特防保持一致)\n>自身下場後則怨靈死亡並消逝\n常駐效果:\n>賽博怨靈存在時自身詛咒類異常回合數不會減少\n自身選擇技能時:\n>若自身處於任一種詛咒類狀態則選擇技能時消耗該技能1點PP值\n>>賽博怨靈於行動階段發動1次魔咒(進行1次額外行動，以機械.暗影、機械、暗影系中克制倍數最高的屬性直接造成所選技能威力值+n點傷害並附加自身等同於傷害值的護盾與護罩(n=自身當前詛咒回合數)同時恢復自身等量體力值，同時隨機令敵方場下其中1隻精靈受到n乘以50%的真實傷害)\n>若戰鬥階段結束時若未選擇使用技能則改為賽博怨靈於該階段發動1次滅靈魔咒(進行1次額外行動，以機械.暗影、機械、暗影系中克制倍數最高的屬性直接造成技能中威力最高者的威力值+n點傷害並附加自身等同於傷害值的護盾與護罩(n=自身當前詛咒回合數)同時恢復自身等量體力值，同時隨機令敵方場下其中1隻精靈受到n乘以50%的真實傷害)\n>自身死亡時\n>>若存在怨靈會代替自身死亡以保留無序·蝕言20%體力(每次登場僅觸發1次)\n>>此後賽博怨靈執行上述效果中額外行動時對敵方場下造成真實傷害比例翻倍"
+    },
+    {
+      "elfId": "5023",
+      "elfName": "無序·蝕言",
+      "categoryId": "exclusive_trait",
+      "category": "exclusive_trait",
+      "kind": "專屬特質",
+      "name": "無序星魂使徒",
+      "description": "對異能精靈造成傷害翻倍且擊敗後令其消逝"
+    },
+    {
+      "elfId": "5026",
+      "elfName": "無序.墜星",
+      "categoryId": "general_ability",
+      "category": "general_ability",
+      "kind": "通用特性",
+      "name": "亂舞",
+      "description": "攻擊／特攻提升12%。登場時及每回合結束時，從對方存活的場下精靈／額外精靈中隨機預選1名額外攻擊目標，取代上次預選。自身造成技能傷害時，對預選目標另行計算並造成技能傷害，不追加該技能的其他效果。預選目標不再符合範圍時不觸發；自身離場時清除預選。"
+    },
+    {
+      "elfId": "5026",
+      "elfName": "無序.墜星",
+      "categoryId": "gen2_trait",
+      "category": "gen2_trait",
+      "kind": "二代特質",
+      "name": "豪邁 / 投石者",
+      "description": "【豪邁】自身攻擊時忽略對手50%雙防值。\n【投石者】戰鬥中被視為異能精靈；技能位可攜帶4種不同屬性的技能石且使用任意技能石時轉化為使用同屬系的SS級技能石，威力變為240(無法裝備重複屬性)；若自身攜帶4個技能石技能則在戰鬥中擁有神話(免疫異常狀態、能力下降狀態、PP值無限)且造成攻擊傷害提升50%，受到攻擊傷害降低50%且戰鬥階段結束時恢復自身最大體力25%；裝備的技能石擁有本系加乘且PP值上限+10；若該技能石為完美技能石則機率效果觸發概率提升為100%；每次使用技能石時令對手背包內所有精靈受到傷害值25%*該技能石對受到傷害精靈當前克制倍數的真實傷害；遭受致死傷害時保留1點體力。"
+    },
+    {
+      "elfId": "5026",
+      "elfName": "無序.墜星",
+      "categoryId": "exclusive_trait",
+      "category": "exclusive_trait",
+      "kind": "專屬特質",
+      "name": "無序星魂使徒",
+      "description": "對異能精靈造成傷害翻倍且擊敗後令其消逝"
+    },
+    {
+      "elfId": "5029",
+      "elfName": "異境神霆·雷伊",
+      "categoryId": "gen2_trait",
+      "category": "gen2_trait",
+      "kind": "二代特質",
+      "name": "電氣纏繞",
+      "description": "攻擊威力提升70%。\n使用技能後令對手進入麻痺狀態。\n對手使用攻擊技能時令對手最終攻擊/特攻值變為面板原始值的70%。"
+    },
+    {
+      "elfId": "5029",
+      "elfName": "異境神霆·雷伊",
+      "categoryId": "exclusive_trait",
+      "category": "exclusive_trait",
+      "kind": "專屬特質",
+      "name": "神明",
+      "description": "戰鬥中被視為異能精靈。\n自身體力為正數或0時存活條件不受當前體力限制。\n自身當前體力小於等於0時進入「神降」。\n\n【神降效果】\n\n令自身獲得死亡條件，死亡體力改為70乘以（-自身當前體力上限），體力小於等於該值即死亡。\n自身恢復體力量降低100%，但每次執行恢復體力效果時改為令自身直接增加等同於自身體力上限70%的當前體力。\n自身每次受到非真實傷害時免疫此傷害，改為扣除自身等同於自身體力上限70%的當前體力（跨越至非正體力之該次傷害亦依神降結算；傷害仍照原公式計算與記錄，僅不以此改變體力，且不受傷害抵擋效果影響）。\n自身每次受到真實傷害時正常結算傷害，不適用前述免疫與調整。\n回合結束時若當回合未受到非真實傷害，則增加自身最大體力7%的體力值。\n直到自身體力恢復為正數時結束神降。\n(神降狀態下場後保留)"
+    },
+    {
+      "elfId": "5029",
+      "elfName": "異境神霆·雷伊",
+      "categoryId": "exclusive_trait",
+      "category": "exclusive_trait",
+      "kind": "專屬特質",
+      "name": "雷神",
+      "description": "【自身為滿體力時】\n\n登場異能值消耗降低70%（特殊模式生效）。\n\n【自身不為滿體力時】\n\n若當前處於麻痺狀態且不小於7回合時自身使用技能不受PP值限制。\n體力每降低1%則雙攻值與雙防值在雙方計算傷害時額外提升1%，當回合戰鬥階段結束時失去該加成，最高70%。\n體力每降低1%則自身造成非真實傷害提升1%，最高70%。\n使用攻擊技能會以雙攻值總和視為當前攻擊/特攻值計算傷害。\n\n物理攻擊時恢復己方至少70點體力值，自身每增加1點體力，己方不在場精靈額外恢復1體力。\n特殊攻擊時令對手先制-1。"
+    },
+    {
+      "elfId": "5057",
+      "elfName": "無序·怒殛",
+      "categoryId": "gen2_trait",
+      "category": "gen2_trait",
+      "kind": "二代特質",
+      "name": "瘋狂",
+      "description": "自身存在背包內時敵我雙方處於狂暴異常時異常回合數不會減少，且己方受到非衍化類、附屬類異常時將其視為衍化類異常並於當回合結束時衍化為狂暴"
+    },
+    {
+      "elfId": "5057",
+      "elfName": "無序·怒殛",
+      "categoryId": "exclusive_trait",
+      "category": "exclusive_trait",
+      "kind": "專屬特質",
+      "name": "黑暗守護者",
+      "description": ">戰鬥中被視為異能精靈\n>登場時令己方所有能力值總和低於自身且每項能力值均不大於自身的額外精靈消逝(每次最多消逝3個)，每消逝一隻額外精靈自身雙防值提升20%\n>自身存活在背包內時，對手每次選擇技能時該技能每有2點PP值\n>>當回合己方在場精靈每次受到固定傷害、百分比傷害額外減半1次\n>自身存活在背包內時，己方其他在場精靈若存在護盾或護罩且當回合存在降低體力恢復效果時\n>>消除己方在場精靈回合類效果並為該精靈增加護盾與護罩總和100%的體力值"
+    },
+    {
+      "elfId": "5057",
+      "elfName": "無序·怒殛",
+      "categoryId": "exclusive_trait",
+      "category": "exclusive_trait",
+      "kind": "專屬特質",
+      "name": "無序星魂使徒",
+      "description": ">對異能精靈造成傷害翻倍且擊敗後令其消逝"
+    }
+  ],
+  "possibleMisplacements": [],
+  "labelMismatch": [],
+  "generalTraitMentionsInTraits": [],
+  "verbOnlyHits": [
+    {
+      "elfName": "無序.墜星",
+      "name": "豪邁 / 投石者",
+      "hits": [
+        "忽略"
+      ]
+    }
+  ]
+}

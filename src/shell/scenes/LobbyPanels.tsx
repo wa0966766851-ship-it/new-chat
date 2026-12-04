@@ -8,6 +8,7 @@ import {HomePetFigure} from '../art/HomePetFigure';
 import { typeColor } from '../art/figure';
 import { readHeroLayout, writeHeroLayout, heroImageStyle, HeroLayoutPanel, type HeroLayout } from '../art/heroLayout';
 import { isHapticsEnabled, toggleHaptics, haptic } from '../haptics';
+import { isUiSoundEnabled, setUiSoundEnabled, isRippleEnabled, setRippleEnabled, playUiSound } from '../feedback';
 import { cueCss } from '../../design/cues';
 
 /** 換立繪抽屜只在點擊後才需要：獨立延後載入，搜尋規則與清單排序不進首頁初始 JS。 */
@@ -167,6 +168,8 @@ export function SettingsDrawer({ b, onClose, onSetup }: { b: ShellBridge; onClos
 
         {/* 手感：觸覺回饋開關（預設開，可關） */}
         <HapticsToggle />
+          <FeedbackToggle label="介面音效" hint="按鍵的短音（很小聲）" read={isUiSoundEnabled} write={on => { setUiSoundEnabled(on); if (on) playUiSound("confirm"); }} />
+          <FeedbackToggle label="點擊波紋" hint="按下時的光圈" read={isRippleEnabled} write={setRippleEnabled} />
 
         {/* 真實入口（2026-10-22 使用者要求「設定請接上真正的設定」） */}
         <div className="flex flex-col gap-1">
@@ -205,6 +208,22 @@ function RealEntry({ icon, label, hint, onClick }: {
         <span className="text-[8px] mt-0.5" style={{ color: "rgba(148,163,184,0.7)" }}>{hint}</span>
       </span>
       <ChevronRight className="w-3.5 h-3.5 shrink-0" style={{ color: "rgba(148,163,184,0.5)" }} />
+    </button>
+  );
+}
+
+/** 介面音效／點擊波紋開關（與觸覺開關同一個樣式）。 */
+function FeedbackToggle({ label, hint, read, write }: { label: string; hint: string; read: () => boolean; write: (on: boolean) => void }) {
+  const [on, setOn] = React.useState(read);
+  return (
+    <button type="button" onClick={() => { const next = !on; write(next); setOn(next); }}
+      className="flex items-center justify-between px-3 py-2.5 active:scale-[0.98] transition-transform"
+      style={{ borderRadius: 10, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(148,163,184,0.2)" }} aria-pressed={on}>
+      <span className="flex flex-col items-start leading-none">
+        <span className="text-[11px] font-bold" style={{ color: "#CBD5E1" }}>{label}</span>
+        <span className="text-[8px] font-mono mt-0.5" style={{ color: "rgba(148,163,184,0.6)" }}>{hint}</span>
+      </span>
+      <span className="px-2.5 py-1 text-[10px] font-black" style={{ borderRadius: 6, background: on ? "rgba(34,211,238,0.18)" : "rgba(148,163,184,0.12)", color: on ? "#67E8F9" : "#94A3B8" }}>{on ? "ON" : "OFF"}</span>
     </button>
   );
 }

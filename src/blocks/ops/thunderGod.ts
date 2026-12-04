@@ -29,6 +29,8 @@ const idOf = (e: any) => String(e?.battleId || e?.id || '');
 
 /** 精靈旗標白名單：旗標名→值型別。讀取端分散於引擎既有檔案（見各旗標註解）。 */
 export const ELF_TRAIT_FLAGS: Record<string, 'boolean' | 'turns'> = {
+  // battle/advancedDamageModifiers.isAlienElf：戰鬥中被視為異能精靈（無序·怒殛 黑暗守護者）。
+  isAlienElf: 'boolean',
   // utils/damageCalculator：對手能力提升視為同等級 2 倍能力下降。
   treatOpponentBoostAsDoubleDrop: 'boolean',
   // battle/contextBuilders.clearTurnEffectsOf：自身回合類效果無法被消除。

@@ -23,6 +23,7 @@ export interface ExtraActionSkillDef {
 }
 
 export const EXTRA_ACTION_SKILLS: ExtraActionSkillDef[] = [
+  {id:'hathaway-slippers',name:'仙履',elfIds:['5058'],type:'超能',damage:'技能傷害',source:'幻世套裝',summary:'仙履激活時使用該技能後進行一次額外行動附加雙方體力差值50%的超能系傷害'},
   { id: 'ancient-weight-song', name: '亙古之歌', elfIds: ['5050'], type: '遠古', damage: '技能傷害', source: '魂印（亙古遺獸）',
     summary: LEONIDAS_SONG_TEXT },
   { id: 'wraith_curse', name: '賽博怨靈·魔咒', elfIds: ['5023'], type: '機械.暗影', typeNote: '機械.暗影／機械／暗影取克制最高者', damage: '技能傷害', source: '魂印',

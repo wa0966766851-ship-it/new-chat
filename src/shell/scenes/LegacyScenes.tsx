@@ -8,6 +8,7 @@ const StartScreen = lazy(() => import("../../components/StartScreen"));
 const ElfEditor = lazy(() => import("../../components/ElfEditor"));
 const ElfWorkshop = lazy(() => import("./AegisElfWorkshop").then(m => ({ default:m.AegisElfWorkshop })));
 const UpdatesPage = lazy(() => import("../../components/UpdatesPage"));
+import { AegisSkin } from "../art/AegisSkin";
 const DestinyWheelScreen = lazy(() => import("../../components/DestinyWheelScreen"));
 const TestRunnerPage = lazy(() => import("../../components/TestRunnerPage"));
 const BattleScreen = lazy(() => import("../../components/BattleScreen"));
@@ -20,8 +21,19 @@ const InterstellarHub = lazy(() => import("../../components/InterstellarExplorat
  * 兩個殼（Legacy / Aegis）都掛這一份，因此 Aegis 的 delegated 畫面
  * 永遠等於 Legacy 的畫面 —— 這是「功能不會落後」的來源。
  */
-export function LegacyScenes({ b, workspace = false }: { b: ShellBridge; workspace?: boolean }) {
+/** 背包／編隊畫面閒置時先下載並編譯戰鬥模組，按「開始對戰」時少等一段（2026-11-29 效能）。 */
+let battlePreloaded = false;
+function preloadBattleWhenIdle() {
+  if (battlePreloaded || typeof window === 'undefined') return;
+  battlePreloaded = true;
+  const run = () => { void import("../../components/BattleScreen").catch(() => { battlePreloaded = false; }); };
+  const idle = (window as any).requestIdleCallback as undefined | ((cb: () => void, opts?: { timeout: number }) => number);
+  if (idle) idle(run, { timeout: 4000 }); else setTimeout(run, 1500);
+}
+
+export function LegacyScenes({ b, workspace = false, aegis = false }: { b: ShellBridge; workspace?: boolean; aegis?: boolean }) {
   const workspaceEditor = workspace && b.view === 'custom' && !!(b.editingElf || b.editorTab);
+  React.useEffect(() => { if (workspace && b.view === 'bag') preloadBattleWhenIdle(); }, [workspace, b.view]);
   const loading = b.view === "battle"
     ? <BattleLoadingScreen p1Team={b.p1Team} p2Team={b.p2Team}
         p1StarterId={b.p1StarterId} p2StarterId={b.p2StarterId} format={b.battleFormat} battleMode={b.battleMode} />
@@ -59,7 +71,7 @@ export function LegacyScenes({ b, workspace = false }: { b: ShellBridge; workspa
           </div>
         )}
 
-        {b.view === "updates" && (
+        {b.view === "updates" && React.createElement(aegis ? AegisSkin : React.Fragment, null,
           <UpdatesPage
             elves={b.allElvesCombined}
             onBack={() => b.setView("start")}

@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {gzipSync} from 'node:zlib';
+import {unpackReviewedKits} from '../src/data/packedReviewedKits';
+const source=JSON.parse(readFileSync('docs/audits/2026-12-01_seerapi_skill_effect_catalog.json','utf8'));
+const raw=JSON.stringify(source), packed={schemaVersion:1,gzip:gzipSync(raw,{level:9}).toString('base64')};
+assert.deepEqual(unpackReviewedKits(packed),source);
+const path='src/data/officialEffects.packed.json';
+if(process.argv.includes('--check'))assert.deepEqual(unpackReviewedKits(JSON.parse(readFileSync(path,'utf8'))),source);
+else writeFileSync(path,JSON.stringify(packed)+'\n');
+console.log(`官方效果搜尋資料完整深比較：${Buffer.byteLength(raw)} → ${Buffer.byteLength(JSON.stringify(packed))} bytes`);

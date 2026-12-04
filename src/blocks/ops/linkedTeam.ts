@@ -1,6 +1,6 @@
 // 全隊逐隻印記／共生召回／能力等級翻轉等通用件（2026-11-21；趙雲、晻藹夜靈.布萊克、虯螭淵玄.索蘭特首用）。
 // 只以參數表達對象（陣營、名稱片段、印記識別碼），不含任何精靈專屬分支。
-import { FATAL_SEAL_DESCRIPTION, FATAL_SEAL_MARK_ID } from '../../battle/fatalHold';
+import { armFatalSeal } from '../../battle/fatalSeal';
 import { checkElfDead } from '../../battle/elfAlive';
 import type { BattleEventContext } from '../../effects/types';
 import type { RunState } from '../runtime';
@@ -69,7 +69,7 @@ export const LINKED_TEAM_ACTION_FIELDS: Record<string, readonly string[]> = {
   item_discard: ['side', 'itemId'],
   // 令對方在場精靈下次觸發致死保留體力效果後，本場無法再觸發（battle/fatalHold）。
   seal_fatal_resist: ['side'],
-  stage_view_rule: ['selfUpAsOppDown'],
+  stage_view_rule: ['selfUpAsOppDown', 'selfDownAsUpMult', 'immuneDownChecks'],
   // 依序附加異常；對手不存在非次數類異常免疫時，逐項持續嘗試直到對手不存在次數免疫為止，再附加後續各項。
   status_seq_until_success: ['list', 'loopList', 'turns'],
   // 恢復自身擁有護盾＋護罩總和×ratio 的體力。
@@ -162,7 +162,12 @@ export function linkedTeamActionIssue(op: string, p: any, trig: string, inMark: 
   if (op === 'strip_type_team_named') return names(p.names) && text(p.type, 20) ? null : '剝離屬性需名稱片段與屬性';
   if (op === 'item_discard') return ['self', 'opp'].includes(p.side) && text(p.itemId, 100) ? null : '移除道具需陣營與道具識別碼';
   if (op === 'seal_fatal_resist') return ['self', 'opp'].includes(p.side) ? null : '封印致死保留需明確對象';
-  if (op === 'stage_view_rule') return p.selfUpAsOppDown === true && (trig === undefined || ['battle_start', 'entrance'].includes(trig)) ? null : '能力視圖規則需戰鬥開始或登場設定，並明確旗標';
+  if (op === 'stage_view_rule') {
+    const flags = (p.selfUpAsOppDown === undefined || p.selfUpAsOppDown === true) && (p.immuneDownChecks === undefined || p.immuneDownChecks === true)
+      && (p.selfDownAsUpMult === undefined || (Number.isInteger(p.selfDownAsUpMult) && p.selfDownAsUpMult >= 1 && p.selfDownAsUpMult <= 6));
+    const any = p.selfUpAsOppDown === true || p.immuneDownChecks === true || p.selfDownAsUpMult !== undefined;
+    return flags && any && (trig === undefined || ['battle_start', 'entrance'].includes(trig)) ? null : '能力視圖規則需戰鬥開始或登場設定，並明確旗標';
+  }
   if (op === 'status_seq_until_success') return [p.list, p.loopList].every(l => Array.isArray(l) && l.length >= 1 && l.length <= 6 && l.every((x: any) => text(x, 20))) && Number.isSafeInteger(p.turns) && p.turns >= 1 && p.turns <= 99 ? null : '循環附加需異常清單與回合';
   if (op === 'incoming_true_turns') return Number.isSafeInteger(p.turns) && p.turns >= 1 && p.turns <= 99 ? null : '轉真實需正整數回合';
   if (op === 'opp_shield_cap_with_cost') return Number.isSafeInteger(p.cap) && p.cap >= 0 && p.cap <= 1e6 ? null : '護盾上限需非負整數';
@@ -286,14 +291,20 @@ export function linkedTeamOperations(helpers: { liveElf: (ctx: BattleEventContex
     },
     partner_revive: (ctx: BattleEventContext, p: any): boolean => {
       const self = liveElf(ctx, ctx.actor);
-      for (const partner of (ctx.getFullTeam(ctx.actor) || []).filter(e => !e.isVanished && !e.isExtra && idOf(e) !== idOf(self) && nameHas(e, p.names) && checkElfDead(e))) {
+      // 2026-12-04：共生循環「紀錄能力值與存在後重新加入」優先於消逝。
+      // 夥伴死亡後可能被其他機制（詩章轉交 vanishSourceOnTransfer／vanish_defeated 等）
+      // 標為 isVanished 且 maxHp=0；仍應由共生記錄召回重生，故不能因 isVanished 排除。
+      for (const partner of (ctx.getFullTeam(ctx.actor) || []).filter(e => !e.isExtra && idOf(e) !== idOf(self) && nameHas(e, p.names) && (checkElfDead(e) || !!e.isVanished))) {
         const key = `${p.key}:${idOf(partner)}`;
         const record = ctx.getPlayerState(key);
         if (!record || record.used) continue;
         ctx.setPlayerState(key, { ...record, used: true });
         const skills = (partner.skills || []).map((s: any) => ({ ...s, currentPp: s.maxPp ?? s.pp, pp: s.maxPp ?? s.pp }));
-        ctx.updateAnyElf(ctx.actor, idOf(partner), { maxHp: record.maxHp, currentHp: record.maxHp, calculatedStats: { ...partner.calculatedStats, ...record.calculatedStats },
-          statStages: { atk: 0, def: 0, spatk: 0, spdef: 0, speed: 0, accuracy: 0 }, battleStatuses: {}, skills, deathImmunity: undefined, fatalHold: undefined } as any);
+        // 用共生記錄的能力值覆蓋消逝造成的 maxHp=0，並清除 isVanished 讓它重新存在。
+        ctx.updateAnyElf(ctx.actor, idOf(partner), { maxHp: record.maxHp, currentHp: record.maxHp,
+          calculatedStats: { ...partner.calculatedStats, ...record.calculatedStats, hp: record.maxHp },
+          statStages: { atk: 0, def: 0, spatk: 0, spdef: 0, speed: 0, accuracy: 0 }, battleStatuses: {}, skills,
+          isVanished: false, deathImmunity: undefined, fatalHold: undefined } as any);
         ctx.moveElfToEnd?.(ctx.actor, idOf(partner));
         ctx.addLog(`♾️ 共生循環：【${partner.name}】被召回己方背包末位並重生！`, 'effect');
         return true;
@@ -448,20 +459,17 @@ export function linkedTeamOperations(helpers: { liveElf: (ctx: BattleEventContex
     stage_view_rule: (ctx: BattleEventContext, p: any): boolean => {
       const elf = liveElf(ctx, ctx.actor);
       if (!elf) return false;
-      ctx.updateAnyElf(ctx.actor, idOf(elf), { stageViewRules: { ...((elf as any).stageViewRules || {}), selfUpAsOppDown: !!p.selfUpAsOppDown } } as any);
+      const rules = { ...((elf as any).stageViewRules || {}) };
+      if (p.selfUpAsOppDown) rules.selfUpAsOppDown = true;
+      // 起始災厄.潘朵拉：自身能力下降視為 mult 倍同等級提升；處於能力下降時免疫對手以「是否處於能力下降」為條件的效果。
+      if (p.selfDownAsUpMult) rules.selfDownAsUpMult = p.selfDownAsUpMult;
+      if (p.immuneDownChecks) rules.immuneDownChecks = true;
+      ctx.updateAnyElf(ctx.actor, idOf(elf), { stageViewRules: rules } as any);
       return true;
     },
     seal_fatal_resist: (ctx: BattleEventContext, p: any): boolean => {
       const side = sideOf(ctx, p.side), elf = liveElf(ctx, side);
-      if (!elf || elf.fatalResistSeal || checkElfDead(elf)) return false;
-      ctx.updateAnyElf(side, idOf(elf), { fatalResistSeal: 'armed' });
-      ctx.setMark({
-        id: FATAL_SEAL_MARK_ID, name: '幻滅', displayChar: '幻', count: 1,
-        description: FATAL_SEAL_DESCRIPTION, source: ctx.skill?.name || ctx.self.name,
-        ownerBattleId: idOf(elf), scope: 'elf', persistsOffField: true, clearable: false, polarity: 'negative',
-      }, side);
-      ctx.addLog(`⛓️ 【${elf.name}】下次觸發致死保留後，本場戰鬥無法再觸發！`, 'effect');
-      return true;
+      return armFatalSeal(ctx, side, elf);
     },
     status_seq_until_success: (ctx: BattleEventContext, p: any): boolean => {
       // 非次數類免疫：回合類異常免疫（含反彈）或回合型異常防護計時器。存在時照原序列各附加一次。

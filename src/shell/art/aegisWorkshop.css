@@ -15,3 +15,13 @@
 .aegis-workshop .editor-basic-name{grid-area:name}.aegis-workshop .editor-basic-path{grid-area:path}.aegis-workshop .editor-basic-type{grid-area:type}.aegis-workshop .editor-basic-traits{grid-area:traits}.aegis-workshop .editor-basic-grid>[aria-label="精靈皮膚"]{grid-area:skin;padding:12px;min-width:0}.aegis-workshop .editor-basic-grid>[aria-label="精靈皮膚"]>div:nth-child(2){height:180px}.aegis-workshop .editor-basic-grid>[aria-label="精靈皮膚"] label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px}.aegis-workshop .editor-basic-grid>[aria-label="精靈皮膚"] select{margin-left:0;font-size:12px;max-width:100%}
 @media(max-width:1100px){.aegis-workshop .editor-basic-grid{grid-template-columns:minmax(0,1fr) 260px;gap:12px}}
 @media(max-width:700px){.aegis-workshop .editor-basic-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"name" "path" "type" "traits" "skin"}.aegis-workshop .editor-basic-grid>[aria-label="精靈皮膚"]{width:100%;max-width:380px;justify-self:center}}
+/* 2026-11-30 新版外觀補齊：AI 解析／積木分頁沿用舊版 Tailwind 色（藍主鈕、綠色選中、深灰面板），在工作坊內統一成切角青色系；舊版殼不受影響。 */
+.aegis-workshop #editor-tabs button[data-active=true]{background:linear-gradient(110deg,#9beef7,#5dbbd8);border-color:#b8f4ff;color:#082330}
+.aegis-workshop .ios-segment{background:#0b2030;border:1px solid #638da355;border-radius:2px 12px 2px 2px;padding:3px}
+.aegis-workshop .ios-segment>button{border-radius:2px 10px 2px 2px;color:#9fc6d6}
+.aegis-workshop .ios-segment>button[data-active=true]{background:#24556d;color:#e8fbff;box-shadow:inset 0 -2px 0 #84e1f5}
+.aegis-workshop .bg-blue-600{background:linear-gradient(110deg,#9beef7,#5dbbd8)!important;color:#082330!important;border-color:#b8f4ff!important;border-radius:2px 10px 2px 2px!important;transform:none!important}
+.aegis-workshop .bg-\[\#0F1117\]{background:linear-gradient(145deg,#112d40e8,#071623f2)!important;border-color:#639ab669!important}
+.aegis-workshop .rounded-2xl.bg-\[\#0F1117\]{border-radius:2px 16px 2px 2px!important;border-top:2px solid #84e1f5!important}
+.aegis-workshop .editor-top-bar button{border-radius:2px 10px 2px 2px}
+.aegis-workshop .bg-blue-600:disabled{background:#0b2030!important;color:#6f8f9e!important;border-color:#638da344!important;cursor:not-allowed}

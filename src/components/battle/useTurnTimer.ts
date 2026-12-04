@@ -11,7 +11,7 @@ function choiceKey(state: BattleState, turn: ReturnType<typeof timerTurn>) {
 
 const neverPaused = () => false;
 
-/** 雙人連線的選擇時限（玩家未開啟計時器時使用），避免一方離座讓對局卡住。 */
+/** 雙人連線的選擇時限（雙方固定，不讀本機計時器設定），避免一方離座讓對局卡住。 */
 export const ONLINE_TURN_SECONDS = 60;
 
 /**
@@ -19,11 +19,13 @@ export const ONLINE_TURN_SECONDS = 60;
  */
 export function useTurnTimer(engine: BattleEngine, state: BattleState, battleMode: 'PVE' | 'PVP', introOn: boolean, isPaused = neverPaused, localSide?: 'p1' | 'p2') {
   const [storedSettings,setSettings]=useState(readTurnTimer);
-  const settings = localSide ? { mode: 'ordered' as const, seconds: storedSettings.mode === 'off' ? ONLINE_TURN_SECONDS : storedSettings.seconds } : storedSettings;
+  // 連線時雙方固定同一個秒數（不讀各自的本機設定，避免一方比另一方多時間）。
+  const settings = localSide ? { mode: 'ordered' as const, seconds: ONLINE_TURN_SECONDS } : storedSettings;
   const [clock,setClock]=useState<{key: string; seconds: number} | null>(null);
   const [autoP2,setAutoP2]=useState(false);
-  const rawTurn=timerTurn(state,battleMode);
-  const turn=localSide && rawTurn?.side!==localSide ? undefined : rawTurn;
+  // 連線：本機能決定的那一步由引擎判斷（含 P2 在 P1 選擇時的預選；已鎖定就停止計時）。
+  const turnOf=(current: BattleState)=>localSide ? engine.lockstepChoice() : timerTurn(current,battleMode);
+  const turn=turnOf(state);
   const key=choiceKey(state,turn);
   const enabled=settings.mode!=='off' && !introOn && !state.winner;
   const p1Auto=turn?.side==='p1' && state.isAutoBattle;
@@ -50,7 +52,7 @@ export function useTurnTimer(engine: BattleEngine, state: BattleState, battleMod
     const stillChoosing=()=>{
       const current=engine.getState();
       return !cancelled && engine.isAlive() && !(side==='p1' && current.isAutoBattle)
-        && choiceKey(current,timerTurn(current,battleMode))===key;
+        && choiceKey(current,turnOf(current))===key;
     };
     const onTimeout=()=>{
       if (settings.mode==='auto') {

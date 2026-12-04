@@ -1,4 +1,7 @@
 import { fifthSkillSlot } from '../battle/skillSlot';
+import {effectDefinitionEntries} from '../battle/effectSources';
+import {exclusiveTraitGlyph} from '../battle/exclusiveTraitPresentation';
+import {TraitCategoryGuide} from './TraitCategoryGuide';
 import { useState, useEffect, useMemo, lazy, Suspense,createElement } from "react";
 import { useShellBack } from "../shell/shellBack";
 import tacticalPageCss from "../design/tacticalPageCss";
@@ -2201,8 +2204,8 @@ export default function ElfEditor({ initialElf: suppliedElf, onSaveElf, onBack, 
       text += `【精靈屬性】：${selected.type}系\n`;
       text += `【基礎種族值】：體力 ${selected.baseStats.hp} / 攻擊 ${selected.baseStats.atk} / 防禦 ${selected.baseStats.def} / 特攻 ${selected.baseStats.spatk} / 特防 ${selected.baseStats.spdef} / 速度 ${selected.baseStats.speed}\n\n`;
       
-      if (selected.soulMark) {
-        text += `【魂印 / 專屬特性】 - ${selected.soulMark.name}\n${selected.soulMark.description}\n\n`;
+      for(const entry of effectDefinitionEntries(selected).filter(e=>!e.displayOnly)) {
+        text += `【${entry.kind}】 - ${entry.soul?exclusiveTraitGlyph(entry,entry.sourceElf):entry.name}\n${entry.description}\n\n`;
       }
       
       if (selected.skills && selected.skills.length > 0) {
@@ -3678,9 +3681,8 @@ export default function ElfEditor({ initialElf: suppliedElf, onSaveElf, onBack, 
                     <input
                       id="manual-soul-badge"
                       type="text"
-                      maxLength={1}
                       value={soulMarkBadgeChar}
-                      onChange={(e) => setSoulMarkBadgeChar(e.target.value)}
+                      onChange={(e) => setSoulMarkBadgeChar(Array.from(e.target.value.replace(/[「」『』"'\s]/gu,''))[0]||'')}
                       className="w-full bg-[#050608] border border-slate-800 rounded-xl px-4 py-2 text-xs text-slate-200 text-center font-bold focus:outline-none focus:border-blue-500 focus:ring-1"
                       placeholder="如: 濁"
                     />
@@ -3829,17 +3831,18 @@ export default function ElfEditor({ initialElf: suppliedElf, onSaveElf, onBack, 
             </div>
 
             {/* Alien Trait Section (Alien Elves only) */}
+            <TraitCategoryGuide/>
             <ExclusiveTraitsEditor traits={exclusiveTraits} onChange={setExclusiveTraits} />
             {isAlienElf && (
               <div className="border-t border-slate-800 pt-6">
                 <h3 className="text-sm font-bold text-blue-400 flex items-center gap-1.5 mb-4">
                   <Sparkles className="w-4 h-4" />
-                  異能設定（異能精靈限定）
+                  通用特質設定（異能精靈限定）
                 </h3>
                 <div className="bg-[#0b1414] border border-blue-500/20 rounded-2xl p-4">
                   <div className="flex flex-col gap-3">
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-500 mb-1.5 ml-1">異能選擇</label>
+                      <label className="block text-[11px] font-bold text-slate-500 mb-1.5 ml-1">通用特質選擇</label>
                       <select
                         value={alienTraitName}
                         onChange={(e) => {

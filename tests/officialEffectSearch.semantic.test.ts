@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {loadOfficialEffectCatalog} from '../src/data/officialEffectCatalog';
+import {filterOfficialEffects} from '../src/utils/officialEffectSearch';
+const rows=await loadOfficialEffectCatalog();
+assert.deepEqual(rows,JSON.parse(readFileSync('docs/audits/2026-12-01_seerapi_skill_effect_catalog.json','utf8')));
+assert.equal(await loadOfficialEffectCatalog(),rows,'same opened catalogue shares one decompression');
+const priority=filterOfficialEffects(rows,'８８１')[0];
+assert.equal(priority.id,881);assert.equal(priority.contractValid,true);assert.equal(priority.propertyPreset?.[0].params.property,'conditional_priority');
+assert.ok(rows.find(r=>r.id===585)?.parameterReview,'parameter-vector example must retain review warning');
+for(const row of rows.filter(r=>r.status==='已有積木'))assert.equal(row.contractValid,true,`#${row.id}`);
+assert.ok(filterOfficialEffects(rows,'','all','物理').every(r=>r.damageKinds.includes('物理')));
+assert.ok(filterOfficialEffects(rows,'','all','all',true).every(r=>r.status!=='已有積木'));
+assert.ok(filterOfficialEffects(rows,'技能 傷害','部分已有').length>0);
+const start=performance.now();for(let i=0;i<25;i++)filterOfficialEffects(rows,'傷害 固定');
+console.log(`官方效果 ${rows.length} 條：無損載入、跨頁全形搜尋、契約與待補篩選通過；25次暖搜尋 ${Math.round(performance.now()-start)}ms`);

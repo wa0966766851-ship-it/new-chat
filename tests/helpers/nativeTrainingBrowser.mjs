@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import {inscriptionChoiceSelector} from './trainingSelectors.mjs';
 
 /** Runs against the real packaged application in an isolated browser/save directory. */
 export async function verifyNativeTraining(send,origin){
@@ -41,8 +42,12 @@ export async function verifyNativeTraining(send,origin){
  assert.ok(await evaluate(`document.querySelector('[aria-label="刻印寶石種類"]').textContent.includes('真實傷害')`),'寶石名稱須繁體');
  await click('外觀');
  await evaluate(`document.querySelector('[aria-label="刻印皮膚"]').open=true`);
- await evaluate(`document.querySelector('[aria-label="刻印皮膚"] button[aria-pressed]').click()`);
- await wait(`document.querySelector('img[alt="已選刻印外觀"]')?.naturalWidth>0`);
+ const selectedSkin=inscriptionChoiceSelector('40001');
+ await wait(`!!document.querySelector(${JSON.stringify(selectedSkin)})`);
+ await evaluate(`document.querySelector(${JSON.stringify(selectedSkin)}).click()`);
+ await wait(`document.querySelector(${JSON.stringify(selectedSkin)})?.getAttribute('aria-pressed')==='true'`);
+ // 原廠圖片可能離線：只要選取正確且顯示既有載入失敗備援，不應阻止整個版本啟用。
+ await wait(`document.querySelector('img[alt="已選刻印外觀"]')?.naturalWidth>0 || !!document.querySelector('[aria-label="刻印外觀（圖片無法載入）"]')`);
  await shot('gem-appearance');await click('確認保存並嵌入');
  await wait(`JSON.parse(localStorage.getItem('seer_default_elves_overrides'))['5053'].inscriptions[0].skinId==='40001'`);
  const after=await evaluate(`JSON.parse(localStorage.getItem('seer_default_elves_overrides'))['5053']`);

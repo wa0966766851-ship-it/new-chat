@@ -1,4 +1,4 @@
-import React,{lazy,Suspense,useState} from 'react';
+import React,{lazy,Suspense,useEffect,useState} from 'react';
 import {ArrowLeft,Check,Crown,ShieldOff,Shirt,Swords,X} from 'lucide-react';
 import type {ShellBridge} from '../bridge';
 import {ElfAvatar,TypeIcon} from '../../components/SeerImages';
@@ -7,16 +7,30 @@ import {readEquipment,writeEquipment,type EquipmentSlot} from '../equipment';
 import {SUIT_CATALOG,EYEWEAR_CATALOG} from '../../data/suitsAndEyewears';
 import {TITLE_CATALOG} from '../../data/titles';
 import {ElfCardSheet} from '../art/ElfCardSheet';
-import '../art/aegisPeakDraft.css';
+// 樣式在畫面掛上時才載入（Node 下的 UI 測試無法載入 CSS 檔；瀏覽器中與靜態載入相同）。
+// @ts-ignore 純樣式模組沒有型別宣告（由 Vite 處理）
+const loadPeakDraftCss = () => { void import('../art/aegisPeakDraft.css').catch(() => {}); };
 const Equipment=lazy(()=>import('../art/SuitRail').then(m=>({default:m.SuitRail})));
+/** 殼層用法：候選取自保存紀錄、規則取自巔峰設定、確認後經 bridge 開戰。 */
 export function AegisPeakDraft({b,onBack}:{b:ShellBridge;onBack:()=>void}){
  const [teams]=useState(()=>peakCandidates(b));
- const [rules]=useState(()=>readPeakRules(b.battleFormat));const count=rules.pick,banCount=rules.ban,ai=b.battleMode==='PVE';
+ const [rules]=useState(()=>readPeakRules(b.battleFormat));
+ return <AegisPeakDraftView format={b.battleFormat} mode={b.battleMode} teams={teams} rules={rules} onBack={onBack} onLaunch={(draft,t,count)=>launchPeakDraft(b,t,draft,count)}/>;
+}
+/**
+ * 巔峰選禁畫面（新版 UI）。2026-11-30：抽出成純畫面，讓新版背包頁直接用「目前背包」的隊伍與禁選數量，
+ * 開戰流程由呼叫端提供（背包頁沿用原本的開戰規則）；舊版殼的選禁畫面不變。
+ */
+export function AegisPeakDraftView({format,mode,teams,rules,onBack,onLaunch}:{format:string;mode:string;teams:Record<DraftSide,import('../../types').Elf[]>;
+ rules:{ban:number;pick:number};onBack:()=>void;onLaunch:(draft:ReturnType<typeof initialPeakSelection>,teams:Record<DraftSide,import('../../types').Elf[]>,count:number)=>void}){
+ const b={battleFormat:format,battleMode:mode};
+ useEffect(loadPeakDraftCss,[]);
+ const count=rules.pick,banCount=rules.ban,ai=mode==='PVE';
  const [draft,setDraft]=useState(()=>{const initial=initialPeakSelection(teams,banCount,ai);return banCount?initial:enterPeakPick(initial,teams,count,ai);}),[error,setError]=useState(''),[profile,setProfile]=useState<any>();
  const [gear,setGear]=useState<{side:DraftSide;kind:EquipmentSlot}>(),[gearVersion,setGearVersion]=useState(0);
  const insufficient=teams.p1.length<banCount+count||teams.p2.length<banCount+count;
  const canConfirm=!insufficient&&(draft.phase==='ban'?draft.banned.p2.length===banCount&&(ai||draft.banned.p1.length===banCount):(['p1','p2'] as const).every(side=>draft.picked[side].length===count&&draft.picked[side].includes(draft.starters[side])));
- const confirm=()=>{try{if(draft.phase==='ban')setDraft(enterPeakPick(draft,teams,count,ai));else launchPeakDraft(b,teams,draft,count);setError('');}catch(e){setError((e as Error).message);}};
+ const confirm=()=>{try{if(draft.phase==='ban')setDraft(enterPeakPick(draft,teams,count,ai));else onLaunch(draft,teams,count);setError('');}catch(e){setError((e as Error).message);}};
  return <section className="apd-root" data-aegis-peak-draft>
   <header className="apd-header"><button type="button" className="atr-icon" aria-label="返回編成" onClick={onBack}><ArrowLeft size={18}/></button><div><small>巔峰 · {count}對{count}</small><h1>{draft.phase==='ban'?'禁用對手精靈':'選擇出戰與首發'}</h1></div><div className="apd-steps"><span data-active={draft.phase==='ban'}><ShieldOff size={16}/>禁用 {banCount}</span><span data-active={draft.phase==='pick'}><Crown size={16}/>出戰 {count}</span></div></header>
   {error&&<p role="alert" className="apd-error">{error}</p>}

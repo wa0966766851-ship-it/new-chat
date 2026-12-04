@@ -2,9 +2,10 @@ import { EffectCode } from "../effects/effectSystem.schema";
 import { createCodexEntry } from "./codexEntry";
 
 // Import raw codex JSON if exists, else fallback to standard list
-import packedCodex from "./codex.packed.json";
-import { expandRows, unpackJson, type PackedJson, type PackedRows } from "./packedJson";
-const rawCodex = expandRows(unpackJson<PackedRows<EffectCode>>(packedCodex as PackedJson));
+import packedCodex from "./codex.compressed.json";
+import { expandRows, type PackedRows } from "./packedJson";
+import {unpackReviewedKits} from './packedReviewedKits';
+const rawCodex = expandRows(unpackReviewedKits<PackedRows<EffectCode>>(packedCodex));
 
 export const CODEX: Record<string, EffectCode> = {};
 

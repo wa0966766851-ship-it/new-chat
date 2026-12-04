@@ -51,10 +51,18 @@ function useSeerIndexReady() {
 }
 
 /** 依序嘗試多個網址，全部失敗時顯示 fallback */
+/** 共用未知精靈全身圖：WebP（約 1/6 大小）優先，原 PNG 備援（2026-11-29 效能）。 */
+const GHOST_BODY = ["/elf-art/unknown_myth_ghost_body.webp", "/elf-art/unknown_myth_ghost_body.png"];
+/**
+ * 長清單（圖鑑、精靈庫）包一層 lazy：畫面外的圖片捲到附近才下載、解碼不卡主執行緒。
+ * 預設 eager：戰鬥立繪等需要立刻量測的圖片不受影響。（2026-11-29 效能）
+ */
+export const ImageLoadingContext = React.createContext<'eager' | 'lazy'>('eager');
 export function ChainImage({ urls, fallback, className, style, alt, sourceStyle }: {
   sourceStyle?: (src: string) => React.CSSProperties; urls: string[]; fallback?: React.ReactNode; className?: string; style?: React.CSSProperties; alt?: string;
 }) {
   const [, refresh] = useState(0);
+  const loading = React.useContext(ImageLoadingContext);
   const src = urls.find(u => !hasFailed(u));
   const identity = urls.join('\n');
   const mode = readImageRetryMode();
@@ -78,6 +86,8 @@ export function ChainImage({ urls, fallback, className, style, alt, sourceStyle 
     <img
       key={identity + src}
       src={src}
+      loading={loading === 'lazy' ? 'lazy' : undefined}
+      decoding={loading === 'lazy' ? 'async' : undefined}
       data-elf-placeholder={src.includes('/unknown_myth_ghost_') ? 'true' : undefined}
       alt={alt || ""}
       draggable={false}
@@ -104,7 +114,9 @@ export function ElfAvatar({ elf, battleSide, kind = "head", className, fallbackC
   // 所有呼叫端一致使用幻化外觀，不能讓原本自訂path蓋過目標圖片。
   // 戰鬥身分與隱匿仍屬於原持有者；只替換圖片、朝向及素材呈現方式。
   elf = appearanceElf(elf);
-  const own = elf.path && /^(\/|https?:|data:)/.test(elf.path) ? [elf.path] : [];
+  // path is normally full-body art. Only an explicitly named portrait may override head assets.
+  const own = elf.path && /^(\/|https?:|data:)/.test(elf.path) &&
+    (kind === 'body' || /(?:\/head\/|_head\.[a-z]+(?:[?#]|$))/i.test(elf.path)) ? [elf.path] : [];
   const skin=selectedElfSkin(elf);
   const skinUrl=skin&&(kind==='body'?skin.body:skin.head||skin.body);
   const urls = [...(skinUrl?[skinUrl]:[]),...own,...(ready?petImageUrls(elf as any, kind):[])].filter((u,i,a)=>a.indexOf(u)===i);
@@ -167,14 +179,14 @@ export function ElfAvatar({ elf, battleSide, kind = "head", className, fallbackC
   if (concealed) {
     // 身份隱藏期間只載入共用鬼影，不能使用真實立繪或頭像當備用圖。
     if (kind === "body") return (
-      <ChainImage urls={["/elf-art/unknown_myth_ghost_body.png"]} fallback={fb} alt="未知精靈"
+      <ChainImage urls={GHOST_BODY} fallback={fb} alt="未知精靈"
         className={className || "w-full h-full object-contain"} style={style} />
     );
     return ghostHead;
   }
   if (kind === "body") {
     // 沒有全身圖：使用共用未知精靈的完整立繪。
-    const headFb = <ChainImage urls={["/elf-art/unknown_myth_ghost_body.png"]} fallback={fb} className={className || "w-full h-full object-contain"} style={style} alt={elf.name || "未知精靈"} />;
+    const headFb = <ChainImage urls={GHOST_BODY} fallback={fb} className={className || "w-full h-full object-contain"} style={style} alt={elf.name || "未知精靈"} />;
     const sceneMask = elf.artPresentation === "scene" ? {
       WebkitMaskImage: "radial-gradient(ellipse 88% 92% at 50% 50%, #000 62%, rgba(0,0,0,.92) 76%, transparent 100%)",
       maskImage: "radial-gradient(ellipse 88% 92% at 50% 50%, #000 62%, rgba(0,0,0,.92) 76%, transparent 100%)",

@@ -42,7 +42,8 @@ export function createPetAnimationCache(options:PetCacheOptions={}) {
   if(Date.now()<(failures.get(key)||0))throw Error('動畫來源暫時不可用，稍後再試');
   const work=(async()=>{
    const meta=bundles[key],target=file(key),part=target+'.'+crypto.randomUUID()+'.part';
-   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),options.timeoutMs??20000);
+   // 逾時隨檔案大小放寬（基準20秒＋每MB 4秒，上限3分鐘）：16MB 級圖集（夜宴餘杯·潘多拉）在一般網速下20秒下載不完。
+   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),options.timeoutMs??Math.min(180000,20000+Math.ceil(meta.size/1048576)*4000));
    try{
     if(meta.size>limit)throw Error('動畫素材超過快取上限');
     const res=await fetcher(PET_REMOTE_BASE+meta.hash,{signal:abort.signal,redirect:'error'});

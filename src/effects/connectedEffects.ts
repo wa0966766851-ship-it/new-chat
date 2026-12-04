@@ -13,6 +13,8 @@ import { innateAllowed } from './additionalGate';
 import { isPpConsumption, claimPpCarriedSlot } from './ppConsumptionChain';
 import { TEAM_KIT_TRIGGERS } from './teamKitContract';
 import { soulDefinition } from './soulDefinitionSource';
+import {usesAuthoredSoul,usesAuthoredSkill} from './effectDefinitionPolicy';
+export {usesAuthoredSoul,usesAuthoredSkill} from './effectDefinitionPolicy';
 export { soulDefinition } from './soulDefinitionSource';
 let skillHandlerProvider: (name: string) => boolean = () => false;
 export function setConnectedSkillHandlerProvider(provider: (name: string) => boolean) { skillHandlerProvider = provider; }
@@ -21,13 +23,6 @@ export function hasConnectedSkillHandler(name: string) { return skillHandlerProv
 export function hasOpponentDamageObserver(elf:Elf):boolean{
   const definitions=[soulDefinition(elf),elf.trait,elf.alienTraits?.gen2Trait,elf.alienTraits?.exclusiveTrait,...(elf.alienTraits?.exclusiveTraits||[]),activeAlienTrait(elf),elf.alienTraits?.generalTrait];
   return definitions.some(d=>d?.effectMode==='kit'&&d.kit?.some(e=>e.node==='on_opponent_damaged'&&!kitEntryIssue(e)))||elf.skills.some(s=>s.effectMode==='kit'&&s.kit?.some(e=>e.node==='on_opponent_damaged'&&e.role==='carried'&&!kitEntryIssue(e)));
-}
-export function usesAuthoredSoul(elf: Elf, hasHandler: boolean): boolean {
-  return !!elf.soulMark?.effectMode && elf.soulMark.effectMode !== 'auto' || !hasHandler && !!elf.isCustom &&
-    (!!soulDefinition(elf).kit?.length || !elf.soulMark?.effectType || ['custom','none'].includes(elf.soulMark.effectType));
-}
-export function usesAuthoredSkill(skill: Skill, hasHandler: boolean, elf?: Elf): boolean {
-  return !!skill.effectMode && skill.effectMode !== 'auto' || !hasHandler && (!!skill.kit?.length || !!elf?.isCustom);
 }
 export function runConnectedKit(node: Node, definition: EffectDefinition, ctx: BattleEventContext) {
   const runnable: KitEntry[] = [];

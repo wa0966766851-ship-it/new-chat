@@ -11,7 +11,7 @@ const { evaluatePosition } = await load('battle/ai/evaluation');
 const { heuristicRanking } = await load('battle/ai/heuristic');
 const { planDecision } = await load('battle/ai/search');
 const { simulateAction } = await load('battle/ai/simulation');
-const { createLocalAIClient } = await load('battle/ai/client');
+const { createLocalAIClient, CANCEL_GRACE_MS } = await load('battle/ai/client');
 const { DEFAULT_AI_SETTINGS, normalizeAISettings } = await load('battle/ai/settings');
 const { registerAIHook, strategyAdjustment, elfHint } = await load('battle/ai/hooks');
 const prd = await load('utils/prd'), prng = await load('utils/rng');
@@ -234,10 +234,12 @@ try {
     req.state.p1RegistryState.dynamic=()=>{};
     const failed=await client.decide(req);assert.ok(failed.fallbackReason.includes('不可序列化'));client.dispose();
   });
-  await check('背景逾時會終止Worker，保留最後完成的比較；過期ID不採用', async () => {
+  // 2026-11-30：逾時先送取消（Worker 不重開）；取消後寬限時間內沒有回應才終止。
+  await check('背景逾時先取消、不回應才終止Worker，保留最後完成的比較；過期ID不採用', async () => {
     const old=(globalThis as any).Worker;(globalThis as any).Worker=class{};
-    const workers:any[]=[];
+    const workers:any[]=[];const cancels:number[]=[];
     class Fake {onmessage:any;onerror:any;terminated=false;constructor(){workers.push(this);}terminate(){this.terminated=true;}postMessage(data:any){
+      if(data.type==='cancel'){cancels.push(data.id);return;}
       this.onmessage({data:{id:data.id+1,type:'done',report:{action:{kind:'switch',index:99}}}});
       this.onmessage({data:{id:data.id,type:'progress',report:{side:'p1',turn:1,forced:false,action:{kind:'skill',slot:0},mode:'planner',candidates:[],assumptions:[],simulations:1,completedSweeps:1,elapsedMs:0,timedOut:false}}});
     }}
@@ -245,7 +247,24 @@ try {
     try {
       client.start();workers[0].onmessage({data:{type:'ready'}});
       const report=await client.decide(request(state(),{settings:{...DEFAULT_AI_SETTINGS,budgetMs:10}}));
-      assert.equal(report.completedSweeps,1);assert.equal(report.timedOut,true);assert.equal(report.action.slot,0);assert.equal(workers[0].terminated,true);
+      assert.equal(report.completedSweeps,1);assert.equal(report.timedOut,true);assert.equal(report.action.slot,0);
+      assert.equal(cancels.length,1);assert.equal(workers[0].terminated,false);
+      await new Promise(r=>setTimeout(r,CANCEL_GRACE_MS+50));
+      assert.equal(workers[0].terminated,true);assert.equal(workers.length,2);
+    }finally{client.dispose();(globalThis as any).Worker=old;}
+  });
+  await check('取消後Worker回報已停下就沿用同一個Worker（不重新載入引擎）', async () => {
+    const old=(globalThis as any).Worker;(globalThis as any).Worker=class{};
+    const workers:any[]=[];
+    class Fake {onmessage:any;onerror:any;terminated=false;constructor(){workers.push(this);}terminate(){this.terminated=true;}postMessage(data:any){
+      if(data.type==='cancel'){queueMicrotask(()=>this.onmessage({data:{id:data.id,type:'cancelled'}}));return;}
+    }}
+    const client=createLocalAIClient(()=>new Fake());
+    try {
+      client.start();workers[0].onmessage({data:{type:'ready'}});
+      await client.decide(request(state(),{settings:{...DEFAULT_AI_SETTINGS,budgetMs:10}}));
+      await new Promise(r=>setTimeout(r,CANCEL_GRACE_MS+50));
+      assert.equal(workers.length,1);assert.equal(workers[0].terminated,false);
     }finally{client.dispose();(globalThis as any).Worker=old;}
   });
   await check('Worker主動完成時保留其預算截止標記，不被傳輸層清掉', async () => {

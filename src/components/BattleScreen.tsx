@@ -1,3 +1,7 @@
+import { purgeMemory } from '../utils/memoryGovernor';
+import {createBattleEndDelivery} from '../battle/battleEndDelivery';
+import {usePageBack} from '../shell/pageBack';
+import { modelDecisionSummary } from '../battle/ai/modelSummary';
 import React, { useReducer, useEffect, useRef, useMemo } from "react";
 import { Skill, BattleItem } from "../types";
 import { BattleState, BattleAction, EffectItem } from "./BattleManager";
@@ -62,7 +66,7 @@ interface BattleScreenProps {
   battleFormat?: "normal_6v6" | "solo_1v1" | "peak_6v6" | "peak_3v3";
   /** 重來（非首次進入）：入戰動畫播縮短版 */
   introReplay?: boolean;
-  interstellarOptions?: {onPotionUse?:()=>boolean;onBattleEnd?:Function;relics?:string[];enemyRelics?:string[];battleSeed?:number};
+  interstellarOptions?: {variant?:import('../modes/interstellar/presentation').InterstellarVariant;onPotionUse?:()=>boolean;onBattleEnd?:Function;relics?:string[];enemyRelics?:string[];battleSeed?:number};
   /** 戰鬥火焰（data/battleFlames.ts）。 */
   battleFlames?: { p1?: string; p2?: string };
   /** 固定戰鬥亂數種子（可重現的對局；缺省為隨機） */
@@ -76,7 +80,7 @@ interface BattleScreenProps {
   }) => void;
   onStateChange?: (state: any) => void;
   /** 雙人連線：本機只操作 localSide；對手的選擇經 onDriverInit 的 applyRemoteSelection 送入。 */
-  lockstep?: { localSide: 'p1' | 'p2'; onLocalSelection: (selection: LockstepSelection) => void };
+  lockstep?: { localSide: 'p1' | 'p2'; onLocalSelection: (selection: LockstepSelection, meta: { paired: boolean }) => void };
 }
 
 
@@ -108,6 +112,8 @@ export default function BattleScreen(props: BattleScreenProps) {
   const presentRef = useRef<() => void>(() => {});
   const propsRef = useRef(props);
   propsRef.current = props;
+  const endDeliveryRef=useRef<ReturnType<typeof createBattleEndDelivery<Elf>>|null>(null);
+  if(!endDeliveryRef.current)endDeliveryRef.current=createBattleEndDelivery<Elf>(()=>propsRef.current.onBattleEnd);
 
   // 入戰動畫：純展示；動畫期間行動閘門關閉（AI／托管等到結束才出手），引擎照常建立。
   const [intro] = React.useState(() => planIntro({ enabled: effectiveAnimationSettings(readAnimationSettings()).intro !== false, specialMode: props.specialMode, replay: props.introReplay, reducedMotion: prefersReducedMotion() }));
@@ -124,11 +130,16 @@ export default function BattleScreen(props: BattleScreenProps) {
       p2:{suit:props.p2Suit,eyewear:props.p2Eyewear,title:props.p2Title,flame:props.battleFlames?.p2}},aiSettings:readAISettings()});
   const aiRef = useRef<ReturnType<typeof createAssistedAIClient> | null>(null);
   if (!aiRef.current) aiRef.current = createAssistedAIClient(undefined,undefined,request => decisionStillCurrent(request,engineRef.current?.getState()));
+  const [aiThinking, setAiThinking] = React.useState<{ side: 'p1' | 'p2'; model: boolean; started: number } | null>(null);
+  const aiThinkingSerial = useRef(0);
+  /** 連線預選鎖定／套用時重繪（預選不改引擎戰況，需另外觸發）。 */
+  const [lockstepVersion, bumpLockstep] = useReducer((n: number) => n + 1, 0);
   if (!engineRef.current) {
     engineRef.current = createBattleEngine({
       ...props,
+      ...(props.lockstep ? { lockstep: { ...props.lockstep, onPendingChange: bumpLockstep } } : {}),
       // 結算已完成，等畫面播完最後的演出再通知外層
-      onBattleEnd: (w, team) => { void engineRef.current?.presentation.wait().then(() => { if (engineRef.current?.isAlive()) propsRef.current.onBattleEnd?.(w, team); }); },
+      onBattleEnd: (w, team) => { void engineRef.current?.presentation.wait().then(() => { if (engineRef.current?.isAlive()) endDeliveryRef.current?.notify(w,team); }); },
       onBattleAction: action => recorderRef.current?.action(action),
       onStateCommit: s => {recorderRef.current?.observe(s,engineRef.current?.ledger);commitRef.current(s);},
       onPresentationChange: () => presentRef.current(),
@@ -136,9 +147,20 @@ export default function BattleScreen(props: BattleScreenProps) {
       actionGate: () => gateRef.current.wait() ?? battlePause.wait(),
       isInputPaused: battlePause.isPaused,
       prepareAi: request => aiRef.current?.prepare(request),
-      selectAi: request => aiRef.current!.decide(request).then(report=>{recorderRef.current?.decision(report);return report;}),
+      selectAi: request => {
+        // 思考超過半秒才顯示提示（開啟模型時可能要等幾秒），避免看起來像卡住。
+        const token = ++aiThinkingSerial.current, started = performance.now();
+        const show = setTimeout(() => { if (aiThinkingSerial.current === token) setAiThinking({ side: request.side, model: !!request.settings.modelEnabled, started }); }, 500);
+        return aiRef.current!.decide(request).then(report=>{recorderRef.current?.decision(report);return report;})
+          .finally(() => { clearTimeout(show); if (aiThinkingSerial.current === token) setAiThinking(null); });
+      },
       aiSettings: readAISettings,
-      onAIDecision: report => { if (readAISettings().explain) publishDecision(report); },
+      onAIDecision: report => {
+        if (readAISettings().explain) publishDecision(report);
+        // 開啟模型時，每一步都在戰報寫明模型是否被採用（否決、逾時、錯誤都看得到）。
+        const note = modelDecisionSummary(report);
+        if (note) engineRef.current?.pushEffect({ type: 'log', side: report.side, data: { text: `${report.side.toUpperCase()} ${note}`, type: 'info' } });
+      },
       potionRemaining: () => propsRef.current.interstellarOptions?.onPotionUse
         ? Math.max(0, (Number((propsRef.current.interstellarOptions as any).maxPotionUsage) || 0) - potionsUsedRef.current) : undefined,
       onPotionUsed: () => { potionsUsedRef.current++; setPotionsUsed(potionsUsedRef.current); },
@@ -164,7 +186,9 @@ export default function BattleScreen(props: BattleScreenProps) {
     engine.start();
     return () => {
       engine.unmount();
-      queueMicrotask(() => { if (!engine.isAlive()) {recorderRef.current?.finish(engine.getState(),engine.ledger); aiRef.current?.dispose(); clearDecisions(); } });
+      queueMicrotask(() => { if (!engine.isAlive()) {recorderRef.current?.finish(engine.getState(),engine.ledger); aiRef.current?.dispose(); clearDecisions();
+        // 離開戰鬥：等動畫元件都放手後，立刻釋放閒置的動畫圖集等大型快取（不等 15 秒保溫）。
+        setTimeout(() => purgeMemory('scene', '離開戰鬥'), 1500); } });
     };
   }, []);
 
@@ -180,6 +204,8 @@ export default function BattleScreen(props: BattleScreenProps) {
       /** 畫面仍在播放（引擎已算完、動畫還沒播完）。 */
       isPresenting: () => engine.presentation.busy,
       applyRemoteSelection: (selection: LockstepSelection) => engine.applyRemoteSelection(selection),
+      lockstepChoice: () => engine.lockstepChoice(),
+      lockstepPending: () => engine.lockstepPending(),
     } as any);
   }, []);
 
@@ -187,8 +213,11 @@ export default function BattleScreen(props: BattleScreenProps) {
   const { onSkillSelect, onSwitchElf, onUseItem, dispatch, pushEffect } = engine;
 
   // Provider value 只在 state 改變時重建
+  // 連線 P2 的預選時間：畫面當作已輪到 P2（動畫播完、畫面追上引擎後才開放）。
+  const preselectPhase = props.lockstep && state.phase === engineState.phase ? engine.lockstepPreselectPhase() : undefined;
   const contextValue = useMemo<BattleContextProps>(() => ({
     ...state,
+    ...(preselectPhase ? { phase: preselectPhase as BattleState['phase'] } : {}),
     turnNumber: presentation.turnNumber,
     battleFormat: props.battleFormat,
     p1: { ...state.p1, currentHp: presentation.hp.get(`p1:${state.p1.battleId || state.p1.id}`) ?? state.p1.currentHp },
@@ -216,10 +245,13 @@ export default function BattleScreen(props: BattleScreenProps) {
       const side = props.lockstep ? props.lockstep.localSide : props.battleMode === 'PVP' && state.phase === 'p2_select' ? 'p2' : 'p1';
       onUseItem(side, item);
     }
-  }), [state, presentationVersion, props.battleMode]);
+  }), [state, presentationVersion, props.battleMode, preselectPhase, lockstepVersion]);
 
+  const leaveBattle=()=>{const st=engine.getState();if(!endDeliveryRef.current?.delivered())endDeliveryRef.current?.notify(st.winner||'exit',structuredClone(st.p1Team));props.onBackToMenu();};
+  usePageBack(leaveBattle,props.specialMode==='interstellar');
   return (
     <BattleContext.Provider value={contextValue}>
+      {aiThinking && <AiThinkingPill {...aiThinking} />}
       <BattleViewModeContext.Provider value={toViewMode(props.battleMode)}>
       <BattleScreenUI 
         onSkillSelect={onSkillSelect}
@@ -228,13 +260,14 @@ export default function BattleScreen(props: BattleScreenProps) {
         onPass={engine.onPass}
         potionLimit={potionLimit}
         specialMode={props.specialMode}
+        interstellarVariant={props.interstellarOptions?.variant}
           fieldId={props.fieldId}
         loadouts={{
           p1: { suit: props.p1Suit, eyewear: props.p1Eyewear, title: props.p1Title, flame: props.battleFlames?.p1 },
           p2: { suit: props.p2Suit, eyewear: props.p2Eyewear, title: props.p2Title, flame: props.battleFlames?.p2 },
         }}
         onReset={props.onRestartBattle}
-        onBackToMenu={() => { const st = engine.getState(); if (!st.winner) props.onBattleEnd?.("exit", structuredClone(st.p1Team)); props.onBackToMenu(); }}
+        onBackToMenu={leaveBattle}
         paused={battlePause.paused}
         onPauseToggle={engineState.winner || introOn || props.lockstep ? undefined : battlePause.toggle}
         onAutoBattleToggle={() => { if (props.lockstep) return; if(battlePause.isPaused())return; if(engine.getState().isAutoBattle)aiRef.current?.cancel();dispatch({ type: 'SET_AUTO_BATTLE', isAuto: !engine.getState().isAutoBattle }); }}
@@ -262,4 +295,16 @@ export default function BattleScreen(props: BattleScreenProps) {
       </BattleViewModeContext.Provider>
     </BattleContext.Provider>
   );
+}
+
+/** AI 思考提示：顯示誰在想、是否在等模型、已等幾秒。 */
+function AiThinkingPill({ side, model, started }: { side: 'p1' | 'p2'; model: boolean; started: number }) {
+  const [, tick] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => { const t = setInterval(tick, 500); return () => clearInterval(t); }, []);
+  const secs = Math.max(0, (performance.now() - started) / 1000);
+  return <p role="status" aria-live="polite" title={model ? '等待 Gemini 模型回覆；上限可在 AI 設定調整' : '本地引擎推演中'}
+    style={{ position: 'fixed', left: '50%', top: 10, transform: 'translateX(-50%)', zIndex: 70, margin: 0, padding: '3px 12px', borderRadius: 999,
+      background: '#0f172acc', border: '1px solid #22d3ee55', color: '#a5f3fc', fontSize: 12, pointerEvents: 'none' }}>
+    {side.toUpperCase()} {model ? '模型思考中' : 'AI 思考中'} · {secs.toFixed(1)}s
+  </p>;
 }

@@ -6,6 +6,7 @@ import {ElfAvatar,TypeIcon} from '../components/SeerImages';
 import {FullscreenButton} from '../components/FullscreenSettings';
 import {BATTLE_FLAMES} from '../data/battleFlames';
 import {readBattleGameSkin} from '../components/battle/gameHud';
+import {encodeLoadout} from './lockstep';
 import {initialPreparation,readPreparation,savePreparation,preparationError,type OnlinePreparation} from './preparation';
 import {normalizeElfStats} from '../utils/elfStats';
 import '../components/battle/battleGameSkin.css';
@@ -28,6 +29,8 @@ export default function OnlineLobby(){
  const persist=()=>{if(!draft)return;try{savePreparation(localStorage,draft,catalog);setNotice('雙人配置已儲存');setError('');return true;}catch(cause){setError(cause instanceof Error?cause.message:String(cause));return false;}};
  const begin=(intent:'random'|'invite')=>{
   if(!draft)return;const problem=preparationError(draft);if(problem){setError(problem);return;}
+  // 隊伍資料格式先在本機檢查（例如帶了本機沒有的技能），免得配對後才被對手拒絕。
+  try{encodeLoadout(draft.team,draft.starterId,draft.equipment,catalog);}catch(cause){setError(cause instanceof Error?cause.message:String(cause));return;}
   if(!persist())return;setMatch({intent,prepared:structuredClone(draft)});
  };
  const update=(next:Elf)=>{const normalized=normalizeElfStats(next);setDraft(d=>d&&({...d,configurations:{...d.configurations,[next.id]:normalized},team:d.team.map(e=>e.id===next.id?normalized:e)}));};

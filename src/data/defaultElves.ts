@@ -14,6 +14,7 @@ import { applyReviewedSkillKits,loadDeferredReviewedKits } from './reviewedKitCa
 import {fillElfPhysicalMeasurements} from './elfPhysicalMeasurements';
 import {normalizeElfSkillText} from './skillTextNormalize';
 import {withDefaultResistances} from '../battle/resistances';
+import {withExclusiveTraitBadge} from '../battle/exclusiveTraitPresentation';
 
 // 完整原始定義在 defaultElfSeedsSource.ts；建置逐欄核對，執行期只讀無損封裝。
 const SEED_ELVES=unpackReviewedKits<Elf[]>(packedSeeds);
@@ -52,7 +53,7 @@ function applySourceText(item: Elf): Elf {
   return { ...item, soulMark, skills, skillPool };
 }
 
-const prepareSeeds = (items: any[]): Elf[] => items.map(fillElfPhysicalMeasurements).map(applySourceText).map(applyReviewedSkillKits).map(normalizeElfSkillText).map(withDefaultResistances);
+const prepareSeeds = (items: any[]): Elf[] => items.map(fillElfPhysicalMeasurements).map(applySourceText).map(applyReviewedSkillKits).map(normalizeElfSkillText).map(withDefaultResistances).map(withExclusiveTraitBadge);
 function finalizeSeed(item: Elf, index: number): Elf {
   const inscriptions = getEffectiveInscriptions(item.inscriptions);
   const calculated = calculateElfStats(item.baseStats, item.level, item.ivs, item.evs, item.natureModifiers, inscriptions);

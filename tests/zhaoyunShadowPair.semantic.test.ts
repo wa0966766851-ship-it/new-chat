@@ -36,9 +36,9 @@ try {
       const r = await h.play(side, { self: zy, selfBench: [h.unit('友' + side, 3000, [h.wait()])], opp: h.unit('敵' + side, 50000, [fixed(300)]), oppBench: [h.unit('敵B' + side, 3000, [h.wait()])] }, 1);
       const st = r[0].state;
       assert.deepEqual(marks(st, side, 'chidanOwn').map((m: any) => [m.ownerBattleId, m.count]), [['友' + side, 1]], `${side} 己方背包隊友1層（開戰即登場只附加一次）`);
-      // 對方在場精靈被附加「攻擊命中效果失效」（回合類效果）→ 回合結束消耗並害怕；背包那隻保留1層。
-      assert.deepEqual(marks(st, other, 'chidanFoe').map((m: any) => [m.ownerBattleId, m.count]), [['敵B' + side, 1]], `${side} 對方背包1層、在場者已消耗`);
-      assert.ok(h.statuses(r[0].opp).includes('害怕'), `${side} 對方持有赤膽消耗時害怕`);
+      // 魂印附加的「攻擊命中效果失效」屬於其他回合計數，不能冒充技能回合類效果消耗赤膽。
+      assert.deepEqual(marks(st, other, 'chidanFoe').map((m: any) => [m.ownerBattleId, m.count]), [['敵' + side, 1], ['敵B' + side, 1]], `${side} 被動回合計數不消耗赤膽`);
+      assert.ok(!h.statuses(r[0].opp).includes('害怕'), `${side} 沒有技能回合效果或提升時不觸發害怕`);
       assert.equal(r[0].self.currentHp, 5000, `${side} 赤膽免疫固定傷害：` + r[0].logs.join('｜'));
       assert.ok(!marks(st, side, 'chidanOwn').some((m: any) => m.ownerBattleId === zy.battleId), `${side} 趙雲的赤膽已消耗`);
       assert.equal(marks(st, side, 'zyGall').find((m: any) => m.ownerBattleId === zy.battleId)?.count, 1, `${side} 使用技能獲得1枚龍膽`);

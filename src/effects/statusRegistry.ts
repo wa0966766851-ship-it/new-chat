@@ -1,6 +1,8 @@
 // src/effects/statusRegistry.ts
 import { StatusCategory } from './statusTypes';
 import { BOSS_TRAIT_STATUSES } from './bossTraitStatuses';
+import {statuses as authoredStatuses} from '../data/hathawaySource.json';
+import dreamStatuses from '../data/hermesStatusDescriptions.json';
 
 export interface StatusRegistryEntry {
   name: string;
@@ -10,12 +12,15 @@ export interface StatusRegistryEntry {
   noDuration?: true;
   // 綁定的核心機制處理器
   mechanics: {
-    type: 'CANT_ACT' | 'CANT_SWITCH' | 'EVOLUTION_TRANSFORM' | 'DAMAGE_TICK' | 'MODIFIER_LIMIT' | 'SPECIAL_BUFF' | 'TYPE_MATCHUP_OVERRIDE' | 'STATUS_HIT_RELEASE';
+    type: 'CANT_ACT' | 'CANT_SWITCH' | 'EVOLUTION_TRANSFORM' | 'DAMAGE_TICK' | 'MODIFIER_LIMIT' | 'SPECIAL_BUFF' | 'TYPE_MATCHUP_OVERRIDE' | 'STATUS_HIT_RELEASE' | 'DAMAGE_TARGET_TRANSFER';
     params?: Record<string, any>;
   }[];
 }
 
 export const StatusRegistry: Record<string, StatusRegistryEntry> = {
+  '驚醒':{name:'驚醒',categories:['AUXILIARY','EVOLUTIONARY'],description:dreamStatuses['驚醒'],mechanics:[{type:'SPECIAL_BUFF',params:{deferredAttackPp:true,powerPerPp:25}},{type:'EVOLUTION_TRANSFORM',params:{conditional:true}}]},
+  '夢囈':{name:'夢囈',categories:['AUXILIARY'],description:dreamStatuses['夢囈'],mechanics:[{type:'SPECIAL_BUFF',params:{nonTrueDamageTransform:'睡眠',expireTransform:'沉睡'}}]},
+  '噩夢':{name:'噩夢',categories:['WEAKENING','EVOLUTIONARY'],description:authoredStatuses['噩夢'],mechanics:[{type:'DAMAGE_TARGET_TRANSFER',params:{targets:'random_alive_allies',withoutReplacement:true,cap:'alive_ally_count'}},{type:'EVOLUTION_TRANSFORM',params:{randomPool:['沉睡','睡眠'],nextDuration:3}}]},
   // ==========================================
   // 1. 【控制類異常】 (CONTROL)
   // ==========================================
@@ -137,10 +142,10 @@ export const StatusRegistry: Record<string, StatusRegistryEntry> = {
   '沉睡': {
     name: '沉睡',
     categories: ['CONTROL', 'EVOLUTIONARY'],
-    description: '控制類異常狀態；衍化類異常；處於該異常狀態無法行動且期間受到致命一擊傷害時轉化為睡眠；異常結束後轉化為睡眠 3 回合',
+    description: authoredStatuses['沉睡'],
     mechanics: [
       { type: 'CANT_ACT' },
-      { type: 'EVOLUTION_TRANSFORM', params: { nextStatus: '睡眠', nextDuration: 3, transformOnCrit: true } }
+      { type: 'EVOLUTION_TRANSFORM', params: { nextStatus: '睡眠', nextDurationMin:1, nextDuration: 3, transformOnCrit: true } }
     ]
   },
 

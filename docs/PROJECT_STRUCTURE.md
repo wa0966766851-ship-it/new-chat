@@ -1,5 +1,35 @@
 # 專案檔案地圖
 
+## 2026-12-03 接續開發入口
+
+實際開發根目錄為本文件上層的「對戰模擬器」。外層同名來源副本不作建置輸入。
+
+| 路徑 | 目前用途 |
+|---|---|
+| `src/battle/traitTaxonomy.ts`、`exclusiveTraitPresentation.ts` | 五類特性／特質的固定分類，只有專屬特性單字，22個指定徽章 |
+| `docs/guides/trait-taxonomy.md` | 歷史資料欄位對照、完整名稱保留與混稱修正 |
+| `src/effects/hathawayRegistry.ts`、`src/data/hathaway.ts` | 海瑟薇、套裝與血光；原文另存hathawaySource.json，避免專屬邏輯進主引擎 |
+| `src/battle/damageTargeting.ts`、`damageBatch.ts` | 通用傷害目標轉移與多目標無放回抽取 |
+| `src/blocks/ops/consecutivePower.ts` | D-155連續威力與最終威力上限，換招／下場重置 |
+| `scripts/pack_codex_runtime.ts`、`src/data/codex.compressed.json` | 百科字典無損壓縮與逐值驗證，保留原始JSON |
+| `src/effects/registryMetadata.ts`、`src/blocks/programs.ts` | 唯讀能力／解析來源；查詢頁不再載入實際戰鬥執行器 |
+| `src/effects/tacticalRelicRegistry.ts` | 逆災魔盒、羅盤、羽衣的一次性戰鬥機制 |
+| `src/effects/relicEffectRegistry.ts`、`src/battle/fatalSeal.ts` | 收藏品登錄與既有幻滅共用操作 |
+| `src/modes/interstellar/v2/` | 星蝕迴廊資料、章末必得入庫與選擇獎勵 |
+| `src/data/legacyCorrectionData.ts` | 舊存檔相容資料的無損封裝讀取；原始 JSON 保留作對照 |
+| `scripts/pack_legacy_corrections.ts` | 重建／`--check` 深比較相容封裝；已納入 `data:kit-pack` |
+| `scripts/retired/` | 不再執行的單次遷移腳本，保留還原與歷史查對 |
+| `scripts/lib/damageClassification.ts`、`src/utils/opSearch.ts` | 傷害類型稽核與積木搜尋同義詞 |
+| `src/components/OfficialEffectCatalogPanel.tsx` | 官方原文、傷害分類、契約狀態與待補搜尋；按需載入、36筆分頁 |
+| `src/data/officialEffectCatalog.ts`、`officialEffects.packed.json` | 完整官方效果的無損搜尋索引與延後載入入口 |
+| `src/blocks/officialSkillProperties.ts` | 官方先制／必中描述產生既有技能屬性積木，拒絕未知條件 |
+| `src/blocks/ops/formulaDamageFloor.ts` | D-154公式最低傷害；個體／行動身分隔離，防護前計算 |
+| `docs/audits/codex-recovery-20261203.json` | 接手狀態、驗證與尚未解決的項目 |
+| `build/diagnostics/` | 可重建的建置、測試與分包診斷輸出 |
+
+`npm run test:recovery` 驗證本輪修正；`npm run lint` 與建置後的 `npm run audit:bundle` 仍為獨立門檻。
+官方效果的「已有／部分已有／待歸類」只代表解析與分類狀態，不代表每條遊戲機制皆已驗收。
+
 `.local-archives/20261029/`為本機歷史封存區：`browser-profiles/`保存完整測試profile ZIP、`experiments/`保存舊實驗ZIP、`releases/<版本>/`保存歷史交付檔，`INDEX.json`記錄原位置與還原對照。排除Git與分享副本；`dist-electron/`目前只保留1.2.0與1.1.0的有版本成品，其他通用發佈資訊保留原處。
 
 後續存放與保留政策見[六個檔案分區](guides/storage-layout.md)：原始碼、正式素材、開發證據、單次工作、正式發佈、快取／測試資料。

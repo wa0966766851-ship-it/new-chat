@@ -12,6 +12,9 @@ export interface BaseStats {
 }
 
 export interface SoulMark {
+  observeStateChanges?:boolean;
+  descriptionPolicy?: 'verbatim';
+  displayHints?: string[];
   effectMode?: EffectExecutionMode;
   kit?: KitEntry[];
   name: string;
@@ -32,6 +35,8 @@ export interface SkillBadge {
   id?: string;
   text: string;
   description?: string;
+  /** 2026-12-04：印記圖片（圓形外框）。有圖時優先顯示圖片，text 作為 alt／無圖時的文字徽記。 */
+  icon?: string;
   color?: string; // CSS color or Tailwind class e.g. "text-cyan-300"
   bg?: string;    // e.g. "bg-cyan-950/80"
   border?: string;// e.g. "border-cyan-500/50"
@@ -40,6 +45,15 @@ export interface SkillBadge {
 }
 
 export interface Skill {
+  ppRecoveryLockedUntilSwitch?:boolean;
+  /** 此攜帶技能PP恰為0時，持有者選招不受PP限制；不等於免除消耗。 */
+  zeroPpGrantsUnrestricted?:boolean;
+  /** 原文行號（從1起）的呈現分類；不改寫描述，也不參與戰鬥判定。 */
+  descriptionRoleRanges?: {startLine:number;endLine:number;role:'innate'|'attached'|'carried'}[];
+  battleAttachment?: {id:string;active:boolean;ppFree?:boolean;ppUnrestricted?:boolean;previousBadge?:SkillBadge};
+  /** 逐字保留使用者提供的描述；分類與數值另以結構化欄位呈現。 */
+  descriptionPolicy?: 'verbatim';
+  displayHints?: string[];
   effectMode?: EffectExecutionMode;
   /** 僅本次選擇快照使用，不覆寫背包技能。 */
   battleSlot?: number;
@@ -248,6 +262,8 @@ export interface Elf {
   openingSpAtk?: number; // 戰鬥開始時的基礎面板特攻值快照
   openingSpDef?: number; // 戰鬥開始時的基礎面板特防值快照
   currentHp: number; // active HP during battle
+  /** Exploration retains actual HP/PP between fights; false on a freshly recruited member. */
+  explorationVitals?:boolean;
   path?: string; // image path or name
   groupIds?: string[]; // 未設定時讀取有來源的預設歸屬；空陣列可覆寫預設。
   groupTags?: import('./data/elfGroups').ElfGroupDefinition[];
@@ -309,8 +325,8 @@ export interface Elf {
     exclusiveTrait?: { name: string; description: string; mechanics?: Record<string, any>; kit?: KitEntry[]; effectMode?: EffectExecutionMode }; // 專屬特質
     /** 同一精靈擁有複數專屬特質時使用；舊資料仍可沿用 exclusiveTrait。 */
     exclusiveTraits?: Array<{ name: string; description: string; mechanics?: Record<string, any>; kit?: KitEntry[]; effectMode?: EffectExecutionMode }>;
-    alienTrait?: { name: string; description: string; kit?: KitEntry[]; effectMode?: EffectExecutionMode }; // 異能
-    generalTrait?: { name: string; description: string; kit?: KitEntry[]; effectMode?: EffectExecutionMode }; // 通用特性
+    alienTrait?: { name: string; description: string; kit?: KitEntry[]; effectMode?: EffectExecutionMode }; // 通用特質（異能），不是通用特性
+    generalTrait?: { name: string; description: string; kit?: KitEntry[]; effectMode?: EffectExecutionMode }; // 歷史欄位名：實際為通用特性，與 Elf.trait 同類
   };
   isConcealed?: boolean; // 隱匿：印記狀態 (立繪黑影，技能顯示為未知技能)
   trait_stone_thrower?: boolean; // 投石者特質

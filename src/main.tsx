@@ -8,6 +8,8 @@ import './components/ElfSpotlight.css';
 import { registerServiceWorker } from './pwa/registerServiceWorker';
 import {initializePlayerSave} from './utils/playerSaveBridge';
 import {startPerfAutoDetect} from './shell/perfMode';
+import {startMemoryGovernor} from './utils/memoryGovernor';
+import {startUiFeedback} from './shell/feedback';
 
 const spotlightExportId = new URLSearchParams(window.location.search).get('spotlightExport');
 if (spotlightExportId) {
@@ -18,6 +20,8 @@ if (spotlightExportId) {
 
 function startSimulator() {
   startPerfAutoDetect();
+  startMemoryGovernor();
+  startUiFeedback();
 
   // 匯入精靈（延後載入的資料區塊）在第一次繪製前取得：精靈清單從第一幀就完整，
   // 不會在使用者保存的隊伍還原之後才改變清單（StartScreen 會依清單同步隊伍）。載入失敗時以不含匯入精靈的清單繼續。

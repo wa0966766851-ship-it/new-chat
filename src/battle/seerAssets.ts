@@ -60,6 +60,8 @@ export const SEER_ID_OVERRIDES: Record<string, number> = {
  [normalizeName("晻藹夜靈.布萊克")]: 3539, // 使用者指定沿用混沌·布萊克立繪與動作
  [normalizeName("虯螭淵玄.索蘭特")]: 3536, // 借用暗之龍裔·索蘭特
  [normalizeName("聖靈奧斯卡")]: 1400599, // 皮膚599 創界衣缽·奧斯卡（使用者指定預設外觀；本體 3425）
+ [normalizeName("起始災厄.潘朵拉")]: 1400893, // 2026-11-30 使用者指定：最新皮膚夜宴餘杯·潘多拉（本體 3396 不使用）
+ [normalizeName("無序·怒殛")]: 925, // 2026-11-30 使用者指定：古爾扎迪進化，使用相同立繪
   '御天龍神·哈莫': 3809, // 本機 SeerAPI 索引：龍神哈莫，不冒用其他型態。
   "天蓬元帥八戒": 1536,            // 使用者指定：菲爾蓬格
   "混濁海妖.布林克克": 359,        // 布林克克（原版）
@@ -125,7 +127,10 @@ export const STATIC_FRONT_EVIDENCE: Record<string, string> = {
   '/seer/body/88.png': '已查看 public/seer/body/88.png 與 .seer-cache/new-ten-animation-shots/static-contact.png：納多雷靜態為正面對稱造型，原生動作另以朝右核對。',
   '/seer/body/3536.png': '2026-11-21 已查看 SeerAPI 原圖 pet/body/3536.png：暗之龍裔·索蘭特雙翼左右對稱展開、頭部正面，無側向。',
   '/seer/body/3425.png': '2026-11-16 已查看 SeerAPI 原圖 pet/body/3425.png：聖靈守護奧斯卡正面站姿，左右三色光球對稱，無側向。',
+  '/seer/body/1400334.png': '2026-11-30 已查看 SeerAPI 原圖 pet/body/1400334.png：災厄萌妃Q版正面站姿，雙翼與光環左右對稱，臉朝正前。',
+  '/seer/body/925.png': '2026-11-30 已查看 SeerAPI 原圖 pet/body/925.png：古爾扎迪岩石身軀正面，雙肩與雙拳左右對稱。',
   '/elf-art/unknown_myth_ghost_body.png': '已查看 public/elf-art/unknown_myth_ghost_body.png：正面鬼影，無左右側向；原圖與雙方截圖見 review-20261026/static-custom.txt。',
+  '/elf-art/unknown_myth_ghost_body.webp': '2026-11-29 由 unknown_myth_ghost_body.png 無損比例轉 WebP（效能），畫面與朝向同原圖：正面鬼影。',
 };
 export const BATTLE_SPRITE_FACING: Record<string, SpriteFacing> = {
   [normalizeName("悲歌.索比拉特")]: "left",
@@ -182,6 +187,10 @@ export const BATTLE_SPRITE_FACING: Record<string, SpriteFacing> = {
 
 // 同名精靈的備用型態可能具有不同朝向，以實際載入的素材為準。
 export const BODY_SOURCE_FACING: Record<string, SpriteFacing> = {
+ // 赫爾墨斯兩套原始 PNG 都朝左；原生動畫另經離線逐幀核對為朝右。
+ '/seer/body/2102.png':'left','/seer/body/3420.png':'left',
+ // 2026-12-03：逐張檢視 SeerAPI 原圖；人物頭眼朝畫面左側，萌皮亦獨立核對。
+ '/seer/body/3529.png':'left','/seer/body/1400299.png':'left','/seer/body/1400239.png':'left',
  // 2026-11-26 source PNGs reviewed independently of the native animation facing.
  '/seer/body/4377.png':'left','/seer/body/1400473.png':'left','/seer/body/1400467.png':'left',
  // 2026-11-10 官方原始PNG逐圖核對；原生動畫另依播放器方向表。
@@ -196,6 +205,9 @@ export const BODY_SOURCE_FACING: Record<string, SpriteFacing> = {
  "/seer/body/1400887.png": "left", // 2026-11-21 逐圖核對：龍首朝畫面左（聖貫宙合）
  "/seer/body/3536.png": "front", // 2026-11-21 逐圖核對：雙翼展開正面站姿
  "/seer/body/1400599.png": "left", // 2026-11-16 逐圖核對：頭部朝畫面左
+ "/seer/body/1400893.png": "left", // 2026-11-30 逐圖核對：身體與持杯手偏向畫面左（夜宴餘杯·潘多拉）
+ "/seer/body/1400334.png": "front", // 2026-11-30 逐圖核對：Q版正面對稱（災厄萌妃）
+ "/seer/body/925.png": "front", // 2026-11-30 逐圖核對：岩石身軀正面對稱（古爾扎迪）
  "/seer/body/3407.png": "left",
  "/seer/body/4125.png": "left",
  "/seer/body/4515.png": "left",
@@ -214,6 +226,7 @@ export const BODY_SOURCE_FACING: Record<string, SpriteFacing> = {
   // 2026-10-12逐圖核對4937：三眼機械頭／口部朝畫面左；P1鏡射、P2保留。
   "/seer/body/4937.png": "left",
   "/elf-art/unknown_myth_ghost_body.png": "front",
+  "/elf-art/unknown_myth_ghost_body.webp": "front", // 同一張圖的 WebP 版本
   "/elf-art/emperor_dixin_body.png": "left",
   "/elf-art/wuxu_liuren_body.png": "right", // 2026-11-05 使用者核對：原抱胸圖朝右；動作待機已另行正規化為朝左。
   "/elf-art/wuxu_shiyan_body.png": "left",
@@ -402,13 +415,15 @@ export function typeComboId(type: string): number | null {
 /** 無屬性（含屬性技能誤填「屬性」）→ 官方 pettype/prop.png */
 export const isNoneType = (type?: string) => !type || ["無屬性", "无属性", "屬性", "--", "無"].includes(type.replace(/系$/, ""));
 /** public/seer/xi 目前的檔案（新增圖檔時同步加入）。 */
-export const XI_FILES = new Set(["機械.暗影", "混沌.水系", "混沌.電系", "神秘.電系", "邪靈.戰鬥系"]);
+export const XI_FILES = new Set(["機械.暗影", "混沌.水系", "混沌.電系", "神秘.電系", "邪靈.戰鬥系", "超能.遠古系", "遠古.超能系"]);
 
 export function typeIconUrls(type: string): string[] {
   if (isNoneType(type)) return ["/seer/type/prop.png"];
   const parts = splitTypes(type);
   if (!parts.length) return [];
   const urls: string[] = [];
+  // 使用者提供的遠古／超能雙系圖標，兩種書寫順序共用同一個來源。
+  if(parts.length===2&&parts.includes('遠古')&&parts.includes('超能'))urls.push(`/seer/xi/${encodeURIComponent('超能.遠古系')}.png`);
   // 使用者提供的清晰混沌·電原圖優先；版本鍵避免沿用舊的低解析快取。
   if(parts.length===2&&parts.includes('混沌')&&parts.includes('電'))urls.push(`/seer/xi/${encodeURIComponent('混沌.電系')}.png?v=b0b02cf6`);
   const combo = typeComboId(type);

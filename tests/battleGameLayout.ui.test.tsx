@@ -82,7 +82,12 @@ try {
  ok('護盾／護罩在血條下方');
  const press=async(selector:string)=>{const button=document.querySelector<HTMLButtonElement>(selector);assert.ok(button,selector);await act(async()=>button.click());};
  await press('[data-battle-loadout="p1"]');
- const loadout=document.querySelector('[role="dialog"][aria-label="P1 本場配裝"]')!;
+ const loaded=async(selector:string,text:RegExp)=>{
+  const deadline=Date.now()+15000;
+  while(!text.test(document.querySelector(selector)?.textContent||'')&&Date.now()<deadline)await act(async()=>{await new Promise(r=>setTimeout(r,20));});
+  const el=document.querySelector(selector);assert.ok(el,selector);assert.match(el.textContent||'',text);return el;
+ };
+ const loadout=await loaded('[role="dialog"][aria-label="P1 本場配裝"]',/戰鬥火焰/);
  assert.match(loadout.textContent!,/戰鬥火焰/);
  assert.match(loadout.textContent!,/未來/);
  assert.ok(loadout.querySelector('img'),'套裝用既有圖片');

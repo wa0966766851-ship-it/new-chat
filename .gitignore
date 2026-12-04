@@ -55,3 +55,6 @@ public/fxlab-data/
 /dist-online/
 /launcher/online*.log
 /encyclopedia/sync*.log
+
+# 2026-12-04: 屬性圖標等參考素材（本機參考，不進倉庫）
+/_參考資料/

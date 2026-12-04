@@ -219,11 +219,13 @@ assert.equal(wuweiPower(0, 6, false), 470);
   assert.equal(extras.length, 1, '真龍：排入一個額外行動節點');
   target.currentHp = 99999; target.maxHp = 99999;
   extras[0].run(c);
-  assert.equal(damage.filter(d => d.kind === 'extra').length, 4, '額外使用 4 次');
+  // 2026-12-04：4 次額外使用合併為一次傷害結算（比照六刃碎界斷連擊慣例）。
+  assert.equal(damage.filter(d => d.kind === 'extra').length, 1, '額外使用 4 次合併為 1 筆');
   c.skill = self.skills[1]; // 屬性技能
   const before = damage.length;
   STAGED_ARENA_SOULS[self.name](c, EffectTiming.AFTER_ACTION);
-  assert.deepEqual(damage.slice(before).map(d => d.kind), ['percent', 'typed:龍', 'typed:龍', 'typed:龍', 'typed:龍'], '真龍：蒼龍 50% 百分比吸取＋屬性技能每條龍 150 龍系');
+  // 真龍：蒼龍 50% 百分比吸取＋屬性技能每條龍 150 龍系（4 龍合併為 1 筆）。
+  assert.deepEqual(damage.slice(before).map(d => d.kind), ['percent', 'typed:龍'], '真龍：百分比吸取＋龍系合併為 1 筆');
 }
 {
   // 無極聖武：砥礪 → 亮節／威怯；三者為印記（官方定義）
@@ -261,10 +263,11 @@ assert.equal(wuweiPower(0, 6, false), 470);
   c.setPlayerState(`arena.${self.battleId}.soulMark`, 2);
   (c as any).target.maxHp = 99999; (c as any).target.currentHp = 99999;
   triggerDragonSoulMarks(c);
-  assert.deepEqual(damage.map(d => [d.amount, d.kind]), Array(4).fill([150, 'typed:龍']), '2 層 × 2 條龍 = 4 次 150 龍系');
+  // 2026-12-04：2 層 × 2 條龍 = 4 次 × 150 = 600，合併為一筆。
+  assert.deepEqual(damage.map(d => [d.amount, d.kind]), [[600, 'typed:龍']], '2 層 × 2 條龍 = 4 次 150 合併為 600');
   c.setPlayerState(`arena.${self.battleId}.dragonSoulSource`, 1);
   triggerDragonSoulMarks(c);
-  assert.equal(damage.at(-1)!.amount, 250, '龍魂之源：每條已喚醒龍 +50');
+  assert.equal(damage.at(-1)!.amount, 1000, '龍魂之源：每條已喚醒龍 +50（(150+2×50)×4=1000，合併）');
 }
 for (const [name, id] of Object.entries({ '無為龍者': 4661, '龍錄天鋒': 4903, '無極聖武': 4800, '命運龍輪 莫伊萊': 4275 })) {
   assert.equal(SEER_ID_OVERRIDES[name], id);

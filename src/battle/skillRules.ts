@@ -5,6 +5,8 @@ import {getStatuses} from '../utils/battleHelpers';
 
 export interface ElfSkillRules {
   ppLimitWhenAbnormal?: boolean;
+  /** 處於能力下降狀態時選擇使用技能不受PP值限制。 */
+  ppLimitWhenStatDown?: boolean;
   ppCostFree?: { skillKind?: '攻擊' | '屬性'; whenFieldShield?: boolean };
 }
 declare module '../types' { interface Elf { skillRules?: ElfSkillRules } }
@@ -20,5 +22,6 @@ export function ppCostFreeByRule(elf: Elf, sk: Skill, opp?: Elf | null): boolean
 }
 
 export function ppLimitIgnoredByRule(elf:Elf):boolean {
+ if(elf.skillRules?.ppLimitWhenStatDown===true&&Object.values(elf.statStages||{}).some(v=>Number(v)<0))return true;
  return elf.skillRules?.ppLimitWhenAbnormal===true && Object.values(getStatuses(elf)).some(n=>n>0);
 }

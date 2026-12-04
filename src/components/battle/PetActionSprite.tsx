@@ -7,7 +7,7 @@ import {getRestVisibleBox,registerVisibleBox,notifyVisibleBoxChanged,boxCenterX,
 import type {VisibleBox} from '../../battle/spriteMetrics';
 import {actionApproach,retargetAttack,petCanvasFrame,physicalContactOffset,anchorPhysicalImpact} from '../../battle/petAnimationGeometry';
 import {shouldMirrorBattleSprite} from '../../battle/seerAssets';
-import {PET_ANIMATION_ASSETS,type PetAnimationAsset,type PetAnimationAssetId} from '../../battle/petAnimationAssets';
+import {PET_ANIMATION_ASSETS,petLoadDeadlineMs,type PetAnimationAsset,type PetAnimationAssetId} from '../../battle/petAnimationAssets';
 import {overrideTint,petColorVariant} from '../../battle/petColorVariants';
 import {animationSpeed,readAnimationSettings,BATTLE_ANIMATION_EVENT,qualityStandbyFrameMs,qualityAllowsFullscreenFx,type AnimationQuality} from '../../battle/animationSettings';
 import {hasForegroundPetPlayback,setForegroundPetPlayback,startPetRenderLoop} from '../../battle/petRenderLoop';
@@ -67,7 +67,7 @@ export function PetActionSprite({elf,side,action,actionToken,width,height,onRead
   const assetId=resolvedAsset;if(!assetId){readyCallback.current(false);return;}
   const lease=acquirePetClip(assetId);const abort=new AbortController();
   const fail=(reason:'load-failed'|'load-timeout')=>{readyCallback.current(false);loadError.current?.();if(activeRef.current)degradePet(side,elf,reason);};
-  const deadline=setTimeout(()=>{if(!player.current){alive=false;abort.abort();lease.release();fail('load-timeout');}},(import.meta as ImportMeta & {env?:{DEV?:boolean}}).env?.DEV?90000:45000);
+  const deadline=setTimeout(()=>{if(!player.current){alive=false;abort.abort();lease.release();fail('load-timeout');}},petLoadDeadlineMs(assetId,!!(import.meta as ImportMeta & {env?:{DEV?:boolean}}).env?.DEV));
   void (async()=>{
    const [source,{SwfPlayer}]=await Promise.all([lease.clip,import('@seer-pet-anim/swf-renderer')]);
    if(!alive||abort.signal.aborted)return;

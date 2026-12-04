@@ -6,6 +6,7 @@ import { canonicalStatusName } from '../effects/statusIdentity';
 // ───────── 數值 ─────────
 const FRAC: Record<string, number> = { "½": 1 / 2, "⅓": 1 / 3, "¼": 1 / 4, "⅕": 1 / 5, "⅙": 1 / 6, "⅛": 1 / 8, "⅔": 2 / 3, "¾": 3 / 4, 一半: 1 / 2 };
 const CN: Record<string, number> = { 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+import { damageKindOf } from '../battle/damageKinds';
 export const NUM = String.raw`(\d+(?:\.\d+)?|[一二兩三四五六七八九十])`;
 export const RATIO = String.raw`(\d+\s*\/\s*\d+|\d+(?:\.\d+)?%|[½⅓¼⅕⅙⅛⅔¾]|一半)`;
 export const n = (s?: string) => (s == null ? NaN : CN[s] ?? Number(s));
@@ -66,7 +67,7 @@ export const ACTS: ActDef[] = [
   // 「吸取並反轉」是兩個語意：自身獲得提升，對手同一項由 +N 變為 -N；不可降級成只清零的「吸取」。
   A("stat_steal", /^吸取並反轉對[手方](?:的)?能力提升(?:狀態)?$/, () => ({ mode: "吸取", double: false, reverse: true }), () => "吸取並反轉對手能力提升"),
   A("stat_reverse", /^反轉(自身|對[手方])(?:的)?能力(下降|提升)(?:狀態)?$/, (m) => ({ side: who(m[1]), kind: m[2] === "下降" ? "down" : "up" }), (p) => `反轉${whoLabel(p.side)}能力${p.kind === "down" ? "下降" : "提升"}`),
-  A("stat_transfer", /^將自身(?:的)?能力下降(?:狀態)?(?:轉移|回饋|反饋)給對[手方]$/, () => ({}), () => `自身能力下降轉移給對手`),
+  A("stat_transfer", /^將(?:自身(?:的)?)?能力下降(?:狀態)?(?:轉移|回饋|反饋)給對[手方]$/, () => ({}), () => `自身能力下降轉移給對手`),
   A("stat", new RegExp(`^(?:令)?自身${STATS}\\+([1-6])[，,]自身體力每高於對手(\\d+)點(?:效果)?額外\\1\\+1$`),
     m=>({side:'self',stats:statList(m[1]),v:n(m[2]),hpGapUnit:n(m[3])}),
     p=>`自身${p.stats.join('、')}+${p.v}，體力每高於對手${p.hpGapUnit}點額外+1`),
@@ -89,6 +90,8 @@ export const ACTS: ActDef[] = [
   A("maxhp", new RegExp(`^(?:令)?(自身|對[手方])(?:的)?體力上限(提升|增加|減少|降低)\\s*${RATIO}$`), (m) => ({ side: who(m[1]), ratio: ratio(m[3]), ...(/減少|降低/.test(m[2]) ? {direction:'decrease'} : {}) }), (p) => `${whoLabel(p.side)}體力上限 ${p.direction==='decrease'?'-':'+'}${pct(p.ratio)}`),
 
   // ── 傷害
+  A('formula_damage_floor', /^(?:本次)?造成(?:的)?(?:攻擊)?傷害(?:不少於|不低於)(\d+)點?$/, m=>({amount:n(m[1])}), p=>`本次公式傷害至少${p.amount}（之後正常套用防護）`),
+  A('consecutive_power', /^連續使用每次威力增加(\d+)點?最高威力(\d+)$/,m=>({step:n(m[1]),cap:n(m[2])}),p=>`連續使用第二次起威力+${p.step}，最終威力上限${p.cap}（換招或下場重置）`),
   A("dmg", new RegExp(`^(?:附加|造成)(?:對[手方])?(?:等同於)?(自身|對[手方])?(最大體力|當前體力|已損失體力)(?:的)?\\s*${RATIO}\\s*(?:的)?(固定|百分比|真實)傷害$`),
     (m) => ({ base: m[2], of: m[1] ? who(m[1]) : "opp", ratio: ratio(m[3]), type: m[4] }), (p) => `【${dmgName(p.type)}】${p.of === "self" ? "自身" : "對手"}${p.base} ${pct(p.ratio)}`),
   A("dmg", new RegExp(`^(?:附加|造成)(?:對[手方])?\\s*${RATIO}\\s*(?:的)?(最大體力|當前體力)(?:的)?(固定|百分比|真實)傷害$`),
@@ -147,6 +150,25 @@ export const ACTS: ActDef[] = [
 
   // ── 回合類 / 護盾
   A("clear_turn", /^消除(對[手方]|自身|雙方|敵我雙方)(?:的)?回合類效果$/, (m) => ({ side: who(m[1]) }), (p) => `消除${whoLabel(p.side)}回合類效果`),
+  // 2026-12-01 回合類效果分類：正面／負面／中性／正負兼具（正面、負面一併消除正負兼具）。
+  A("clear_turn", /^消除(對[手方]|自身|雙方|敵我雙方)(?:的)?(正面|負面|中性|正負兼具)回合類效果$/, (m) => ({ side: who(m[1]), polarity: ({正面:'positive',負面:'negative',中性:'neutral',正負兼具:'mixed'} as Record<string,string>)[m[2]] }), (p) => `消除${whoLabel(p.side)}${({positive:'正面',negative:'負面',neutral:'中性',mixed:'正負兼具'} as Record<string,string>)[p.polarity]}回合類效果`),
+  A("turn_effect_guard_turns", /^(\d+)回合內(自身|對手)(?:的)?回合類效果無法被(對方|對手)?消除$/, (m) => ({ side: m[2] === '對手' ? 'opp' : 'self', turns: n(m[1]), from: m[3] ? 'opponent' : 'any' }), (p) => `${p.turns}回合內${p.side === 'opp' ? '對手' : '自身'}回合類效果無法被${p.from === 'opponent' ? '對手' : ''}消除`),
+  // ── 2026-12-01 官方詞條預做積木（只用既有積木；專屬名詞與專屬印記不收）──
+  A("pp_op", /^(?:令|降低)?對[手方]所有技能(?:PP值?)?\s*[-－]\s*(\d+)(?:點)?$|^降低對[手方]所有技能(\d+)點PP值?$/, (m) => ({ side: "opp", mode: "reduce", amount: n(m[1] || m[2]) }), (p) => `對手所有技能PP -${p.amount}`),
+  A("multi_hit", /^(?:1|一)回合(?:內)?做(\d+)(?:\s*[-~到]\s*(\d+))?次攻擊$/, (m) => ({ min: n(m[1]), max: n(m[2] || m[1]) }), (p) => `本次攻擊 ${p.min === p.max ? p.min : `${p.min}～${p.max}`} 連擊`),
+  A("random_damage", /^隨機附加(\d+)\s*[-~到]\s*(\d+)點(固定|真實|百分比)傷害$/, (m) => ({ side: "opp", source: "self", min: n(m[1]), max: n(m[2]), type: m[3], perStack: false }), (p) => `隨機 ${p.min}～${p.max} 點${p.type}傷害`),
+  A("crit_bonus_turns", new RegExp(`^(?:使用後)?(\\d+)回合(?:內)?(?:自身)?攻擊(?:擊中對象)?(?:要害|致命一擊)機率(?:增加|提升)${RATIO}$`), (m) => ({ turns: n(m[1]), bonus: ratio(m[2]) }), (p) => `${p.turns}回合 致命機率+${Math.round(p.bonus * 100)}%`),
+  A("prio_turns", /^下(\d+)回合(?:令)?對[手方]所有技能先制\s*[-－]\s*(\d+)$/, (m) => ({ turns: n(m[1]), v: -n(m[2]), side: "opp", next: true }), (p) => `下${p.turns}回合 對手所有技能先制-${-p.v}`),
+  A("maxhp", new RegExp(`^降低對[手方](?:的)?最大體力(?:的)?${RATIO}$`), (m) => ({ side: "opp", ratio: ratio(m[1]), direction: "decrease" }), (p) => `對手體力上限 -${Math.round(p.ratio * 100)}%`),
+  A("damage_to_heal_turns", /^(\d+)回合內受到的(攻擊|技能)?傷害轉化為自身體力$/, (m) => ({ turns: n(m[1]), kind: m[2] || "攻擊" }), (p) => `${p.turns}回合 受到的${p.kind}傷害轉為恢復`),
+  A("heal_random", /^隨機恢復(?:自身)?(\d+)\s*[-~到]\s*(\d+)點體力$/, (m) => ({ side: "self", min: n(m[1]), max: n(m[2]) }), (p) => `隨機恢復 ${p.min}～${p.max} 點體力`),
+  // 傷害範圍統一（battle/damageKinds）：攻擊／物理／特殊／技能／固定／百分比／非真實／全部。
+  A("flat_reduction_turns", /^(\d+)回合內(?:自身)?(?:所受的|受到的?)(攻擊|物理攻擊|特殊攻擊|物理|特殊|技能|固定|百分比|非真實|所有)?傷害減少(\d+)點?$/, (m) => ({ turns: n(m[1]), flat: n(m[3]), kind: damageKindOf(m[2]) || "非真實" }), (p) => `${p.turns}回合 受到${p.kind}傷害-${p.flat}點`),
+  A("dmg_mod_turns", new RegExp(`^(\\d+)回合(?:內)?令(對[手方]|自身)(?:造成的)?(攻擊|物理攻擊|特殊攻擊|物理|特殊|技能|固定|百分比|非真實|所有)?(?:攻擊)?傷害(?:是正常狀態下的|為)${RATIO}倍?$`), (m) => { const r = ratio(m[4]); const kind = damageKindOf(m[3]) || "攻擊"; return r < 1 ? { side: who(m[2]), dir: "out_reduce", kind, reduce: 1 - r, turns: n(m[1]) } : { side: who(m[2]), dir: "out", kind, boost: r - 1, turns: n(m[1]) }; }, (p) => `${p.turns}回合 ${p.side === "opp" ? "對手" : "自身"}造成${p.kind}傷害${p.dir === "out_reduce" ? `-${Math.round(p.reduce * 100)}%` : `+${Math.round(p.boost * 100)}%`}`),
+  A("dmg_mod_turns", new RegExp(`^(\\d+)回合內(?:自身)?受到(?:的)?(攻擊|物理攻擊|特殊攻擊|物理|特殊|技能|固定|百分比|非真實|所有)?傷害(?:減少|降低)${NUM}%$`), (m) => ({ turns: n(m[1]), kind: damageKindOf(m[2]) || "", reduce: n(m[3]) / 100, dir: "in" }), (p) => `${p.turns}回合 受到${p.kind}傷害-${Math.round(p.reduce * 100)}%`),
+  A("instant_kill", /^(?:直接)?秒殺對[手方]$/, () => ({ chance: 100 }), () => `秒殺對手`),
+  A("status_random", /^(?:為對[手方])?隨機附加(?:對[手方])?(\d+|[一二兩三])種異常(?:狀態)?$/, (m) => ({ count: n(m[1]), cls: "" }), (p) => `對手隨機${p.count}種異常`),
+  A("cure_status", new RegExp(`^解除自身(?:的)?((?:${STATUS_LIST})(?:[、和與及](?:${STATUS_LIST}))*)(?:狀態)?$`), (m) => ({ side: "self", statuses: m[1].split(/[、和與及]/) }), (p) => `解除自身${p.statuses.join("、")}`),
   A("clear_shield", /^消除(對[手方]|雙方)(?:的)?護盾(?:、護罩|與護罩|和護罩)?(?:效果)?$/, (m) => ({ side: who(m[1]) }), (p) => `消除${whoLabel(p.side)}護盾`),
   A("shield", new RegExp(`^(?:為自身)?(?:附加|獲得)(?:自身)?(?:最大體力(?:的)?\\s*${RATIO}(?:的)?|(\\d+)\\s*點(?:的)?)(?:傷害吸收)?護盾$`), (m) => ({ ratio: m[1] ? ratio(m[1]) : undefined, flat: m[2] ? n(m[2]) : undefined }), (p) => `護盾 ${p.flat ?? pct(p.ratio)}`),
 
@@ -253,6 +275,8 @@ const C = (c: string, re: RegExp, label: CondDef["label"], p?: CondDef["p"]): Co
 export const CONDS: CondDef[] = [
   C("first", /^(?:自身)?先出手$/, () => "先出手"),
   C("last", /^(?:自身)?後出手$/, () => "後出手"),
+  C("chance", /^(\d+)%(?:的)?(?:機率)?$/, (m) => `${m[1]}%機率`, (m) => ({ pct: n(m[1]) })),
+  C("hp_value", /^(自身|對[手方])(?:當前)?體力(低於|高於|不高於|不低於|小於|大於)(\d+)(?:點)?$/, (m) => `${m[1]}體力${m[2]}${m[3]}`, (m) => ({ side: who(m[1]), op: m[2], amount: n(m[3]) })),
   C("success", /^(?:消除|吸取|複製|交換|解除|反轉|轉化|附加|無視)成功$/, (m) => m[0]),
   C("fail", /^(?:未觸發|若未觸發|該效果未觸發|消除失敗|任一項未觸發|未觸發或對手.*|觸發失敗)$/, (m) => m[0]),
   C("triggered", /^(?:觸發成功|觸發)$/, (m) => m[0]),
@@ -348,7 +372,14 @@ export function customAct(t: string): Act | null {
 }
 
 // ───────── 句子解析 ─────────
-export function matchAct(s: string): Act | null {
+export function matchAct(s: string, official = true): Act | null {
+  const hit = matchActCore(s);
+  if (hit || !official) return hit;
+  // 官方用語後備：專案句型對不上時，改寫成專案用語再試一次（不影響已能解析的句子）。
+  const alt = officialPhrase(s);
+  return alt !== s ? matchActCore(alt) : null;
+}
+function matchActCore(s: string): Act | null {
   const t0 = s.replace(/^(?:並且|並|且|同時|然後|再|命中後|命中時|使用時|則|額外)\s*/, "").replace(/^改為/, "").replace(/[。！]$/, "").trim()
     // 舊式原廠句型：「N%改變自身／對手X等級±M」＝「N%令自身／對手X±M」；「回覆」＝「恢復」
     .replace(/^(\d+%)?改變(自身|對[手方])/, "$1令$2").replace(/回覆/g, "恢復").replace(/^自身解除所處的/, "解除自身所處的");
@@ -471,7 +502,48 @@ function tryTimed(text: string): { act: Act; rest: string[] } | null {
   return { act: { op: "timed", p: { turns: Number(tm[2]), from: tm[1] ? "next" : "now", trig: tt, ...(!tm[1]&&['self_skill','self_attack','self_status'].includes(tt)?{initial:true}:{}), body: inner }, label: `${tm[1] ? "下" : ""}${tm[2]}回合內・${TRIG_LABEL[tt] || tt}` }, rest };
 }
 
+/**
+ * 官方（SeerAPI／原廠）技能效果用語 → 專案用語（2026-12-01）。
+ * 只在專案句型解析不完整時才改寫重試（parseLine 後備），不改動已能解析的專案原文。
+ */
+const OFFICIAL_PHRASES: [RegExp, string][] = [
+  [/^(\d+)回合內每回合(\d+)%閃避對[手方]攻擊$/, '$1回合內$2%閃避對手攻擊技能'],
+  [/^(先|後)出手時[，,]\s*/, '$1出手則'],
+  [/^(\d+)%((?:恢復|回復)自身)/, '若$1%機率則$2'],
+  [/^體力低於(\d+\/\d+)時威力2倍$/, '自身體力低於最大體力的$1時威力翻倍'],
+  [/^(\d+)回合內每回合(所受的(?:物理|特殊|攻擊|技能|固定|百分比|非真實)傷害減少\d+點?)$/, '$1回合內$2'],
+  [/^(\d+)回合內每回合被攻擊所受到的傷害不超過(\d+)點?$/, '$1回合內自身受到攻擊傷害不超過$2點'],
+  [/透過/g, "通過"], [/生命值/g, "體力"], [/血量/g, "體力"], [/(?<![A-Za-z])HP/g, "體力"], [/物件/g, "對象"],
+  [/自己/g, "自身"], [/對方/g, "對手"], [/使對手/g, "令對手"], [/將對手/g, "令對手"], [/MISS/g, "未命中"],
+  [/必定打出致命一擊/g, "必定致命一擊"], [/攻擊技能必定致命一擊/g, "攻擊必定致命一擊"], [/的話/g, "時"],
+  [/(威力|傷害)為2倍/g, "$1翻倍"], [/不足/g, "低於"], [/免疫下(\d+)次對手的攻擊/g, "免疫下$1次攻擊"],
+  [/閃避對手攻擊$/g, "閃避對手所有攻擊技能"], [/^無視攻擊免疫/g, "無視對手攻擊免疫"], [/^無視傷害限制/g, "無視對手傷害限制"],
+  [/下(\d+)回合自身攻擊先制/g, "下$1回合自身所有攻擊技能先制"], [/下(\d+)回合自身所有技能先制/g, "下$1回合所有技能先制"],
+  [/^(\d+)%(?:的)?機率(?:額外)?(?!令|使)/, "若$1%機率則"], [/^(?:使|令)?自身下(\d+)回合(?:攻擊)?必定致命一擊$/, "下$1回合自身攻擊必定致命一擊"],
+  [/受到(?:的)?((?:物理|特殊)?攻擊|技能|固定|百分比)?傷害減半/g, "受到的$1傷害減少50%"], [/造成(?:的)?((?:物理|特殊)?攻擊|技能|固定|百分比)?傷害翻倍/g, "造成的$1傷害提升100%"],
+  [/^(\d+)回合(?!內|做)/, "$1回合內"], [/^(\d+)回合內若受到/, "$1回合內若自身受到"], [/^(\d+)回合內受到攻擊/, "$1回合內自身受到攻擊"],
+  [/^對手(\d+)回合內/, "$1回合內對手"], [/^己方免疫/, "自身免疫"], [/直接秒殺/g, "秒殺對手"], [/則秒殺對手對手$/, "則秒殺對手"],
+  [/^都能附加/, "附加"], [/令對手的能力提升(?:效果|狀態)?轉化到自身身上/, "吸取對手能力提升"], [/無視對手(?:的)?能力提升狀態/g, "無視對手能力提升"],
+  [/^下回合/, "下1回合"], [/^自身下(\d+)回合/, "下$1回合自身"], [/提升(\d+)個等級/g, "+$1"], [/下降(\d+)個等級/g, "-$1"],
+  [/^令對手下(\d+)次使用的(攻擊|屬性)技能無效$/, "令對手下$1次$2技能無效"],
+  [/(?:恢復|吸取)體力時若自身體力低於最大體力的(\d+\/\d+)則(?:恢復|吸取)效果翻倍/g, "自身體力低於最大體力的$1時效果翻倍"],
+  [/(\d+)回合內(?:將)?受到的(攻擊|技能)?傷害轉化為(?:自身)?體力/g, "$1回合內受到的$2傷害轉化為自身體力"],
+  [/^(\d+)回合內若自身攻擊技能命中則/, "$1回合內自身使用攻擊技能命中時，"], [/^(\d+)回合內(自身使用攻擊技能|自身使用技能|自身受到攻擊)，/, "$1回合內$2時，"],
+  [/自身為滿體力|自身體力為滿/g, "自身體力不低於最大體力的100%"],
+];
+export function officialPhrase(text: string): string { return OFFICIAL_PHRASES.reduce((s, [a, b]) => s.replace(a, b), text); }
+
 export function parseLine(line: string, trig: Trigger = "use"): Clause {
+  const first = parseLineCore(line, trig);
+  if (first.parsed && !(first.rest || []).length) return first;
+  const alt = officialPhrase(line);
+  if (alt === line) return first;
+  const second = parseLineCore(alt, trig);
+  const score = (c: Clause) => (c.parsed && !(c.rest || []).length ? 2 : c.body.some(s => s.acts?.some(a => a.op !== 'noop')) ? 1 : 0);
+  return score(second) > score(first) ? { ...second, raw: first.raw } : first;
+}
+
+function parseLineCore(line: string, trig: Trigger = "use"): Clause {
   const raw = line;
   const marker = (line.match(/^\s*(>>|>|■|🎯|◇)/) || [])[1];
   let text = norm(line.replace(/^\s*(?:>>|>|■|🎯|◇|[▸◆•·-])\s*/u, "").replace(/（[^）]*）/g, "").replace(/\([^)]*\)/g, "").trim());
@@ -512,6 +584,7 @@ function parseBody(text: string, rest: string[]): Stmt[] {
   const segs = text.split(/[，,；;]/).map(s => s.trim()).filter(Boolean);
   for (let i = 0; i < segs.length; i++) {
     let seg = segs[i];
+    if(/^連續使用每次威力增加\d+點?$/.test(seg)&&/^最高威力\d+$/.test(segs[i+1]||'')){seg+=segs[++i];}
     if (/^若/.test(seg) && !/則/.test(seg) && segs[i + 1] && /^則/.test(segs[i + 1])) { seg = seg + segs[i + 1]; i++; }
     // 修飾上一句：「…時(強化/吸取/恢復)效果翻倍」「若…則效果翻倍」「…時機率翻倍」「每次使用額外附加N點」「最高N點」
     const prev = out[out.length - 1];
@@ -529,7 +602,21 @@ function parseBody(text: string, rest: string[]): Stmt[] {
       if (cond) { for (const a of prev.acts) { a.p.x2If = cond; a.label += `（${cond.label}時×2）`; } continue; }
     }
     const cm = seg.match(/^(?:若)?(.+?)(?:時|則)機率翻倍$/);
-    if (cm && lastAct) { const cond = matchCond(cm[1]); if (cond) { lastAct.p.chanceX2If = cond; lastAct.label += `（${cond.label}時機率×2）`; continue; } }
+    if (cm && lastAct) {
+      const cond = matchCond(cm[1]);
+      if (cond) {
+        // A single action's leading chance must be multiplied before rolling,
+        // rather than remaining an independent 60% gate around a doubled action.
+        const chanceCond = prev?.acts.length === 1 && prev.acts[0] === lastAct
+          ? prev.cond?.find(c => c.c === 'chance') : undefined;
+        if (chanceCond && lastAct.p.chance == null) {
+          lastAct.p.chance = chanceCond.p.pct;
+          prev!.cond = prev!.cond!.filter(c => c !== chanceCond);
+          if (!prev!.cond.length) delete prev!.cond;
+        }
+        lastAct.p.chanceX2If = cond; lastAct.label += `（${cond.label}時機率×2）`; continue;
+      }
+    }
     const rm = seg.match(/^(連續)?(?:使用)?每次(?:使用)?(?:額外附加|增加|提升)\s*(\d+)\s*(點|%)$/);
     if (rm && lastAct) { lastAct.p.rampInc = Number(rm[2]); lastAct.p.rampStreak = !!rm[1]; lastAct.label += `（每次+${rm[2]}${rm[3]}）`; continue; }
     // 「每溢出N點（自身）下回合受到的攻擊傷害減少X%且獲得M點護盾」：接在前一個恢復動作後（同一條件分支）
@@ -666,7 +753,8 @@ export function parseSkill(name: string, desc: string): Program {
   // 分枝與前一條使用同一分類／觸發與結果作用域，不能獨立重設條件。
   const lines: string[] = [];
   // 舊式原廠句型「技能使用成功時，…」＝技能命中成功後的附加效果（與一般附加效果同節點；未命中／無效不執行）
-  for (const line of (desc || "").replace(/技能使用成功時[，,]\s*/g, "").split(/\n/)) {
+  for (const line of (desc || "").replace(/技能使用成功時[，,]\s*/g, "")
+    .replace(/給對[手方]造成傷害時[，,]\s*傷害數值的/g, '造成傷害的').split(/\n/)) {
     if (/^\s*>+\s*(?:消除成功|消除失敗|未觸發|若未觸發|反轉成功|吸取成功|转化成功|轉化成功)/.test(line) && lines.length) lines[lines.length - 1] += '，' + line.replace(/^\s*>+\s*/, '');
     else lines.push(line);
   }

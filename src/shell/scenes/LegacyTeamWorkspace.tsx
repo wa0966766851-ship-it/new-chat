@@ -10,7 +10,7 @@ import { ElfCardSheet } from '../art/ElfCardSheet';
 import { newestElfKeys } from '../elfPool';
 import { AegisBackdrop } from '../art/backdrop';
 import { FreeBattleSetupPanel } from '../../components/FreeBattleSetupPanel';
-import { Swords, Shield, Package, Shirt, Glasses, Award, ArrowLeftRight, Move, Star, Layers, X, ArrowLeft, Library, Settings2, Plus, Save, FolderOpen, Copy, Dices, Trash2, ShieldOff } from 'lucide-react';
+import { Swords, Shield, Package, Shirt, Glasses, Award, ArrowLeftRight, Move, Star, Layers, X, ArrowLeft, Library, Settings2, Plus, Save, FolderOpen, Copy, Dices, Trash2, ShieldOff, Network } from 'lucide-react';
 
 export type WorkspaceSide = 'p1' | 'p2';
 export interface LegacyTeamSide {
@@ -39,6 +39,8 @@ export interface LegacyTeamWorkspaceProps {
   banCount: number; setBanCount: (value: number) => void;
   pickCount: number; setPickCount: (value: number) => void;
   heal?: () => void;
+  /** 雙人連線：用目前 P1 背包匹配或邀請對手。 */
+  online?: () => void;
 }
 
 /** 只有呈現與選取狀態；所有隊伍、配裝、存檔與開戰操作都由原 StartScreen 提供。 */
@@ -62,7 +64,7 @@ export function LegacyTeamWorkspace(p: LegacyTeamWorkspaceProps) {
     (gear.slot === 'suit' ? gearSide.setSuit : gear.slot === 'eyewear' ? gearSide.setEyewear : gearSide.setTitle)(value);
   };
   return <section data-scene="shared-team" className="team-workspace h-full min-h-0 flex flex-col gap-2 text-slate-100">
-    <AegisBackdrop image="/aegis/lobby-spatial.png" sceneOpacity={1} />
+    <AegisBackdrop image="/aegis/lobby-spatial.webp" sceneOpacity={1} />
     <div className="workspace-orbit" aria-hidden="true" />
     <header className="workspace-toolbar flex flex-wrap gap-2 items-center shrink-0">
       <h1 className="font-bold mr-auto"><span className="workspace-kicker" aria-hidden="true">SQUAD / DEPLOYMENT</span><Package size={20} aria-hidden="true"/>背包與編成</h1>
@@ -71,6 +73,7 @@ export function LegacyTeamWorkspace(p: LegacyTeamWorkspaceProps) {
       <button className={iconBtn} title="新增精靈" aria-label="新增精靈" onClick={p.create}><Plus size={16}/></button>
       <button className={iconBtn} title="對調雙方" aria-label="對調雙方" onClick={p.swapTeams}><ArrowLeftRight size={16}/></button>
       <button className={`${btn} workspace-launch`} onClick={p.start}><Swords size={16} aria-hidden="true"/>開始對戰／選禁</button>
+      {p.online && <button className={btn} title="用 P1 背包的出戰 6 隻匹配或邀請對手" onClick={p.online}><Network size={16} aria-hidden="true"/>雙人連線</button>}
     </header>
     <div className="workspace-settings flex flex-wrap items-center gap-2 text-xs shrink-0" aria-label="戰前設定">
       <label>模式 <select className="bg-slate-900 p-1.5" value={p.mode} onChange={e => p.setMode(e.target.value as BattleMode)}><option value="PVE">對戰 AI</option><option value="PVP">雙人同屏</option></select></label>

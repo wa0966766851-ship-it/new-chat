@@ -6,7 +6,7 @@ import { createServer } from 'vite';
 let count = 0;
 const near = (a: number, b: number, m = '') => assert.ok(Math.abs(a - b) < 1e-9, `${m} ${a} ≠ ${b}`);
 const check = async (name: string, run: () => void | Promise<void>) => { await run(); count++; console.log(`✓ ${name}`); };
-const server = await createServer({ server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'silent' });
+const server = await createServer({ configFile:false,optimizeDeps:{noDiscovery:true,include:[]},resolve:{preserveSymlinks:true},server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'silent' });
 try {
   const P = await server.ssrLoadModule('/src/battle/damagePipeline.ts');
   const R = await server.ssrLoadModule('/src/battle/damageReduction.ts');

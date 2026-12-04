@@ -43,7 +43,8 @@ export const getMaxPp = (sk?: Skill, elf?: Elf): number => {
   const skillOffset = sk.ppMaxOffset || 0;
   const elfOffset = elf?.globalPpMaxOffset || 0;
   const stoneThrowerOffset = elf && isStoneThrower(elf) && isSkillStone(sk) ? 10 : 0;
-  return Math.max(0, baseMax + skillOffset + elfOffset + stoneThrowerOffset);
+  // 百分比／倍率扣除可能留下小數偏移；PP 上限一律無條件捨去。
+  return Math.max(0, Math.floor(baseMax + skillOffset + elfOffset + stoneThrowerOffset));
 };
 
 // PP 界限彈性轉化規範 (將新 PP 值安全限制在 [getMinPp, getMaxPp] 範圍內)

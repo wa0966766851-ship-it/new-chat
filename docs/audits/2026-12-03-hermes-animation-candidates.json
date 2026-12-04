@@ -1,0 +1,115 @@
+[
+  {
+    "id": 2102,
+    "kind": "swf",
+    "name": "ppets_2102",
+    "path": "ee2feb375889e1fc250c439d297a2240",
+    "fileSize": 256898,
+    "source": {
+      "indexUrl": "https://pet-anim-viewer.seerapi.com/pet-anim-index.json",
+      "indexVersion": "20261022142543",
+      "entry": "ppets_2102",
+      "url": "https://newseer.61.com/Assets/StandaloneWindows64/PetAnimPackage/ee2feb375889e1fc250c439d297a2240"
+    },
+    "localFile": "D:\\影片\\bilibili\\新建文件夹\\TWSeerLauncher\\Games\\NewSeer\\Seer_Data\\yoo\\PetAnimPackage\\CacheBundleFiles\\ee\\ee2feb375889e1fc250c439d297a2240\\__data",
+    "sha256": "7ef32d52c376015e44602fb634364a8d657237509d0aab79023074ea68dbf05e",
+    "parsed": {
+      "clip": "2102.pet",
+      "fps": 25,
+      "atlas": [
+        1024,
+        1024
+      ],
+      "sequences": [
+        {
+          "name": "standby",
+          "frames": 16,
+          "hits": []
+        },
+        {
+          "name": "attack",
+          "frames": 70,
+          "hits": [
+            46
+          ]
+        },
+        {
+          "name": "sa",
+          "frames": 60,
+          "hits": [
+            25
+          ]
+        },
+        {
+          "name": "cp",
+          "frames": 54,
+          "hits": [
+            19
+          ]
+        },
+        {
+          "name": "hited",
+          "frames": 8,
+          "hits": []
+        }
+      ]
+    }
+  },
+  {
+    "id": 3420,
+    "kind": "swf",
+    "name": "ppets_3420",
+    "path": "0b543b426f00b5d4d847e28b3403250e",
+    "fileSize": 14094245,
+    "mirrored": true,
+    "source": {
+      "indexUrl": "https://pet-anim-viewer.seerapi.com/pet-anim-index.json",
+      "indexVersion": "20261022142543",
+      "entry": "ppets_3420",
+      "url": "https://newseer.61.com/Assets/StandaloneWindows64/PetAnimPackage/0b543b426f00b5d4d847e28b3403250e"
+    },
+    "localFile": "D:\\影片\\bilibili\\新建文件夹\\TWSeerLauncher\\Games\\NewSeer\\Seer_Data\\yoo\\PetAnimPackage\\CacheBundleFiles\\0b\\0b543b426f00b5d4d847e28b3403250e\\__data",
+    "sha256": "0d66f8920e4961725e49612bd1f924c506b1c3c5d04e01a6542a972d845143c7",
+    "parsed": {
+      "clip": "3420.pet",
+      "fps": 25,
+      "atlas": [
+        8192,
+        8192
+      ],
+      "sequences": [
+        {
+          "name": "standby",
+          "frames": 24,
+          "hits": []
+        },
+        {
+          "name": "attack",
+          "frames": 60,
+          "hits": [
+            15
+          ]
+        },
+        {
+          "name": "sa",
+          "frames": 76,
+          "hits": [
+            44
+          ]
+        },
+        {
+          "name": "cp",
+          "frames": 56,
+          "hits": [
+            17
+          ]
+        },
+        {
+          "name": "hited",
+          "frames": 8,
+          "hits": []
+        }
+      ]
+    }
+  }
+]

@@ -1,6 +1,5 @@
 import type {Elf} from '../types';
-import legacy from './legacyCorruptedReyDefinitions.json';
-import desktopLegacy from './legacyCorruptedReyDesktop.json';
+import {legacyCorruptedReyDefinitions as legacy, legacyCorruptedReyDesktop as desktopLegacy} from './legacyCorrectionData';
 import {modifiedBuiltinDefinitions} from './builtinEffectBindings';
 import {CORRUPTED_REY_LEGACY_SOUL_SUMMARIES as summaries} from './corruptedRey';
 const key=(v:unknown)=>JSON.stringify(v,(_k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);

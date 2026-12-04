@@ -89,7 +89,7 @@
 .btg-fx { position: relative; display: inline-flex; align-items: center; gap: .25rem; padding: 0; background: none; border: 0; color: var(--g-text); cursor: pointer; }
 .btg-fx:hover { filter: brightness(1.25); }
 .btg-fx > .ico { width: 2.35rem; height: 2.35rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; box-sizing: border-box; }
-.btg-fx[data-kind="mark"] > .ico { border-radius: 50%; }
+.btg-fx[data-kind="mark"] > .ico { border-radius: 6px; box-shadow: 0 0 0 1px rgba(255, 214, 130, .45); }
 .btg-fx[data-kind="turn"] > .ico { border-radius: 6px; }
 .btg-fx[data-kind="status"] > .ico { border-radius: 6px; box-shadow: 0 0 0 1px rgba(255, 120, 140, .55); }
 .btg-fx[data-kind="sig"] > .ico { width: 1.9rem; height: 1.9rem; clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); font-size: .8rem; font-weight: 900; color: #fff; }

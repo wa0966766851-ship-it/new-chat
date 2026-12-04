@@ -244,7 +244,7 @@ export async function connectRoom(originInput: string, invite: string | null, di
   return {
     code: admission.code, seat: admission.seat, mode:roomMode, close,
     send(message) {
-      return ready && validRoomMessage(message) && ['ready', 'unready','player-info','confirm-opponent','withdraw-opponent','loadout-part','start','action','sync','resign'].includes(message.kind) && transmit(message);
+      return ready && validRoomMessage(message) && ['ready', 'unready','player-info','confirm-opponent','withdraw-opponent','loadout-part','start','action','commit','sync','resign'].includes(message.kind) && transmit(message);
     },
   };
 }

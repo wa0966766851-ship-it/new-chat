@@ -11,7 +11,8 @@ import { isSkillDamageType } from "../battle/damageSemantics";
 import {hasForcedHitEffects} from '../battle/forcedHitRules';
 export { blockStatusGuard, statusInClass } from "./runtime";
 import { SKILL_MODE, SOUL_MODE } from "./specs";
-import { BoundedCache } from '../utils/boundedCache';
+import {getSkillProgram,getSoulProgram,soulText,skillMode,isSoulBlocksOnly} from './programs';
+export {getSkillProgram,getSoulProgram,soulText,skillMode,isSoulBlocksOnly} from './programs';
 import { acquiredEffectContext } from '../battle/acquiredEffectContext';
 import { compileEffectPlan, effectRoute } from '../effects/effectConnection';
 import { runConnectedKit, runConnectedLifecycle, usesAuthoredSkill, usesAuthoredSoul, soulDefinition, hasConnectedSkillHandler } from '../effects/connectedEffects';
@@ -29,37 +30,10 @@ import {getMaxPp} from '../utils/battleHelpers';
 import {skillSlot} from '../battle/skillSlot';
 import {sideFieldLifecycle} from '../battle/sideFields';
 
-const skillCache = new BoundedCache<string, Program>(1024);
 setSoulProgramProvider((elf) => getSoulProgram(elf));
-const soulCache = new BoundedCache<string, Program>(128);
 let soulHandlerProvider: (elf: any) => boolean = () => false;
 export function setSoulHandlerProvider(provider: (elf: any) => boolean) { soulHandlerProvider = provider; }
 
-export function getSkillProgram(skill: { name: string; description?: string }): Program {
-  const key = skill.name + "\u0000" + (skill.description || "");
-  let p = skillCache.get(key);
-  if (!p) { p = parseSkill(skill.name, skill.description || ""); skillCache.set(key, p); }
-  return p;
-}
-
-/** 魂印描述（不含命運之輪段） */
-export function soulText(elf: any): string {
-  return String(elf?.soulMark?.description || "").split(/\n\s*\n?【命運之輪/)[0];
-}
-export function getSoulProgram(elf: any): Program {
-  const text = soulText(elf);
-  const key = (elf?.name || "") + "\u0000" + text;
-  let p = soulCache.get(key);
-  if (!p) { p = parseSoulMark(elf?.soulMark?.name || "魂印", text); soulCache.set(key, p); }
-  return p;
-}
-
-/** 技能積木執行模式：handler＝專屬程式、blocks＝全部積木、number[]＝專屬程式＋指定子句積木 */
-export function skillMode(name: string, hasHandler: boolean): "handler" | "blocks" | number[] {
-  const m = SKILL_MODE[name];
-  if (m) return m;
-  return hasHandler ? "handler" : "blocks";
-}
 
 /** 技能效果（使用時／傷害結算後） */
 export function runSkillBlocks(ctx: BattleEventContext, phase: "use" | "after_hit" | "on_invalid", hasHandler: boolean, invalid = false, role?: "innate" | "attached"): { unparsedLines: string[] } {
@@ -283,10 +257,6 @@ export function emitSkillUse(actorCtx: BattleEventContext, oppCtx: BattleEventCo
   emitCurrentSouls(oppCtx, oppT, data);
 }
 
-/** 魂印完全改由積木執行（不跑手寫 handler） */
-export function isSoulBlocksOnly(elf: any): boolean {
-  return (SOUL_MODE[String(elf?.id)] ?? SOUL_MODE[elf?.name]) === "blocks";
-}
 
 /** 常駐閃避（僅限登記為積木魂印的精靈） */
 export function soulPassiveEvade(elf: any, skill: any): number {

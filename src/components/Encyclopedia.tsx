@@ -6,7 +6,7 @@ import { useScopedStyle } from './destiny/injectStyle';
 import { StatusRegistry } from '../effects/statusRegistry';
 import { StatusCategory } from '../effects/statusTypes';
 import { TYPE_MATCHUPS, SEER_TYPES, setDynamicMatchups } from '../utils/statCalculator';
-import { ElfAvatar, TypeIcon } from './SeerImages';
+import { ElfAvatar, TypeIcon, ImageLoadingContext } from './SeerImages';
 import { statusVisual } from '../battle/effectIcons';
 import { ElfRosterCard } from './ElfRosterCard';
 
@@ -24,6 +24,9 @@ import { applyElfFilter } from '../utils/elfFilter';
 import { ElfFilterBar, useElfFilter } from './shared/ElfPicker';
 
 import { useGameData } from '../contexts/GameDataContext';
+import { baseElfCatalog } from '../data/defaultElfSeedsSource';
+
+const BASE_ELVES = baseElfCatalog();
 
 const ElfSpotlight = lazy(() => import('./ElfSpotlight').then(m=>({default:m.ElfSpotlight})));
 const OpCodePanel = lazy(() => import('./OpCodePanel').then(m=>({default:m.OpCodePanel})));
@@ -138,8 +141,20 @@ const Encyclopedia: React.FC<EncyclopediaProps> = ({ onClose, initialTab = 'sear
           {activeTab === 'elves' && (
             <div className="space-y-6 animate-fade-in pb-8">
               <ElfFilterBar state={elfFilter} count={`${shownElves.length} / ${allElves.length}`} />
+              {/* 2026-12-04：底層邏輯精靈（原始內建基底）唯讀展示；預設收合，不與可出戰名冊混淆。 */}
+              <details className="rounded-xl border border-white/10 p-3" data-testid="base-elf-section">
+                <summary className="cursor-pointer text-xs text-slate-300">原始內建基底（{BASE_ELVES.length}）・唯讀，非可出戰名冊</summary>
+                <p className="mt-2 text-[11px] text-slate-400">即內建基底（SEED_ELVES），在玩家覆寫、刪除隱藏與封裝校正之前；提供預設值與舊存檔校正，不能出戰也不進存檔。</p>
+                <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {BASE_ELVES.map(base => <div key={base.key} data-base-elf={base.id} className="rounded-lg border border-white/10 bg-white/[0.02] p-2 text-xs">
+                    <div className="font-semibold text-slate-200">{base.name} <span className="text-slate-500">#{base.id}・{base.type}</span></div>
+                    <div className="text-slate-400 mt-1">技能：{base.skillNames.length ? base.skillNames.join('、') : '—'}</div>
+                    <div className="text-slate-500 mt-0.5">魂印 {base.hasSoulMark ? '有' : '無'}・種族 {Object.values(base.baseStats).reduce((a, b) => a + b, 0)}</div>
+                  </div>)}
+                </div>
+              </details>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {shownElves.map((elf, index) => <ElfRosterCard key={`${elf.id}-${index}`} elf={elf} onDetail={() => setSelectedElf(elf)} />)}
+                <ImageLoadingContext.Provider value="lazy">{shownElves.map((elf, index) => <ElfRosterCard key={`${elf.id}-${index}`} elf={elf} onDetail={() => setSelectedElf(elf)} />)}</ImageLoadingContext.Provider>
               </div>
               {selectedElf && <Suspense fallback={loading}><ElfSpotlight elves={allElves} selectedElf={allElves.find(e=>e.id===selectedElf.id) ?? selectedElf} onClose={()=>setSelectedElf(null)}/></Suspense>}
             </div>

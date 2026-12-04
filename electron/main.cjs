@@ -28,7 +28,12 @@ async function startServer() {
     silent: true,
     env: { ...process.env, NODE_ENV: "production", PORT: String(PORT), ELECTRON_RUN_AS_NODE: "1",
       SEER_HOST: "127.0.0.1", SEER_CACHE_DIR: path.join(app.getPath("userData"), "seer-cache"),
-      SEER_PLAYER_DATA_DIR: path.join(app.getPath("userData"), "player-saves") },
+      SEER_PLAYER_DATA_DIR: path.join(app.getPath("userData"), "player-saves"),
+      // 2026-11-29：雙人連線做在新版背包頁，信令服務隨本機伺服器啟動（只聽 127.0.0.1）。
+      // 沒有設定 TURN 中繼時改用直連（同一台或區網測試）；公開服務請設定 SEER_P2P_TURN_URLS／SECRET。
+      SEER_P2P_ENABLED: process.env.SEER_P2P_ENABLED ?? "1",
+      SEER_P2P_ALLOW_DIRECT: process.env.SEER_P2P_ALLOW_DIRECT ?? (process.env.SEER_P2P_TURN_URLS ? "0" : "1"),
+      SEER_P2P_STUN_URLS: process.env.SEER_P2P_STUN_URLS ?? "stun:stun.l.google.com:19302" },
     execPath: process.execPath,
   });
   serverProcess.stderr?.on("data", (data) => console.error(`[server] ${data}`));

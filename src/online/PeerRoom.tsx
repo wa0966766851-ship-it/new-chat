@@ -137,7 +137,7 @@ export default function PeerRoom({ starterId, onClose, prepared,autoMatch=false 
           const data = message as { kind?: unknown; elfId?: unknown;name?:unknown };
           if(data.kind==='player-info'&&typeof data.name==='string'){setPeerName(data.name);peerNameRef.current=data.name;}
           // 對戰中的訊息交給對戰畫面
-          if(data.kind==='action'||data.kind==='sync'||data.kind==='resign'){battleInbox.current?.(message as BattleWire);return;}
+          if(data.kind==='action'||data.kind==='commit'||data.kind==='sync'||data.kind==='resign'){battleInbox.current?.(message as BattleWire);return;}
           if(data.kind==='loadout-part'){takeLoadoutPart(message as {i:number;n:number;data:string});return;}
           if(data.kind==='start'){
             const seed=(message as {seed:number}).seed;
@@ -191,7 +191,7 @@ export default function PeerRoom({ starterId, onClose, prepared,autoMatch=false 
     const tick=()=>{
       const remaining=Math.max(0,Math.ceil((readyDeadline-Date.now())/1000));setReadySeconds(remaining);
       if(!remaining&&!sent&&confirmations.current.self&&confirmations.current.peer&&(!!prepared||catalog().some(e=>e.id===elfId))){
-        sent=true;void sendReady().then(ok=>{if(ok){setReady(true);setStatus('準備時間結束，已自動選擇目前精靈');}else setError('目前無法送出房間狀態');});
+        sent=true;void sendReady().then(ok=>{if(ok){setReady(true);setStatus('準備時間結束，已自動選擇目前精靈');}else setError('目前無法送出房間狀態');}).catch(cause=>setError(cause instanceof Error?cause.message:'無法準備隊伍'));
       }
     };
     tick();const timer=window.setInterval(tick,250);return()=>clearInterval(timer);

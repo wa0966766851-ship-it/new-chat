@@ -28,6 +28,7 @@ function invalidInsideInnate(description: string) {
 
 export function normalizeSkillText<T extends Partial<Skill>>(skill: T): T {
   if (!skill) return skill;
+  if (skill.descriptionPolicy === 'verbatim') return skill;
   const description = String(skill.description || '');
   const keepInvalidInnate = invalidInsideInnate(description);
   let changed = false;

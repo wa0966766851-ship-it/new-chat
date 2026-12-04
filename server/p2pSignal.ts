@@ -11,10 +11,14 @@ interface Room {
   offer?: RoomSignal;
   answer?: RoomSignal;
   keys?: Partial<Record<PeerSeat,string>>;
+  /** 開房者來源（只用來限制同一來源同時佔用的房間數）。 */
+  owner?: string;
 }
 const ROOM_TTL = 30 * 60_000;
 const MAX_ROOMS = 256;
 const RATE_WINDOW = 60_000;
+/** 同一來源同時佔用的房間上限：避免單一來源在 30 分鐘內把 256 間房全部佔滿。 */
+const ROOMS_PER_OWNER = 4;
 
 export function createP2PSignalRouter(env: NodeJS.ProcessEnv = process.env, sameOrigin?: (req: Request) => string | undefined) {
   const router = express.Router();
@@ -27,6 +31,8 @@ export function createP2PSignalRouter(env: NodeJS.ProcessEnv = process.env, same
   const direct = env.SEER_P2P_ALLOW_DIRECT === '1';
   const configured = direct || (turn.length > 0 && !!turnSecret);
   const codePattern = P2P_CODE;
+  const ownerOf = (req: Request) => req.ip || 'unknown';
+  const ownedBy = (owner: string) => { let n = 0; for (const r of rooms.values()) if (r.owner === owner) n++; return n; };
 
   router.use((req, res, next) => {
     const origin = req.get('origin');
@@ -83,20 +89,22 @@ export function createP2PSignalRouter(env: NodeJS.ProcessEnv = process.env, same
   }
 
   router.get('/status', (_req, res) => res.json({ available: configured, transport: direct ? 'direct' : 'relay' }));
-  router.use('/match',matchmakingRouter((mode)=>{
-    if(!configured||rooms.size>=MAX_ROOMS)return;
+  router.use('/match',matchmakingRouter((mode,owner)=>{
+    if(!configured||rooms.size>=MAX_ROOMS||ownedBy(owner)>=ROOMS_PER_OWNER)return;
     const code=randomBytes(12).toString('base64url');
-    const room:Room={mode,host:randomBytes(32).toString('base64url'),guest:randomBytes(32).toString('base64url'),expires:Date.now()+ROOM_TTL};
+    const room:Room={mode,owner,host:randomBytes(32).toString('base64url'),guest:randomBytes(32).toString('base64url'),expires:Date.now()+ROOM_TTL};
     rooms.set(code,room);
     return [admission(code,room,'host'),admission(code,room,'guest')];
-  },code=>rooms.delete(code)));
+  },code=>rooms.delete(code),Date.now,ownerOf));
   router.post('/rooms', (req, res) => {
     if (!versionMatches(req, res)) return;
     if (!configured) { res.status(503).json({ error: '信令已啟用，尚未配置 TURN 中繼' }); return; }
     if (rooms.size >= MAX_ROOMS) { res.status(503).json({ error: '目前房間已滿，請稍後再試' }); return; }
     if(req.body.mode!==undefined&&!['peak','destiny'].includes(req.body.mode)){res.status(400).json({error:'房間模式無效'});return;}
+    const owner = ownerOf(req);
+    if (ownedBy(owner) >= ROOMS_PER_OWNER) { res.status(429).json({ error: '同時開啟的房間過多，請先關閉舊房間' }); return; }
     const code = randomBytes(12).toString('base64url');
-    const room:Room = { mode:req.body.mode||'peak', host: randomBytes(32).toString('base64url'), expires: Date.now() + ROOM_TTL };
+    const room:Room = { mode:req.body.mode||'peak', owner, host: randomBytes(32).toString('base64url'), expires: Date.now() + ROOM_TTL };
     rooms.set(code, room);
     res.json(admission(code, room, 'host'));
   });

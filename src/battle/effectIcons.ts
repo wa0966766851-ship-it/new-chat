@@ -1,5 +1,6 @@
 // 異常狀態／效果圖標與說明（資料來源：SeerAPI battle_effect、buff；圖檔：seer-unity-assets battleeffect）
 import data from "../data/seerEffects.json";
+import {StatusRegistry} from '../effects/statusRegistry';
 import { getStatMultiplier } from "../utils/statCalculator";
 import { BOSS_TRAIT_BY_STATUS, bossTraitIcon, bossTraitText, BOSS_TRAIT_BADGE_DIR, bossEffectIconPath } from "../data/bossTraits";
 
@@ -10,6 +11,8 @@ const BUFF_TAGS = (data as any).buffTags as Record<string, number>;
 const BOSS_STATUS_ICON_IDS: Record<string, number> = { 神話: 17, 免疫: 18 };
 // Locally supplied artwork for statuses without the intended in-game icon.
 const CUSTOM_STATUS_ICONS: Record<string, string> = {
+  驚醒: "/status-icons/驚醒.png",
+  夢囈: "/status-icons/夢囈.png",
   沉睡: "/status-icons/沉睡.png",
   星佑: "/status-icons/星佑.png",
   星護: "/status-icons/星護.png",
@@ -23,8 +26,8 @@ const CUSTOM_STATUS_ICONS: Record<string, string> = {
   窒息: "/status-icons/窒息.png",
   平靜: "/status-icons/平靜.png",
   入魔: "/status-icons/入魔.png",
-  // 未命名異常（2026-11-24）：裂鏡多手意象先備用，尚未接入 StatusRegistry；只在明確呼叫 statusVisual 時回圖，不影響戰鬥判定。
-  未命名異常: "/status-icons/未命名異常.png",
+  // 噩夢：使用既有裂鏡多手圖示，機制與衍化已於 StatusRegistry 登記。
+  噩夢: "/status-icons/噩夢.webp",
 };
 // User-provided battle UI artwork; these are intentionally not SeerAPI buff ids.
 const CUSTOM_BUFF_ICONS: Record<string, string> = {
@@ -42,7 +45,7 @@ export function statusVisual(name?: string): EffectVisual | null {
   const n = ALIAS[name] || name;
 
   if (CUSTOM_STATUS_ICONS[n]) {
-    return { icon: CUSTOM_STATUS_ICONS[n], category: STATUS[n]?.[1] || "" };
+    return { icon: CUSTOM_STATUS_ICONS[n], category: STATUS[n]?.[1] || StatusRegistry[n]?.categories[0] || "",desc:StatusRegistry[n]?.description||STATUS[n]?.[2] };
   }
   // 原廠 BOSS 特性：有圖用 battleeffect/bosseffect，無圖用文字徽記（神話沿用既有 abnormal/17）
   const trait = BOSS_TRAIT_BY_STATUS[name];
@@ -148,6 +151,16 @@ const CUSTOM_MARK_ICONS: Record<string, string> = {
   燦界聖芒: '/seer/signbuff/custom/印記_燦界聖芒.svg',
   霜寒幽光: '/seer/signbuff/custom/印記_霜寒幽光.svg',
   魔軀枷鎖: '/seer/signbuff/custom/印記_魔軀枷鎖.svg',
+  // 幻世套裝四件（2026-12-04）：官方關卡「幻能逆仙」素材只有約 30px 縮圖，
+  // 放大會糊，故以向量 SVG 重繪成同風格印記（金環＋深底），任何解析度都清晰。
+  幻世仙冠: '/seer/signbuff/custom/印記_幻世仙冠.svg',
+  幻世仙衣: '/seer/signbuff/custom/印記_幻世仙衣.svg',
+  幻世仙履: '/seer/signbuff/custom/印記_幻世仙履.svg',
+  幻世仙杖: '/seer/signbuff/custom/印記_幻世仙杖.svg',
+  仙冠: '/seer/signbuff/custom/印記_幻世仙冠.svg',
+  仙衣: '/seer/signbuff/custom/印記_幻世仙衣.svg',
+  仙履: '/seer/signbuff/custom/印記_幻世仙履.svg',
+  仙杖: '/seer/signbuff/custom/印記_幻世仙杖.svg',
   'ᛏ 戰神符文': '/seer/signbuff/custom/印記_戰神符文.svg',
   戰神符文: '/seer/signbuff/custom/印記_戰神符文.svg',
 };
