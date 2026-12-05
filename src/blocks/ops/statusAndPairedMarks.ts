@@ -1,3 +1,4 @@
+import { repeatAgainst } from '../../battle/repeatSettlement';
 import { EffectTiming, type BattleEventContext } from '../../effects/types';
 import type { RunState } from '../runtime';
 import { markAppliesToElf } from '../../battle/marks';
@@ -176,7 +177,7 @@ export function statusPairOperations(deps: {
       const enemy = opp(ctx), snapshot = ctx.getPlayerState('action_status_count');
       if (!snapshot || snapshot.actionId !== ctx.actionId || snapshot.targetId !== id(enemy)) return false;
       ctx.setPlayerState('action_status_count', undefined);
-      for (let n = 0; n < snapshot.count; n++) ctx.applyPinkDamage(ctx.targetSide, Math.floor(enemy.maxHp * p.ratio), undefined, undefined, undefined, 'percent');
+      repeatAgainst(ctx, ctx.targetSide, snapshot.count, () => ctx.applyPinkDamage(ctx.targetSide, Math.floor(enemy.maxHp * p.ratio), undefined, undefined, undefined, 'percent'), id(enemy));
       return snapshot.count > 0;
     },
     clear_both_protections: (ctx: Ctx, p: any, st: RunState) => {

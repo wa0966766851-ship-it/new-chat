@@ -1,0 +1,26 @@
+/* 玩法中間頁：與大廳同一套（深藍玻璃面板、青色描邊、右上切角）。 */
+.msetup-overlay{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:#020a12cc;backdrop-filter:blur(4px)}
+.msetup{width:min(980px,100%);max-height:100%;display:grid;grid-template-rows:auto 1fr auto;border:1px solid #639ab669;border-top:2px solid #84e1f5;border-radius:3px 22px 3px 3px;background:linear-gradient(160deg,#0d2536f2,#061421f5);color:#d7edf6;overflow:hidden;box-shadow:0 30px 70px #000a}
+.msetup-head{display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid #639ab633}
+.msetup-head small{display:block;font-size:11px;letter-spacing:.18em;color:#8fb3c4}
+.msetup-head h2{margin:4px 0 0;font-size:22px;font-weight:800;color:#eafbff}
+.msetup-head .msetup-close{margin-left:auto}
+.msetup-body{overflow:auto;padding:16px 20px;display:grid;gap:16px}
+.msetup-section{display:grid;gap:10px}
+.msetup-section>h3{margin:0;font-size:12px;letter-spacing:.14em;color:#7dd3fc;font-weight:700}
+.msetup-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.msetup-option{display:grid;gap:4px;text-align:left;padding:12px 14px;color:#b6d3df;background:linear-gradient(115deg,#18384bea,#091721e8);border:1px solid #56839955;border-radius:3px 14px 3px 3px;cursor:pointer}
+.msetup-option strong{font-size:16px;color:#eafbff}
+.msetup-option small{font-size:11px;line-height:1.45;color:#8fb3c4}
+.msetup-option[aria-pressed=true]{color:#eafbff;border-color:#7bdcf5;background:linear-gradient(115deg,#245c75f2,#163245ed);box-shadow:inset 3px 0 #7be8ff}
+.msetup-option:disabled{opacity:.4;cursor:default}
+.msetup-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.msetup-seg{display:inline-flex;border:1px solid #56839977;border-radius:3px 10px 3px 3px;overflow:hidden}
+.msetup-seg button{padding:7px 14px;font-size:13px;color:#b6d3df;background:#0a2030}
+.msetup-seg button[aria-pressed=true]{background:#245c75;color:#eafbff}
+.msetup-panel{padding:12px 14px;border:1px solid #639ab644;border-radius:3px 14px 3px 3px;background:#071725cc}
+.msetup-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 20px;border-top:1px solid #639ab633}
+.msetup-foot .lobby-launch{flex:1;min-width:240px}
+.msetup-ghost{padding:9px 14px;border:1px solid #56839977;border-radius:3px 10px 3px 3px;color:#cfe8f2;background:#0a2030;font-size:13px}
+.msetup-series{padding:8px 12px;border:1px solid #84e1f5;border-radius:3px 10px 3px 3px;background:#123247;color:#eafbff;font-size:13px}
+@media (max-width:640px){.msetup-head h2{font-size:18px}.msetup-options{grid-template-columns:1fr 1fr}}

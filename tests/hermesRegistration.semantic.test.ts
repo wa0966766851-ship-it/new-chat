@@ -41,10 +41,10 @@ assert.ok(NEW_ELF_SEEDS.some(s => (s as any).name === '夢境之神.赫爾墨斯
 // 3. 精靈總數與圖鑑
 const manifest = fs.readFileSync('docs/精靈清單_權威事實源.md', 'utf8');
 assert.match(manifest, /5059 \| 夢境之神\.赫爾墨斯/, '權威清單含 5059');
-assert.match(manifest, /\*\*精靈總數\*\* \| \*\*69\*\*/, '精靈總數 69');
+assert.match(manifest, /\*\*精靈總數\*\* \| \*\*71\*\*/, '精靈總數 71（2026-12-05 加入啟靈元神、薇爾詩）');
 const atlasIndex = JSON.parse(fs.readFileSync('encyclopedia/catalog/index.json', 'utf8'));
 assert.ok(atlasIndex.find((e: any) => e.id === '5059'), '獨立圖鑑含 5059');
-assert.equal(JSON.parse(fs.readFileSync('encyclopedia/catalog/version.json', 'utf8')).count, 69, '圖鑑版本計數 69');
+assert.equal(JSON.parse(fs.readFileSync('encyclopedia/catalog/version.json', 'utf8')).count, 71, '圖鑑版本計數 71（2026-12-05 加入啟靈元神、薇爾詩）');
 assert.ok(fs.existsSync('encyclopedia/catalog/5059.json'), '5059 展示檔存在');
 
 // 4. 戰鬥註冊表

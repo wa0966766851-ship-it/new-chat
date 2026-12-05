@@ -42,5 +42,11 @@ try{
   assert.deepEqual(repair({getItem,setItem},nextDefs),[]);
   setItem(keys[0],'{bad json');setItem(keys[1],originals.get(keys[1])!);const original=originals.get(keys[1])!;values.delete('seer_before_builtin_kit_repair_20261021_'+keys[1]);
   const failed=repair({getItem,setItem:(k:string,v:string)=>{if(k.startsWith('seer_before_'))throw Error('quota');setItem(k,v);}},defs);assert.ok(failed.some((r:any)=>r.status==='failed'));assert.equal(getItem(keys[1]),original,'備份失敗時原存檔必須不動');
-  console.log('✓ 六條實際儲存路徑開畫面前修復，原始備份／配裝與實例保留／冪等／損壞JSON隔離／空間不足安全失敗');
+  // 桌面磁碟備份已啟用時，不再重複寫入 seer_before_builtin_kit_repair_* 到瀏覽器 localStorage。
+  values.clear();
+  for(const key of keys)setItem(key,JSON.stringify(key==='seer_custom_elves'?[rey]:key==='seer_default_elves_overrides'?{'5029':rey}:key.includes('presets')?{1:{name:'保留槽名',team:[rey],starterId:rey.battleId}}:{team:[rey],starterId:rey.battleId}));
+  const noDup=repair({getItem,setItem},defs,{skipBrowserBackup:true});
+  assert.equal(noDup.length,6);assert.ok(noDup.every((r:any)=>r.status==='repaired'));
+  assert.ok(![...values.keys()].some(k=>k.startsWith('seer_before_builtin_kit_repair_')),'skipBrowserBackup 時不往 localStorage 塞雙份備份');
+  console.log('✓ 六條實際儲存路徑開畫面前修復，原始備份／配裝與實例保留／冪等／損壞JSON隔離／空間不足安全失敗／磁碟備份模式免雙份佔用');
 }finally{await server.close();}

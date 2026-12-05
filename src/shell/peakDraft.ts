@@ -7,6 +7,7 @@ import {createBattleInstance} from './teamDraft';
 import {bindInitialCounterparts} from '../battle/illusionPresentation';
 import {validateSkillStoneLoadout} from '../data/skillStones';
 import {readEquipment} from './equipment';
+import {canAddToPeakTeam,readPeakRuleSet,elfPoints,DEFAULT_BUDGET} from '../battle/peakRuleSet';
 export type DraftSide='p1'|'p2';
 export interface PeakSelection{phase:'ban'|'pick';banned:Record<DraftSide,string[]>;picked:Record<DraftSide,string[]>;starters:Record<DraftSide,string>}
 export const peakId=(e:Elf)=>e.battleId||e.id;
@@ -16,9 +17,10 @@ export function readPeakRules(format:string,storage:Pick<Storage,'getItem'>=loca
 }
 const rank=(e:Elf)=>Object.values(e.baseStats).reduce((n,v)=>n+(Number(v)||0),0);
 export function peakCandidates(b:ShellBridge):Record<DraftSide,Elf[]>{
+ const rules=readPeakRuleSet();
  return Object.fromEntries((['p1','p2'] as const).map(side=>{
   const list=[...(readLastUsedRecord(side)?.team||[])].filter(e=>!e.isExtra).slice(0,12),ids=new Set(list.map(e=>e.id));
-  for(const elf of b.allElvesCombined){if(list.length>=12)break;if(elf.isExtra||ids.has(elf.id))continue;ids.add(elf.id);list.push(createBattleInstance(elf));}
+  for(const elf of b.allElvesCombined){if(list.length>=12)break;if(elf.isExtra||ids.has(elf.id)||!canAddToPeakTeam(list,elf,rules))continue;ids.add(elf.id);list.push(createBattleInstance(elf));}
   return [side,prepareSavedBattleRoster(list,b.allElvesCombined,readAnnualBonus(side),side)];
  })) as Record<DraftSide,Elf[]>;
 }
@@ -26,9 +28,18 @@ export function initialPeakSelection(teams:Record<DraftSide,Elf[]>,banCount:numb
  const banned={p1:ai?[...teams.p1].sort((a,b)=>rank(b)-rank(a)).slice(0,banCount).map(peakId):[],p2:[]};
  return {phase:banCount?'ban':'pick',banned,picked:{p1:[],p2:[]},starters:{p1:'',p2:''}};
 }
+/** 預選出戰：大師模式時依序挑選、跳過會超出競技點預算的精靈（不足時仍以點數最低者補滿）。 */
+function pickWithinBudget(pool:Elf[],count:number):Elf[]{
+ const rules=readPeakRuleSet();if(!rules.usePoints)return pool.slice(0,count);
+ const budget=rules.budget??DEFAULT_BUDGET,out:Elf[]=[];let used=0;
+ for(const e of pool){if(out.length>=count)break;const p=elfPoints(e,rules),cheapestRest=Math.min(...pool.filter(x=>x!==e&&!out.includes(x)).map(x=>elfPoints(x,rules)),Infinity);
+  const slotsLeft=count-out.length-1;if(used+p+(slotsLeft>0?cheapestRest*slotsLeft:0)<=budget){out.push(e);used+=p;}}
+ for(const e of [...pool].sort((a,b)=>elfPoints(a,rules)-elfPoints(b,rules))){if(out.length>=count)break;if(!out.includes(e))out.push(e);}
+ return out;
+}
 export function enterPeakPick(state:PeakSelection,teams:Record<DraftSide,Elf[]>,count:number,ai:boolean):PeakSelection{
  const next={...state,phase:'pick' as const,picked:{p1:[] as string[],p2:[] as string[]},starters:{p1:'',p2:''}};
- for(const side of ['p1','p2'] as const){let pool=teams[side].filter(e=>!state.banned[side].includes(peakId(e)));if(side==='p2'&&ai)pool=[...pool].sort((a,b)=>rank(b)-rank(a));next.picked[side]=pool.slice(0,count).map(peakId);next.starters[side]=next.picked[side][0]||'';}
+ for(const side of ['p1','p2'] as const){let pool=teams[side].filter(e=>!state.banned[side].includes(peakId(e)));if(side==='p2'&&ai)pool=[...pool].sort((a,b)=>rank(b)-rank(a));next.picked[side]=pickWithinBudget(pool,count).map(peakId);next.starters[side]=next.picked[side][0]||'';}
  return next;
 }
 export function togglePeakCard(state:PeakSelection,side:DraftSide,id:string,limit:number):PeakSelection{

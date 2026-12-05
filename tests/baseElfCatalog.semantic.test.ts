@@ -29,7 +29,9 @@ assert.notEqual(baseElfCatalog()[0].name, '竄改', '回傳物件不影響基底
 
 // 圖鑑 UI 有唯讀入口、預設收合。
 const enc = await (await import('node:fs/promises')).readFile('src/components/Encyclopedia.tsx', 'utf8');
-assert.ok(enc.includes('baseElfCatalog'), '圖鑑引用基底');
+// 2026-12-05 效能：完整種子原碼改在展開時才載入（BaseElfCatalogList 延後載入）。
+assert.ok(/lazy\(\(\) => import\('\.\/encyclopedia\/BaseElfCatalogList'\)\)/.test(enc), '圖鑑延後載入基底清單');
+assert.ok((await (await import('node:fs/promises')).readFile('src/components/encyclopedia/BaseElfCatalogList.tsx', 'utf8')).includes('baseElfCatalog()'), '圖鑑引用基底');
 assert.ok(enc.includes('data-testid="base-elf-section"'), '圖鑑有基底區塊');
 assert.ok(enc.includes('<details'), '基底區塊預設收合');
 assert.ok(enc.includes('非可出戰名冊'), '明確標示唯讀');

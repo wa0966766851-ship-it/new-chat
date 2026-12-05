@@ -6,6 +6,7 @@ import { StatusRegistry } from '../../effects/statusRegistry';
 import { canonicalStatusName } from '../../effects/statusIdentity';
 import { hidesDownFromOpponent } from '../../battle/stageViewRules';
 import { checkElfDead } from '../../battle/elfAlive';
+import { repeatAgainst } from '../../battle/repeatSettlement';
 
 type S = 'p1' | 'p2';
 const STAGES = ['atk', 'def', 'spatk', 'spdef', 'speed', 'accuracy'] as const;
@@ -368,7 +369,8 @@ export function stageShieldOperations(h: {
       const bonus = p.base + ups + downs;
       if (bonus > 0) ctx.setPlayerState('attackBonusHitCountThisAction', (Number(ctx.getPlayerState('attackBonusHitCountThisAction')) || 0) + bonus);
       const hits = Math.max(1, Number(ctx.getPlayerState('attackHitCountThisAction')) || 1) + (Number(ctx.getPlayerState('attackBonusHitCountThisAction')) || 0);
-      if (p.drainPerHit > 0) for (let i = 0; i < hits; i++) h.runAct(ctx, { op: 'drain', p: { flat: p.drainPerHit }, label: `連擊吸取${p.drainPerHit}` }, { ...st, last: null });
+      // 連擊次數無上限：逐次吸取走重複結算（陣亡／無變化即停，穩態合併；battle/repeatSettlement）。
+      if (p.drainPerHit > 0) repeatAgainst(ctx, ctx.targetSide, hits, () => { const s = { ...st, last: null, lastAmount: 0 }; h.runAct(ctx, { op: 'drain', p: { flat: p.drainPerHit }, label: `連擊吸取${p.drainPerHit}` }, s); return s.lastAmount; });
       ctx.addLog(`💥 連擊次數+${bonus}（共${hits}次），每次獨立吸取${p.drainPerHit}點體力！`, 'effect');
       return true;
     },
@@ -445,7 +447,7 @@ export function stageShieldOperations(h: {
     drain_repeat_by_counter: (ctx: BattleEventContext, p: any, st: RunState) => {
       const n = h.counters()[p.per]?.(ctx) ?? 0;
       let any = false;
-      for (let i = 0; i < n; i++) any = h.runAct(ctx, { op: 'drain', p: { flat: p.flat }, label: `獨立吸取${p.flat}` }, { ...st, last: null }) || any;
+      repeatAgainst(ctx, ctx.targetSide, n, () => { const s = { ...st, last: null, lastAmount: 0 }; any = h.runAct(ctx, { op: 'drain', p: { flat: p.flat }, label: `獨立吸取${p.flat}` }, s) || any; return s.lastAmount; });
       return any;
     },
   };

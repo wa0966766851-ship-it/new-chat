@@ -223,9 +223,15 @@ assert.equal(wuweiPower(0, 6, false), 470);
   assert.equal(damage.filter(d => d.kind === 'extra').length, 1, '額外使用 4 次合併為 1 筆');
   c.skill = self.skills[1]; // 屬性技能
   const before = damage.length;
+  const extraBefore = extras.length;
   STAGED_ARENA_SOULS[self.name](c, EffectTiming.AFTER_ACTION);
-  // 真龍：蒼龍 50% 百分比吸取＋屬性技能每條龍 150 龍系（4 龍合併為 1 筆）。
-  assert.deepEqual(damage.slice(before).map(d => d.kind), ['percent', 'typed:龍'], '真龍：百分比吸取＋龍系合併為 1 筆');
+  // 2026-12-05：屬性技能的「每條龍 150 龍系」改由額外行動統一結算（避免與 triggerTrueDragonEffects 重複計算），
+  // AFTER_ACTION 本身只產生蒼龍 50% 百分比吸取；龍系傷害在額外行動內以「額外使用 4 次合併」送出。
+  assert.deepEqual(damage.slice(before).map(d => d.kind), ['percent'], '真龍：AFTER_ACTION 只有蒼龍百分比吸取');
+  assert.equal(extras.length, extraBefore + 1, '屬性技能也排入一個額外行動');
+  const extraCount = damage.length;
+  extras[extras.length - 1].run(c);
+  assert.deepEqual(damage.slice(extraCount).map(d => d.kind), ['extra'], '屬性技能龍系傷害合併為 1 筆（額外使用 4 次）');
 }
 {
   // 無極聖武：砥礪 → 亮節／威怯；三者為印記（官方定義）

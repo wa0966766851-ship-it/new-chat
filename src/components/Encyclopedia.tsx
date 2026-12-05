@@ -24,12 +24,11 @@ import { applyElfFilter } from '../utils/elfFilter';
 import { ElfFilterBar, useElfFilter } from './shared/ElfPicker';
 
 import { useGameData } from '../contexts/GameDataContext';
-import { baseElfCatalog } from '../data/defaultElfSeedsSource';
 
-const BASE_ELVES = baseElfCatalog();
 
 const ElfSpotlight = lazy(() => import('./ElfSpotlight').then(m=>({default:m.ElfSpotlight})));
 const OpCodePanel = lazy(() => import('./OpCodePanel').then(m=>({default:m.OpCodePanel})));
+const BaseElfCatalogList = lazy(() => import('./encyclopedia/BaseElfCatalogList'));
 const loading = <p role="status" className="p-4 text-slate-400">載入資料…</p>;
 
 interface EncyclopediaProps {
@@ -64,6 +63,7 @@ const Encyclopedia: React.FC<EncyclopediaProps> = ({ onClose, initialTab = 'sear
   const [searchQuery, setSearchQuery] = useState('');
   const elfFilter = useElfFilter();
   const [selectedElf, setSelectedElf] = useState<Elf | null>(null);
+  const [baseOpen, setBaseOpen] = useState(false);
   const deferredElfSpec = React.useDeferredValue(elfFilter.spec);
   const shownElves = React.useMemo(() => activeTab === 'elves' ? applyElfFilter(allElves, deferredElfSpec) : [], [activeTab, allElves, deferredElfSpec]);
   const [statusSearchQuery, setStatusSearchQuery] = useState('');
@@ -94,6 +94,7 @@ const Encyclopedia: React.FC<EncyclopediaProps> = ({ onClose, initialTab = 'sear
     RESTRICTIVE: { label: '【限制類異常】', description: '限制切換、無法使用藥劑等戰鬥操作限制。', color: 'text-indigo-400' },
     EVOLUTIONARY: { label: '【衍化類異常】', description: '異常結束或觸發條件後轉化為另一種狀態。', color: 'text-emerald-400' },
     AUXILIARY: { label: '【附屬類異常】', description: '星附屬、詛咒附屬、特殊戰場狀態等。', color: 'text-cyan-400' },
+    STRENGTHENING: { label: '【強化類異常】', description: '對承受者有利的異常，與原分類並列。BOSS 類異常全部屬於強化類（見 BOSS 區塊）。', color: 'text-rose-300' },
     BOSS_ONLY: { label: '【附屬類・BOSS 類異常】', description: '附屬類異常的子集合：免疫、神話與全部 BOSS 特性（含擴展），依性質分子類；關閉回合數（無回合數、不遞減、下場保留）。', color: 'text-rose-400' },
     NO_EFFECT: { label: '【無效果類異常】', description: '異常抵抗轉化等無效果類異常。', color: 'text-slate-400' },
   };
@@ -142,16 +143,9 @@ const Encyclopedia: React.FC<EncyclopediaProps> = ({ onClose, initialTab = 'sear
             <div className="space-y-6 animate-fade-in pb-8">
               <ElfFilterBar state={elfFilter} count={`${shownElves.length} / ${allElves.length}`} />
               {/* 2026-12-04：底層邏輯精靈（原始內建基底）唯讀展示；預設收合，不與可出戰名冊混淆。 */}
-              <details className="rounded-xl border border-white/10 p-3" data-testid="base-elf-section">
-                <summary className="cursor-pointer text-xs text-slate-300">原始內建基底（{BASE_ELVES.length}）・唯讀，非可出戰名冊</summary>
-                <p className="mt-2 text-[11px] text-slate-400">即內建基底（SEED_ELVES），在玩家覆寫、刪除隱藏與封裝校正之前；提供預設值與舊存檔校正，不能出戰也不進存檔。</p>
-                <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {BASE_ELVES.map(base => <div key={base.key} data-base-elf={base.id} className="rounded-lg border border-white/10 bg-white/[0.02] p-2 text-xs">
-                    <div className="font-semibold text-slate-200">{base.name} <span className="text-slate-500">#{base.id}・{base.type}</span></div>
-                    <div className="text-slate-400 mt-1">技能：{base.skillNames.length ? base.skillNames.join('、') : '—'}</div>
-                    <div className="text-slate-500 mt-0.5">魂印 {base.hasSoulMark ? '有' : '無'}・種族 {Object.values(base.baseStats).reduce((a, b) => a + b, 0)}</div>
-                  </div>)}
-                </div>
+              <details className="rounded-xl border border-white/10 p-3" data-testid="base-elf-section" onToggle={e=>{if((e.currentTarget as HTMLDetailsElement).open)setBaseOpen(true);}}>
+                <summary className="cursor-pointer text-xs text-slate-300">原始內建基底・唯讀，非可出戰名冊</summary>
+                {baseOpen&&<Suspense fallback={loading}><BaseElfCatalogList/></Suspense>}
               </details>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 <ImageLoadingContext.Provider value="lazy">{shownElves.map((elf, index) => <ElfRosterCard key={`${elf.id}-${index}`} elf={elf} onDetail={() => setSelectedElf(elf)} />)}</ImageLoadingContext.Provider>
@@ -233,6 +227,7 @@ const Encyclopedia: React.FC<EncyclopediaProps> = ({ onClose, initialTab = 'sear
                     if (!entry.categories.includes(catKey as StatusCategory) || seenStatusNames.has(entry.name)) return false;
                     // BOSS 類＝附屬類的子集合：同名異常只在 BOSS 類區塊顯示一張卡（卡上按鈕切換 BOSS 類／附屬類說明），附屬類區塊不重複列出。
                     if (catKey === 'AUXILIARY' && entry.categories.includes('BOSS_ONLY')) return false;
+                    if (catKey === 'STRENGTHENING' && entry.categories.includes('BOSS_ONLY')) return false;
                     seenStatusNames.add(entry.name);
                     return true;
                   });

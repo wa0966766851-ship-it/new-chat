@@ -1,3 +1,4 @@
+import { sanitizeEnvironment, ENVIRONMENT_AI_INSTRUCTIONS } from './src/battle/fieldEnvironment';
 import express from "express";
 import path from "path";
 import fs from "fs";
@@ -67,7 +68,7 @@ const ai = new GoogleGenAI({
 // 未設定 GEMINI_API_KEY 時，AI 端點直接回報停用（前端改用本地解析）
 const AI_ENABLED = !!process.env.GEMINI_API_KEY;
 app.get("/api/ai-status", (_req, res) => res.json({ enabled: AI_ENABLED }));
-app.use(["/api/generate-elf", "/api/analyze-elf", "/api/parse-effect-text", "/api/dissect-tokens"], (req, res, next) => {
+app.use(["/api/generate-elf", "/api/analyze-elf", "/api/parse-effect-text", "/api/dissect-tokens", "/api/generate-environment"], (req, res, next) => {
   if (AI_ENABLED) return next();
   res.status(503).json({ error: "AI 功能未啟用：專案根目錄 .env 未設定 GEMINI_API_KEY", aiDisabled: true });
 });
@@ -221,6 +222,24 @@ app.post("/api/generate-elf", async (req, res) => {
   } catch (error: any) {
     console.error("AI 生成精靈失敗:", error);
     res.status(500).json({ error: "AI 解析與生成精靈失敗，請重試", details: error.message });
+  }
+});
+
+// 場地管理頁：依描述產生場地環境（2026-12-05）。輸出一律經 sanitizeEnvironment 清理，只收週期表內元素。
+app.post("/api/generate-environment", async (req, res) => {
+  const { prompt } = req.body ?? {};
+  if (!prompt || typeof prompt !== "string" || prompt.length > 600) return res.status(400).json({ error: "請提供 600 字內的場地描述" });
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-3.5-flash",
+      contents: `${ENVIRONMENT_AI_INSTRUCTIONS}\n\n場地描述：${prompt}`,
+      config: { responseMimeType: "application/json", temperature: 0.6 },
+    });
+    const env = sanitizeEnvironment(JSON.parse(String(response.text || "").trim()));
+    if (!env) throw new Error("回傳格式不符");
+    res.json({ success: true, data: env });
+  } catch (error: any) {
+    res.status(500).json({ error: "AI 產生場地失敗，請重試", details: error.message });
   }
 });
 

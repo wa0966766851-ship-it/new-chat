@@ -1,3 +1,4 @@
+import { repeatAgainst } from '../../battle/repeatSettlement';
 // 戰鬥藥劑通用 op（legacyWrapped 拆解；DSH 20261017）。
 // 「偷取對手藥劑並立即使用」：消耗對手庫存中指定藥劑，效果歸自身；
 // 未配置正式庫存時不可憑空偷取（與 ctx.useBattleItem 的防護一致）。
@@ -167,10 +168,11 @@ export function itemUseOperations(deps: { addBlockTimer?: AddBlockTimer } = {}) 
       if(!own?.applyDamageToElf)return false;
       const n=Math.max(0,Number(ctx.getStatuses(ctx.self)?.[p.status])||0);
       st.lastAmount=0;
-      for(let i=0;i<1+n*p.perTurn;i++){
+      repeatAgainst(ctx,ctx.targetSide,1+n*p.perTurn,()=>{
         const settled=own.applyDamageToElf(ctx.targetSide,opponent.battleId||opponent.id,amount,p.type,{reaction:true,label:'道具紀錄逐次汲取'});
         if(settled>0){own.applyHeal(ctx.actor,settled);st.lastAmount+=settled;}
-      }
+        return settled;
+      },String(opponent.battleId||opponent.id));
       return st.lastAmount>0;
     },
     item_source_panel_scale:(ctx:BattleEventContext,p:any):boolean=>{

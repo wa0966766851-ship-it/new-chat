@@ -24,6 +24,9 @@ import { readEquipment } from "../shell/equipment";
 import { consumeOnlineRequest } from "../online/onlineEntry";
 import { useGameData } from "../contexts/GameDataContext";
 import { applySavedSkillCorrections } from '../data/savedSkillCorrections';
+import { canAddToPeakTeam, peakPickIssues, peakTeamIssues, readPeakRuleSet, writePeakRuleSet, type PeakRuleSet } from '../battle/peakRuleSet';
+import { ensureMatchSession } from '../battle/matchSession';
+import { EXPERT_POOL_MIN } from '../battle/expertDraft';
 
 /** 新版背包頁的巔峰選禁（2026-11-30）：用目前背包；舊版殼仍用原本的選禁畫面。 */
 
@@ -118,29 +121,44 @@ export function useBackpackController(props: StartScreenProps) {
   const [p1Title, setP1Title] = useState<string>(() => localStorage.getItem("seer_p1_title") || "");
   const [p2Title, setP2Title] = useState<string>(() => localStorage.getItem("seer_p2_title") || "");
 
+  const writeStorageSafe = (key: string, value: string): boolean => {
+    try {
+      localStorage.setItem(key, value);
+      return true;
+    } catch {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith("seer_before_builtin_kit_repair_") || k.startsWith("seer_before_desktop_restore_"))) {
+          try { localStorage.removeItem(k); } catch {}
+        }
+      }
+      try { localStorage.setItem(key, value); return true; } catch { return false; }
+    }
+  };
+
   const handleSetP1Suit = (val: string) => {
     setP1Suit(val);
-    localStorage.setItem("seer_p1_suit", val);
+    writeStorageSafe("seer_p1_suit", val);
   };
   const handleSetP1Eyewear = (val: string) => {
     setP1Eyewear(val);
-    localStorage.setItem("seer_p1_eyewear", val);
+    writeStorageSafe("seer_p1_eyewear", val);
   };
   const handleSetP2Suit = (val: string) => {
     setP2Suit(val);
-    localStorage.setItem("seer_p2_suit", val);
+    writeStorageSafe("seer_p2_suit", val);
   };
   const handleSetP2Eyewear = (val: string) => {
     setP2Eyewear(val);
-    localStorage.setItem("seer_p2_eyewear", val);
+    writeStorageSafe("seer_p2_eyewear", val);
   };
   const handleSetP1Title = (val: string) => {
     setP1Title(val);
-    localStorage.setItem("seer_p1_title", val);
+    writeStorageSafe("seer_p1_title", val);
   };
   const handleSetP2Title = (val: string) => {
     setP2Title(val);
-    localStorage.setItem("seer_p2_title", val);
+    writeStorageSafe("seer_p2_title", val);
   };
 
   const handleClearCacheWithConfirm = () => {
@@ -240,6 +258,8 @@ export function useBackpackController(props: StartScreenProps) {
   // 2026-11-14：預設改為原廠傳統 ban 3（巔峰 3V3 為 2）。
   const [banCount, setBanCount] = useState<number>(() => initialBattleFormat === "peak_3v3" ? 2 : 3);
   const [pickCount, setPickCount] = useState<number>(6);
+  const [peakRules, setPeakRulesState] = useState<PeakRuleSet>(() => readPeakRuleSet());
+  const setPeakRules = (next: PeakRuleSet) => { setPeakRulesState(next); writePeakRuleSet(next); };
   const [bpPhase, setBpPhase] = useState<"closed" | "ban_p1" | "ban_p2" | "pick_p1" | "pick_p2" | "pick_standby_p1" | "pick_standby_p2">("closed");
   const [p1BannedIds, setP1BannedIds] = useState<string[]>([]);
   const [p2BannedIds, setP2BannedIds] = useState<string[]>([]);
@@ -289,9 +309,9 @@ export function useBackpackController(props: StartScreenProps) {
   const handleSaveLastUsedP2 = () => {
     if (!p2Team.length) { alert("請先在 P2 加入至少 1 隻精靈才能保存紀錄！"); return; }
     const record = structuredClone({ team: p2Team, starterId: p2StarterId });
-    localStorage.setItem("seer_last_used_p2_team", JSON.stringify(slimTeamRecord(record)));
+    const saved = writeStorageSafe("seer_last_used_p2_team", JSON.stringify(slimTeamRecord(record)));
     setLastUsedRecordP2(record);
-    setSaveSuccessMsg("已保存 P2 陣容紀錄");
+    setSaveSuccessMsg(saved ? "已保存 P2 陣容紀錄" : "儲存空間不足，P2 陣容僅保留於目前畫面");
     setTimeout(() => setSaveSuccessMsg(""), 3500);
   };
   const handleLoadLastUsedP2 = () => {
@@ -647,9 +667,9 @@ export function useBackpackController(props: StartScreenProps) {
       starterId: p1StarterId,
       timestamp: new Date().toLocaleTimeString()
     };
-    localStorage.setItem("seer_last_used_p1_team", JSON.stringify(slimTeamRecord(record)));
+    const saved = writeStorageSafe("seer_last_used_p1_team", JSON.stringify(slimTeamRecord(record)));
     setLastUsedRecord(record);
-    setSaveSuccessMsg("✅ 已成功保存當前陣容至「上次使用紀錄」！(需點保存成功)");
+    setSaveSuccessMsg(saved ? "✅ 已成功保存當前陣容至「上次使用紀錄」！(需點保存成功)" : "⚠️ 儲存空間不足，本次陣容僅保留於畫面");
     setTimeout(() => setSaveSuccessMsg(""), 3500);
   };
 
@@ -682,8 +702,8 @@ export function useBackpackController(props: StartScreenProps) {
       }
     };
     setBackpackPresets(updated);
-    localStorage.setItem("seer_p1_backpack_presets", JSON.stringify(slimTeamPresets(updated)));
-    setSaveSuccessMsg(`💾 已成功保存隊伍至【背包插槽 #${slot}】！`);
+    const saved = writeStorageSafe("seer_p1_backpack_presets", JSON.stringify(slimTeamPresets(updated)));
+    setSaveSuccessMsg(saved ? `💾 已成功保存隊伍至【背包插槽 #${slot}】！` : `⚠️ 儲存空間不足，【背包插槽 #${slot}】未能寫入本機`);
     setTimeout(() => setSaveSuccessMsg(""), 3500);
   };
 
@@ -717,8 +737,8 @@ export function useBackpackController(props: StartScreenProps) {
       }
     };
     setBackpackPresetsP2(updated);
-    localStorage.setItem("seer_p2_backpack_presets", JSON.stringify(slimTeamPresets(updated)));
-    setSaveSuccessMsg(`💾 已成功保存隊伍至【P2 背包插槽 #${slot}】！`);
+    const saved = writeStorageSafe("seer_p2_backpack_presets", JSON.stringify(slimTeamPresets(updated)));
+    setSaveSuccessMsg(saved ? `💾 已成功保存隊伍至【P2 背包插槽 #${slot}】！` : `⚠️ 儲存空間不足，【P2 背包插槽 #${slot}】未能寫入本機`);
     setTimeout(() => setSaveSuccessMsg(""), 3500);
   };
 
@@ -965,12 +985,13 @@ export function useBackpackController(props: StartScreenProps) {
       result.push(createInstance(allElves[0]));
     }
     const activeLimit = customPick !== undefined ? customPick : (format === "solo_1v1" ? 1 : format === "peak_6v6" ? 6 : format === "peak_3v3" ? 3 : 6);
-    const minNeeded = Math.max(activeLimit + banCount + 3, format === "solo_1v1" ? 1 : format === "peak_6v6" ? 12 : format === "peak_3v3" ? 8 : 6);
-    let i = 0;
-    while (result.length < minNeeded && allElves.length > 0) {
+    const minNeeded = format.startsWith("peak") && peakRules.preset === "expert" ? EXPERT_POOL_MIN : Math.max(activeLimit + banCount + 3, format === "solo_1v1" ? 1 : format === "peak_6v6" ? 12 : format === "peak_3v3" ? 8 : 6);
+    // 自動補位不得造成違規（競技：不重複、限制池）；可用精靈不足時停止補位。
+    const peak = format.startsWith("peak");
+    for (let i = 0, tries = 0; result.length < minNeeded && allElves.length > 0 && tries < allElves.length * 2; i++, tries++) {
       const source = allElves[i % allElves.length];
+      if (peak && !canAddToPeakTeam(result, source, peakRules)) continue;
       result.push(createInstance(source));
-      i++;
     }
     result = result.map(asRosterMember);
     const st = result.find(e => e.battleId === defaultStarterId)?.battleId || result[0]?.battleId || "";
@@ -981,6 +1002,12 @@ export function useBackpackController(props: StartScreenProps) {
     if (p1Team.length === 0 || p2Team.length === 0 || !p1StarterId || !p2StarterId) return;
     try { for (const elf of [...p1Team, ...p2Team]) validateSkillStoneLoadout(elf, elf.skills); }
     catch (error) { alert(`隊伍技能石配置不合法：${(error as Error).message}。請先更換多餘技能石；原背包不會被刪除。`); return; }
+    if (battleFormat.startsWith("peak")) {
+      const issues = (["p1", "p2"] as const).flatMap(side => peakTeamIssues(side === "p1" ? p1Team : p2Team, peakRules).map(t => `${side.toUpperCase()} ${t}`));
+      if (issues.length) { alert(`隊伍不符合巔峰規則：\n${issues.join("\n")}`); return; }
+    }
+    // 系列賽／天梯：同賽制同規則的進行中系列沿用，否則依偏好開新場次（見 battle/matchSession）。
+    ensureMatchSession(battleFormat, battleFormat.startsWith("peak") ? peakRules.preset : undefined, battleMode);
     if (battleFormat === "normal_6v6" || battleFormat === "solo_1v1") {
       // 舊存檔與待命快照都先清理身分，再綁定背包。
       let p1Active = p1Team.map(e => {
@@ -1006,7 +1033,8 @@ export function useBackpackController(props: StartScreenProps) {
       setP1StarterId(p1Ready.starterId);
       setP2StarterId(p2Ready.starterId);
       // 新版背包頁：改開新版選禁畫面（禁用／選用規則與 AI 禁選同原本，見 AegisPeakDraftView）。
-      if (presentation === "aegis") { setAegisDraft({ p1: p1Ready.team, p2: p2Ready.team }); return; }
+      // 專家模式只有新版選禁畫面（舊版首頁也用它，覆蓋在頁面上）。
+      if (presentation === "aegis" || peakRules.preset === "expert") { setAegisDraft({ p1: p1Ready.team, p2: p2Ready.team }); return; }
 
       setP1BannedIds([]);
       setP2BannedIds([]);
@@ -1135,6 +1163,8 @@ export function useBackpackController(props: StartScreenProps) {
 
     // 未完成選出時不得把整個候選池送進戰場。
     if (finalP1Active.length !== pickCount || finalP2Active.length !== pickCount) return;
+    const budgetIssues = [...peakPickIssues(finalP1Active, peakRules).map(t => `P1 ${t}`), ...peakPickIssues(finalP2Active, peakRules).map(t => `P2 ${t}`)];
+    if (budgetIssues.length) { alert(`出戰陣容超出大師競技點預算：\n${budgetIssues.join("\n")}`); return; }
     setBpPhase("closed");
     const starter1 = p1BpStarterId || finalP1Active[0]?.battleId || p1StarterId;
     const starter2 = p2BpStarterId || finalP2Active[0]?.battleId || p2StarterId;
@@ -1275,7 +1305,7 @@ export function useBackpackController(props: StartScreenProps) {
     }
   };
 
-  return { allElves, customElves, updateElf, deleteCustomElf, restoreDeletedElves, deletedCount, clearLocalCache, forceReloadData, onUpdateElf, onDeleteCustomElf, onRestoreDeletedElves, battleMode, setBattleMode, showOriginalManagement, setShowOriginalManagement, libraryFilter, filteredLibrary, showIntroduction, setShowIntroduction, onlineOpen, setOnlineOpen, aegisDraft, setAegisDraft, isAnalyzing, setIsAnalyzing, replacingSlotIndex, setReplacingSlotIndex, deleteConfirmState, setDeleteConfirmState, p1Suit, setP1Suit, p1Eyewear, setP1Eyewear, p2Suit, setP2Suit, p2Eyewear, setP2Eyewear, p1Title, setP1Title, p2Title, setP2Title, handleSetP1Suit, handleSetP1Eyewear, handleSetP2Suit, handleSetP2Eyewear, handleSetP1Title, handleSetP2Title, handleClearCacheWithConfirm, handleForceReload, analyzeText, setAnalyzeText, showAnalyzeModal, setShowAnalyzeModal, showDetailModal, setShowDetailModal, detailStats, updateTraining, isEffectModalOpen, setIsEffectModalOpen, editingModalInscIndex, setEditingModalInscIndex, p1Team, setP1Team, p2Team, setP2Team, p1StarterId, setP1StarterId, p2StarterId, setP2StarterId, p1SelectedIdx, setP1SelectedIdx, p2SelectedIdx, setP2SelectedIdx, showSelectionModal, setShowSelectionModal, p1AnnualBonus, setP1AnnualBonus, p2AnnualBonus, setP2AnnualBonus, p1Preview, p2Preview, draggedSlot, setDraggedSlot, handleSwapTeams, battleFormat, setBattleFormat, banCount, setBanCount, pickCount, setPickCount, bpPhase, setBpPhase, p1BannedIds, setP1BannedIds, p2BannedIds, setP2BannedIds, p1PickedIds, setP1PickedIds, p2PickedIds, setP2PickedIds, p1StandbyIds, setP1StandbyIds, p2StandbyIds, setP2StandbyIds, p1BpStarterId, setP1BpStarterId, p2BpStarterId, setP2BpStarterId, lastUsedRecord, setLastUsedRecord, lastUsedRecordP2, setLastUsedRecordP2, handleSaveLastUsedP2, handleLoadLastUsedP2, backpackPresets, setBackpackPresets, backpackPresetsP2, setBackpackPresetsP2, showBackpackModal, setShowBackpackModal, showBackpackModalP2, setShowBackpackModalP2, saveSuccessMsg, setSaveSuccessMsg, createInstance, handleSaveModalInscription, handleAddP1, handleReplaceSlot, handleAddP2, handleRemoveP1, handleRemoveP2, handleSetP1Starter, handleSetP2Starter, handleSlotSwap, handleSwapAllActiveStandby, handleRandomizeAI, handleRandomizeP1, handleSaveLastUsed, handleLoadLastUsed, handleSavePreset, handleLoadPreset, handleSavePresetP2, handleLoadPresetP2, handleCopyP1ToAI, handleCopyAIToP1, handleClearP1Team, handleClearP2Team, renderTeamGrid, ensureBattleTeam, handleStart, handleConfirmBansAndEnterPick, launchAegisPeak, pickForSelectionSlot, handleLaunchPeakBattle, copiedSection, setCopiedSection, blockView, setBlockView, handleCopyText, handleAnalyzeElf };
+  return { peakRules, setPeakRules, allElves, customElves, updateElf, deleteCustomElf, restoreDeletedElves, deletedCount, clearLocalCache, forceReloadData, onUpdateElf, onDeleteCustomElf, onRestoreDeletedElves, battleMode, setBattleMode, showOriginalManagement, setShowOriginalManagement, libraryFilter, filteredLibrary, showIntroduction, setShowIntroduction, onlineOpen, setOnlineOpen, aegisDraft, setAegisDraft, isAnalyzing, setIsAnalyzing, replacingSlotIndex, setReplacingSlotIndex, deleteConfirmState, setDeleteConfirmState, p1Suit, setP1Suit, p1Eyewear, setP1Eyewear, p2Suit, setP2Suit, p2Eyewear, setP2Eyewear, p1Title, setP1Title, p2Title, setP2Title, handleSetP1Suit, handleSetP1Eyewear, handleSetP2Suit, handleSetP2Eyewear, handleSetP1Title, handleSetP2Title, handleClearCacheWithConfirm, handleForceReload, analyzeText, setAnalyzeText, showAnalyzeModal, setShowAnalyzeModal, showDetailModal, setShowDetailModal, detailStats, updateTraining, isEffectModalOpen, setIsEffectModalOpen, editingModalInscIndex, setEditingModalInscIndex, p1Team, setP1Team, p2Team, setP2Team, p1StarterId, setP1StarterId, p2StarterId, setP2StarterId, p1SelectedIdx, setP1SelectedIdx, p2SelectedIdx, setP2SelectedIdx, showSelectionModal, setShowSelectionModal, p1AnnualBonus, setP1AnnualBonus, p2AnnualBonus, setP2AnnualBonus, p1Preview, p2Preview, draggedSlot, setDraggedSlot, handleSwapTeams, battleFormat, setBattleFormat, banCount, setBanCount, pickCount, setPickCount, bpPhase, setBpPhase, p1BannedIds, setP1BannedIds, p2BannedIds, setP2BannedIds, p1PickedIds, setP1PickedIds, p2PickedIds, setP2PickedIds, p1StandbyIds, setP1StandbyIds, p2StandbyIds, setP2StandbyIds, p1BpStarterId, setP1BpStarterId, p2BpStarterId, setP2BpStarterId, lastUsedRecord, setLastUsedRecord, lastUsedRecordP2, setLastUsedRecordP2, handleSaveLastUsedP2, handleLoadLastUsedP2, backpackPresets, setBackpackPresets, backpackPresetsP2, setBackpackPresetsP2, showBackpackModal, setShowBackpackModal, showBackpackModalP2, setShowBackpackModalP2, saveSuccessMsg, setSaveSuccessMsg, createInstance, handleSaveModalInscription, handleAddP1, handleReplaceSlot, handleAddP2, handleRemoveP1, handleRemoveP2, handleSetP1Starter, handleSetP2Starter, handleSlotSwap, handleSwapAllActiveStandby, handleRandomizeAI, handleRandomizeP1, handleSaveLastUsed, handleLoadLastUsed, handleSavePreset, handleLoadPreset, handleSavePresetP2, handleLoadPresetP2, handleCopyP1ToAI, handleCopyAIToP1, handleClearP1Team, handleClearP2Team, renderTeamGrid, ensureBattleTeam, handleStart, handleConfirmBansAndEnterPick, launchAegisPeak, pickForSelectionSlot, handleLaunchPeakBattle, copiedSection, setCopiedSection, blockView, setBlockView, handleCopyText, handleAnalyzeElf };
 }
 
 export type BackpackController = ReturnType<typeof useBackpackController>;

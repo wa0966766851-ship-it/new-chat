@@ -12,7 +12,39 @@ function spend(ctx: BattleEventContext, id: string): boolean {
   ctx.setPlayerState(key, true);
   return true;
 }
+const idOf = (ctx: BattleEventContext) => String(ctx.self?.battleId || ctx.self?.id || '');
+const outgoingAttack = (event: EffectTiming, extra: any) => event === EffectTiming.BEFORE_DAMAGE && extra?.damageComp && !extra.damageComp.isIncoming
+  && (!extra.damageComp.damageCategory || extra.damageComp.damageCategory === 'skill_attack') ? extra.damageComp : null;
 export const TacticalRelicRegistry: Record<string, Handler> = {
+  // ── 2026-12-05 第二批：每隻精靈每場一次（同上 spend）；王冠為條件增傷不限次 ──
+  box_key: (ctx, event, extra) => {
+    const key = `relicBoxKeyHits:${idOf(ctx)}`;
+    if (event === EffectTiming.BATTLE_PHASE_END && extra?.killedOpponent && ctx.self.currentHp > 0) {
+      if (!spend(ctx, 'box_key')) return;
+      ctx.setPlayerState(key, 2);
+      ctx.addLog('🗝️ 【魔盒之匙】：下 2 次攻擊傷害 +50%！', 'effect');
+      return;
+    }
+    const comp = outgoingAttack(event, extra), left = Number(ctx.getPlayerState(key)) || 0;
+    if (comp && left > 0) { comp.increasePercent += .5; ctx.setPlayerState(key, left - 1); }
+  },
+  time_hourglass: (ctx, event) => {
+    if (event !== EffectTiming.ROUND_END || ctx.self.currentHp <= 0 || ctx.self.currentHp >= ctx.self.maxHp / 2 || !spend(ctx, 'time_hourglass')) return;
+    changePp(ctx, ctx.actor, ctx.self, skill => Math.max(skill.pp, skill.maxPp ?? skill.pp), true);
+    ctx.applyHeal(ctx.actor, Math.max(1, Math.floor(ctx.self.maxHp * .3)));
+    ctx.addLog('⏳ 【時空沙漏】：恢復所有技能 PP 與 30% 最大體力。', 'heal');
+  },
+  fairy_crown: (_ctx, event, extra, param) => { const comp = outgoingAttack(event, extra); if (comp && param > 0) comp.increasePercent += .35; },
+  eternal_hourglass: (ctx, event, extra) => {
+    const comp = extra?.damageComp;
+    if (event !== EffectTiming.BEFORE_DAMAGE || !comp?.isIncoming || comp.damageCategory !== 'skill_attack' || ctx.self.currentHp <= 0) return;
+    const estimate = (Number(comp.base) || 0) * (Number(comp.multiplier) || 1) * (1 + (Number(comp.increasePercent) || 0)) * (1 - (Number(comp.decreasePercent) || 0));
+    if (!(estimate >= ctx.self.maxHp * .5) || !spend(ctx, 'eternal_hourglass')) return;
+    addDamageReduction(comp, .5);
+    ctx.addLog('⌛ 【永恆沙漏】：這次攻擊傷害減半！', 'effect');
+  },
+  sky_king_crown: (ctx, event, extra) => { const comp = outgoingAttack(event, extra); if (comp && (ctx.target as any)?.fatalResistSeal) comp.increasePercent += .4; },
+
   pandora_box: (ctx, event) => {
     if (event !== EffectTiming.ROUND_START || ctx.self.currentHp <= 0 || !spend(ctx, 'pandora_box')) return;
     const rules = (ctx.self as any).stageViewRules || {};

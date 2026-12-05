@@ -1,3 +1,4 @@
+import { repeatAgainst } from '../battle/repeatSettlement';
 // 星核系（5032/5033/5034）專用積木操作：鄰位/隔位/首位/末位選取、PP 上限偏移、
 // 鄰位 PP 竊取、選取者傷害/恢復、幻化接線、通用條件性額外行動容器。
 // 獨立檔案：只透過 helpers 注入依賴，runtime/contract 僅 import 展開（協作分工 20261015）。
@@ -84,7 +85,7 @@ export function astralOperations(helpers: {
       ctx.updateAnyElf(st.selectedElf!.side, identity(elf), { globalPpMaxOffset: changed.globalPpMaxOffset });
       const overflow = (elf.skills || []).reduce((n: number, s: any) => n + Math.max(0, (s.pp || 0) - getMaxPp(s, changed)), 0);
       if (p.overflowDamage) {
-        for (let i = 0; i < overflow; i++) ctx.applyDamageToElf?.(st.selectedElf!.side, identity(elf), p.overflowFlat || 50, p.overflowType || 'skill_extra_action', { elem: p.elem || '超能' });
+        repeatAgainst(ctx, st.selectedElf!.side, overflow, () => ctx.applyDamageToElf?.(st.selectedElf!.side, identity(elf), p.overflowFlat || 50, p.overflowType || 'skill_extra_action', { elem: p.elem || '超能' }), identity(elf));
       } else if (overflow > 0) {
         changePp(ctx, st.selectedElf!.side, changed, (s: any) => Math.min(s.pp, getMaxPp(s, changed)), false, 'cap_change');
       }

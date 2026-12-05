@@ -17,6 +17,7 @@ import { bypassesAttackDefense } from '../battle/attackDefense';
 import { getMaxPp } from '../utils/battleHelpers';
 import { applyKitPpOperation } from './ppOperations';
 import {queueHpDrain} from '../battle/hpDrain';
+import {repeatAgainst} from '../battle/repeatSettlement';
 import {teamForcedHitLifecycle} from '../battle/forcedHitRules';
 
 /** 效果綁持有者：施加者下場後仍由受方執行，不依賴特定精靈 handler。 */
@@ -57,7 +58,7 @@ export function runNewElfLifecycle(ctx: BattleEventContext, event: EffectTiming,
       const frame=source&&ctx.contextForElf?.(program.sourceSide,source);
       if (frame) {
         for (const name of program.statuses) frame.applyStatusWithImmunityCheck(ctx.actor, name, program.duration);
-        for (let i = 0; i < (program.drainCount ?? 1); i++) queueHpDrain(frame, ctx.actor, Math.floor(ctx.self.maxHp * program.drainRatio), 'percent');
+        repeatAgainst(ctx, ctx.actor, program.drainCount ?? 1, () => queueHpDrain(frame, ctx.actor, Math.floor(ctx.self.maxHp * program.drainRatio), 'percent'));
       }
     }
     const trap=ctx.getPlayerState('nextElfBothFixed');

@@ -7,7 +7,7 @@ import type {Elf} from '../types';
 import {takeGemStatusBoost} from '../training/gemStatusChance';
 
 export const STATUS_COLLECTION_CLASSES=['','控制類','弱化類','限制類','衍化類','附屬類'] as const;
-const categories:Record<string,string>={控制類:'CONTROL',弱化類:'WEAKENING',限制類:'RESTRICTIVE',衍化類:'EVOLUTIONARY',附屬類:'AUXILIARY'};
+const categories:Record<string,string>={控制類:'CONTROL',弱化類:'WEAKENING',限制類:'RESTRICTIVE',衍化類:'EVOLUTIONARY',附屬類:'AUXILIARY',強化類:'STRENGTHENING'};
 /** 當下的正規化期限快照；BOSS特性與無效果標記不計為異常。 */
 export function statusDurationSum(ctx:BattleEventContext,elves:Elf[]):number{
   return elves.reduce((sum,elf)=>sum+Object.entries(ctx.getStatuses(elf)||{}).reduce((total,[id,turns])=>{

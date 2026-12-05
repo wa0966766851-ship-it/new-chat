@@ -181,6 +181,7 @@ const firstScreen = measure(staticDependencies([
   entry[0], routeChunk('src/shell/AegisShell.tsx'), 'src/shell/scenes/LobbyScene.tsx', 'src/data/importedElves.ts',
   'src/data/stagedArenaElves.ts', 'src/data/reviewedKits.deferred.json',
 ]));
+// 2026-12-05：維持 1,240,000 原預算（航行日誌 NoticeSheet 與 releaseNotes 改為點擊後延後載入）。
 assert.ok(firstScreen.raw < 1_240_000, `首次首頁與名冊依賴超過預算：${firstScreen.raw} / 1240000 bytes`);
 console.log(`首次首頁與名冊：${(firstScreen.raw/1000).toFixed(1)} kB / gzip ${(firstScreen.gzip/1000).toFixed(1)} kB。`);
 for (const {key,raw,gzip,limit} of pageRows.sort((a,b)=>b.raw-a.raw)) {

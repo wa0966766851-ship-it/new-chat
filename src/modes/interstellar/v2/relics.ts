@@ -67,6 +67,7 @@ export const RELICS: RelicDef[] = [
   { id: "ember_wick", name: "餘燼燈芯", rarity: "common", glyph: "芯", desc: "取得時與每章開始：臨時生命 +1（當章有效）", lore: "一截燒到剩灰的燈芯，夠撐完一段航道就熄。", run: { tempLivesPerAct: 1 } },
   { id: "mul_prism", name: "倍率稜鏡", rarity: "common", glyph: "稜", desc: "全隊全能力 ×2.3", lore: "勘測儀上的校準稜鏡：一道光進去，出來是兩道。", panelMul: ALL_MUL(2.3) },
   { id: "substitute_doll", name: "替身人偶", rarity: "common", glyph: "偶", desc: "保命（一次）：生命將歸零時自動觸發：本場不扣生命；失去一半賽爾豆與一件隨機遺物（不含保命遺物），全隊以 80% 體力繼續；用後碎裂", lore: "星港舊貨攤的替身偶：替你擋一次致命，代價是半袋賽爾豆與一件遺物。" },
+  { id: "box_key", name: "魔盒之匙", rarity: "common", glyph: "匙", desc: "每隻精靈每場一次：首次擊敗對手後，下 2 次攻擊傷害 +50%", lore: "鑰匙比盒子先找到你。" },
   { id: "apothecary_lamp", name: "藥師的提燈", rarity: "rare", glyph: "藥", desc: "取得時藥劑 +2；每次進入新章額外藥劑 +4", run: { potions: 2 } },
 
   // ── 稀有 ──
@@ -94,6 +95,8 @@ export const RELICS: RelicDef[] = [
   { id: "six_wing", name: "六翼獵手", rarity: "rare", glyph: "翼", desc: "擊敗對手後恢復 40% 最大體力" },
   { id: "void_shield_gen", name: "虛空護盾發生器", rarity: "rare", glyph: "盾", desc: "戰鬥開始時全隊獲得 1000 點護盾（隨層數縮放）" },
   { id: "undying_core", name: "不滅星核", rarity: "rare", glyph: "核", desc: "保命（一次）：生命將歸零時自動觸發：本場不扣生命，全隊回復至 100% 體力；若戰敗則留在原節點重戰；用後碎裂", lore: "從沉船反應爐裡挖出的星核，燒完最後一格才肯裂。" },
+  { id: "time_hourglass", name: "時空沙漏", rarity: "rare", glyph: "漏", desc: "每隻精靈每場一次：回合結束時若體力低於 1/2，恢復所有技能 PP 與 30% 最大體力" },
+  { id: "fairy_crown", name: "妖精王冠", rarity: "rare", glyph: "冠", desc: "對夢魘與首領：攻擊傷害 +35%", lore: "妖精只替弱者加冕。" },
   { id: "mul_cluster", name: "增殖晶簇", rarity: "rare", glyph: "簇", desc: "全隊全能力 ×3", lore: "擱在艙板上自己長大的晶簇：每過一夜，出力就多一層。", panelMul: ALL_MUL(3) },
 
   // ── 傳說 ──
@@ -106,6 +109,8 @@ export const RELICS: RelicDef[] = [
   { id: "gaia_fist", name: "戰神之拳", rarity: "legendary", glyph: "拳", desc: "全隊攻擊 +500、防禦 −100", panel: { atk: 500, def: -100 } },
   { id: "twin_core", name: "雙生之核", rarity: "legendary", glyph: "核", desc: "全隊全能力 ×4", lore: "兩顆同步運轉的星核，把全隊的出力推到四倍。", panelMul: ALL_MUL(4) },
   { id: "reverse_hourglass", name: "逆時沙漏", rarity: "legendary", glyph: "沙", desc: "保命（一次）：打輸且生命將歸零時自動觸發（勝利不觸發）：回到戰前狀態（體力、PP、藥劑、生命）可改隊重戰，蝕度 +10；用後碎裂", lore: "倒轉一次戰前狀態，帳單是蝕度再進十。" },
+  { id: "eternal_hourglass", name: "永恆沙漏", rarity: "legendary", glyph: "恆", desc: "每隻精靈每場一次：受到的攻擊傷害預估達最大體力 50% 以上時，該次傷害減半" },
+  { id: "sky_king_crown", name: "空之王者的王冠", rarity: "legendary", glyph: "王", desc: "對處於「幻滅」的對手：攻擊傷害 +40%（與布萊克的披風搭配）", lore: "王者不需要第二條命。" },
   { id: "lantern_heart", name: "提燈者之心", rarity: "legendary", glyph: "燈", desc: "出戰與待命上限各 +2（最多各 6）；星爐修復 +100%；取得時永久生命 +1", run: { lineupBonus: 2, restHealMult: 2, lives: 1 } },
 
   // ── 詛咒 ──

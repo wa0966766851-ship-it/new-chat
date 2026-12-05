@@ -121,6 +121,7 @@ export type StatusCategory =
   | 'RESTRICTIVE' 
   | 'EVOLUTIONARY' 
   | 'AUXILIARY' 
+  | 'STRENGTHENING' 
   | 'MARK' 
   | 'INDICIA' 
   | 'NONE' 

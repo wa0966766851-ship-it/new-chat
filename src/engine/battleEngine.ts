@@ -54,6 +54,7 @@ import { BattleSkillRegistry, SoulMarkRegistry, hasSkillHandler, observesOpponen
 import {innateAllowed} from '../effects/additionalGate';
 import { settlePpChanges, recoverPpByTimers } from '../battle/ppTransitions';
 import { targetedDamageAPI } from '../battle/targetedDamage';
+import { isolationBlocks, isolationNote } from '../battle/isolation';
 import {hasDamageTargetTransfer,transferredDamageTargets} from '../battle/damageTargeting';
 import {createObservedStateTracker} from '../battle/observedState';
 import { endIllusion, illusionSkill } from '../battle/illusion';
@@ -77,6 +78,8 @@ import { modifySkillDamage, afterSkillHit, traitFatalResist, recoverAtCriticalHp
 import { settleOutgoingTraitDamage } from '../effects/alienTraitSettlement';
 import { SuitEffectRegistry } from "../effects/suitEffectRegistry";
 import { runRelicEffects } from "../effects/relicEffectRegistry";
+import { runFieldEnvironmentEffects } from '../effects/fieldEnvironmentEffects';
+import { resolveEnvironment, type FieldEnvironment } from '../battle/fieldEnvironment';
 import { runBossTraitEffects, bossTraitEvade, bossTraitInvalidates } from "../blocks/ops/bossTraits";
 import { StatusRegistry } from "../effects/statusRegistry";
 import { canonicalStatusName } from '../effects/statusIdentity';
@@ -129,7 +132,7 @@ import {
   settleDamageAbsorption,
 } from "../battle/damageSemantics";
 import { isAliveBySurvivalRule, releaseExpiredSurvivalRule, resolveDamageTransition, resolveHpAdjustment } from "../battle/survivalRules";
-import { itemRestrictions, switchRestrictions, restrictionText } from '../battle/actionRestrictions';
+import { itemRestrictions, switchRestrictions, switchTargetRestriction, restrictionText } from '../battle/actionRestrictions';
 import { DEATH_NODE_ID, type BattleNodeId } from "./nodes";
 import { battleRules, collectActionFlags, type BattleRuleApi } from "./battleRules";
 import "../effects/battleRules.index";
@@ -178,6 +181,7 @@ const hasLivingSummonedExtra = (team: Elf[], elf: Elf) => {
 import { checkElfDead, positiveDeathLineSettled } from '../battle/elfAlive';
 import { timerTurn } from '../battle/turnTimer';
 import { currentCauseChain, withCauseChain } from '../battle/reactionChain';
+import { effectHits, repeatHits, scaleEffectForRepeat, suspendRepeatHits } from '../battle/repeatSettlement';
 import { viewedOppExtraDown, ownStageView } from '../battle/stageViewRules';
 import { resolveFatalResist, reportFatalResult, fatalSealSpent, sealedSurvivalRule, markFatalSealTriggered, fatalSealTriggeredByDamage, settleFatalSeal } from '../battle/fatalHold';
 export { checkElfDead };
@@ -214,6 +218,7 @@ export interface BattleEngineOptions {
   preparedTeams?: boolean;
   specialMode?: "destiny" | "interstellar";
   fieldId?:string;
+  /** 場地環境快照（未給時依 fieldId 解析；連線／重播可直接帶入）。 */ fieldEnvironment?: FieldEnvironment;
   battleFormat?: "normal_6v6" | "solo_1v1" | "peak_6v6" | "peak_3v3";
   interstellarOptions?: {onPotionUse?:()=>boolean;onBattleEnd?:Function;relics?:string[];enemyRelics?:string[];maxPotionUsage?:number};
   /** 戰鬥火焰（data/battleFlames.ts）：雙方各一種，經遺物通道結算。 */
@@ -342,7 +347,7 @@ export function createBattleEngine(props: BattleEngineOptions): BattleEngine {
     const p2Idx = Math.max(0, p2Team.findIndex(e => (e.battleId || e.id) === p2StarterId || e.id === p2StarterId));
     
     return {
-      p1Suit, p2Suit,
+      p1Suit, p2Suit, fieldId: props.fieldId, fieldEnvironment: props.fieldEnvironment ?? (props.specialMode ? undefined : resolveEnvironment(props.fieldId)),
       p1Relics: [...(props.interstellarOptions?.relics ?? []), ...(props.battleFlames?.p1 ? [props.battleFlames.p1] : [])],
       p2Relics: [...(props.interstellarOptions?.enemyRelics ?? []), ...(props.battleFlames?.p2 ? [props.battleFlames.p2] : [])],
       p1Team, p2Team, p1ActiveIndex: p1Idx, p2ActiveIndex: p2Idx,
@@ -606,6 +611,7 @@ export function createBattleEngine(props: BattleEngineOptions): BattleEngine {
                 type: 'effect' } });
             }
           }
+          amount *= effectHits(data); // 重複結算合併：單次值 ×份數後再過護盾／護罩／體力
           const absorbed = settleDamageAbsorption(amount, category, target.shield || 0, target.barrier || 0, !!data.ignoreShield);
           const outcome = resolveDamageTransition(target.currentHp, target.maxHp, absorbed.amount, category === 'true' ? 'true' : 'non_true', sealedSurvivalRule(target),{deathFloorRatio:target.heldDeathFloorRatio});
           const ctx = getBattleEventContext(side, true, 0, target);
@@ -729,6 +735,7 @@ Object.assign(ctx as any, { fatalDamage: absorbed.amount, fatalIsDamage: true })
           getBattleEventContext(targetSide, true, 0).setPlayerState('teamInterceptPending', true);
           effectiveAmount = 0;
         }
+        effectiveAmount *= effectHits(data); // 重複結算合併：單次值 ×份數後再過護盾／護罩／體力
         // 不可直接改寫 target（它是 React state 物件）；改用區域變數，最後由 UPDATE_ELF 寫回
         const absorption = settleDamageAbsorption(
           effectiveAmount,
@@ -1510,9 +1517,10 @@ case 'switch': {
         executingEffectRef.current = true;
         effectChainRef.current = effect.chainId;
         try {
-          checkShieldTransitions();
+          // 效果落地與其引發的反應不受重複結算倍乘（倍乘只作用在合併那一次 step 自己推入的效果）。
+          pending = suspendRepeatHits(() => { checkShieldTransitions();
           // 結算這個效果期間要求的傷害，都是對它的反應：接在它的因果鏈後面。
-          pending = withCauseChain(effect.causeChain, () => executeEffect(effect));
+          return withCauseChain(effect.causeChain, () => executeEffect(effect)); });
         } finally {
           executingEffectRef.current = false;
           effectChainRef.current = undefined;
@@ -1545,6 +1553,8 @@ case 'switch': {
     if (!battleAliveRef.current) return;
     // 因果鏈：新效果繼承目前結算／反應所屬的鏈（battle/reactionChain.ts）。
     effect = { ...effect, chainId: effectChainRef.current ?? ++effectChainSequenceRef.current, causeChain: effect.causeChain ?? currentCauseChain() ?? [] };
+    // 重複結算分流（battle/repeatSettlement）：合併的那一次推入的傷害／恢復依份數放大。
+    const repeatK = repeatHits(); if (repeatK > 1) effect = scaleEffectForRepeat(effect, repeatK);
     const win = skillWindowRef.current;
     if (effect.type === 'damage' && win && !effect.data?.skillName && !effect.data?.ledger && effect.data?.sourceSide === win.side)
       effect = { ...effect, data: { ...effect.data, ledgerOrigin: { skillName: win.skillName } } };
@@ -1586,7 +1596,7 @@ case 'switch': {
       roundNumber: cur.turnNumber,
       actionId: actionSerialRef.current,
       contextForElf:(ownerSide,owner)=>getBattleEventContext(ownerSide,true,moveIndex,owner),
-      specialMode: props.specialMode,fieldId:props.fieldId,
+      specialMode: props.specialMode,fieldId:props.fieldId,fieldEnvironment:cur.fieldEnvironment,
       currentPhase: cur.phase,
       applyDamageToElf: targetedDamageAPI(shared),
       afterDamageChain: run => {
@@ -1602,12 +1612,14 @@ case 'switch': {
         return true;
       },
       applyTrueDamageToElf:(targetSide, targetId, amount, label)=>{
+        if(isolationBlocks(syncStateRef.current,side,self,targetSide,targetId,'true')){pushEffect({type:'log',side,data:{text:isolationNote(syncStateRef.current,side,self),type:'effect'}});return;}
         if(targetSide!==side&&hasDamageTargetTransfer(self))targetedDamageAPI(shared)(targetSide,targetId,amount,'true',{label});
         else if(targetId===(cur[targetSide].battleId||cur[targetSide].id))getBattleEventContext(side,true,moveIndex,self).applyTrueDamage(targetSide,amount,label);
         else pushEffect({type:'damage',side:targetSide,data:{targetId,amount,label,damageType:'true',sourceSide:side,sourceBattleId:self.battleId||self.id}});
       },
-      applyHealToElf:(side, targetId, amount, opts)=>pushEffect({type:"heal",side,data:{amount,targetId,...opts}}),
-      adjustHpToElf:(side,targetId,amount)=>pushEffect({type:'adjust_hp',side,data:{amount:Math.trunc(amount),targetId}}),
+      // 孤立標記：場上／場下不能互相指定（battle/isolation）。
+      applyHealToElf:(targetSide, targetId, amount, opts)=>isolationBlocks(syncStateRef.current,side,self,targetSide,targetId,'heal')?pushEffect({type:'log',side,data:{text:isolationNote(syncStateRef.current,side,self),type:'effect'}}):pushEffect({type:"heal",side:targetSide,data:{amount,targetId,...opts}}),
+      adjustHpToElf:(targetSide,targetId,amount)=>isolationBlocks(syncStateRef.current,side,self,targetSide,targetId,'hp')?pushEffect({type:'log',side,data:{text:isolationNote(syncStateRef.current,side,self),type:'effect'}}):pushEffect({type:'adjust_hp',side:targetSide,data:{amount:Math.trunc(amount),targetId}}),
       targetSide,
       self,
       target: opp,
@@ -1689,6 +1701,7 @@ case 'switch': {
     const relics = side === "p1" ? cur.p1Relics : cur.p2Relics;
     if (relics?.length) runRelicEffects(relics, getBattleEventContext(side), event, extraData);
     runBossTraitEffects(cur[side], () => getBattleEventContext(side), event, extraData); // 異常資料庫的 BOSS 特性狀態（通用讀取端）
+    if (cur.fieldEnvironment) runFieldEnvironmentEffects(getBattleEventContext(side), event, extraData); // 場地環境（自由對戰 env_*）
     // 稱號的登場事件（資料驅動：登場放入道具等），開局首發與換人再登場都經過這裡。
     if (event === EffectTiming.ON_ENTRANCE) runTitleEffects(getBattleEventContext(side), side === "p1" ? p1Title : p2Title, event);
   }, [getBattleEventContext, p1Suit, p2Suit, p1Title, p2Title]);
@@ -4092,6 +4105,8 @@ case 'switch': {
         node('3.7', { side: s, order: mIdx }); traced37 = true;
         for (let hitIndex = 0; !retryFailureKind && hitIndex < hitCount; hitIndex++) {
           if (checkElfDead(syncStateRef.current[s])) break; // 攻擊方已倒下（如被反擊致死）不再結算每擊效果
+          // 連擊次數無上限：每 256 擊讓出一次執行緒，畫面不凍結（逐擊判定照常、結果不變）。
+          if (hitIndex > 0 && hitIndex % 256 === 0) await new Promise<void>(r => scheduleBattleTask(r, 0));
           const hitCtx = getBattleEventContext(s, true, mIdx);
           // 傷害只記在第一擊（總量），其餘擊只做每擊判定
           SoulMarkRegistry[hitCtx.self.name]?.(hitCtx, EffectTiming.AFTER_ATTACK_HIT, { skill: activeSkill, hitIndex, hitCount, damage: hitIndex === 0 ? finalDamage : 0, totalDamage: finalDamage, additionalEffectsEnabled: !addEffectsInvalid });
@@ -4589,6 +4604,10 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
       pushEffect({ type: 'log', side, data: { text: `🚫 ${why || '受到異常狀態或效果影響'}，此刻無法切換精靈！`, type: "system" } });
       return;
     }
+
+    // 個體放逐：被放逐的背包精靈不能主動切換上場（強制換人不受限）
+    const banished = switchTargetRestriction(cur, side, targetElf, { forcedReplace: isForcedReplace });
+    if (banished) { pushEffect({ type: 'log', side, data: { text: `🚷 【${targetElf.name}】${banished.reason}！`, type: "system" } }); return; }
 
     // Check for lock switch timers
     const timers = side === 'p1' ? cur.p1Timers : cur.p2Timers;

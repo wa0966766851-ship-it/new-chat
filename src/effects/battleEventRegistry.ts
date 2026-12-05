@@ -89,6 +89,10 @@ export type SoulMarkHandler = (context: BattleEventContext, event: EffectTiming,
 
 
 export const SOUL_MARK_MAPPING: Record<string, string> = {
+  '5061':'handleWeiershiSoulMark',
+  '薇爾詩':'handleWeiershiSoulMark',
+  '5060':'handleQilingSoulMark',
+  '啟靈元神':'handleQilingSoulMark',
   '5059':'handleHermesSoulMark',
   '夢境之神.赫爾墨斯':'handleHermesSoulMark',
   '5058':'handleHathawaySoulMark',

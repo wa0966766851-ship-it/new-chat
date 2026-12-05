@@ -1,6 +1,7 @@
 import { activeAlienTrait } from '../data/elfGroups';
 import { useDragScroll } from './shared/useDragScroll';
 import { resolveBattlefield } from '../battle/battlefields';
+import { EnvironmentCard } from './fields/EnvironmentCard';
 import {BattlefieldStatus} from './battle/BattlefieldStatus';
 import type { BattleLoadout } from './battle/BattleLoadoutDetails';
 import { BattleControls } from './battle/BattleControls';
@@ -87,7 +88,7 @@ import { useBattleLayoutPrefs, useWideEnoughForGameLayout, TypeSlot, FifthMedall
 import { effectDefinitionEntries } from '../battle/effectSources';
 import {exclusiveTraitGlyph} from '../battle/exclusiveTraitPresentation';
 import {interstellarBattleSkin} from '../modes/interstellar/presentation';
-import { switchRestrictions, itemRestrictions, restrictionText, type ActionRestriction } from '../battle/actionRestrictions';
+import { switchRestrictions, switchTargetRestriction, itemRestrictions, restrictionText, type ActionRestriction } from '../battle/actionRestrictions';
 
 const BagElfPickerModal = lazy(() => import("./battle/BagElfPickerModal"));
 const StatusBadgePanel=lazy(()=>import('./StatusBadgePanel').then(m=>({default:m.StatusBadgePanel})));
@@ -126,6 +127,11 @@ interface BattleScreenUIProps {
   ledger?: DamageLedger;
   battleMode?: string;
   formatLabel?: string;
+  /** 系列賽／天梯結算說明。 */ matchNote?: string;
+  /** 系列賽下一局（回到選禁沿用場次）。 */ onNextGame?: () => void;
+  /** 系列賽是否已結束。 */ seriesOver?: boolean;
+  /** 回首頁前的系列賽確認提示。 */ confirmHome?: string;
+  /** 撤退規則（巔峰：第 10 回合起可撤退、撤退判負）。 */ retreat?: { allowed: boolean; loss: boolean };
 }
 
 const COLORS = ['#06b6d4', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#ef4444'];
@@ -311,7 +317,8 @@ function BattleScreenBody(props: BattleScreenUIProps) {
   const [gBenchFocus, setGBenchFocus] = useState<number | null>(null);
   const battlefield = resolveBattlefield(props.specialMode, battle.battleFormat,props.fieldId);
   const fieldButton = <BattlefieldStatus center={battlefield} p1={battle.p1RegistryState} p2={battle.p2RegistryState} round={turnNumber}
-    onInspect={field=>setModalContent({title:field.name,content:field.description})}/>;
+    onInspect={field=>setModalContent({title:field.name,content:field.description})}
+    environment={battle.fieldEnvironment} onInspectEnvironment={()=>battle.fieldEnvironment&&setModalContent({title:'場地環境',body:<EnvironmentCard env={battle.fieldEnvironment}/>})}/>;
   const loadoutButton = (side: "p1" | "p2") => <button type="button" data-battle-loadout={side} className="bt-btn px-1 text-[10px] shrink-0" aria-label={`${side.toUpperCase()} 本場配裝`}
     onClick={() => setModalContent({ title: `${side.toUpperCase()} 本場配裝`, body: <Suspense fallback={detailLoading}><BattleLoadoutDetails loadout={props.loadouts?.[side]} /></Suspense> })}>配裝</button>;
   const gameBenchScroll = useDragScroll<HTMLDivElement>();
@@ -862,7 +869,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
                           const isDead = checkElfDead(elf);
                           const isDeathImmuneActive = !!(elf && elf.currentHp <= 0 && elf.deathImmunity && elf.deathImmunity.deathImmuneTurns > 0);
                           // 不鎖按鈕：不能出戰時點下改看精靈詳情（資訊照樣可看）。
-                          const switchBlocked = !isExtra && (idx === actActiveIndex || isDead || (phase === actPhaseSelect && switchRestrictions(battle, actSide).blocked) || (phase !== actPhaseSelect && !phase.includes("forced_switch")) || (phase === actPhaseSelect && (actSide === 'p1' ? battle.p1RegistryState : battle.p2RegistryState)?.switchPickedRound === (battle.roundNumber ?? battle.turnNumber)));
+                          const switchBlocked = !isExtra && (idx === actActiveIndex || isDead || (phase === actPhaseSelect && switchRestrictions(battle, actSide).blocked) || (phase === actPhaseSelect && !!switchTargetRestriction(battle, actSide, elf)) || (phase !== actPhaseSelect && !phase.includes("forced_switch")) || (phase === actPhaseSelect && (actSide === 'p1' ? battle.p1RegistryState : battle.p2RegistryState)?.switchPickedRound === (battle.roundNumber ?? battle.turnNumber)));
                           return (
                             <button
                               key={`${actSide}-team-${idx}-${elf.name}`}
@@ -900,6 +907,10 @@ function BattleScreenBody(props: BattleScreenUIProps) {
                                )}
                                {isExtra && (
                                  <div className="absolute -top-1 -left-1 px-1.5 py-0.5 bg-amber-600 text-[8px] font-black text-white rounded rounded-br-none shadow-md ring-1 ring-amber-400/30">額外・不計勝負</div>
+                               )}
+                               {/* 2026-12-05：個體放逐在切換列也先標示，不必點下去才知道。 */}
+                               {!isExtra && idx !== actActiveIndex && !isDead && !elf.isVanished && phase === actPhaseSelect && switchTargetRestriction(battle, actSide, elf) && (
+                                 <div className="absolute -top-1 -left-1 px-1.5 py-0.5 bg-violet-700 text-[8px] font-black text-white rounded rounded-br-none shadow-md ring-1 ring-violet-400/40" title="被放逐：無法主動切換上場">🚷 放逐</div>
                                )}
                                {isDeathImmuneActive && !elf.isVanished && (
                                  <div className="absolute inset-0 bg-purple-950/40 rounded-xl flex items-center justify-center border border-purple-500/60 shadow-[inset_0_0_15px_rgba(168,85,247,0.3)] pointer-events-none">
@@ -1525,7 +1536,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
             <button onClick={() => setLogOpen(v => !v)} className="bt-btn shrink-0" data-active={logOpen} data-log-toggle>{logOpen ? "收起對戰訊息" : "打開對戰訊息"}</button>
             <span className="flex-1 max-sm:hidden" />
             {renderBattleControls(false)}
-            <button onClick={props.onBackToMenu} title="撤退離開" className="bt-btn !text-rose-300 !border-rose-800/70">撤退</button>
+            <button onClick={props.onBackToMenu} disabled={props.retreat?.allowed === false} title={props.retreat?.allowed === false ? '第 10 回合起可撤退' : props.retreat?.loss ? '撤退判負' : '撤退離開'} className="bt-btn !text-rose-300 !border-rose-800/70 disabled:opacity-40">{props.retreat?.loss && props.retreat.allowed ? '撤退判負' : '撤退'}</button>
           </div>
           <div inert={props.paused} className="p-3 pt-2.5 short:p-1.5 max-h-[30vh] sm:max-h-[150px] short:max-h-[70px] overflow-y-auto custom-scrollbar">
             {tacticalTab === "SKILLS" ? <SkillActionArea passOnly={passOnly} onPass={doPass}>{renderSkillRow()}</SkillActionArea> : renderTacticalOther()}
@@ -1958,13 +1969,16 @@ function BattleScreenBody(props: BattleScreenUIProps) {
             const focused = idx === focusIdx;
             const block = switchBlock(idx);
             const canSwitch = !block;
-            const lockedCandidate = swLock.blocked && !isExtra && !isActive && !isDead && !elf.isVanished;
+            // 2026-12-05：個體放逐（banishedElves）也要用既有的鎖罩呈現，別讓玩家點下去才知道。
+            const banishedLock = !isExtra && !isActive && !isDead && !elf.isVanished ? switchTargetRestriction(battle, actSide, elf) : null;
+            const lockedCandidate = (swLock.blocked || !!banishedLock) && !isExtra && !isActive && !isDead && !elf.isVanished;
+            const lockedReason = banishedLock ? banishedLock.reason : teamLock ? swLock.list.map(restrictionText).join('、') : swLock.list.filter(r => r.scope === 'elf').map(restrictionText).join('、');
             const tag = elf.isVanished ? ['消逝', '#6b21a8'] : isDead ? ['陣亡', '#8a2a33'] : sheltered ? ['庇護中', '#7a3ab8'] : isActive ? ['出場中', '#1c8fb8'] : isExtra ? ['額外精靈', '#b8761c'] : null;
             const pct = elf.maxHp > 0 ? (elf.currentHp / elf.maxHp) * 100 : 0;
             const dragOver = !!gDrag && isActive && gDrag.over;
             return (
               <div key={`${actSide}-g-${idx}`} className="btg-bench" data-focus={focused} data-active={isActive} data-extra={isExtra} data-dead={isDead || !!elf.isVanished}
-                data-switch-lock={lockedCandidate ? (teamLock ? 'team' : 'elf') : isActive && elfLock ? 'self' : undefined}
+                data-switch-lock={lockedCandidate ? (banishedLock ? 'elf' : teamLock ? 'team' : 'elf') : isActive && elfLock ? 'self' : undefined}
                 data-drop-switch={isActive ? 'true' : undefined} data-drop-over={dragOver ? 'true' : undefined} data-dragging={gDrag?.idx === idx ? 'true' : undefined}>
                 <button type="button" className="w-full h-full flex flex-col items-center justify-center gap-1 touch-pan-x" aria-disabled={!canSwitch && !isExtra}
                   data-bench-idx={idx}
@@ -1992,7 +2006,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
                   onClick={() => { if (!gDragRef.current?.suppressClick) setGBenchFocus(idx); }}>⠿</button>}
                 {tag && <span className="absolute left-1 -top-2 px-1 rounded text-[10px] font-black text-white leading-4" style={{ background: tag[1] }}>{tag[0]}</span>}
                 {isActive && elfLock && <span className="btg-lockchip" data-scope="elf" title={swLock.list.filter(r => r.scope === 'elf').map(restrictionText).join('\n')}>⛓ 個體</span>}
-                {lockedCandidate && <span className="btg-lockcover" aria-hidden>⛓</span>}
+                {lockedCandidate && <span className="btg-lockcover" aria-hidden title={lockedReason || '無法主動切換上場'}>⛓</span>}
                 {focused && canSwitch && <span className="absolute left-1/2 -bottom-2 -translate-x-1/2 px-2 rounded text-[10px] font-black leading-4 bg-amber-400 text-slate-900 whitespace-nowrap">再點出戰</span>}
                 {dragOver && <span className="absolute inset-0 flex items-center justify-center text-[11px] font-black text-slate-900 bg-amber-300/85 rounded-[inherit] pointer-events-none">放開換人</span>}
               </div>
@@ -2063,6 +2077,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
           <div className="grid grid-cols-2 gap-2.5 w-[17rem] h-[150px] mb-[42px] shrink-0" title="">
             {cmds.map(c => (
               <button key={c.key} type="button" className="btg-cmd" data-en={c.en} data-active={c.key !== 'RETREAT' && tacticalTab === c.key} data-danger={c.key === 'RETREAT'}
+                disabled={c.key === 'RETREAT' && props.retreat?.allowed === false} title={c.key === 'RETREAT' && props.retreat?.allowed === false ? '第 10 回合起可撤退' : undefined}
                 onClick={() => c.key === 'RETREAT' ? setGConfirmRetreat(true) : (setTacticalTab(c.key), setGBenchFocus(null))}>
                 {c.label}
                 {c.key === 'ITEMS' && props.potionLimit && <span className="btg-badge" style={props.potionLimit.left > 0 ? undefined : { background: '#e5484d', color: '#fff' }}>{props.potionLimit.left}</span>}
@@ -2076,7 +2091,8 @@ function BattleScreenBody(props: BattleScreenUIProps) {
         {gConfirmRetreat && (
           <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 pointer-events-auto" onClick={() => setGConfirmRetreat(false)}>
             <div className="bt-panel p-6 flex flex-col items-center gap-4 w-[22rem]" onClick={e => e.stopPropagation()}>
-              <span className="text-lg font-black">確定撤退？</span>
+              <span className="text-lg font-black">{props.retreat?.loss ? '撤退判負？' : '確定撤退？'}</span>
+              {props.retreat?.loss && <span className="text-xs text-slate-300">本局記為落敗（系列賽／天梯）。</span>}
               <div className="flex gap-3">
                 <button type="button" className="bt-btn px-6 py-2 text-sm" onClick={() => setGConfirmRetreat(false)}>取消</button>
                 <button type="button" className="bt-btn px-6 py-2 text-sm !text-rose-200 !border-rose-700" onClick={() => { setGConfirmRetreat(false); props.onBackToMenu(); }}>撤退</button>
@@ -2099,7 +2115,9 @@ function BattleScreenBody(props: BattleScreenUIProps) {
   return (
     <div ref={battleRootRef} data-battle-root data-layout={gameLayout ? "game" : "classic"} data-gskin={layoutPrefs.skin} data-skin={interstellarBattleSkin(props.specialMode,props.interstellarVariant)} className="h-full w-full bg-transparent overflow-clip relative font-sans text-slate-200">
       <Suspense fallback={<div role="status" className="absolute inset-0 z-[10000] grid place-content-center gap-3 bg-slate-950/90 text-center"><p>載入戰鬥結算…</p><button type="button" className="bt-btn p-3" onClick={props.onBackToMenu}>返回</button></div>}>
-      {winner && !props.specialMode && resultSummary && <BattleResult winner={winner as any} battleMode={props.battleMode || "PVE"} summary={resultSummary} p1Team={resultTeams.p1} p2Team={resultTeams.p2} format={props.formatLabel || "自由戰"} onRestart={props.onReset} onHome={props.onBackToMenu} />}
+      {winner && !props.specialMode && resultSummary && <BattleResult note={props.matchNote}
+        onNextGame={props.onNextGame} seriesOver={props.seriesOver} confirmHome={props.confirmHome}
+        winner={winner as any} battleMode={props.battleMode || "PVE"} summary={resultSummary} p1Team={resultTeams.p1} p2Team={resultTeams.p2} format={props.formatLabel || "自由戰"} onRestart={props.onReset} onHome={props.onBackToMenu} />}
       {winner && props.specialMode === "destiny" && resultSummary && <BattleResult winner={winner as any} battleMode={props.battleMode || "PVE"} summary={resultSummary} p1Team={resultTeams.p1} p2Team={resultTeams.p2} format="命運之輪" onHome={props.onBackToMenu} homeLabel="返回命運之輪" />}
       {winner && props.specialMode && (props.specialMode !== "destiny" || !resultSummary) && <SpecialBattleEndDialog winner={winner} mode={props.specialMode} variant={props.interstellarVariant} onBack={props.onBackToMenu} />}
       </Suspense>

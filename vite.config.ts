@@ -61,7 +61,7 @@ export default defineConfig(() => {
           if (/\/src\/data\/(reviewedSkillKits|reviewedSequenceSkillKits|migratedSequenceSkillKits)\.ts$/.test(file)) return 'ai-data-kits';
           if (/\/src\/data\/(descriptions\.compressed\.json|descriptionSources\.ts)$/.test(file)) return 'ai-data-descriptions';
           if (/\/src\/data\/defaultElves\.ts$/.test(file)) return 'ai-data-elves';
-          if (/\/src\/data\/codex\.packed\.json$/.test(file)) return 'ai-data-codex';
+          if (/\/src\/data\/codex\.(?:packed|compressed)\.json$/.test(file)) return 'ai-data-codex';
           if (/\/src\/blocks\/parse\.ts$/.test(file)) return 'ai-description-parser';
           if (/\/src\/battle\/petAnimationAssets\.ts$/.test(file)) return 'ai-animation-metadata';
           // Worker 的第三方依賴原本全併進入口區塊（617 kB）。依套件邊界拆成獨立區塊，
@@ -140,6 +140,9 @@ export default defineConfig(() => {
               // buffer-setup 把 Buffer 設到 globalThis；@jimp 等在模組求值時就讀全域 Buffer。必須與 buffer 同在最先求值的 shared 塊，
               // 否則 image 塊先於 actions 塊求值，載入時 ReferenceError: Buffer is not defined。
               if (/node_modules\/@seer-pet-anim\/swf-bundle\/dist\/buffer-setup\.js$/.test(normalized)) return 'vendor-pet-shared';
+              if (/node_modules\/@seer-pet-anim\/spine-bundle\/dist\/buffer-setup\.js$/.test(normalized)) return 'vendor-pet-shared';
+              // 新時代 Spine 動作（薇爾詩等）：只在該外觀上場時載入。
+              if (/node_modules\/@esotericsoftware\//.test(normalized)) return 'vendor-pet-spine';
               if (/node_modules\/@seer-pet-anim\//.test(normalized)) return 'vendor-pet-actions';
               if (id.includes('lucide-react')) {
                 return 'vendor-lucide';

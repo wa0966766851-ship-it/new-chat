@@ -7,6 +7,8 @@ export interface ElfSkin {
  head?:string;
  /** 動作屬於這款外觀；不得按精靈序號猜官方素材。 */
  animationAssetId?:PetAnimationAssetId;
+ /** 新時代 Spine 動作（battle/spinePetAssets 的鍵）。 */
+ spineAssetId?:string;
  portrait?:{scale?:number;origin?:string;position?:string};
 }
 /** 純外觀資料；不覆寫技能、魂印、種族或實戰數值。 */
@@ -54,12 +56,22 @@ export const PANDORA_SKINS:readonly ElfSkin[]=[
  {id:'pandora-banquet',name:'夜宴餘杯·潘多拉',elfId:'5056',elfName:'起始災厄.潘朵拉',body:'/seer/body/1400893.png',head:'/seer/head/1400893.png',animationAssetId:'pandoraBanquet'},
  {id:'pandora-moe',name:'災厄萌妃',elfId:'5056',elfName:'起始災厄.潘朵拉',body:'/seer/body/1400334.png',head:'/seer/head/1400334.png',animationAssetId:'pandoraMoe'},
 ];
+/** 啟靈元神（5060）：使用者指定只用兩款皮膚（不含原皮 3986）；預設夏日风情。純外觀。 */
+export const QILING_SKINS:readonly ElfSkin[]=[
+ {id:'qiling-summer',name:'夏日风情·启灵元神',elfId:'5060',elfName:'啟靈元神',body:'/seer/body/1400396.png',head:'/seer/head/1400396.png',animationAssetId:'qilingSummer'},
+ {id:'qiling-winter',name:'冬雪感召·启灵元神',elfId:'5060',elfName:'啟靈元神',body:'/seer/body/1400427.png',head:'/seer/head/1400427.png',animationAssetId:'qilingWinter'},
+];
+/** 薇爾詩（5061）：原皮與於生命中得見（1400837）。動作是新時代 Spine 時間軸（battle/spinePetAssets）。純外觀。 */
+export const WEIERSHI_SKINS:readonly ElfSkin[]=[
+ {id:'weiershi-original',name:'薇爾詩',elfId:'5061',elfName:'薇爾詩',body:'/seer/body/4000.png',head:'/seer/head/4000.png',spineAssetId:'weiershiOriginal'},
+ {id:'weiershi-life',name:'於生命中得見·薇爾詩',elfId:'5061',elfName:'薇爾詩',body:'/seer/body/1400837.png',head:'/seer/head/1400837.png',spineAssetId:'weiershiLife'},
+];
 /** 不提供「原始外觀」選項的精靈（使用者指定不用原本皮膚）。 */
-const NO_ORIGINAL_SKIN=new Set(['5056']);
+const NO_ORIGINAL_SKIN=new Set(['5056','5060','5061']); // 5061 薇爾詩：原皮以 weiershi-original 明列（帶動作）
 export const ELF_SKINS:readonly ElfSkin[]=[
  ...[{id:'hermes-original',name:'赫爾墨斯',resource:2102,animationAssetId:'hermesOriginal' as const},{id:'hermes-dream',name:'夢赫爾墨斯',resource:3420,animationAssetId:'hermesDream' as const}].map(s=>({id:s.id,name:s.name,elfId:'5059',elfName:'夢境之神.赫爾墨斯',body:`/seer/body/${s.resource}.png`,head:`/seer/head/${s.resource}.png`,animationAssetId:s.animationAssetId})),
  ...[{id:'hathaway-original',name:'幻世·海瑟薇',resource:3529,animationAssetId:'hathawayOriginal' as const},{id:'hathaway-police',name:'時空女警',resource:1400299,animationAssetId:'hathawayPolice' as const},{id:'hathaway-moe',name:'萌瞳薇薇',resource:1400239,animationAssetId:'hathawayMoe' as const}].map(s=>({id:s.id,name:s.name,elfId:'5058',elfName:'幻世·海瑟薇',body:`/seer/body/${s.resource}.png`,head:`/seer/head/${s.resource}.png`,animationAssetId:s.animationAssetId})),
- ...PANDORA_SKINS,
+ ...PANDORA_SKINS,...QILING_SKINS,...WEIERSHI_SKINS,
  ...[{id:'dido-detective',name:'剖玄析微·蒂小朵',resource:1400473,animationAssetId:'didoDetective' as const},{id:'dido-original',name:'蒂朵',resource:4377,animationAssetId:'didoOriginal' as const},{id:'dido-summer',name:'汐風微涼·蒂朵',resource:1400467,animationAssetId:'didoSummer' as const}].map(s=>({id:s.id,name:s.name,elfId:'5055',elfName:'蒂朵',body:`/seer/body/${s.resource}.png`,head:`/seer/head/${s.resource}.png`,animationAssetId:s.animationAssetId})),
  { id: 'huoguang-beiming', name: '北冥之怒·霍光', elfId: '5051', elfName: '霍光', body: '/seer/body/1400551.png', head: '/seer/head/1400551.png', animationAssetId: 'huoguangBeiming' }, ...GAIA_SKINS,...ZHAOYUN_SKINS,...OSCAR_SKINS,...ZHAKESI_AVATAR_SKINS,ORIGINAL_PUNI_SKIN,...CASSIUS_SKINS,{
  id:'rey-thunder-dragon-v1',name:'雷龍之翼',elfId:'5029',elfName:'異境神霆·雷伊',body:'/elf-skins/rey-thunder-dragon-v1.png',portrait:{scale:3,origin:'50% 70%',position:'50% 60%'},

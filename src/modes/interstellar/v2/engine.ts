@@ -753,7 +753,8 @@ export function startBattle(run: RunV2, pool: Elf[], battleId: string): { run: R
   if (!p1.length) return null;
   const ordered = p1;
   const p2 = buildEnemies(enc, pool, enemyHpFloor(run, enc));
-  const relics = [...run.relics.map(id => id === "eclipse_crown" ? `eclipse_crown:${run.eclipse}` : id), fixedMulEntry(L)];
+  // 妖精王冠只對夢魘與首領生效（參數 1）。
+  const relics = [...run.relics.map(id => id === "eclipse_crown" ? `eclipse_crown:${run.eclipse}` : id === "fairy_crown" ? `fairy_crown:${enc.kind === "combat" ? 0 : 1}` : id), fixedMulEntry(L)];
   // 逆時沙漏：記下戰前狀態（含首領戰前回滿、尚未加護盾），戰敗將結算時回溯
   const pre: PreBattle | undefined = run.relics.includes("reverse_hourglass") ? { team: run.team, lineup: run.lineup, bench: run.bench, potions: run.potions, eclipse: run.eclipse, shieldAct: run.shieldAct, lives: run.lives, tempLives: run.tempLives } : undefined;
   return { run: { ...run, lastRescue: null, lastLifeLoss: null, shieldAct: openShield ? run.act : run.shieldAct, pendingBattle: { id: battleId, nodeId: run.at, encounter: enc, battleSeed: battleSeedOf(run), ...(pre ? { pre } : {}) } }, p1: ordered, p2, relics, enemyRelics: [...enemyAffixRelics(enc), ...(enc.kind === "boss" ? [BOSS_MYTH_RELIC] : []), fixedMulEntry(L)], battleSeed: battleSeedOf(run) };

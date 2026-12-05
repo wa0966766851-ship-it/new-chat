@@ -486,3 +486,18 @@ export const StatusRegistry: Record<string, StatusRegistryEntry> = {
   // 原廠 BOSS 特性（資料表：src/data/bossTraits.ts；效果：src/blocks/ops/bossTraits.ts）
   ...BOSS_TRAIT_STATUSES,
 };
+/**
+ * 強化類異常（2026-12-05）：對承受者有利的異常，與原分類並列（分類可複數）。
+ * 判斷標準：處於該異常時自身變強（增傷、減傷、免疫、先制、恢復、PP 不受限、重生）或對手被削弱的光環。
+ * - 星附屬：星佑、星護、星賜、星哲、星贖。
+ * - 附屬：狂暴（攻擊傷害翻倍）、平靜（PP 不受限）、砥礪（真傷轉恢復）、雷解（追加真傷）、山神守護（技能傷害降至 1/10）。
+ * - 雙面：入魔（克制倍數重算，可超過 4 倍；有代價）、驚醒（耗盡 PP 換威力，結束後轉疲憊）、超頻（先制 +1、回滿 PP）。
+ * - BOSS 類：神話、免疫與全部「特性·」（皆為持有者的優勢）。
+ * 不列入：詛咒三種、夢囈、漸凍、異常抵抗（無效果）。
+ */
+export const STRENGTHENING_STATUSES = ['星佑', '星護', '星賜', '星哲', '星贖', '狂暴', '平靜', '砥礪', '雷解', '山神守護', '入魔', '驚醒', '超頻', '神話', '免疫'] as const;
+for (const [name, entry] of Object.entries(StatusRegistry)) {
+  if (((STRENGTHENING_STATUSES as readonly string[]).includes(name) || name.startsWith('特性·')) && !entry.categories.includes('STRENGTHENING'))
+    StatusRegistry[name] = { ...entry, categories: [...entry.categories, 'STRENGTHENING'] };
+}
+export const isStrengtheningStatus = (name: string) => !!StatusRegistry[name]?.categories.includes('STRENGTHENING');

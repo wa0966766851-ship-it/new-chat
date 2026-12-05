@@ -1,3 +1,4 @@
+import {repeatAgainst} from '../../battle/repeatSettlement';
 import { drainMultiplierOf } from '../../battle/hpDrain';
 import type {BattleEventContext} from '../../effects/types';
 import type {RunState} from '../runtime';
@@ -116,15 +117,17 @@ export function settlementChainOperations(deps:Dependencies){return {
     if(!count){if(p.smallBody)deps.runStmts(ctx,p.smallBody,st);return false;}
     const amount=Math.floor(opp.maxHp*p.ratio),sourceId=identity(self),targetId=identity(opp),comparisonMax=opp.maxHp;
     let remaining=count,totalDamage=0,totalHeal=0;
-    const done=()=>{if(--remaining===0&&p.belowBody&&totalDamage+totalHeal<comparisonMax*p.belowRatio)deps.runStmts(ctx,p.belowBody,st);};
-    // 每份獨立進傷害結算，不能合併而繞過每次傷害限制／護罩。
-    for(let i=0;i<count;i++)ctx.applyPinkDamage(ctx.targetSide,amount,undefined,undefined,undefined,'percent',{onSettled:receipt=>{
+    const finale=()=>{if(p.belowBody&&totalDamage+totalHeal<comparisonMax*p.belowRatio)deps.runStmts(ctx,p.belowBody,st);};
+    const done=()=>{if(--remaining===0)finale();};
+    // 每份獨立進傷害結算，不能合併而繞過每次傷害限制／護罩；目標陣亡或連續無變化即停（battle/repeatSettlement），剩餘份數視為已完成。
+    const {ran}=repeatAgainst(ctx,ctx.targetSide,count,()=>ctx.applyPinkDamage(ctx.targetSide,amount,undefined,undefined,undefined,'percent',{onSettled:receipt=>{
       if(receipt.targetBattleId!==targetId){done();return;}
       totalDamage+=receipt.settledAmount;
       const options={onSettled:(heal:any)=>{totalHeal+=heal.hpGained;done();}};
       if(ctx.applyHealToElf)ctx.applyHealToElf(ctx.actor,sourceId,receipt.settledAmount,options);
       else ctx.applyHeal(ctx.actor,receipt.settledAmount,options);
-    }});
+    }}),targetId);
+    const skipped=count-ran;if(skipped>0){remaining-=skipped;if(remaining===0)finale();}
     return true;
   },
   heal_defer_damage:(ctx:BattleEventContext,p:any)=>{

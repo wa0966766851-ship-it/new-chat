@@ -1,6 +1,7 @@
 import type {OnlinePreparation} from './preparation';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { PEAK_PRESETS, peakTeamIssues, readPeakRuleSet, sanitizeRuleSet, type PeakRuleSet } from '../battle/peakRuleSet';
 import { Copy, Link2, Network, X } from 'lucide-react';
 import { readBattleGameSkin } from '../components/battle/gameHud';
 import { DEFAULT_ELVES } from '../data/defaultElves';
@@ -32,6 +33,9 @@ export default function PeerRoom({ starterId, onClose, prepared,autoMatch=false 
   const [ownCode, setOwnCode] = useState('');
   const [role, setRole] = useState<'host' | 'guest'>();
   const [error, setError] = useState('');
+  /** 房間規則：房主用自己的巔峰規則組，加入者採用房主送來的。 */
+  const [roomRules, setRoomRules] = useState<PeakRuleSet>(() => readPeakRuleSet());
+  const roomRulesRef = useRef(roomRules); roomRulesRef.current = roomRules;
   const [status, setStatus] = useState('');
   const [elfId, setElfId] = useState(() => prepared?.starterId || candidates.find(elf => elf.id === starterId)?.id || candidates[0]?.id || '');
   const [latency, setLatency] = useState<number | null>(null);
@@ -77,6 +81,8 @@ export default function PeerRoom({ starterId, onClose, prepared,autoMatch=false 
   /** 隊伍切片後依序送出（每片間隔，避免超過對方的訊息頻率上限），最後才送就緒。 */
   async function sendReady(): Promise<boolean> {
     const loadout = buildLoadout();
+    const own = peakTeamIssues(decodeLoadout(loadout, catalog()).team, roomRulesRef.current);
+    if (own.length) { setError(`隊伍不符合房間規則：${own.join('；')}`); return false; }
     const pieces = chunks(JSON.stringify(loadout));
     if (pieces.length > 40) { setError('隊伍資料過大，無法傳送'); return false; }
     for (let i = 0; i < pieces.length; i++) {
@@ -94,6 +100,8 @@ export default function PeerRoom({ starterId, onClose, prepared,autoMatch=false 
     try {
       const size = prepared ? prepared.team.length : 1;
       const decoded = decodeLoadout(JSON.parse(text), catalog(), size);
+      const issues = peakTeamIssues(decoded.team, roomRulesRef.current);
+      if (issues.length) { setError(`對手隊伍不符合房間規則：${issues.join('；')}`); return; }
       peerLoadoutRef.current = decoded; setPeerLoadout(decoded);
     } catch (cause) { setError(cause instanceof Error ? cause.message : '對手隊伍無法讀取'); }
   }
@@ -130,7 +138,7 @@ export default function PeerRoom({ starterId, onClose, prepared,autoMatch=false 
       const room = await connectRoom(actualOrigin, join ? invite.trim() : null, allowDirect, work.signal, {
         onMatchWait:seconds=>{if(!work.signal.aborted)setMatchSeconds(seconds);},
         onLatency: milliseconds => { if (!work.signal.aborted) setLatency(milliseconds); },
-        onStatus: next => { if (!work.signal.aborted){setStage(next);if(next==='connected')transport.current?.send({kind:'player-info',name:playerName.trim()||'玩家'});} },
+        onStatus: next => { if (!work.signal.aborted){setStage(next);if(next==='connected'){transport.current?.send({kind:'player-info',name:playerName.trim()||'玩家'});if(transport.current?.seat==='host'){const own=readPeakRuleSet();setRoomRules(own);transport.current.send({kind:'room-rules',rules:own as unknown as Record<string,unknown>});}}} },
         onError: message => { if (!work.signal.aborted) setError(message); },
         onMessage: message => {
           if (!message || typeof message !== 'object' || work.signal.aborted) return;
@@ -138,6 +146,7 @@ export default function PeerRoom({ starterId, onClose, prepared,autoMatch=false 
           if(data.kind==='player-info'&&typeof data.name==='string'){setPeerName(data.name);peerNameRef.current=data.name;}
           // 對戰中的訊息交給對戰畫面
           if(data.kind==='action'||data.kind==='commit'||data.kind==='sync'||data.kind==='resign'){battleInbox.current?.(message as BattleWire);return;}
+          if(data.kind==='room-rules'){if(transport.current?.seat==='guest')setRoomRules(sanitizeRuleSet((message as {rules:unknown}).rules));return;}
           if(data.kind==='loadout-part'){takeLoadoutPart(message as {i:number;n:number;data:string});return;}
           if(data.kind==='start'){
             const seed=(message as {seed:number}).seed;
@@ -232,6 +241,7 @@ export default function PeerRoom({ starterId, onClose, prepared,autoMatch=false 
             onChange={event => {setAllowDirect(event.target.checked);localStorage.setItem('seer_online_allow_direct',String(event.target.checked));}} />允許直連，對手可能看見連線 IP</label>
         </div> : <div className="peer-room-fields">
           <p className="peer-stage" role="status"><Link2 size={16} aria-hidden="true" />{matchSeconds!==undefined?'正在尋找對手 · '+matchSeconds+' 秒':LABEL[stage]}{active && latency !== null && ' · ' + latency + ' ms'}{active&&' · 加密及身分已驗證'}{role && ' · ' + (role === 'host' ? '房主' : '加入者')}</p>
+          {active&&<p className="peer-stage" data-room-rules={roomRules.preset} title={role==='guest'?'以房主規則為準':'加入者採用你的規則'}>房間規則：{roomRules.preset==='custom'?`自訂${roomRules.unique?'・不可重複':''}${roomRules.usePool?'・限制池':''}`:PEAK_PRESETS[roomRules.preset].label}</p>}
           {ownCode && <div className="peer-invite">
             <output aria-label="邀請碼">{ownCode}</output>
             <button type="button" className="peer-button" aria-label="複製邀請碼" onClick={async () => {

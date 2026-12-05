@@ -36,13 +36,16 @@ try{
  const title=Object.values(TITLE_CATALOG)[0];const option=[...dialog.querySelectorAll('button')].find(b=>b.textContent?.includes(title.name));assert.ok(option);await act(async()=>option.click());
  assert.equal(loadRun(localStorage).saerBeans,500,'preview has no fee');assert.equal(dialog.textContent?.includes('星蝕迴廊適應'),false,'no eclipse-only perks leaked');
  const confirm=[...dialog.querySelectorAll('button')].find(b=>b.textContent?.includes('確認換裝'))!;await act(async()=>confirm.click());assert.equal(loadRun(localStorage).saerBeans,400);assert.equal(loadRun(localStorage).equipType,'title');assert.equal(loadRun(localStorage).runElves[0].currentHp,77);await text('確認');
- const recruit=[...document.querySelectorAll('button')].find(b=>b.textContent?.trim()==='招募精靈')!;await act(async()=>recruit.click());await click('[data-voucher="S"]');
- const offer=JSON.stringify(loadRun(localStorage).recruitOffer);assert.equal(new Set(loadRun(localStorage).recruitOffer.map((o:any)=>o.elfId)).size,3);
- await click('[aria-label="關閉招募精靈"]');await act(async()=>recruit.click());await click('[data-voucher="S"]');assert.equal(JSON.stringify(loadRun(localStorage).recruitOffer),offer,'cancel/reopen keeps offer');
- const chosen=loadRun(localStorage).recruitOffer[0];await click(`[data-recruit-select="${chosen.elfId}"]`);
+ const recruit=[...document.querySelectorAll('button')].find(b=>b.textContent?.trim()==='招募精靈')!;await act(async()=>recruit.click());
+ // 招募視窗的精靈篩選列會延後載入資料（Suspense），等它完成再操作。
+ for(let i=0;i<30&&!document.querySelector('[data-voucher="S"]');i++)await act(async()=>{await new Promise(r=>setTimeout(r,100));});
+ await click('[data-voucher="S"]');
+ // 2026-12-05 招募重做：S 級令可自選任一精靈（不再三選一），消耗 1 張令、不收鑽石
+ assert.ok(document.querySelectorAll('[data-recruit-candidate]').length>3,'S 級令列出所有可招募精靈');
+ const chosenId=document.querySelector('[data-recruit-candidate]')!.getAttribute('data-recruit-candidate')!;await click(`[data-recruit-select="${chosenId}"]`);
  const storageRadio=[...document.querySelectorAll<HTMLInputElement>('input[type="radio"]')].find(e=>e.parentElement?.textContent?.includes('存入倉庫'))!;await act(async()=>storageRadio.click());
  assert.equal(loadRun(localStorage).diamonds,10);await click('[data-testid="recruit-confirm"]');
- const run=loadRun(localStorage);assert.equal(run.warehouse.length,2);assert.equal(run.vouchers.S,1);assert.equal(run.diamonds,10-(chosen.isTemp?0:legacyRecruitPrice(pool.find(e=>e.id===chosen.elfId)!,[])));assert.equal(run.recruitOffer,null);
+ const run=loadRun(localStorage);assert.equal(run.warehouse.length,2);assert.equal(run.vouchers.S,1,'消耗 1 張 S 級令');assert.equal(run.diamonds,10,'用令不收鑽石');
  assert.equal(run.layers[0].nodes.find((n:any)=>n.id==='L1-1a').occupied,undefined,'recruit cannot clear an unplayed combat');await text('確認');
  await click('[data-testid="legacy-node-L1-start"]');await text('確認');
  const rested=loadRun(localStorage);for(const e of [...rested.runElves,...rested.warehouse]){assert.equal(e.currentHp,e.maxHp);assert.equal(e.skills[0].pp,5);}

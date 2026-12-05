@@ -155,6 +155,8 @@ export function LegacyScenes({ b, workspace = false, aegis = false }: { b: Shell
               b.setView(b.interstellarOptions ? "interstellar_exploration" : b.specialMode === "destiny" ? "destiny_wheel" : "start");
               b.setInterstellarOptions(null);
             }}
+            // 2026-12-05：BO3／BO5 下一局回到選禁；sessionStorage 場次與比分由 ensureMatchSession 自動沿用。
+            onNextGame={() => b.setView("start")}
             introReplay={b.battleKey > 0 && !!b.restartedRef.current}
             onRestartBattle={() => { b.restartedRef.current = true; b.handleRestartBattle(); }}
           />

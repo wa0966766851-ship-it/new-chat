@@ -1202,7 +1202,7 @@ export const OPS: Record<string, OpFn> = {
   pp_zero_from_last:(ctx,p,st)=>{
     const times=Math.floor(st.lastAmount/p.unit);let any=false;
     for(let i=0;i<times;i++){
-      const skills=liveElf(ctx,ctx.targetSide)?.skills || [];if(!skills.length)break;
+      const skills=liveElf(ctx,ctx.targetSide)?.skills || [];if(!skills.length||skills.every((s:any)=>!(s.pp>0)))break; // 全部歸零後其餘次數無作用
       const slot=Math.min(skills.length-1,Math.floor((ctx.rng || Math.random)()*skills.length)),selected=skills[slot];
       any=applyKitPpOperation(ctx,ctx.targetSide,'zero',0,s=>s===selected)||any;
     }

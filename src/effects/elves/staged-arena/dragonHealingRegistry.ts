@@ -151,7 +151,9 @@ export function triggerDragonSoulMarks(c: ArenaContext): number {
 }
 
 /** 真龍・治癒取消四龍追加效果的觸發條件（來源站程式）：使用技能後無條件觸發
- *  赤龍（屬性技能時結算累計值）→ 金龍消除對手回合類效果 → 玄龍下 3 回合固定／百分比傷害提升 50% → 蒼龍吸取對手最大體力 50% → 屬性技能每條龍 150 龍系技能傷害。 */
+ *  赤龍（屬性技能時結算累計值）→ 金龍消除對手回合類效果 → 玄龍下 3 回合固定／百分比傷害提升 50% → 蒼龍吸取對手最大體力 50%。
+ *  2026-12-05：屬性技能「每條龍 150 龍系」改由額外行動（queueTrueDragonEcho）統一結算，
+ *  這裡不再重複呼叫 dragonTypeDamage，否則同一招會算兩次（違反六刃連擊合併慣例）。 */
 export function triggerTrueDragonEffects(c: ArenaContext): void {
   if (c.skill?.category === '屬性') settleRedDragon(c);
   c.clearTurnEffectsOf(c.targetSide);
@@ -160,7 +162,6 @@ export function triggerTrueDragonEffects(c: ArenaContext): void {
     const drained = percent(c, Math.floor(c.target.maxHp * .5), '蒼龍');
     if (drained > 0) c.applyHeal(c.actor, drained);
   }
-  if (c.skill?.category === '屬性') dragonTypeDamage(c);
 }
 
 /** 真龍・治癒：使用技能時額外使用 4 次（額外行動節點；不扣 PP、不再觸發額外使用）。
@@ -176,10 +177,14 @@ export function queueTrueDragonEcho(c: ArenaContext): void {
       const self = cx.actor === 'p1' ? cx.activeP1 : cx.activeP2;
       const foe = cx.actor === 'p1' ? cx.activeP2 : cx.activeP1;
       if (!self || !foe || self.currentHp <= 0 || foe.currentHp <= 0) return 0;
-      // 屬性技能：每條龍 150 龍系（合併一次）。
+      // 屬性技能：每條龍 150 龍系；同樣是「額外使用 4 次」→ 4 次加總後合併為一次結算。
       if (skill.category === '屬性' || !skill.power) {
-        const use = Object.create(cx); use.skill = skill; use.self = self; use.target = foe;
-        return dragonTypeDamage(use);
+        // 只取「每龍 150」的總額，不在此直接送出（避免多一筆獨立傷害）。
+        const n = awakeCount(read(cx, 'dragons'));
+        if (!n) return 0;
+        const total = 150 * n * 4;
+        return Number(cx.applySkillTypeDamage(opp, total, `${name}（額外使用 4 次合併）`,
+          { elem: '龍', category: 'skill_extra_action', appendToAttack: true } as any) || 0);
       }
       // 攻擊技能：4 次傷害先加總，再一次送出（單次計算 × 次數、只播一次）。
       let total = 0;

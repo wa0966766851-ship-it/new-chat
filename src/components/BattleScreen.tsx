@@ -1,3 +1,4 @@
+import { canRetreat, describeMatch, recordMatchResult, retreatCountsAsLoss } from '../battle/matchSession';
 import { purgeMemory } from '../utils/memoryGovernor';
 import {createBattleEndDelivery} from '../battle/battleEndDelivery';
 import {usePageBack} from '../shell/pageBack';
@@ -59,6 +60,8 @@ interface BattleScreenProps {
   battleMode: BattleMode;
   onBackToMenu: () => void;
   onRestartBattle: () => void;
+  /** 系列賽下一局：回到選禁，沿用 sessionStorage 中進行中的場次與比分。 */
+  onNextGame?: () => void;
   onBattleEnd?: (winner: "p1" | "p2" | "exit" | "draw", team?: Elf[]) => void;
   preparedTeams?: boolean;
   specialMode?: "destiny" | "interstellar";
@@ -193,6 +196,17 @@ export default function BattleScreen(props: BattleScreenProps) {
   }, []);
 
   useEffect(() => { propsRef.current.onStateChange?.(engineState); }, [engineState]);
+  // 系列賽／天梯結算：一般對戰（非命運之輪、星際、連線）結束時記一次；撤退在 leaveBattle 記。
+  const matchRecordedRef = React.useRef(false), [matchNote, setMatchNote] = React.useState<string>();
+  // 2026-12-05：保留完整結算結果，讓結算畫面能顯示「下一局」與離開確認。
+  const [matchResult, setMatchResult] = React.useState<ReturnType<typeof recordMatchResult>>(undefined);
+  const countsForMatch = !props.specialMode && !props.lockstep && !props.interstellarOptions;
+  useEffect(() => {
+    if (!countsForMatch || !engineState.winner || matchRecordedRef.current) return;
+    matchRecordedRef.current = true;
+    const r = recordMatchResult(engineState.winner as 'p1' | 'p2' | 'draw', engineState.turnNumber - 1);
+    if (r) { setMatchNote(describeMatch(r)); setMatchResult(r); }
+  }, [engineState.winner]);
 
   useEffect(() => {
     propsRef.current.onDriverInit?.({
@@ -247,7 +261,7 @@ export default function BattleScreen(props: BattleScreenProps) {
     }
   }), [state, presentationVersion, props.battleMode, preselectPhase, lockstepVersion]);
 
-  const leaveBattle=()=>{const st=engine.getState();if(!endDeliveryRef.current?.delivered())endDeliveryRef.current?.notify(st.winner||'exit',structuredClone(st.p1Team));props.onBackToMenu();};
+  const leaveBattle=()=>{const st=engine.getState();if(countsForMatch&&!st.winner&&!matchRecordedRef.current){matchRecordedRef.current=true;recordMatchResult('exit',st.turnNumber-1);}if(!endDeliveryRef.current?.delivered())endDeliveryRef.current?.notify(st.winner||'exit',structuredClone(st.p1Team));props.onBackToMenu();};
   usePageBack(leaveBattle,props.specialMode==='interstellar');
   return (
     <BattleContext.Provider value={contextValue}>
@@ -279,6 +293,11 @@ export default function BattleScreen(props: BattleScreenProps) {
         ledger={engine.ledger}
         battleMode={props.battleMode}
         formatLabel={formatLabel(props.battleFormat)}
+        matchNote={matchNote}
+        onNextGame={matchResult && !matchResult.seriesOver ? props.onNextGame : undefined}
+        seriesOver={matchResult?.seriesOver ?? true}
+        confirmHome={matchResult && !matchResult.seriesOver ? '系列賽尚未結束，離開後目前比分仍會保留；下次以相同賽制開戰可續戰。' : undefined}
+        retreat={countsForMatch ? { allowed: canRetreat(props.battleFormat, engineState.turnNumber - 1), loss: retreatCountsAsLoss(props.battleFormat) } : undefined}
         turnClock={(turnTimer.enabled || turnTimer.autoP2 || (battlePause.paused && !engineState.winner)) && (
           <div className="flex items-center gap-2 whitespace-nowrap rounded-full border border-cyan-400/25 bg-slate-950/90 px-2 py-0.5 text-xs font-semibold tabular-nums text-cyan-200" data-testid="turn-timer">
             {(turnTimer.enabled || battlePause.paused) && <span role={battlePause.paused ? 'status' : 'timer'}>

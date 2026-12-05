@@ -50,6 +50,7 @@ import { notifyTeamKitObservers } from '../effects/teamKitObservers';
 import { enforceMaximumHealthLock } from '../blocks/ops/finalOdinDeluBeliente';
 import { SuitEffectRegistry } from "../effects/suitEffectRegistry";
 import { runRelicEffects, fixedValueMul } from "../effects/relicEffectRegistry";
+import { runFieldEnvironmentEffects, shiftEnvironmentStatus } from '../effects/fieldEnvironmentEffects';
 import { runBossTraitEffects } from "../blocks/ops/bossTraits";
 import { applyStatChanges } from "../utils/statChangeManager";
 import { TraitsEngine } from "../utils/traitsEngine";
@@ -147,12 +148,13 @@ function runDamageHooks(shared: SharedContextDeps, targetSide: 'p1' | 'p2', comp
       const handler = SoulMarkRegistry[holder.name];
       const suit = state[owner === 'p1' ? 'p1Suit' : 'p2Suit'];
       const relics = owner === 'p1' ? state.p1Relics : state.p2Relics;
-      if (handler || (suit && SuitEffectRegistry[suit]) || relics?.length) {
+      if (handler || (suit && SuitEffectRegistry[suit]) || relics?.length || state.fieldEnvironment) {
         const beforeMultiplier=comp.multiplier,beforeDecrease=comp.decreasePercent;
         const ctx = shared.getBattleEventContext(owner, true, shared.moveIndex,holder);
         handler?.(ctx, EffectTiming.BEFORE_DAMAGE, withSelfRef(comp));
         if (suit) SuitEffectRegistry[suit]?.(ctx, EffectTiming.BEFORE_DAMAGE, withSelfRef(comp));
         runRelicEffects(relics, ctx, EffectTiming.BEFORE_DAMAGE, withSelfRef(comp));
+        runFieldEnvironmentEffects(ctx, EffectTiming.BEFORE_DAMAGE, comp);
         runBossTraitEffects(holder, ctx, EffectTiming.BEFORE_DAMAGE, withSelfRef(comp));
         if(incoming&&!comp.incomingDamageCancellation&&((beforeMultiplier>0&&comp.multiplier<=0)||(beforeDecrease<1&&comp.decreasePercent>=1)))comp.incomingDamageImmunity=true;
       }
@@ -704,6 +706,10 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
       const statusData: { [key:string]:any; status:string; duration:number; prevented:boolean; prevent?:boolean; immunized?:boolean; targetSide:'p1'|'p2'; sourceSide:'p1'|'p2' } = {status:s,duration:d,prevented:false,targetSide:tSide,sourceSide:side,targetBattleId:targetId,sourceMoveIndex:shared.moveIndex,teamObserverPhase:'beforeImmunity',applicationBlocked};
       notifyTeamKitObservers(targetContext(),EffectTiming.BEFORE_STATUS_APPLY,statusData);
       delete statusData.teamObserverPhase;
+      { // 場地環境：免疫判定前把異常換成環境強化版本（只在環境場地）。
+        const before=statusData.status,reason=shiftEnvironmentStatus(c.fieldEnvironment,statusData);
+        if(reason)pushEffect({type:'log',side:tSide,data:{text:`🌋 【${reason}】：【${target.name}】的【${before}】改為【${statusData.status}】${statusData.duration} 回合！`,type:'status'}});
+      }
       if (applicationBlocked) {
         pushEffect({type:'log',side,data:{text:`🚫 【異常附加受限】：【${source.name}】本次無法附加【${s}】！`,type:'info'}});
         return {success:false,immune:false};
@@ -1550,6 +1556,11 @@ export function attachLiveElfAccessors(ctx: BattleEventContext, syncStateRef: Mu
   define("p2Timers", () => syncStateRef.current.p2Timers || []);
   // 持有者自己的計時器（在場讀活動清單、場下讀其銀行），供致死抵抗等需要「場下仍生效」的讀取端使用。
   define("ownTimers", () => () => { const live = (ctx as any).self || selfSnapshot; return scopedTimers(syncStateRef.current, side, live); });
+  // 重複結算的「是否還有變化」判定（battle/repeatSettlement）：該方全隊體力／護盾／異常、計時器、印記與個體狀態。
+  define("sideSignature", () => (s: 'p1' | 'p2') => { const c: any = syncStateRef.current; return JSON.stringify([
+    (c[`${s}Team`] || []).map((e: any) => [e.battleId || e.id, e.currentHp, e.maxHp, e.shield || 0, e.barrier || 0, e.battleStatuses || {}]),
+    (c[`${s}Timers`] || []).map((t: any) => [t.id, t.remaining]), (c[`${s}Marks`] || []).map((m: any) => [m.id, m.ownerBattleId, m.count]),
+    c[`${s}RegistryState`] || {}, c[`${s}ElfState`] || {}]); });
   define("p1FullTeam", () => syncStateRef.current.p1Team);
   define("p2FullTeam", () => syncStateRef.current.p2Team);
   return ctx;

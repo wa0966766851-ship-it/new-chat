@@ -49,6 +49,9 @@ export interface EffectItem {
 }
 
 export interface BattleState {
+  /** 中央場地（場地環境 env_* 由戰鬥內讀取） */
+  fieldId?: string;
+  /** 場地環境快照（開戰時解析）。 */ fieldEnvironment?: import('../battle/fieldEnvironment').FieldEnvironment;
   p1ItemInventory?: BattleItemInventory;
   p2ItemInventory?: BattleItemInventory;
   /** 套裝 id（傷害鉤子／異常附加前的套裝效果由此讀取） */

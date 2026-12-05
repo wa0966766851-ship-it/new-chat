@@ -3,10 +3,12 @@ import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import {PET_ANIMATION_ASSETS,PET_MATERIAL_BUNDLE} from '../src/battle/petAnimationAssets';
+import {SPINE_PET_ASSETS} from '../src/battle/spinePetAssets';
 
 /** 只收官方 bundle：自製素材（有 custom 目錄）沒有 Unity 包，也不該走下載白名單。 */
 const OFFICIAL_ASSETS=Object.fromEntries(Object.entries(PET_ANIMATION_ASSETS).filter(([,meta])=>!(meta as {custom?:string}).custom));
-export const PET_BUNDLES={...OFFICIAL_ASSETS,materials:PET_MATERIAL_BUNDLE} as const;
+// 新時代 Spine 技能時間軸同樣走官方白名單（hash／大小／sha256 已核對）。
+export const PET_BUNDLES={...OFFICIAL_ASSETS,...SPINE_PET_ASSETS,materials:PET_MATERIAL_BUNDLE} as const;
 export type PetBundleKey=keyof typeof PET_BUNDLES;
 export const PET_REMOTE_BASE='https://newseer.61.com/Assets/StandaloneWindows64/PetAnimPackage/';
 export const PET_CACHE_LIMIT=512*1024*1024;

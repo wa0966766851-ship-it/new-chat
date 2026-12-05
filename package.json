@@ -38,7 +38,7 @@
     "test:portable-skill-marks": "node --import tsx tests/portableSkillMarks.semantic.test.ts",
     "test:saved-odin": "node --import tsx tests/savedOdinStale.integration.test.ts",
     "test:odin-next-skill": "node --import tsx tests/odinNextSkill.semantic.test.ts",
-    "test:relics": "node --import tsx tests/tacticalRelics.semantic.test.ts && node --import tsx tests/tacticalRelics.integration.test.ts && node --import tsx tests/eclipseGuaranteedRelics.semantic.test.ts",
+    "test:relics": "node --import tsx tests/tacticalRelics.semantic.test.ts && node --import tsx tests/tacticalRelics.integration.test.ts && node --import tsx tests/tacticalRelicsBatch2.integration.test.ts && node --import tsx tests/eclipseGuaranteedRelics.semantic.test.ts",
     "test:official-block-aliases": "node --import tsx tests/officialBlockAliases.semantic.test.ts && node --import tsx tests/officialDamageClassification.semantic.test.ts",
     "test:official-followup": "node --import tsx tests/officialFollowupAliases.semantic.test.ts && node --import tsx tests/officialSkillProperties.semantic.test.ts && node --import tsx tests/chanceMultiplierContract.semantic.test.ts && node --import tsx tests/officialFollowupAliases.integration.test.ts",
     "test:official-catalog": "node --import tsx tests/officialEffectSearch.semantic.test.ts && node --import tsx tests/officialEffectCatalog.ui.test.tsx && node --import tsx tests/opCodePanel.ui.test.tsx && node --import tsx scripts/pack_official_catalog.ts --check",
@@ -323,11 +323,13 @@
     "test:field-rounds": "node --import tsx tests/fieldRoundsTiming.semantic.test.ts",
     "test:legacy-interstellar": "node --import tsx tests/legacyInterstellar/expeditionHub.semantic.test.ts && node --import tsx tests/legacyInterstellar/battleReturn.semantic.test.ts && node --import tsx tests/legacyInterstellar/runTheme.semantic.test.ts && node --import tsx tests/legacyInterstellar/interstellarBattleSnapshot.semantic.test.ts && node --import tsx tests/legacyInterstellar/interstellarCollectible.semantic.test.ts && node --import tsx tests/legacyInterstellar/interstellarFlow.semantic.test.ts && node --import tsx tests/legacyInterstellar/interstellarRunOver.semantic.test.ts && node --import tsx tests/legacyInterstellar/interstellarSettlement.semantic.test.ts && node --import tsx tests/legacyInterstellar/saveIsolation.semantic.test.ts && node --import tsx tests/legacyInterstellar/navigation.ui.test.tsx && node --import tsx tests/legacyInterstellar/npcAssets.test.ts && node --import tsx tests/legacyInterstellar/movement.semantic.test.ts && node --import tsx tests/legacyInterstellar/screens.ui.test.tsx && node --import tsx tests/legacyInterstellar/allLayers.ui.test.tsx && node --import tsx tests/legacyInterstellar/management.semantic.test.ts && node --import tsx tests/legacyInterstellar/management.ui.test.tsx",
     "test:hermes": "node --import tsx tests/hermesRegistration.semantic.test.ts && node --import tsx tests/hermesAuraTarget.integration.test.ts && node --import tsx tests/hermesFullFlow.integration.test.ts && node --import tsx tests/hermesSelfDamage.semantic.test.ts && node --import tsx tests/hermesAnimation.semantic.test.ts && node --import tsx tests/hermesDescription.semantic.test.ts && node --import tsx tests/hermesDescription.ui.test.tsx && node --import tsx tests/hermesPp.semantic.test.ts && node --import tsx tests/hermesPp.integration.test.ts && node --import tsx tests/hermesAura.semantic.test.ts && node --import tsx tests/hermesAura.integration.test.ts && node --import tsx tests/hermesField.semantic.test.ts && node --import tsx tests/hermesFifths.semantic.test.ts && node --import tsx tests/hermesFifths.integration.test.ts && node --import tsx tests/hermesSkills.integration.test.ts && node --import tsx tests/hermesStatuses.semantic.test.ts && node --import tsx tests/hermesStatuses.integration.test.ts && node --import tsx tests/observedState.semantic.test.ts",
-    "test:dragon-merge": "node --import tsx tests/dragonHealingMerge.semantic.test.ts && node --import tsx src/tests/stagedArena.registry.test.ts",
+    "test:dragon-merge": "node --import tsx tests/dragonHealingMerge.semantic.test.ts && node --import tsx tests/dragonHealingOncePerAction.semantic.test.ts && node --import tsx src/tests/stagedArena.registry.test.ts",
     "test:hathaway-suit": "node --import tsx tests/hathawaySuitIcons.semantic.test.ts && node --import tsx tests/hathaway.semantic.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
+    "@seer-pet-anim/spine-bundle": "0.3.2",
+    "@seer-pet-anim/spine-renderer": "0.3.2",
     "@seer-pet-anim/swf-bundle": "0.3.2",
     "@seer-pet-anim/swf-renderer": "0.3.2",
     "@tailwindcss/vite": "^4.1.14",

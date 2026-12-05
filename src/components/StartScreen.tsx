@@ -2,7 +2,7 @@ import { hasAlienGroup } from '../data/elfGroups';
 import { fifthSkillSlot } from '../battle/skillSlot';
 import { ElfSkinPicker } from './ElfSkinPicker';
 import { TeamSetupTools } from "./TeamSetupTools";
-import React, { lazy, Suspense } from "react";
+import React, { lazy, Suspense, useState } from "react";
 import { ElfGroupEditor } from "./ElfGroupEditor";
 import { ElfFilterBar } from './shared/ElfPicker';
 import { createPortal } from 'react-dom';
@@ -25,7 +25,7 @@ import { GENERAL_TRAITS } from "../data/generalTraits";
 import { ALIEN_TRAITS } from "../data/alienTraits";
 import { InscriptionSlot } from "./InscriptionSlot";
 import { motion, AnimatePresence } from "motion/react";
-import { Swords, Plus, Bot, User, Trash2, Crown, Sparkles, Check, AlertCircle, Copy, Shuffle, Cpu, Edit3, Eye, Zap, MessageSquare, X, Briefcase, Save, FolderOpen, Bookmark, Shield, RotateCcw, ShieldAlert, ArrowUpDown, ArrowLeftRight, Layers, BookOpen, Disc, Rocket } from "lucide-react";
+import { Globe2, Medal, Swords, Plus, Bot, User, Trash2, Crown, Sparkles, Check, AlertCircle, Copy, Shuffle, Cpu, Edit3, Eye, Zap, MessageSquare, X, Briefcase, Save, FolderOpen, Bookmark, Shield, RotateCcw, ShieldAlert, ArrowUpDown, ArrowLeftRight, Layers, BookOpen, Disc, Rocket } from "lucide-react";
 import { EffectBlockToggle } from './EffectBlockToggle';
 import { useBackpackController, type StartScreenProps } from "./useBackpackController";
 
@@ -47,6 +47,10 @@ const LegacyTeamWorkspace = lazy(() => import("../shell/scenes/LegacyTeamWorkspa
 /** 雙人連線（2026-11-29）：用同一個背包；只在打開時才載入連線模組。 */
 const OnlineFromBackpack = lazy(() => import("../online/OnlineFromBackpack").then(m => ({ default: m.OnlineFromBackpack })));
 /** 新版背包頁的巔峰選禁（2026-11-30）：用目前背包；舊版殼仍用原本的選禁畫面。 */
+// 巔峰規則與段位卡延後載入（首頁初次載入預算）。
+const PeakRulesPanel = lazy(() => import("./PeakRulesPanel").then(m => ({ default: m.PeakRulesPanel })));
+const RankedCard = lazy(() => import("./RankedCard").then(m => ({ default: m.RankedCard })));
+const FieldManager = lazy(() => import("./fields/FieldManager"));
 const AegisPeakDraftView = lazy(() => import("../shell/scenes/AegisPeakDraft").then(m => ({ default: m.AegisPeakDraftView })));
 const AegisElfPickerSheet = lazy(() => import("../shell/art/AegisElfPickerSheet").then(m => ({ default: m.AegisElfPickerSheet })));
 const detailLoading = <p role="status" className="p-3 text-sm text-slate-400">載入效果資料…</p>;
@@ -57,6 +61,7 @@ interface TeamInstance extends Elf {
 }
 
 export default function StartScreen(props: StartScreenProps) {
+  const [fieldManagerOpen, setFieldManagerOpen] = useState(false), [rankedOpen, setRankedOpen] = useState(false);
   const {
   presentation = "legacy",
   onBackToLobby,
@@ -70,12 +75,17 @@ export default function StartScreen(props: StartScreenProps) {
   onNavigateToInterstellar,
   onEditElf,
 } = props;
-  const { allElves, deletedCount, onUpdateElf, onDeleteCustomElf, onRestoreDeletedElves, battleMode, setBattleMode, libraryFilter, filteredLibrary, showIntroduction, setShowIntroduction, onlineOpen, setOnlineOpen, aegisDraft, setAegisDraft, isAnalyzing, replacingSlotIndex, setReplacingSlotIndex, deleteConfirmState, setDeleteConfirmState, p1Suit, p1Eyewear, p2Suit, p2Eyewear, p1Title, p2Title, handleSetP1Suit, handleSetP1Eyewear, handleSetP2Suit, handleSetP2Eyewear, handleSetP1Title, handleSetP2Title, handleClearCacheWithConfirm, handleForceReload, analyzeText, setAnalyzeText, showAnalyzeModal, setShowAnalyzeModal, showDetailModal, setShowDetailModal, detailStats, updateTraining, isEffectModalOpen, setIsEffectModalOpen, editingModalInscIndex, setEditingModalInscIndex, p1Team, setP1Team, p2Team, setP2Team, p1StarterId, p2StarterId, showSelectionModal, setShowSelectionModal, p1AnnualBonus, setP1AnnualBonus, p2AnnualBonus, setP2AnnualBonus, p1Preview, p2Preview, handleSwapTeams, battleFormat, setBattleFormat, banCount, setBanCount, pickCount, setPickCount, bpPhase, setBpPhase, p1BannedIds, setP1BannedIds, p2BannedIds, setP2BannedIds, p1PickedIds, setP1PickedIds, p2PickedIds, setP2PickedIds, p1BpStarterId, setP1BpStarterId, p2BpStarterId, setP2BpStarterId, lastUsedRecord, lastUsedRecordP2, handleSaveLastUsedP2, handleLoadLastUsedP2, backpackPresets, backpackPresetsP2, showBackpackModal, setShowBackpackModal, showBackpackModalP2, setShowBackpackModalP2, saveSuccessMsg, setSaveSuccessMsg, handleSaveModalInscription, handleAddP1, handleReplaceSlot, handleAddP2, handleRemoveP1, handleRemoveP2, handleSetP1Starter, handleSetP2Starter, handleSlotSwap, handleSwapAllActiveStandby, handleRandomizeAI, handleRandomizeP1, handleSaveLastUsed, handleLoadLastUsed, handleSavePreset, handleLoadPreset, handleSavePresetP2, handleLoadPresetP2, handleCopyP1ToAI, handleCopyAIToP1, handleClearP1Team, handleClearP2Team, renderTeamGrid, handleStart, handleConfirmBansAndEnterPick, launchAegisPeak, pickForSelectionSlot, handleLaunchPeakBattle, copiedSection, blockView, setBlockView, handleCopyText, handleAnalyzeElf } = useBackpackController(props);
+  const { peakRules, setPeakRules, allElves, deletedCount, onUpdateElf, onDeleteCustomElf, onRestoreDeletedElves, battleMode, setBattleMode, libraryFilter, filteredLibrary, showIntroduction, setShowIntroduction, onlineOpen, setOnlineOpen, aegisDraft, setAegisDraft, isAnalyzing, replacingSlotIndex, setReplacingSlotIndex, deleteConfirmState, setDeleteConfirmState, p1Suit, p1Eyewear, p2Suit, p2Eyewear, p1Title, p2Title, handleSetP1Suit, handleSetP1Eyewear, handleSetP2Suit, handleSetP2Eyewear, handleSetP1Title, handleSetP2Title, handleClearCacheWithConfirm, handleForceReload, analyzeText, setAnalyzeText, showAnalyzeModal, setShowAnalyzeModal, showDetailModal, setShowDetailModal, detailStats, updateTraining, isEffectModalOpen, setIsEffectModalOpen, editingModalInscIndex, setEditingModalInscIndex, p1Team, setP1Team, p2Team, setP2Team, p1StarterId, p2StarterId, showSelectionModal, setShowSelectionModal, p1AnnualBonus, setP1AnnualBonus, p2AnnualBonus, setP2AnnualBonus, p1Preview, p2Preview, handleSwapTeams, battleFormat, setBattleFormat, banCount, setBanCount, pickCount, setPickCount, bpPhase, setBpPhase, p1BannedIds, setP1BannedIds, p2BannedIds, setP2BannedIds, p1PickedIds, setP1PickedIds, p2PickedIds, setP2PickedIds, p1BpStarterId, setP1BpStarterId, p2BpStarterId, setP2BpStarterId, lastUsedRecord, lastUsedRecordP2, handleSaveLastUsedP2, handleLoadLastUsedP2, backpackPresets, backpackPresetsP2, showBackpackModal, setShowBackpackModal, showBackpackModalP2, setShowBackpackModalP2, saveSuccessMsg, setSaveSuccessMsg, handleSaveModalInscription, handleAddP1, handleReplaceSlot, handleAddP2, handleRemoveP1, handleRemoveP2, handleSetP1Starter, handleSetP2Starter, handleSlotSwap, handleSwapAllActiveStandby, handleRandomizeAI, handleRandomizeP1, handleSaveLastUsed, handleLoadLastUsed, handleSavePreset, handleLoadPreset, handleSavePresetP2, handleLoadPresetP2, handleCopyP1ToAI, handleCopyAIToP1, handleClearP1Team, handleClearP2Team, renderTeamGrid, handleStart, handleConfirmBansAndEnterPick, launchAegisPeak, pickForSelectionSlot, handleLaunchPeakBattle, copiedSection, blockView, setBlockView, handleCopyText, handleAnalyzeElf } = useBackpackController(props);
 
   /*
     Aegis 殼的「背包與編成」走獨立版面（2026-10-22 重建）。
     賽制由 initialBattleFormat 傳入，不再被重設成自由戰。
   */
+  const aegisDraftOverlay = aegisDraft && createPortal(<div role="dialog" aria-modal="true" aria-label="巔峰選禁" style={{ position: 'fixed', inset: 0, zIndex: 10020, overflow: 'auto', background: '#030b14' }}>
+            <Suspense fallback={<p role="status" className="p-4 text-cyan-200">載入巔峰選禁…</p>}>
+              <AegisPeakDraftView format={battleFormat} mode={battleMode} teams={aegisDraft} library={allElves} rules={{ ban: banCount, pick: pickCount }}
+                onBack={() => setAegisDraft(null)} onLaunch={launchAegisPeak} />
+            </Suspense></div>, document.body);
   const workspace = (
         <Suspense fallback={null}>
           <LegacyTeamWorkspace
@@ -112,11 +122,7 @@ export default function StartScreen(props: StartScreenProps) {
             }}
           />
           {/* 新版巔峰選禁：全螢幕蓋在背包頁上（同舊版選禁的覆蓋方式），返回即回到背包。 */}
-          {aegisDraft && createPortal(<div role="dialog" aria-modal="true" aria-label="巔峰選禁" style={{ position: 'fixed', inset: 0, zIndex: 10020, overflow: 'auto', background: '#030b14' }}>
-            <Suspense fallback={<p role="status" className="p-4 text-cyan-200">載入巔峰選禁…</p>}>
-              <AegisPeakDraftView format={battleFormat} mode={battleMode} teams={aegisDraft} rules={{ ban: banCount, pick: pickCount }}
-                onBack={() => setAegisDraft(null)} onLaunch={launchAegisPeak} />
-            </Suspense></div>, document.body)}
+          {aegisDraftOverlay}
           {onlineOpen && <OnlineFromBackpack team={p1Team} starterBattleId={p1StarterId} annual={p1AnnualBonus}
             equipment={{ suit: p1Suit, eyewear: p1Eyewear, title: p1Title }} format={battleFormat} onClose={() => setOnlineOpen(false)} />}
         </Suspense>
@@ -125,6 +131,7 @@ export default function StartScreen(props: StartScreenProps) {
   return (
     <div className={presentation === "aegis" ? "h-full min-h-0 w-full" : "w-full max-w-7xl mx-auto px-4 pb-8 pt-20 sm:px-6 sm:py-8"} id="start-screen-container">
       {presentation === "aegis" ? workspace : <>
+        <Suspense fallback={null}>{aegisDraftOverlay}</Suspense>
       {/* 標題 */}
       <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="mb-6">
         <h1 className="text-[28px] sm:text-[34px] font-bold tracking-tight text-slate-50">賽爾號對戰模擬器</h1>
@@ -157,6 +164,9 @@ export default function StartScreen(props: StartScreenProps) {
 
           {battleFormat !== "normal_6v6" && battleFormat !== "solo_1v1" && (
             <>
+              <div className="px-4 py-3 border-b border-white/[0.06]">
+                <Suspense fallback={null}><PeakRulesPanel rules={peakRules} onChange={setPeakRules} elves={allElves} format={battleFormat} onPreset={p => { if (p !== "custom") { setBanCount(battleFormat === "peak_3v3" ? 2 : 3); setPickCount(battleFormat === "peak_3v3" ? 3 : 6); } }} /></Suspense>
+              </div>
               <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-white/[0.06]">
                 <span className="text-[15px] text-slate-100 pl-4" title="賽前禁用對手精靈數量">禁用</span>
                 <div className="ios-segment">
@@ -214,7 +224,23 @@ export default function StartScreen(props: StartScreenProps) {
               >
                 <Rocket className="w-4 h-4" />星際探索
               </button>
+              <button
+                onClick={() => setFieldManagerOpen(true)}
+                className="px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[13px] text-cyan-100 flex items-center gap-1.5"
+                title="檢視、調整與新增場地環境"
+              >
+                <Globe2 className="w-4 h-4" />場地管理
+              </button>
+              <button
+                onClick={() => setRankedOpen(v => !v)}
+                className="px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[13px] text-amber-100 flex items-center gap-1.5"
+                title="段位與戰績；在巔峰規則勾選「計入天梯」後對戰 AI 即計分"
+              >
+                <Medal className="w-4 h-4" />天梯
+              </button>
+              {fieldManagerOpen && <Suspense fallback={null}><FieldManager onClose={() => setFieldManagerOpen(false)} onPick={() => setFieldManagerOpen(false)} /></Suspense>}
             </div>
+            {rankedOpen && <div className="w-full rounded-xl border border-white/10 p-3"><Suspense fallback={null}><RankedCard /></Suspense></div>}
           </div>
         </div>
 

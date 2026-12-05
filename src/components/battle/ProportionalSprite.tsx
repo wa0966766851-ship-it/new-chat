@@ -19,6 +19,8 @@ import {isFifthSkillAnim,ultimateSequenceOf} from '../../battle/petActionRouting
 import {UnknownElfAction} from './UnknownElfAction';
 import {PET_ANIMATION_ASSETS,type PetAnimationAsset} from '../../battle/petAnimationAssets';
 const PetActionSprite=React.lazy(()=>import('./PetActionSprite').then(m=>({default:m.PetActionSprite})));
+const SpinePetSprite=React.lazy(()=>import('./SpinePetSprite').then(m=>({default:m.SpinePetSprite})));
+import {spinePetBinding,SPINE_PET_ASSETS} from '../../battle/spinePetAssets';
 
 /**
  * 把子層（飄字、技能名）放在該側立繪「實際可見框」上：水平置中於可見框、垂直取可見框高度的 fraction 處（自上緣往下）。
@@ -93,7 +95,12 @@ export const ProportionalSprite: React.FC<ProportionalSpriteProps> = ({ elf, sid
   const fxActive=useFullscreenFxActive();
   const useActions=!concealed&&mode==='actions'&&settings.skill&&!!requestedAsset&&!dead&&opacity>0&&!(degradedTick>=0&&isPetDegraded(side,elf));
   const form=usePetFormPlayback(elf,side,requestedAsset,action as PetAction,useActions);
-  const showActions=useActions&&form.currentReady;
+  // 新時代 Spine 動作（battle/spinePetAssets）：與 SWF 動作互斥。
+  const spineAsset=!disguised&&!requestedAsset?spinePetBinding(elf):null;
+  const useSpine=!concealed&&mode==='actions'&&settings.skill&&!!spineAsset&&!dead&&opacity>0&&!(degradedTick>=0&&isPetDegraded(side,elf));
+  const [spineReady,setSpineReady]=React.useState(false);
+  React.useEffect(()=>{setSpineReady(false);},[spineAsset,elf.battleId]);
+  const showActions=(useActions&&form.currentReady)||(useSpine&&spineReady);
 
   // 量測：圖片載入後量一次；圖片來源改變（備援鏈切換）時才重量。不輪詢，避免戰鬥中持續耗用。
   React.useEffect(() => {
@@ -196,6 +203,9 @@ export const ProportionalSprite: React.FC<ProportionalSpriteProps> = ({ elf, sid
           fallbackClassName="w-full h-full rounded-full overflow-hidden ring-2 ring-white/15 flex items-center justify-center text-5xl font-black text-slate-200 bg-black/20" />
       </motion.div>
       {!dead&&opacity>0&&mode!=='static'&&settings.skill&&!useActions&&(concealed||m?.src.includes('/unknown_myth_ghost_'))&&<UnknownElfAction elf={elf} side={side} action={action as PetAction} actionToken={actionToken}/>}
+      {useSpine&&spineAsset&&<React.Suspense fallback={null}><SpinePetSprite key={`${elf.battleId||elf.id}:${spineAsset}`} assetId={spineAsset} meta={SPINE_PET_ASSETS[spineAsset]} elf={elf} side={side} action={action as PetAction} actionToken={actionToken}
+        width={stageW} height={Math.max(1,visible)} viewport={canvasW?{width:canvasW,height:stageH,anchorX:displayAnchor,targetX}:undefined} sink={sink}
+        onReady={setSpineReady} onLoadError={()=>setSpineReady(false)}/></React.Suspense>}
       {useActions&&<React.Suspense fallback={null}>{form.assets.map(asset=><PetActionSprite
         key={form.slotKey(asset)} assetId={asset} active={asset===form.active}
         enterTransform={asset===form.transition?.from} onTransitionEnd={asset===form.transition?.from?form.transition.finish:undefined}

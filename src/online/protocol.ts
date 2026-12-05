@@ -1,6 +1,7 @@
 // v4（2026-11-27）：加入對戰同步（隊伍交換、開戰種子、逐步選擇、每回合戰況摘要）。
 // v5（2026-11-28）：選招先鎖定、後公開（commit／action 附 key、nonce）。
-export const P2P_RULES_VERSION = 'seer-room-1v1-v5';
+// v6（2026-12-05）：房主送出房間規則（巔峰規則組），雙方以房主規則驗證隊伍。
+export const P2P_RULES_VERSION = 'seer-room-1v1-v6';
 export const P2P_CODE = /^[A-Za-z0-9_-]{16}$/;
 export const P2P_SDP_LIMIT = 14_000;
 export type PeerSeat = 'host' | 'guest';
@@ -29,7 +30,9 @@ export type RoomMessage =
   | { kind: 'commit'; key: string; hash: string }
   /** 每回合開始的戰況摘要。 */
   | { kind: 'sync'; turn: number; hash: string }
-  | { kind: 'resign' };
+  | { kind: 'resign' }
+  /** 房主的巔峰規則組（內容由 peakRuleSet.sanitizeRuleSet 清理）。 */
+  | { kind: 'room-rules'; rules: Record<string, unknown> };
 
 export function validRoomMessage(value: unknown): value is RoomMessage {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -43,6 +46,7 @@ export function validRoomMessage(value: unknown): value is RoomMessage {
     && typeof message.nonce === 'string' && /^[0-9a-f]{32}$/.test(message.nonce) && !!message.sel && typeof message.sel === 'object' && !Array.isArray(message.sel) && JSON.stringify(message.sel).length <= 400;
   if (message.kind === 'hello') return Object.keys(message).length === 3 && typeof message.version === 'string' && message.version.length <= 64 && typeof message.proof === 'string' && /^[A-Za-z0-9_-]{86}$/.test(message.proof);
   if (Object.keys(message).length !== 2) return false;
+  if (message.kind === 'room-rules') return !!message.rules && typeof message.rules === 'object' && !Array.isArray(message.rules) && JSON.stringify(message.rules).length <= 16_000;
   if(message.kind==='player-info')return typeof message.name==='string'&&message.name.trim().length>0&&message.name.length<=24&&!/[\p{C}]/u.test(message.name);
   if (message.kind === 'ready') return typeof message.elfId === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(message.elfId);
   if (message.kind === 'start') return Number.isSafeInteger(message.seed) && Number(message.seed) > 0 && Number(message.seed) <= 0x7fffffff;

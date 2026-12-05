@@ -93,12 +93,32 @@ export function moveRun(run: any, targetId: string): any | null {
   const cost=nodeTravelCost(from,target);if(cost===null||run.fuel<cost)return null;
   return recordRunEvent({...run,fuel:run.fuel-cost,layers:run.layers.map((l: any)=>l!==layer?l:{...l,nodes:l.nodes.map((n: any)=>n===target?{...n,status:'current'}:n===from?{...n,status:n.occupied?'occupied':'unvisited'}:n)})},`移動：${from.name??from.id} → ${target.name??target.id}，消耗${cost}燃料。`);
 }
-/** 招募確認才原子扣券／鑽石；失敗不改任何資源。 */
-export function recruitRun(run: any, tier: string, elf: any, cost: number, replaceIndex: number,destination:'team'|'warehouse'='team'): any | null {
-  if (run.pendingBattle||run.lastBattleResult||run.runOver||!Number.isFinite(cost) || cost<0 || !Number.isFinite(run.diamonds)||run.diamonds<cost || !(run.vouchers[tier]>0)) return null;
+/** 招募確認才原子扣券／鑽石；失敗不改任何資源。pay＝使用的招募令等級，或 'diamond'（只付鑽石）。 */
+export function recruitRun(run: any, pay: string, elf: any, cost: number, replaceIndex: number,destination:'team'|'warehouse'='team'): any | null {
+  const voucher = pay !== 'diamond';
+  if (run.pendingBattle||run.lastBattleResult||run.runOver||!Number.isFinite(cost) || cost<0 || !Number.isFinite(run.diamonds)||run.diamonds<cost || voucher&&!(run.vouchers?.[pay]>0)) return null;
   const team=[...run.runElves],warehouse=[...(run.warehouse??[])];
   if(destination==='warehouse')warehouse.push(elf);
   else if(replaceIndex>=0) {if(replaceIndex>=team.length)return null;warehouse.push(team[replaceIndex]);team[replaceIndex]=elf;}
   else {if(team.length>=6)return null;team.push(elf);}
-  return recordRunEvent({...run,diamonds:run.diamonds-cost,vouchers:{...run.vouchers,[tier]:run.vouchers[tier]-1},runElves:team,warehouse,recruitOffer:tier==='S'?null:run.recruitOffer},`招募${elf.name}至${destination==='warehouse'?'倉庫':'出戰'}，使用${tier}級令及${cost}鑽石。`);
+  return recordRunEvent({...run,diamonds:run.diamonds-cost,vouchers:voucher?{...run.vouchers,[pay]:run.vouchers[pay]-1}:run.vouchers,runElves:team,warehouse,recruitOffer:null},`招募${elf.name}至${destination==='warehouse'?'倉庫':'出戰'}，${voucher?`消耗${pay}級令 1 張`:`支付${cost}鑽石`}。`);
+}
+/**
+ * 燃料耗盡（2026-12-05）：目前節點已沒有可做的事、不在補給站、買不起燃料箱，且燃料不夠飛到任何一個節點 → 探索失敗。
+ */
+export const FUEL_BOX_COST = 100;
+export function isFuelStranded(run: any): boolean {
+  if (!run||run.pendingBattle||run.lastBattleResult||run.runOver||!Number.isFinite(run.fuel)) return false;
+  const layer=run.layers?.find((l: any)=>l.id===run.currentLayer);
+  const cur=layer?.nodes.find((n: any)=>n.status==='current') ?? layer?.nodes.find((n: any)=>n.id.endsWith('-start'));
+  if (!layer||!cur) return false;
+  if (cur.type==='heal'||cur.type==='shop'&&(run.saerBeans??0)>=FUEL_BOX_COST) return false;
+  const done=cur.occupied||cur.status==='occupied'||!['combat','elite','boss','event_chance','event_destiny','growth'].includes(cur.type);
+  if (!done) return false;
+  const costs=layer.nodes.filter((n: any)=>n.id!==cur.id).map((n: any)=>nodeTravelCost(cur,n)).filter((c: number|null): c is number=>c!==null);
+  return costs.length>0&&run.fuel<Math.min(...costs);
+}
+export function strandRun(run: any): any {
+  const result={isWin:false,outcome:'fuel_out',beans:0,exp:0,runOver:true,runResult:'fuel_out'};
+  return recordRunEvent({...run,runOver:true,runResult:'fuel_out',lastBattleResult:result},`燃料耗盡：剩餘 ${run.fuel} 點，無法前往任何節點，探索失敗。`);
 }

@@ -60,6 +60,7 @@ export const SEER_ID_OVERRIDES: Record<string, number> = {
  [normalizeName("晻藹夜靈.布萊克")]: 3539, // 使用者指定沿用混沌·布萊克立繪與動作
  [normalizeName("虯螭淵玄.索蘭特")]: 3536, // 借用暗之龍裔·索蘭特
  [normalizeName("聖靈奧斯卡")]: 1400599, // 皮膚599 創界衣缽·奧斯卡（使用者指定預設外觀；本體 3425）
+ [normalizeName("啟靈元神")]: 1400396, // 2026-12-05 使用者指定：夏日风情·启灵元神（原皮 3986 不使用）
  [normalizeName("起始災厄.潘朵拉")]: 1400893, // 2026-11-30 使用者指定：最新皮膚夜宴餘杯·潘多拉（本體 3396 不使用）
  [normalizeName("無序·怒殛")]: 925, // 2026-11-30 使用者指定：古爾扎迪進化，使用相同立繪
   '御天龍神·哈莫': 3809, // 本機 SeerAPI 索引：龍神哈莫，不冒用其他型態。
@@ -129,6 +130,9 @@ export const STATIC_FRONT_EVIDENCE: Record<string, string> = {
   '/seer/body/3425.png': '2026-11-16 已查看 SeerAPI 原圖 pet/body/3425.png：聖靈守護奧斯卡正面站姿，左右三色光球對稱，無側向。',
   '/seer/body/1400334.png': '2026-11-30 已查看 SeerAPI 原圖 pet/body/1400334.png：災厄萌妃Q版正面站姿，雙翼與光環左右對稱，臉朝正前。',
   '/seer/body/925.png': '2026-11-30 已查看 SeerAPI 原圖 pet/body/925.png：古爾扎迪岩石身軀正面，雙肩與雙拳左右對稱。',
+  '/seer/body/4000.png': '2026-12-05 已查看 SeerAPI 原圖 pet/body/4000.png：薇爾詩主體正面懸浮，四個分身與星環環繞，臉朝正前。',
+  '/seer/body/1400837.png': '2026-12-05 已查看 SeerAPI 原圖 pet/body/1400837.png：於生命中得見·薇爾詩坐於樹前正面構圖，臉朝正前。',
+  '/seer/body/1400427.png': '2026-12-05 已查看 SeerAPI 原圖 pet/body/1400427.png：冬雪感召·启灵元神正面站姿，禮服與冰晶左右對稱，臉朝正前略偏。',
   '/elf-art/unknown_myth_ghost_body.png': '已查看 public/elf-art/unknown_myth_ghost_body.png：正面鬼影，無左右側向；原圖與雙方截圖見 review-20261026/static-custom.txt。',
   '/elf-art/unknown_myth_ghost_body.webp': '2026-11-29 由 unknown_myth_ghost_body.png 無損比例轉 WebP（效能），畫面與朝向同原圖：正面鬼影。',
 };
@@ -205,6 +209,10 @@ export const BODY_SOURCE_FACING: Record<string, SpriteFacing> = {
  "/seer/body/1400887.png": "left", // 2026-11-21 逐圖核對：龍首朝畫面左（聖貫宙合）
  "/seer/body/3536.png": "front", // 2026-11-21 逐圖核對：雙翼展開正面站姿
  "/seer/body/1400599.png": "left", // 2026-11-16 逐圖核對：頭部朝畫面左
+ "/seer/body/1400396.png": "right", // 2026-12-05 逐圖核對：臉與視線朝畫面右（夏日风情·启灵元神）
+ "/seer/body/1400427.png": "front", // 2026-12-05 逐圖核對：正面站姿（冬雪感召·启灵元神）
+ "/seer/body/4000.png": "front", // 2026-12-05 逐圖核對：正面懸浮（薇爾詩）
+ "/seer/body/1400837.png": "front", // 2026-12-05 逐圖核對：正面坐姿（於生命中得見·薇爾詩）
  "/seer/body/1400893.png": "left", // 2026-11-30 逐圖核對：身體與持杯手偏向畫面左（夜宴餘杯·潘多拉）
  "/seer/body/1400334.png": "front", // 2026-11-30 逐圖核對：Q版正面對稱（災厄萌妃）
  "/seer/body/925.png": "front", // 2026-11-30 逐圖核對：岩石身軀正面對稱（古爾扎迪）

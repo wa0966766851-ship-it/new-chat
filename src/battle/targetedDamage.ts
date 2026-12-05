@@ -5,6 +5,7 @@ import type { BattleEventContext } from '../effects/types';
 import { isTeamRegistryKey } from './stateScopes';
 import {getAttackImmunity,ignoresAttackImmunity} from './attackImmunity';
 import {hasDamageTargetTransfer,transferredDamageTargets} from './damageTargeting';
+import {isolationBlocks,isolationNote} from './isolation';
 
 /** 用同一傷害管線投影指定持有者，僅讀取投影、不改在場指標。 */
 export function targetedDamageAPI(shared: SharedContextDeps): NonNullable<BattleEventContext['applyDamageToElf']> {
@@ -14,6 +15,8 @@ export function targetedDamageAPI(shared: SharedContextDeps): NonNullable<Battle
     if (!target) return 0;
     const current=shared.syncStateRef.current;
     const source=current[`${shared.side}Team`].find(e=>(e.battleId||e.id)===(shared.self.battleId||shared.self.id))||shared.self;
+    // 孤立標記（battle/isolation）：場上／場下不能互相指定為附加效果的對象。
+    if(isolationBlocks(current,shared.side,source,side,id,type==='true'?'true':'nontrue')){shared.pushEffect({type:'log',side:shared.side,data:{text:isolationNote(current,shared.side,source),type:'effect'}});return 0;}
     if(side!==shared.side&&hasDamageTargetTransfer(source)){
       const ctx=shared.getBattleEventContext(shared.side,true,shared.moveIndex,source);
       const targets=transferredDamageTargets(source,shared.side,side,current[`${shared.side}Team`],1,ctx.rng||Math.random);

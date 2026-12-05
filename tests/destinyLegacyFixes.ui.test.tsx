@@ -54,7 +54,7 @@ try {
   assert.ok(!/730|601|679|≤\s*600/.test(intro), '介紹頁不得殘留舊分級門檻');
   const rules = document.querySelector('[data-testid="rank-rules"]')!.textContent!;
   for (const line of describeAllRankRules().split('\n')) assert.ok(rules.includes(line), `規則文字應含：${line}`);
-  assert.ok(rules.includes(String(DISPLAY_RANK_RULES.aTotalThreshold))); for (const n of DISPLAY_RANK_RULES.cNames) assert.ok(rules.includes(n));
+  assert.ok(rules.includes(String(DISPLAY_RANK_RULES.sScore)) && rules.includes(String(DISPLAY_RANK_RULES.aScore))); for (const n of DISPLAY_RANK_RULES.cNames) assert.ok(rules.includes(n));
   assert.ok(!/MONTE CARLO|MARKOV|Φ-MATRIX/.test(intro)); console.log('通過：D-03 介紹頁規則由規則表產生；D-10 介紹頁無 emoji');
   // 規則表改動會同步：C 名單每個名稱都在 C 規則文字內
   assert.ok(describeAllRankRules().includes(DISPLAY_RANK_RULES.cNames[0]));

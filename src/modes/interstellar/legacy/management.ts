@@ -4,13 +4,26 @@ import {TITLE_CATALOG} from '../../../data/titles';
 import {isAliveBySurvivalRule} from '../../../battle/survivalRules';
 import {recordRunEvent} from './journal';
 import {snapshotRunMember} from './battleSnapshot';
+import {getElfDisplayRank} from '../../../utils/elfDisplayRank';
 export const EQUIPMENT_CHANGE_COST=100;
 export const canManageRun=(run:any)=>!run.pendingBattle&&!run.lastBattleResult&&!run.runOver;
 export const memberKey=(elf:Elf,index:number)=>elf.battleId||`legacy:${index}:${elf.id}`;
-export const legacyGrade=(e:Elf)=>{const n=Object.values(e.baseStats).reduce((a,b)=>a+b,0);return n>=710?'SS':n>=690?'S':n>=650?'A':n>=580?'B':'C';};
+/**
+ * 招募（2026-12-05 重做）：分級改用命運之輪等級（S／A／B／C，見 utils/elfDisplayRank）。
+ * - 招募令：X 級令可自選任一隻 X 級或更低等級的精靈，消耗 1 張令，不收鑽石。
+ * - 鑽石招募：不需要令，依等級付鑽石（開局即可使用）。
+ * 舊版「S 級令三選一」取消，所有等級都可自由挑選。
+ */
+export type RecruitTier='C'|'B'|'A'|'S';
+export type RecruitPayment=RecruitTier|'diamond';
+const TIER_ORDER:Record<RecruitTier,number>={C:0,B:1,A:2,S:3};
+export const RECRUIT_DIAMOND_PRICE:Record<RecruitTier,number>={C:1,B:2,A:4,S:8};
+export const legacyGrade=(e:Elf):RecruitTier=>getElfDisplayRank(e);
 export const usableRecruit=(e:Elf)=>!!e?.skills?.length&&Object.values(e.baseStats??{}).length===6&&Object.values(e.baseStats).every(n=>Number.isFinite(n)&&n>0);
-export const matchesLegacyVoucher=(elf:Elf,tier:'C'|'B'|'A'|'S')=>usableRecruit(elf)&&(tier==='S'?Object.values(elf.baseStats).reduce((a,b)=>a+b,0)>=650:tier==='C'?legacyGrade(elf)==='C':tier==='B'?['C','B'].includes(legacyGrade(elf)):['C','B','A'].includes(legacyGrade(elf)));
-export const legacyRecruitPrice=(e:Elf,modifiers:readonly string[])=>({SS:5,S:3,A:1,B:0,C:0}[legacyGrade(e)])+(modifiers.includes('cost_recruit')?1:0);
+export const matchesLegacyVoucher=(elf:Elf,tier:RecruitTier)=>usableRecruit(elf)&&TIER_ORDER[legacyGrade(elf)]<=TIER_ORDER[tier];
+/** 招募價格：用令免鑽石；鑽石招募依等級，難度詞綴「招募加價」另加 1。 */
+export const legacyRecruitPrice=(e:Elf,modifiers:readonly string[],pay:RecruitPayment='diamond')=>pay==='diamond'?RECRUIT_DIAMOND_PRICE[legacyGrade(e)]+(modifiers.includes('cost_recruit')?1:0):0;
+export const canRecruitWith=(elf:Elf,pay:RecruitPayment)=>pay==='diamond'?usableRecruit(elf):matchesLegacyVoucher(elf,pay);
 export function changeRunEquipment(run:any,type:'suit'|'title',id:string):any|null{
  if(!canManageRun(run)||!(type==='suit'?SUIT_CATALOG:TITLE_CATALOG)[id]||!Number.isFinite(run.saerBeans)||run.saerBeans<EQUIPMENT_CHANGE_COST||run.equipType===type&&run.equipId===id)return null;
  return recordRunEvent({...run,equipType:type,equipId:id,saerBeans:run.saerBeans-EQUIPMENT_CHANGE_COST},`更換裝備：${(type==='suit'?SUIT_CATALOG:TITLE_CATALOG)[id].name}，支付${EQUIPMENT_CHANGE_COST}賽爾豆。`);
@@ -35,6 +48,7 @@ export function restoreExpeditionMember(e:Elf,run?:any):Elf{
  const projected=run?snapshotRunMember(run,e):e;
  return {...e,maxHp:projected.maxHp,calculatedStats:projected.calculatedStats,currentHp:projected.maxHp,explorationVitals:true,skills:projected.skills.map(s=>({...s,pp:s.maxPp??s.pp}))};
 }
+/** 舊版 S 級三選一（已停用，僅保留讀取舊存檔）。 */
 export type RecruitOffer={elfId:string;isTemp:boolean}[];
 export function ensureSRecruitOffer(run:any,pool:Elf[],random:()=>number=Math.random):any{
  if(!canManageRun(run)||!(run.vouchers?.S>0))return run;

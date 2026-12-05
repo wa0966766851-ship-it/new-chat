@@ -283,6 +283,7 @@ export interface BattleEventContext {
   actionId?: number;
   specialMode?: 'destiny' | 'interstellar';
   fieldId?:string;
+  fieldEnvironment?: import('../battle/fieldEnvironment').FieldEnvironment;
   statusResistanceReduction?:{maxBase:number;amount:number};
   applyTrueDamageToElf?: (side: "p1" | "p2", targetId: string, amount: number, label?: string) => void;
   applyHealToElf?: (side: 'p1' | 'p2', targetId: string, amount: number, opts?: SettlementOptions) => void;
@@ -309,6 +310,8 @@ export interface BattleEventContext {
   moveIndex?: number;
   activeP1: Elf;
   activeP2: Elf;
+  /** 重複結算的狀態簽章（battle/repeatSettlement）。 */
+  sideSignature?: (side: 'p1' | 'p2') => string;
   p1Timers?: any[];
   p2Timers?: any[];
   rng?: () => number;

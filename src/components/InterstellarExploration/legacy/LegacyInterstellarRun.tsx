@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { loadRun, saveRun, prepareBattle, settleStoredBattle, consumePotion, moveRun, newRunId, recruitRun,acknowledgeBattleResult } from "../../../modes/interstellar/legacy/runState";
+import { loadRun, saveRun, prepareBattle, settleStoredBattle, consumePotion, moveRun, newRunId, recruitRun, isFuelStranded, strandRun,acknowledgeBattleResult } from "../../../modes/interstellar/legacy/runState";
 import {usePageBack} from '../../../shell/pageBack';
 import { generateLayerMap,nodeTravelCost } from "../../../modes/interstellar/legacy/map";
 import { buildExplorationSnapshot,snapshotRunMember } from "../../../modes/interstellar/legacy/battleSnapshot";
@@ -9,7 +9,7 @@ import VoyageRunHeader from "./VoyageRunHeader";
 import VoyageBag from "./VoyageBag";
 import VoyageRecruit from "./VoyageRecruit";
 import VoyageEquipmentDialog from "./VoyageEquipmentDialog";
-import {changeRunEquipment,moveRunMember,setRunStarter,restoreExpeditionMember,ensureSRecruitOffer,legacyRecruitPrice,matchesLegacyVoucher} from "../../../modes/interstellar/legacy/management";
+import {changeRunEquipment,moveRunMember,setRunStarter,restoreExpeditionMember,legacyRecruitPrice,canRecruitWith,legacyGrade,type RecruitPayment} from "../../../modes/interstellar/legacy/management";
 import { isAliveBySurvivalRule } from "../../../battle/survivalRules";
 
 import { ElfAvatar, TypeIcon } from "../../SeerImages";
@@ -331,10 +331,8 @@ export default function InterstellarRun({
   // Initial Elf Generation (Starts with 3 B-grade Elves as requested)
   useEffect(() => {
     if (runElves.length === 0 && warehouse.length===0 && allElves.length > 0) {
-      const bPool = allElves.filter(e => {
-        const total = getStatsTotal(e.baseStats);
-        return total >= 580 && total <= 630;
-      });
+      // 2026-12-05：起始 3 隻改用命運之輪 B 級（原本的種族值 580–630 區間在現有圖鑑裡沒有精靈，等於全圖鑑隨機）。
+      const bPool = allElves.filter(e => !e.isExtra && legacyGrade(e) === 'B' && canRecruitWith(e, 'diamond'));
       const pool = bPool.length >= 3 ? bPool : allElves;
 
       const selected: Elf[] = [];
@@ -349,6 +347,8 @@ export default function InterstellarRun({
         });
       }
       setRunElves(selected);
+      // 開局直接打開招募：可用起始鑽石依等級招募，或用 C 級令自選。
+      setActiveAction("recruit");
     }
   }, [allElves, runElves.length,warehouse.length]);
 
@@ -452,15 +452,23 @@ export default function InterstellarRun({
     const saved=saveRun(localStorage,next);revision.current=saved.revision;
     setRunElves(saved.runElves);setWarehouse(saved.warehouse??[]);setRecruitOffer(saved.recruitOffer??null);setChronicle(saved.chronicle??[]);setDiamonds(saved.diamonds);setVouchers(saved.vouchers);setSaerBeans(saved.saerBeans);setEquipType(saved.equipType);setEquipId(saved.equipId);return true;
   };
-  const confirmRecruit=(elf:Elf,tier:'C'|'B'|'A'|'S',isTemp:boolean,destination:'team'|'warehouse',replaceIndex:number)=>{
+  const confirmRecruit=(elf:Elf,pay:RecruitPayment,_isTemp:boolean,destination:'team'|'warehouse',replaceIndex:number)=>{
     if(movementLock.current)return false;const run=getRunSnapshot();
-    if(tier==='S'&&!run.recruitOffer?.some((o:any)=>o.elfId===String(elf.id)&&o.isTemp===isTemp))return false;
-    if(!allElves.some(e=>String(e.id)===String(elf.id))||!matchesLegacyVoucher(elf,tier)||tier!=='S'&&isTemp)return false;
+    if(!allElves.some(e=>String(e.id)===String(elf.id))||!canRecruitWith(elf,pay))return false;
     const fresh=buildExplorationSnapshot({...elf,explorationVitals:false,battleId:newRunId()},elf.baseStats);
-    const next=recruitRun(run,tier,fresh,isTemp?0:legacyRecruitPrice(elf,selectedModifiers),replaceIndex,destination);
+    const next=recruitRun(run,pay,fresh,legacyRecruitPrice(elf,selectedModifiers,pay),replaceIndex,destination);
     if(!applyManagedRun(next))return false;movementLock.current=true;queueMicrotask(()=>{movementLock.current=false;});
     setActiveAction(null);setActionOutcome('招募成功，'+elf.name+'已加入'+(destination==='warehouse'?'倉庫':'出戰隊伍')+'。');return true;
   };
+
+  // 燃料耗盡：沒有事可做、不在補給站、買不起燃料箱、也飛不到任何節點 → 探索失敗（見 runState.isFuelStranded）。
+  useEffect(()=>{
+    if(activeAction||movementLock.current)return;
+    const run=getRunSnapshot();if(!isFuelStranded(run))return;
+    const current=loadRun(localStorage);if(current&&(current.runId!==run.runId||current.revision>run.revision))return;
+    const next=strandRun(run),saved=saveRun(localStorage,next);revision.current=saved.revision;
+    setChronicle(saved.chronicle??[]);setLastBattleResult(saved.lastBattleResult);
+  },[fuel,layers,saerBeans,pendingBattle,lastBattleResult,activeAction]);
 
   const launchStoredBattle=(saved:any)=>{
     const finalMaxPotions=effectiveMaxPotionUsage;
@@ -599,7 +607,6 @@ export default function InterstellarRun({
             </div>
           )}
 
-          {activeAction==='recruit'&&<VoyageRecruit run={getRunSnapshot()} pool={allElves} onOffer={()=>applyManagedRun(ensureSRecruitOffer(getRunSnapshot(),allElves))} onRecruit={confirmRecruit} onClose={()=>setActiveAction(null)}/>}
 
           {activeAction === "shop" && (
             <div data-voyage-overlay className="absolute inset-0 z-[60] flex items-center justify-center p-6">
@@ -1090,7 +1097,7 @@ export default function InterstellarRun({
                     {lastBattleResult.isWin ? <Trophy className="w-14 h-14" /> : <Skull className="w-14 h-14" />}
                   </div>
                   <h3 className="text-4xl font-black text-white mb-2 relative z-10">
-                    {lastBattleResult.isWin ? "戰鬥勝利！" : lastBattleResult.outcome === "exit" ? "已退出戰鬥" : lastBattleResult.outcome === "draw" ? "戰鬥平手" : "戰鬥失敗"}
+                    {lastBattleResult.isWin ? "戰鬥勝利！" : lastBattleResult.outcome === "fuel_out" ? "燃料耗盡" : lastBattleResult.outcome === "exit" ? "已退出戰鬥" : lastBattleResult.outcome === "draw" ? "戰鬥平手" : "戰鬥失敗"}
                   </h3>
                   <p className="text-slate-500 text-xs font-bold uppercase tracking-[0.2em] relative z-10">Sector Mission Complete</p>
 
@@ -1152,6 +1159,8 @@ export default function InterstellarRun({
 
           {showEquipSwitcher&&<VoyageEquipmentDialog run={getRunSnapshot()} onChange={handleChangeEquip} onClose={()=>setShowEquipSwitcher(false)}/>}
         </AnimatePresence>
+        {/* 招募視窗放在 AnimatePresence 外（2026-12-05 修正）：AnimatePresence 以 key 追蹤子元素，沒有 key 的招募視窗一掛上就被移除，所以以前按「招募精靈」看不到視窗。 */}
+        {activeAction==='recruit'&&<VoyageRecruit run={getRunSnapshot()} pool={allElves} onRecruit={confirmRecruit} onClose={()=>setActiveAction(null)}/>}
         {/* Map View: Metro Map Implementation */}
         <div className="voyage-map-view" data-testid="voyage-map-view"><div className="voyage-map-heading"><h2>航線圖</h2><span>任選目的地 · 按直線距離消耗燃料</span></div>
           <div className="voyage-map-canvas">
