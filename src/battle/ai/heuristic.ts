@@ -5,6 +5,7 @@ import { getTypeMatchup } from '../../utils/statCalculator';
 import { BATTLE_ITEMS, getStatuses } from '../../utils/battleHelpers';
 import { isZeroPpExempt } from '../ppExemptions';
 import { AI_EASY, AI_DEFAULT, AI_HARD, scoreActions, decideForcedSwitch, type AIDeps, type AIContext } from './legacyScoring';
+import { strategyAdjustment } from './hooks';
 import { visibleSkills } from '../viewerPerspective';
 import { canonicalStatusName } from '../../effects/statusIdentity';
 import { StatusRegistry } from '../../effects/statusRegistry';
@@ -77,5 +78,12 @@ export function heuristicRanking(request: DecisionRequest): CandidateReport[] {
       : (score?.score ?? (action.kind === 'item' ? -30 : 0)) + deferred;
     return { action, label: actionLabel(state, side, action), score: value, positionDelta: 0, strategyBonus: 0,
       reason: deferred > 0 ? `指定下次幻化對象的長期潛力；${score?.reason || '本回合無需補血'}` : score?.reason || (request.forced ? '合法存活替補' : '合法候選，尚未推演'), samples: 0, worst: value, parts: [] };
+  }).map(c => {
+    // 與 search.ts 的最終排名共用 gamePlan 大局觀先驗，讓 draft（模型看的）與最終 report 同源。
+    try {
+      const strategic = strategyAdjustment(state, request.side, c.action);
+      // bonus 存在 strategyBonus 供模型/上游讀取；不改 score，避免 search.ts 最終排名重複計分。
+      return { ...c, strategyBonus: strategic.bonus, reason: strategic.reason || c.reason };
+    } catch { return c; }
   }).sort((a, b) => b.score - a.score || actionKey(a.action).localeCompare(actionKey(b.action)));
 }
