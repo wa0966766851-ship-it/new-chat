@@ -1484,14 +1484,14 @@ function BattleScreenBody(props: BattleScreenUIProps) {
     { key: "SKILLS", label: "戰鬥" }, { key: "TEAM", label: "精靈" }, { key: "ITEMS", label: "道具" }, { key: "EFFECTS", label: "效果" },
   ];
 
-  const renderBattleControls = (game: boolean) => (
+  const renderBattleControls = (game: boolean, circle = false) => (
     <BattleControls paused={props.paused} onPause={props.onPauseToggle} auto={isAutoBattle}
       onAuto={props.onAutoBattleToggle} canPass={canPass} onPass={doPass}
       passMode={passMode} onPassMode={togglePassMode}
       onDisplay={() => setShowDisplaySettings(true)}
       onSettings={() => window.dispatchEvent(new CustomEvent('open-settings', { detail: { tab: 'battle' } }))}
       onInspect={game ? () => setGInspector(true) : undefined}
-      onLayout={() => layoutPrefs.setStyle(game ? 'classic' : 'game')} game={game} />
+      onLayout={() => layoutPrefs.setStyle(game ? 'classic' : 'game')} game={game} variant={circle ? 'circle' : 'inline'} />
   );
 
   const renderFixedLayout = () => (
@@ -2052,8 +2052,9 @@ function BattleScreenBody(props: BattleScreenUIProps) {
         ))}
         <div style={{ zIndex: Z.HUD }} className="absolute top-2 left-1/2 -translate-x-1/2">{renderGameMatch()}</div>
 
-        <div style={{ zIndex: Z.CONTROLS + 1 }} className="absolute bottom-3 right-4 pointer-events-auto">
-          {renderBattleControls(true)}
+        {/* 對戰控制圓圈：放在指令列上方，展開往下，避免遮住上方印記／buff。 */}
+        <div style={{ zIndex: Z.CONTROLS + 2 }} className="btg-controls-circle-anchor absolute bottom-[216px] right-4 pointer-events-auto">
+          {renderBattleControls(true, true)}
         </div>
 
         {/* 戰報 */}

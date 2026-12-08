@@ -104,6 +104,9 @@ export default function StartScreen(props: StartScreenProps) {
             host={hostPlayer} setHost={h => onHostPlayerChange?.(h)} format={battleFormat} setFormat={setBattleFormat}
             banCount={banCount} setBanCount={setBanCount} pickCount={pickCount} setPickCount={setPickCount}
             peakRules={battleFormat.startsWith('peak') && peakRules.usePool ? peakRules : undefined}
+            onPeakRulesChange={setPeakRules}
+            allElves={allElves}
+            battleFormat={battleFormat}
             sides={{
               p1: { team:p1Preview, starterId:p1StarterId, annual:p1AnnualBonus, suit:p1Suit, eyewear:p1Eyewear, title:p1Title,
                 presets:backpackPresets, hasRecord:!!lastUsedRecord?.team?.length, setAnnual:setP1AnnualBonus,

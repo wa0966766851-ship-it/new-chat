@@ -412,4 +412,17 @@
   border-color: var(--g-line, #334155); box-shadow: 0 6px 24px #0008;
 }
 .battle-controls-options { display: flex; flex-wrap: wrap; gap: .35rem; }
+/* 對戰控制圓圈（game 模式）：圓形 trigger，面板往下展開不遮上方印記。 */
+.battle-controls-circle .battle-controls-trigger {
+  width: 44px; height: 44px; padding: 0; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--g-panel, #101926); border: 1px solid var(--g-line, #334155);
+  box-shadow: 0 3px 12px #0008; cursor: pointer;
+}
+.battle-controls-circle .battle-controls-trigger[data-active="true"] { border-color: var(--g-accent, #38bdf8); color: var(--g-accent, #7dd3fc); }
+.battle-controls-circle .battle-controls-panel {
+  top: calc(100% + .4rem); bottom: auto; right: 0;
+  width: min(22rem, calc(100vw - 2rem)); max-height: min(48dvh, 20rem);
+}
+.btg-controls-circle-anchor { z-index: 60; }
 .battle-controls-panel [aria-pressed="true"] { border-color: var(--g-accent, #38bdf8); color: var(--g-accent, #7dd3fc); }

@@ -15,6 +15,12 @@ export type PoolTier = 'banned' | 'limit2' | 'limit3' | 'free';
 export const POOL_TIERS: PoolTier[] = ['banned', 'limit2', 'limit3', 'free'];
 export const POOL_LABEL: Record<PoolTier, string> = { banned: '禁止', limit2: '限二（≤2）', limit3: '限三（≤3）', free: '不限' };
 export const POOL_LIMIT: Record<PoolTier, number> = { banned: 0, limit2: 2, limit3: 3, free: Infinity };
+/**
+ * 池內容量（2026-12-08 使用者裁定）：每個池子最多容納的精靈數。
+ * 超過容量時自動拆成同種類的 A／B／C… 池，讓每池都不超額。
+ * 與 POOL_LIMIT（出戰時該池最多帶幾隻）是兩件事。
+ */
+export const POOL_CAPACITY: Record<PoolKind, number> = { banned: 3, limit2: 6, limit3: 12 };
 /** 背包圖標文字。 */
 export const POOL_BADGE: Record<Exclude<PoolTier, 'free'>, string> = { banned: '禁', limit2: '限2', limit3: '限3' };
 export type PoolKind = Exclude<PoolTier, 'free'>;
@@ -93,7 +99,6 @@ export function sanitizePoolGroups(raw: unknown): PoolGroup[] | undefined {
     if (!g || typeof g !== 'object') continue;
     const { id, kind, name } = g as Record<string, unknown>;
     if (typeof id !== 'string' || !POOL_ID.test(id) || id === 'free' || seen.has(id) || !isTier(kind) || kind === 'free') continue;
-    if (kind === 'banned' && out.some(x => x.kind === 'banned')) continue;
     seen.add(id); out.push({ id, kind, name: typeof name === 'string' && name.trim() ? name.trim().slice(0, 12) : POOL_LABEL[kind] });
   }
   return out.length ? out : undefined;
@@ -108,7 +113,7 @@ export function setElfPool(rules: PeakRuleSet, elf: Elf, groupId: string): PeakR
 const KIND_LETTERS = 'ABCDEFGHIJKL';
 export function addPoolGroup(rules: PeakRuleSet, kind: PoolKind): PeakRuleSet {
   const groups = [...poolGroups(rules)];
-  if (groups.length >= MAX_POOL_GROUPS || (kind === 'banned' && groups.some(g => g.kind === 'banned'))) return rules;
+  if (groups.length >= MAX_POOL_GROUPS) return rules;
   const same = groups.filter(g => g.kind === kind).length;
   let n = 0, id = `${kind}-${n}`; while (groups.some(g => g.id === id)) id = `${kind}-${++n}`;
   groups.push({ id, kind, name: kind === 'banned' ? '禁止池' : `${kind === 'limit2' ? '限二' : '限三'} ${KIND_LETTERS[same] ?? same + 1}` });
@@ -186,4 +191,49 @@ export function canAddToPeakTeam(team: Elf[], elf: Elf, rules: PeakRuleSet): boo
   if (!rules.usePool) return true;
   const g = poolGroupOf(elf, rules); if (!g) return true;
   return team.filter(e => poolGroupOf(e, rules)?.id === g.id).length < poolLimitOf(g);
+}
+
+/**
+ * 依容量自動分配（2026-12-08 使用者裁定）：
+ * 把每隻精靈依預設分級（S→限二、A→限三、其餘→不限）歸類，
+ * 同種類超過容量就拆成 A／B／C… 池，每池不超過 POOL_CAPACITY。
+ * 已手動指定的精靈維持原池；只重排「未指定」與「超過容量」的部分。
+ */
+export function autoSplitPools(rules: PeakRuleSet, elves: Elf[]): PeakRuleSet {
+  const list = elves.filter(e => e && !e.isExtra);
+  const groups: PoolGroup[] = [], pool: Record<string, string> = {};
+  const used: Record<string, number> = {};
+  const letters = 'ABCDEFGHIJKL';
+  const ensure = (kind: PoolKind): PoolGroup => {
+    const n = used[kind] = (used[kind] ?? -1) + 1;
+    const cap = POOL_CAPACITY[kind];
+    // 沿用既有同名池，否則建立
+    const want = kind === 'banned' ? (n === 0 ? '禁止池' : `禁止 ${letters[n]}`) : `${kind === 'limit2' ? '限二' : '限三'} ${letters[n] ?? n + 1}`;
+    const exist = poolGroups(rules).find(g => g.name === want && g.kind === kind);
+    const g: PoolGroup = exist ? { ...exist } : { id: `${kind}-${n}`, kind, name: want };
+    groups.push(g);
+    return g;
+  };
+  const assign = (kind: PoolKind, bucket: Elf[]) => {
+    const cap = POOL_CAPACITY[kind];
+    let g: PoolGroup | null = null, inPool = 0;
+    for (const e of bucket) {
+      if (!g || inPool >= cap) { g = ensure(kind); inPool = 0; }
+      pool[baseElfId(e)] = g.id; inPool++;
+    }
+  };
+  const buckets: Record<PoolKind, Elf[]> = { banned: [], limit2: [], limit3: [] };
+  for (const e of list) {
+    const explicit = rules.pool[baseElfId(e)];
+    const g = explicit && explicit !== 'free' ? poolGroups(rules).find(x => x.id === explicit) : undefined;
+    if (explicit === 'free') continue; // 明確設為不限者保留
+    const dflt = defaultPoolTier(e);
+    if (!g && dflt === 'free') continue; // 不分級的精靈留在不限
+    const kind: PoolKind = g ? g.kind : dflt as PoolKind;
+    buckets[kind].push(e);
+  }
+  // 禁止池容量小，先分；限二、限三依序
+  for (const kind of ['banned', 'limit2', 'limit3'] as PoolKind[]) if (buckets[kind].length) assign(kind, buckets[kind]);
+  const merged = groups.length ? groups : [...DEFAULT_POOL_GROUPS];
+  return { ...rules, pools: merged, pool };
 }

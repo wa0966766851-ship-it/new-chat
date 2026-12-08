@@ -33,7 +33,7 @@ export function PeakRulesPanel({ rules, onChange, elves, onPreset, readOnly, tea
       <label><input type="checkbox" disabled={readOnly} checked={rules.usePool} onChange={e => onChange({ ...rules, usePool: e.target.checked })} /> 限制池</label>
       <label><input type="checkbox" disabled={readOnly} checked={!!rules.usePoints} onChange={e => onChange(e.target.checked ? { ...rules, usePoints: true, budget: rules.budget ?? DEFAULT_BUDGET } : { ...rules, usePoints: undefined, budget: undefined })} /> 競技點</label>
     </div>}
-    {rules.usePool && <details open={openPools} onToggle={e => setOpenPools((e.target as HTMLDetailsElement).open)}><summary className="cursor-pointer text-cyan-200" title="禁止池不可帶；限二池最多 2 隻、限三池最多 3 隻（各池分開計算）。未指定：S 級＝限二、A 級＝限三">限制池 · {poolGroups(rules).length} 個池</summary>
+    {rules.usePool && <details open onToggle={e => setOpenPools((e.target as HTMLDetailsElement).open)}><summary className="cursor-pointer text-cyan-200" title="禁止池不可帶；限二池最多 2 隻、限三池最多 3 隻（各池分開計算）。未指定：S 級＝限二、A 級＝限三">限制池 · {poolGroups(rules).length} 個池</summary>
       {team && team.length > 0 && <div className="py-1"><PoolUsageBar team={team} rules={rules} label="背包" /></div>}
       <div className="py-2"><Suspense fallback={null}><PoolManager rules={rules} onChange={onChange} elves={elves} team={team} readOnly={readOnly} /></Suspense></div>
     </details>}

@@ -10,6 +10,7 @@ import { bindInitialCounterparts } from '../battle/illusionPresentation';
 import React, { useState, useEffect, useMemo } from "react";
 import { useElfFilter } from './shared/ElfPicker';
 import { withAnnualBonus } from '../utils/elfStats';
+import { getElfDisplayRank } from '../utils/elfDisplayRank';
 import { readAnnualBonus, writeAnnualBonus } from '../battle/annualBonusPreference';
 import { swapSlots } from '../utils/slotSwap';
 import { Elf, BattleMode, Inscription } from "../types";
@@ -852,7 +853,9 @@ export function useBackpackController(props: StartScreenProps) {
                     <span className="font-bold text-slate-200 text-xs truncate" title={elf?.name}>
                       {elf?.name}
                     </span>
-                    {poolRules && <PoolBadge elf={elf} rules={poolRules} over={overIds?.has(String(elf.battleId || elf.id))} />}
+                    {poolRules
+                      ? <PoolBadge elf={elf} rules={poolRules} over={overIds?.has(String(elf.battleId || elf.id))} />
+                      : elf && <span className="rank-mini text-[10px] font-black px-1 rounded border border-amber-500/40 text-amber-300 bg-amber-500/10" title="命運之輪等級">{getElfDisplayRank(elf)}</span>}
                   </div>
                   <div className="flex items-center gap-1">
                     <button
