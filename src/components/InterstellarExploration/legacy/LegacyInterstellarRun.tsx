@@ -520,7 +520,10 @@ export default function InterstellarRun({
     // Scale up stats per layer after layer 1 (+20% base stat multiplier per layer)
     const scaling = 1 + (currentLayer - 1) * 0.2;
     const isBossRage = selectedModifiers.includes("strong_boss") && currentNode.type === "boss";
-    const extraBossScaling = isBossRage ? 1.2 : 1;
+    // 遠航 boss 強化（2026-12-06）：守護者原本與一般精靈共用 1+0.2/層 的曲線，實測偏軟。
+    // 基本再 ×1.8；strong_boss 挑戰條件由 1.2 提到 1.5（合計 ×2.7），讓首領戰有壓力但不出現秒殺。
+    const bossBase = currentNode.type === "boss" ? 1.8 : 1;
+    const extraBossScaling = bossBase * (isBossRage ? 1.5 : 1);
 
     for (let i = 0; i < count; i++) {
       const e = pool[Math.floor(Math.random() * pool.length)];

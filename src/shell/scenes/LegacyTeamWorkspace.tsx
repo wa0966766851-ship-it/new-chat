@@ -10,6 +10,8 @@ import { ElfCardSheet } from '../art/ElfCardSheet';
 import { newestElfKeys } from '../elfPool';
 import { AegisBackdrop } from '../art/backdrop';
 import { FreeBattleSetupPanel } from '../../components/FreeBattleSetupPanel';
+import { PoolBadge, PoolUsageBar, overPoolIds } from '../../components/PoolBadges';
+import type { PeakRuleSet } from '../../battle/peakRuleSet';
 import { Swords, Shield, Package, Shirt, Glasses, Award, ArrowLeftRight, Move, Star, Layers, X, ArrowLeft, Library, Settings2, Plus, Save, FolderOpen, Copy, Dices, Trash2, ShieldOff, Network } from 'lucide-react';
 
 export type WorkspaceSide = 'p1' | 'p2';
@@ -41,6 +43,8 @@ export interface LegacyTeamWorkspaceProps {
   heal?: () => void;
   /** 雙人連線：用目前 P1 背包匹配或邀請對手。 */
   online?: () => void;
+  /** 所在模式套用限制池時才傳入：背包格顯示禁／限2／限3 圖標與各池使用量。 */
+  peakRules?: PeakRuleSet;
 }
 
 /** 只有呈現與選取狀態；所有隊伍、配裝、存檔與開戰操作都由原 StartScreen 提供。 */
@@ -107,9 +111,10 @@ export function LegacyTeamWorkspace(p: LegacyTeamWorkspaceProps) {
       </div>
       <div className="workspace-teams grid grid-cols-2 gap-2 items-start">
         {(['p1','p2'] as const).map(side => {
-          const s = p.sides[side];
+          const s = p.sides[side], over = p.peakRules ? overPoolIds(s.team, p.peakRules) : null;
           return <section key={side} data-team-side={side} data-mobile-hidden={mobileSide !== side} aria-label={`${side.toUpperCase()} 隊伍`} className="workspace-team min-w-0 p-2 flex flex-col gap-2">
             <div className="workspace-team-heading flex flex-wrap items-center gap-2"><h2 className="font-bold"><Shield size={18} aria-hidden="true"/>{side.toUpperCase()} · {s.team.length}/12</h2><label className="text-xs"><input type="checkbox" checked={s.annual} onChange={e=>s.setAnnual(e.target.checked)}/> 年費全能力＋10</label></div>
+            {p.peakRules&&<PoolUsageBar team={s.team} rules={p.peakRules} label="限制池"/>}
             <div className="flex flex-wrap gap-1">
     <button className={iconBtn} title="保存紀錄" aria-label="保存紀錄" onClick={s.save}><Save size={15}/></button>
     <button className={iconBtn} title="載入紀錄" aria-label="載入紀錄" onClick={s.load} disabled={!s.hasRecord}><FolderOpen size={15}/></button>
@@ -125,7 +130,7 @@ export function LegacyTeamWorkspace(p: LegacyTeamWorkspaceProps) {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-1.5">
                 {Array.from({length:6},(_,i)=>i+z*6).map(index=>{const e=s.team[index];const id=e?.battleId || '';return <div key={index} data-workspace-slot={`${side}-${index}`} data-starter={!!e&&id===s.starterId} data-zone={z===0?'active':'standby'} draggable={!!e} onDragStart={()=>setDragged({side,index})} onDragEnd={()=>setDragged(null)} onDragOver={ev=>ev.preventDefault()} onDrop={ev=>{ev.preventDefault();if(dragged?.side===side)s.swap(dragged.index,index);setDragged(null);}} className={`workspace-slot min-w-0 p-2 rounded-lg border ${moving?.side===side&&moving.index===index?'border-cyan-400':'border-slate-700'}`}>
                   <button className="flex items-center gap-2 w-full text-left min-w-0" onClick={()=>{if(moving?.side===side){s.swap(moving.index,index);setMoving(null);}else if(e)p.detail(e);else s.choose(index);}}>
-                    {e?<><ElfAvatar elf={e} kind="head" className="w-10 h-10 shrink-0"/><span className="min-w-0"><span className="block text-xs truncate">{index+1}. {e.name}{id===s.starterId?' ★':''}</span><TypeIcon type={e.type} size={16}/><span className="block text-xs text-emerald-200">HP {e.calculatedStats?.hp} · 速 {e.calculatedStats?.speed}</span></span></>:<span className="py-3 text-xs">＋ 第 {index+1} 格加入精靈</span>}
+                    {e?<><ElfAvatar elf={e} kind="head" className="w-10 h-10 shrink-0"/><span className="min-w-0"><span className="flex items-center gap-1 text-xs min-w-0"><span className="truncate">{index+1}. {e.name}{id===s.starterId?' ★':''}</span>{p.peakRules&&<PoolBadge elf={e} rules={p.peakRules} over={over?.has(id)}/>}</span><TypeIcon type={e.type} size={16}/><span className="block text-xs text-emerald-200">HP {e.calculatedStats?.hp} · 速 {e.calculatedStats?.speed}</span></span></>:<span className="py-3 text-xs">＋ 第 {index+1} 格加入精靈</span>}
                   </button>
                   {e&&<><div className="text-xs text-slate-300 my-1">攻 {e.calculatedStats?.atk}／特攻 {e.calculatedStats?.spatk} · 防 {e.calculatedStats?.def}／特防 {e.calculatedStats?.spdef}</div><div className="flex flex-wrap gap-1 mt-1"><button className={iconBtn} title="替換精靈" aria-label="替換精靈" onClick={()=>s.choose(index)}><ArrowLeftRight size={15}/></button><button className={iconBtn} title="移動位置" aria-label="移動位置" data-active={moving?.side===side&&moving.index===index} onClick={()=>setMoving({side,index})}><Move size={15}/></button><button className={iconBtn} title="設為首發" aria-label="設為首發" onClick={()=>s.starter(id)} disabled={z===1||id===s.starterId}><Star size={15}/></button><button className={iconBtn} title="查看卡牌" aria-label="查看卡牌" onClick={()=>setCardElf(e)}><Layers size={15}/></button><button className={iconBtn} title="移出隊伍" aria-label="移出隊伍" onClick={()=>s.remove(id)}><X size={15}/></button></div>{cardElf && <ElfCardSheet elf={cardElf} onClose={() => setCardElf(null)} />}
     </>}

@@ -21,6 +21,16 @@
 .voyage-ui progress {width:100%;height:4px;accent-color:#67e8f9;}.voyage-exp {text-align:right;margin-top:8px;}
 .voyage-ui dl {display:grid;gap:18px;margin:24px 0;}.voyage-ui dl>div {display:flex;justify-content:space-between;gap:20px;font-size:12px;}.voyage-ui dt {color:var(--bt-muted);}.voyage-ui dd {text-align:right;font-weight:700;}
 .voyage-route-notes {display:flex;justify-content:space-between;gap:16px;color:var(--bt-muted);font-size:12px;letter-spacing:.06em;margin-top:32px;padding-top:24px;border-top:1px solid var(--bt-line-soft);}
+/* 出航準備步驟條與分數預覽（2026-12-06，仿 eclipse 視覺化流程；2026-12-07 清理重複插入的損壞片段） */
+.voyage-setup-grid > .is-focused {border-color:#22d3ee;box-shadow:0 0 0 1px rgba(34,211,238,.35),0 0 24px rgba(8,145,178,.18);}
+.voyage-steps {display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:12px 16px;border:1px solid var(--bt-line-soft);border-radius:10px;background:linear-gradient(90deg,rgba(8,145,178,.12),transparent);}
+.voyage-step {display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--bt-muted);letter-spacing:.08em;cursor:pointer;border:0;background:transparent;font-family:inherit;}
+.voyage-step b {display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid rgba(34,211,238,.4);color:#67e8f9;font-size:11px;}
+.voyage-step.is-active {color:#e2e8f0;font-weight:700;}
+.voyage-step.is-active b {background:rgba(8,145,178,.28);border-color:#22d3ee;color:#fff;}
+.voyage-step-sep {color:var(--bt-muted);opacity:.6;}
+.voyage-score-preview {display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin-bottom:16px;padding:12px 18px;font-size:12px;color:var(--bt-muted);}
+.voyage-score-preview b,.voyage-score-preview svg {color:#67e8f9;font-variant-numeric:tabular-nums;}
 .voyage-setup-grid {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(250px,1fr) 270px;gap:20px;align-items:start;}
 .voyage-section-heading {display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px;}.voyage-section-heading>span {font-size:11px;color:var(--bt-muted);}
 .voyage-tabs {display:flex;gap:4px;padding:4px;background:#020617;border:1px solid var(--bt-line-soft);border-radius:8px;margin-bottom:16px;}.voyage-tabs button {display:flex;justify-content:center;align-items:center;gap:8px;flex:1;padding:10px;color:var(--bt-muted);font-size:12px;border-radius:5px;}.voyage-tabs [aria-selected=true] {background:rgba(8,145,178,.25);color:var(--bt-accent);}
@@ -55,8 +65,57 @@
 .voyage-node-panel {position:relative;z-index:20;display:flex;flex-direction:column;min-width:0;background:var(--bt-bg);border-left:1px solid var(--bt-line);}.voyage-node-panel>div:first-child {padding:24px;border-bottom-color:var(--bt-line);}.voyage-node-panel>div:nth-child(2) {padding:24px;}.voyage-node-panel h2 {font-size:17px;}.voyage-node-panel h3 {font-size:22px;}.voyage-node-panel [class*="w-24"] {width:64px;height:64px;margin-bottom:20px;border-radius:12px;}.voyage-node-panel [class*="text-slate-600"] {color:var(--bt-muted);}
 .voyage-ui [data-voyage-overlay] {position:fixed;z-index:80;}.voyage-ui [data-voyage-overlay]>div:last-child {border-radius:14px;border-color:var(--bt-line);background:var(--bt-bg);box-shadow:var(--bt-shadow);}.voyage-ui [data-voyage-overlay] h2 {font-size:22px;}.voyage-ui [data-voyage-overlay] .rounded-3xl {border-radius:12px;}.voyage-ui [data-voyage-overlay] .rounded-2xl {border-radius:9px;}
 @media(max-width:1000px){.voyage-run-workspace {grid-template-columns:1fr;}.voyage-map-view {min-height:420px;}.voyage-node-panel {border-left:0;border-top:1px solid var(--bt-line);}.voyage-node-panel>div:nth-child(2) {padding:24px;}.voyage-node-panel>div:nth-child(2)>div:first-child {display:grid;grid-template-columns:minmax(180px,1fr) minmax(220px,1fr);gap:24px;}.voyage-run-header {gap:16px;}.voyage-run-tools {margin-left:auto;}}
-@media(max-width:1100px){.voyage-setup-grid {grid-template-columns:minmax(0,1fr) minmax(250px,1fr);}.voyage-departure {grid-column:1/-1;position:static;}.voyage-departure dl {grid-template-columns:repeat(2,minmax(0,1fr));}.voyage-departure .voyage-primary {max-width:320px;margin-left:auto;}}
-@media(max-width:720px){.voyage-launch-grid,.voyage-setup-grid {grid-template-columns:1fr;}.voyage-heading {align-items:flex-start;}.voyage-help {font-size:11px;}.voyage-route-notes {flex-direction:column;}.voyage-primary {min-width:0;width:100%;}.voyage-departure dl {grid-template-columns:1fr;}.voyage-node-panel>div:nth-child(2)>div:first-child {display:flex;flex-direction:column;}.voyage-run-tools .bt-btn:first-child span {display:none;}.voyage-run-header {padding:16px;}}
+@media(max-width:1100px){
+ .voyage-setup-grid {grid-template-columns:minmax(0,1fr) minmax(250px,1fr);}
+ .voyage-departure {grid-column:1/-1;position:static;}.voyage-departure dl {grid-template-columns:repeat(2,minmax(0,1fr));}.voyage-departure .voyage-primary {max-width:320px;margin-left:auto;}
+}
+@media(max-width:720px){
+ .voyage-launch-grid,.voyage-setup-grid {grid-template-columns:1fr;}
+ .voyage-heading {align-items:flex-start;}.voyage-help {font-size:11px;}.voyage-route-notes {flex-direction:column;}.voyage-primary {min-width:0;width:100%;}
+ .voyage-departure dl {grid-template-columns:1fr;}.voyage-node-panel>div:nth-child(2)>div:first-child {display:flex;flex-direction:column;}
+ .voyage-run-tools .bt-btn:first-child span {display:none;}.voyage-run-header {padding:16px;}
+}
+
+/* ── 出航準備面板（2026-12-07，仿 eclipse/SetupPanels 卡片語言） ──
+   把 eclipse 的 --ecl-* token 映射到 voyage 的 --bt-*，讓共用 class 不跑色。 */
+.voyage-setup-panels {
+ --ecl-gold:#67e8f9;--ecl-gold-hi:#a5f3fc;--ecl-bone:var(--bt-text);--ecl-bone-dim:var(--bt-muted);
+ --ecl-serif:ui-sans-serif,system-ui,sans-serif;--ecl-roman:ui-sans-serif,system-ui,sans-serif;
+ --ecl-teal:#5eead4;--ecl-blood-hi:#fda4af;
+ font-family:var(--ecl-serif);color:var(--bt-text);
+}
+.voyage-setup-panels .ecl-title,.voyage-setup-panels .ecl-roman {font-family:inherit;}
+.voyage-setup-panels .ecl-gilt {background:none!important;color:var(--bt-accent);filter:none;-webkit-text-fill-color:var(--bt-accent);}
+.voyage-setup-panels .ecl-muted {color:var(--bt-muted);}
+.voyage-setup-panels-grid {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}
+.voyage-setup-panels-grid > .voyage-departure {grid-column:auto;position:sticky;top:24px;}
+.voyage-setup-panels .voyage-setup-section {position:relative;overflow:hidden;}
+.voyage-setup-panels .voyage-setup-section h2 {display:flex;align-items:center;gap:8px;}
+.voyage-setup-panels .voyage-setup-section h2 svg {color:var(--bt-accent);}
+.voyage-route-cards {display:grid;gap:10px;}
+.voyage-route-card {display:flex;flex-wrap:wrap;align-items:center;gap:10px;text-align:left;padding:16px;border:1px solid var(--bt-line-soft);border-radius:8px;background:var(--bt-bg-2);transition:border-color .15s,background .15s;}
+.voyage-route-card:hover:not(:disabled) {border-color:var(--bt-accent-strong);}
+.voyage-route-card.is-active {border-color:var(--bt-accent);background:rgba(8,145,178,.14);box-shadow:0 0 0 1px rgba(34,211,238,.25);}
+.voyage-route-card:disabled {cursor:default;}
+.voyage-route-card > svg:first-child {color:var(--bt-accent);flex-shrink:0;}
+.voyage-route-card b {flex:1;font-size:13px;}
+.voyage-route-card small {flex-basis:100%;font-size:11px;color:var(--bt-muted);line-height:1.6;}
+.voyage-route-card > svg:last-child {color:var(--bt-accent);}
+.voyage-route-ornament {opacity:.5;margin-top:16px;}
+.voyage-equip-tabs {display:flex;gap:4px;padding:4px;border:1px solid var(--bt-line-soft);border-radius:8px;margin-bottom:12px;}
+.voyage-equip-tabs button {flex:1;padding:8px;font-size:12px;color:var(--bt-muted);border-radius:5px;}
+.voyage-equip-tabs button[aria-selected=true] {background:rgba(8,145,178,.25);color:var(--bt-accent);}
+.voyage-equip-list,.voyage-challenge-list {display:grid;gap:8px;max-height:360px;overflow:auto;scrollbar-width:thin;}
+.voyage-pool-cards {display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-bottom:14px;}
+.voyage-pool-card {display:grid;gap:6px;padding:10px;border:1px solid var(--bt-line-soft);border-radius:8px;background:rgba(2,6,23,.4);}
+.voyage-pool-card-name {font-size:12px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.voyage-pool-card-meta {font-size:10px;color:var(--bt-muted);font-variant-numeric:tabular-nums;}
+.voyage-pool-chip {display:inline-flex;align-items:center;white-space:nowrap;border-width:1px;border-style:solid;border-radius:5px;padding:2px 6px;font-size:10px;font-weight:800;}
+.voyage-pool-chip-free {border-color:var(--bt-line-soft);background:rgba(255,255,255,.05);color:var(--bt-muted);}
+.voyage-empty {font-size:11px;color:var(--bt-muted);margin-bottom:10px;}
+.voyage-sanction-usage {display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;}
+.voyage-sanction .voyage-score-preview {margin-bottom:0;padding:10px 0;border:0;}
+@media(max-width:900px){.voyage-setup-panels-grid {grid-template-columns:1fr;}.voyage-setup-panels-grid > .voyage-departure {grid-column:auto;position:static;}}
 /* ── 跑圖頁內部面板：舊 Tailwind 色 → 對戰主題 token（2026-12-04） ──
    作用域限 .voyage-ui（舊版跑圖頁根節點），不影響首頁／圖錄／v2 星蝕迴廊。 */
 .voyage-ui {

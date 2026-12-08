@@ -66,7 +66,7 @@ export function ModeSetupSheet({ kind, b, onClose }: { kind: SetupKind; b: Shell
             <span style={{ fontSize: 12, color: '#8fb3c4' }}>第 10 回合起可撤退，撤退判負</span>
           </div></section>
           <details className="msetup-panel"><summary style={{ cursor: 'pointer', color: '#7dd3fc' }}>詳細規則（限制池、競技點）</summary>
-            <div style={{ paddingTop: 10 }}><PeakRulesPanel rules={rules} onChange={setRules} elves={b.allElvesCombined} format={peakFormat} showSeries={false} onPreset={p => { if (p !== 'custom') writeCounts(peakFormat, PEAK_COUNTS[peakFormat]); }} /></div></details>
+            <div style={{ paddingTop: 10 }}><PeakRulesPanel rules={rules} onChange={setRules} elves={b.allElvesCombined} team={b.p1Team} format={peakFormat} showSeries={false} onPreset={p => { if (p !== 'custom') writeCounts(peakFormat, PEAK_COUNTS[peakFormat]); }} /></div></details>
         </>}
         {kind === 'ranked' && <>
           <section className="msetup-section"><h3>目前段位</h3><div className="msetup-panel"><RankedCard /></div></section>

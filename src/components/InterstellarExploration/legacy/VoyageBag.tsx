@@ -3,13 +3,20 @@ import type {Elf} from '../../../types';
 import {useSlotMover} from '../../shared/useSlotMover';
 import {ElfFilterBar,useElfFilter} from '../../shared/ElfPicker';
 import {isAliveBySurvivalRule} from '../../../battle/survivalRules';
-import {canManageRun,type MemberLocation} from '../../../modes/interstellar/legacy/management';
+import {canManageRun,legacyGrade,type MemberLocation} from '../../../modes/interstellar/legacy/management';
+import {loadLegacyMeta} from '../../../modes/interstellar/legacy/meta';
 import {classicCollectibles,CLASSIC_STATUS_LABEL} from '../../../modes/interstellar/legacy/classicCollectibles';
+import type {PeakRuleSet} from '../../../battle/peakRuleSet';
+import {DEFAULT_RULESET,elfPoints,poolGroupOf,readPeakRuleSet} from '../../../battle/peakRuleSet';
+import {PoolBadge,POOL_KIND_CLASS} from '../../PoolBadges';
 import ExpeditionDialog from '../shared/ExpeditionDialog';
 import ExpeditionMemberSummary from '../shared/ExpeditionMemberSummary';
 import ExpeditionElfProfile from '../shared/ExpeditionElfProfile';
 const ITEMS=classicCollectibles();
-export default function VoyageBag({run,snapshot,onMove,onStarter,onRecruit,onClose}:{run:any;snapshot:(e:Elf)=>Elf;onMove:(from:MemberLocation,to:MemberLocation)=>void;onStarter:(index:number)=>void;onRecruit:()=>void;onClose:()=>void}){
+export default function VoyageBag({run,snapshot,onMove,onStarter,onRecruit,onClose,peakRules}:{run:any;snapshot:(e:Elf)=>Elf;onMove:(from:MemberLocation,to:MemberLocation)=>void;onStarter:(index:number)=>void;onRecruit:()=>void;onClose:()=>void;peakRules?:PeakRuleSet}){
+ const voyageLevel=React.useMemo(()=>{try{return loadLegacyMeta(localStorage).level;}catch{return 1;}},[]);
+ // 限制池別：與巔峰／背包共用同一套規則（PoolBadges 配色），缺席時安全讀本機。
+ const rules=React.useMemo<PeakRuleSet>(()=>{if(peakRules)return peakRules;try{return readPeakRuleSet(localStorage);}catch{return {...DEFAULT_RULESET};}},[peakRules]);
  const [tab,setTab]=React.useState<'team'|'relics'|'chronicle'>('team');const [inspected,setInspected]=React.useState<Elf|null>(null);const filter=useElfFilter();
  const editable=canManageRun(run);const team:Elf[]=run.runElves,warehouse:Elf[]=run.warehouse??[];
  const [page,setPage]=React.useState(0);React.useEffect(()=>setPage(0),[filter.spec,warehouse.length]);
@@ -19,6 +26,23 @@ export default function VoyageBag({run,snapshot,onMove,onStarter,onRecruit,onClo
  const first=team.findIndex(e=>isAliveBySurvivalRule(e.currentHp,e.survivalRule));
  const card=(entry:typeof entries[number])=><article key={entry.key} data-voyage-member={entry.key} data-zone={entry.zone} className={`bt-sub p-4 ${mover.selected===entry.key?'ring-1 ring-cyan-300':''}`} {...(editable?{...mover.source(entry.key),...mover.target(entry)}:{})} onClick={()=>editable&&mover.click(entry.key,entry)}>
   <ExpeditionMemberSummary elf={snapshot(entry.elf)} tag={entry.zone==='team'&&entry.index===first?'首發':!isAliveBySurvivalRule(entry.elf.currentHp,entry.elf.survivalRule)?'陣亡':undefined} onInspect={()=>setInspected(snapshot(entry.elf))}/>
+  {/* 遠航池別（2026-12-06）：依種族值分級，讓玩家一眼看出這隻落在哪個敵人池；與巔峰限制池是不同的系統。 */}
+  <div className="flex flex-wrap items-center gap-1.5 mt-2">{(()=>{const v=Object.values(snapshot(entry.elf).baseStats||{}).reduce((n:number,x:any)=>n+(Number(x)||0),0);
+    const tier=v>=700?{t:'首領池',c:'border-rose-400/40 bg-rose-500/10 text-rose-200',tip:'種族值 ≥ 700：僅見於首領池'}
+      :v>=670?{t:'精英池',c:'border-amber-400/40 bg-amber-500/10 text-amber-200',tip:'種族值 670–709：精英池'}
+      :{t:'一般池',c:'border-sky-400/40 bg-sky-500/10 text-sky-200',tip:'種族值 < 670：一般遭遇'};
+    const snap=snapshot(entry.elf);const group=poolGroupOf(snap,rules);
+    return <><span className={"inline-flex rounded border px-1.5 py-0.5 text-[10px] " + tier.c} title={tier.tip} data-voyage-tier>{tier.t} · {v}</span>
+      <span className="rounded border border-violet-400/40 bg-violet-500/10 px-1.5 py-0.5 text-[10px] text-violet-200" title="遠航永久等級：每次結算依層數獲得經驗">遠航 Lv.{voyageLevel}</span>
+      <span className="rounded border border-emerald-400/40 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-200" title="招募級（S/A/B/C）：決定招募令需求與價格">招募 {legacyGrade(snap)}</span>
+      {/* 限制池別（2026-12-07）：與巔峰／背包共用 PoolBadges 配色，不另寫一套。池名一併顯示。 */}
+      <span className="inline-flex flex-wrap items-center gap-1" data-voyage-pool-badges>
+        <PoolBadge elf={snap} rules={rules} />
+        <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-black ${group?POOL_KIND_CLASS[group.kind]:'border-white/15 bg-white/5 text-slate-300'}`}
+          title={group?`${group.name}：最多 ${group.kind==='banned'?0:group.kind==='limit2'?2:3} 隻`:'不限池'}>{group?group.name:'不限'}</span>
+      </span>
+      {/* 等級／分數：參考分級・競技點，讓與限制池規則的關係一眼可見。 */}
+      <span className="rounded border border-slate-400/30 bg-slate-500/10 px-1.5 py-0.5 text-[10px] text-slate-200" title="參考分級／競技點（與限制池規則同源）">{legacyGrade(snap)} 級 · {elfPoints(snap,rules)} 點</span></>;})()}</div>
   <div className="flex flex-wrap gap-2 text-xs" onClick={e=>e.stopPropagation()}>
    <button className="bt-btn" onClick={()=>setInspected(snapshot(entry.elf))}>詳情</button>
    {entry.zone==='team'?<><button className="bt-btn" disabled={!editable||entry.index===first||!isAliveBySurvivalRule(entry.elf.currentHp,entry.elf.survivalRule)} onClick={()=>{mover.clear();onStarter(entry.index);}}>設為首發</button><button className="bt-btn" disabled={!editable||team.length<=1} title={team.length<=1?'出戰至少保留一隻':undefined} onClick={()=>{mover.clear();onMove(entry,{zone:'warehouse',index:warehouse.length});}}>存入倉庫</button></>:<button className="bt-btn" disabled={!editable||team.length>=6} title={team.length>=6?'出戰已滿：先選此精靈，再點出戰精靈互換':undefined} onClick={()=>onMove(entry,{zone:'team',index:team.length})}>加入出戰</button>}

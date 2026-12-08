@@ -1,4 +1,5 @@
 import { hasAlienGroup } from '../data/elfGroups';
+import { PoolUsageBar } from './PoolBadges';
 import { fifthSkillSlot } from '../battle/skillSlot';
 import { ElfSkinPicker } from './ElfSkinPicker';
 import { TeamSetupTools } from "./TeamSetupTools";
@@ -102,6 +103,7 @@ export default function StartScreen(props: StartScreenProps) {
             online={() => setOnlineOpen(true)}
             host={hostPlayer} setHost={h => onHostPlayerChange?.(h)} format={battleFormat} setFormat={setBattleFormat}
             banCount={banCount} setBanCount={setBanCount} pickCount={pickCount} setPickCount={setPickCount}
+            peakRules={battleFormat.startsWith('peak') && peakRules.usePool ? peakRules : undefined}
             sides={{
               p1: { team:p1Preview, starterId:p1StarterId, annual:p1AnnualBonus, suit:p1Suit, eyewear:p1Eyewear, title:p1Title,
                 presets:backpackPresets, hasRecord:!!lastUsedRecord?.team?.length, setAnnual:setP1AnnualBonus,
@@ -165,7 +167,7 @@ export default function StartScreen(props: StartScreenProps) {
           {battleFormat !== "normal_6v6" && battleFormat !== "solo_1v1" && (
             <>
               <div className="px-4 py-3 border-b border-white/[0.06]">
-                <Suspense fallback={null}><PeakRulesPanel rules={peakRules} onChange={setPeakRules} elves={allElves} format={battleFormat} onPreset={p => { if (p !== "custom") { setBanCount(battleFormat === "peak_3v3" ? 2 : 3); setPickCount(battleFormat === "peak_3v3" ? 3 : 6); } }} /></Suspense>
+                <Suspense fallback={null}><PeakRulesPanel rules={peakRules} onChange={setPeakRules} elves={allElves} team={p1Team} format={battleFormat} onPreset={p => { if (p !== "custom") { setBanCount(battleFormat === "peak_3v3" ? 2 : 3); setPickCount(battleFormat === "peak_3v3" ? 3 : 6); } }} /></Suspense>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-white/[0.06]">
                 <span className="text-[15px] text-slate-100 pl-4" title="賽前禁用對手精靈數量">禁用</span>
@@ -319,6 +321,7 @@ export default function StartScreen(props: StartScreenProps) {
               <span>出戰</span>
               <span className="text-xs text-slate-500 font-normal">拖曳可調整順序</span>
             </div>
+            {battleFormat.startsWith("peak") && peakRules.usePool && <div className="mb-2 px-1"><PoolUsageBar team={p1Team} rules={peakRules} label="限制池" /></div>}
             {renderTeamGrid("p1", p1Preview, p1StarterId, 0, "active")}
 
             {/* Middle Swap Bar */}
@@ -493,6 +496,7 @@ export default function StartScreen(props: StartScreenProps) {
               <span>出戰</span>
               <span className="text-xs text-slate-500 font-normal">拖曳可調整順序</span>
             </div>
+            {battleFormat.startsWith("peak") && peakRules.usePool && <div className="mb-2 px-1"><PoolUsageBar team={p2Team} rules={peakRules} label="限制池" /></div>}
             {renderTeamGrid("p2", p2Preview, p2StarterId, 0, "active")}
 
             {/* Middle Swap Bar */}

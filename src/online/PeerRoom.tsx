@@ -1,6 +1,7 @@
 import type {OnlinePreparation} from './preparation';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { PoolUsageBar } from '../components/PoolBadges';
 import { PEAK_PRESETS, peakTeamIssues, readPeakRuleSet, sanitizeRuleSet, type PeakRuleSet } from '../battle/peakRuleSet';
 import { Copy, Link2, Network, X } from 'lucide-react';
 import { readBattleGameSkin } from '../components/battle/gameHud';
@@ -242,6 +243,7 @@ export default function PeerRoom({ starterId, onClose, prepared,autoMatch=false 
         </div> : <div className="peer-room-fields">
           <p className="peer-stage" role="status"><Link2 size={16} aria-hidden="true" />{matchSeconds!==undefined?'正在尋找對手 · '+matchSeconds+' 秒':LABEL[stage]}{active && latency !== null && ' · ' + latency + ' ms'}{active&&' · 加密及身分已驗證'}{role && ' · ' + (role === 'host' ? '房主' : '加入者')}</p>
           {active&&<p className="peer-stage" data-room-rules={roomRules.preset} title={role==='guest'?'以房主規則為準':'加入者採用你的規則'}>房間規則：{roomRules.preset==='custom'?`自訂${roomRules.unique?'・不可重複':''}${roomRules.usePool?'・限制池':''}`:PEAK_PRESETS[roomRules.preset].label}</p>}
+          {active&&roomRules.usePool&&prepared?.team?.length?<PoolUsageBar team={prepared.team} rules={roomRules} label={role==='guest'?'房主限制池':'限制池'}/>:null}
           {ownCode && <div className="peer-invite">
             <output aria-label="邀請碼">{ownCode}</output>
             <button type="button" className="peer-button" aria-label="複製邀請碼" onClick={async () => {

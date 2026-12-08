@@ -1,11 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
+import { PoolUsageBar } from './PoolBadges';
+const PoolManager = lazy(() => import('./PoolManager').then(m => ({ default: m.PoolManager })));
 import type { Elf } from '../types';
-import { DEFAULT_BUDGET, PEAK_PRESETS, POOL_LABEL, POOL_TIERS, baseElfId, defaultElfPoints, defaultPoolTier, elfPoints, poolTierOf, withPreset, type PeakPreset, type PeakRuleSet, type PoolTier } from '../battle/peakRuleSet';
+import { DEFAULT_BUDGET, PEAK_PRESETS, baseElfId, defaultElfPoints, elfPoints, poolGroups, withPreset, type PeakPreset, type PeakRuleSet } from '../battle/peakRuleSet';
 import { readSeriesPref, writeSeriesPref, type BestOf } from '../battle/matchSession';
 
 /** 巔峰規則：狂野／競技／自訂＋限制池（逐隻調整）。 */
-export function PeakRulesPanel({ rules, onChange, elves, onPreset, readOnly, format = 'peak_6v6', showSeries = true }: { rules: PeakRuleSet; onChange: (r: PeakRuleSet) => void; elves: Elf[]; onPreset?: (p: PeakPreset) => void; readOnly?: boolean; format?: string; showSeries?: boolean }) {
-  const [query, setQuery] = useState(''), [series, setSeries] = useState(readSeriesPref);
+export function PeakRulesPanel({ rules, onChange, elves, onPreset, readOnly, team, format = 'peak_6v6', showSeries = true }: { rules: PeakRuleSet; onChange: (r: PeakRuleSet) => void; elves: Elf[]; onPreset?: (p: PeakPreset) => void; readOnly?: boolean; team?: Elf[]; format?: string; showSeries?: boolean }) {
+  const [query, setQuery] = useState(''), [series, setSeries] = useState(readSeriesPref), [openPools, setOpenPools] = useState(false);
   const setBo = (bestOf: BestOf) => { const next = { ...series, bestOf }; setSeries(next); writeSeriesPref(next); };
   const setPoints = (e: Elf, v: number) => { const points = { ...(rules.points ?? {}) }; if (v === defaultElfPoints(e)) delete points[baseElfId(e)]; else points[baseElfId(e)] = Math.max(0, Math.min(100, Math.round(v))); onChange({ ...rules, points }); };
   const list = useMemo(() => {
@@ -13,11 +15,6 @@ export function PeakRulesPanel({ rules, onChange, elves, onPreset, readOnly, for
     return elves.filter(e => e && !e.isExtra && !seen.has(baseElfId(e)) && seen.add(baseElfId(e)));
   }, [elves]);
   const shown = list.filter(e => !query || e.name.includes(query));
-  const setTier = (e: Elf, t: PoolTier) => {
-    const pool = { ...rules.pool };
-    if (t === defaultPoolTier(e)) delete pool[baseElfId(e)]; else pool[baseElfId(e)] = t;
-    onChange({ ...rules, pool });
-  };
   const presets: [PeakPreset, string, string][] = [
     ...(['wild', 'competitive', 'expert', 'master'] as const).filter(id => id !== 'expert' || format === 'peak_6v6').map(id => [id, PEAK_PRESETS[id].label, PEAK_PRESETS[id].detail] as [PeakPreset, string, string]),
     ['custom', '自訂', '自行設定'],
@@ -36,11 +33,9 @@ export function PeakRulesPanel({ rules, onChange, elves, onPreset, readOnly, for
       <label><input type="checkbox" disabled={readOnly} checked={rules.usePool} onChange={e => onChange({ ...rules, usePool: e.target.checked })} /> 限制池</label>
       <label><input type="checkbox" disabled={readOnly} checked={!!rules.usePoints} onChange={e => onChange(e.target.checked ? { ...rules, usePoints: true, budget: rules.budget ?? DEFAULT_BUDGET } : { ...rules, usePoints: undefined, budget: undefined })} /> 競技點</label>
     </div>}
-    {rules.usePool && <details><summary className="cursor-pointer text-cyan-200" title="預設：S 級＝限制、A 級＝准限制">限制池 · 已調整 {Object.keys(rules.pool).length} 隻</summary>
-      <div className="flex gap-2 py-2"><input aria-label="搜尋限制池" className="bg-slate-900 rounded px-2 py-1 flex-1" placeholder="精靈名稱" value={query} onChange={e => setQuery(e.target.value)} />
-        {!readOnly && <button type="button" onClick={() => onChange({ ...rules, pool: {} })}>恢復預設</button>}</div>
-      <div className="grid gap-1 max-h-64 overflow-auto" aria-label="限制池清單">{shown.map(e => <label key={baseElfId(e)} className="flex items-center justify-between gap-2"><span>{e.name}</span>
-        <select aria-label={`${e.name} 限制池`} disabled={readOnly} value={poolTierOf(e, rules)} onChange={ev => setTier(e, ev.target.value as PoolTier)}>{POOL_TIERS.map(t => <option key={t} value={t}>{POOL_LABEL[t]}</option>)}</select></label>)}</div>
+    {rules.usePool && <details open={openPools} onToggle={e => setOpenPools((e.target as HTMLDetailsElement).open)}><summary className="cursor-pointer text-cyan-200" title="禁止池不可帶；限二池最多 2 隻、限三池最多 3 隻（各池分開計算）。未指定：S 級＝限二、A 級＝限三">限制池 · {poolGroups(rules).length} 個池</summary>
+      {team && team.length > 0 && <div className="py-1"><PoolUsageBar team={team} rules={rules} label="背包" /></div>}
+      <div className="py-2"><Suspense fallback={null}><PoolManager rules={rules} onChange={onChange} elves={elves} team={team} readOnly={readOnly} /></Suspense></div>
     </details>}
     {rules.usePoints && <details><summary className="cursor-pointer text-cyan-200" title="預設依命運之輪等級：S 35／A 20／B 10／C 0">競技點 · 已調整 {Object.keys(rules.points ?? {}).length} 隻</summary>
       <div className="flex gap-2 py-2"><input aria-label="搜尋競技點" className="bg-slate-900 rounded px-2 py-1 flex-1" placeholder="精靈名稱" value={query} onChange={e => setQuery(e.target.value)} />

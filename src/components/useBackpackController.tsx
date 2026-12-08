@@ -24,6 +24,7 @@ import { readEquipment } from "../shell/equipment";
 import { consumeOnlineRequest } from "../online/onlineEntry";
 import { useGameData } from "../contexts/GameDataContext";
 import { applySavedSkillCorrections } from '../data/savedSkillCorrections';
+import { PoolBadge, PoolUsageBar, overPoolIds } from './PoolBadges';
 import { canAddToPeakTeam, peakPickIssues, peakTeamIssues, readPeakRuleSet, writePeakRuleSet, type PeakRuleSet } from '../battle/peakRuleSet';
 import { ensureMatchSession } from '../battle/matchSession';
 import { EXPERT_POOL_MIN } from '../battle/expertDraft';
@@ -801,6 +802,9 @@ export function useBackpackController(props: StartScreenProps) {
     const setSelectedIdx = player === "p1" ? setP1SelectedIdx : setP2SelectedIdx;
     const handleSetStarter = player === "p1" ? handleSetP1Starter : handleSetP2Starter;
     const handleRemove = player === "p1" ? handleRemoveP1 : handleRemoveP2;
+    // 所在模式套用限制池時：格內顯示禁／限2／限3，超過上限的閃紅。
+    const poolRules = battleFormat.startsWith("peak") && peakRules.usePool ? peakRules : undefined;
+    const overIds = poolRules ? overPoolIds(team, poolRules) : null;
 
     return (
       <div className="grid grid-cols-2 gap-3 mb-2">
@@ -848,6 +852,7 @@ export function useBackpackController(props: StartScreenProps) {
                     <span className="font-bold text-slate-200 text-xs truncate" title={elf?.name}>
                       {elf?.name}
                     </span>
+                    {poolRules && <PoolBadge elf={elf} rules={poolRules} over={overIds?.has(String(elf.battleId || elf.id))} />}
                   </div>
                   <div className="flex items-center gap-1">
                     <button
