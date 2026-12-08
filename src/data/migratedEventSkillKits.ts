@@ -31,10 +31,10 @@ export const MIGRATED_EVENT_SKILL_KITS:ReviewedSequenceSkill[]=[
   {elfIds:['300','5000'],name:'虛無',description:'■ 必中\n🎯 2回合內若自身先出手，則對手技能失效',kit:[
     prop('■ 必中','sure_hit',true,0),hit('2回合內先出手則對手技能失效',[{acts:[a('timed',{turns:2,from:'now',trig:'self_skill',initial:true,body:[{cond:[c('first',{})],acts:[a('invalid_next',{uses:1,kind:''})]}]})]}],1),
   ]},
-  {elfIds:['5000'],name:'聖光吟誦',description:'■ 必中\n🎯 命中後100%令對手疲憊，未觸發則對手2回合內屬性技能無效\n🎯 4回合內，受到攻擊則減少對手最大體力的1/3\n🎯 下2回合對手受到的傷害提高150%',kit:[
+  {elfIds:['5000'],name:'聖光吟誦',description:'■ 必中\n🎯 命中後100%令對手疲憊，未觸發則對手2回合內屬性技能無效\n🎯 4回合內，受到攻擊則減少對手最大體力的1/3\n🎯 下2回合對手受到的技能傷害提高150%',kit:[
     prop('■ 必中','sure_hit',true,0),hit('命中後疲憊，失敗則屬性技能無效',[{acts:[a('status',{side:'opp',status:'疲憊',turns:3,chance:100})]},{chain:'fail',acts:[a('invalid_turns',{turns:2,kind:'屬性'})]}],1),
     hit('4回合內受到攻擊則附加對手最大體力1/3',[{acts:[timed(4,'damaged_attack',[{acts:[a('dmg',{base:'最大體力',of:'opp',ratio:1/3,type:'百分比'})]}])]}],2),
-    seq('下2回合對手受到攻擊傷害+150%',[{acts:[a('dmg_mod_turns',{side:'opp',dir:'taken',boost:1.5,turns:2,next:true,kind:'攻擊'})]}],3),
+    seq('🎯 下2回合對手受到的技能傷害提高150%',[{acts:[a('dmg_mod_turns',{side:'opp',dir:'taken',boost:1.5,turns:2,next:true,kind:'攻擊'})]}],3),
   ]},
   {elfIds:['5023'],name:'影契·噬滅',description:'■ 對手處於能力提升狀態時先制+1\n■ 將對手能力提升狀態視為能力下降狀態\n◇ 攜帶此技能則該技能每次PP值被消耗時：\n> 消除雙方回合類效果、能力提升、下降狀態\n> 100%令雙方同時進入害怕、詛咒異常狀態\n> 令對手全屬性-1\n> 吸取對手最大體力¼，自身體力低於最大體力½時效果翻倍',kit:[
     query('■ 對手處於能力提升狀態時先制+1','base_priority',1,0,[c('stage',{side:'opp',kind:'up'})]),

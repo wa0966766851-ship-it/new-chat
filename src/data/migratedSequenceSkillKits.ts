@@ -326,19 +326,19 @@ export const MIGRATED_SEQUENCE_SKILL_KITS: ReviewedSequenceSkill[] = [
     afterSkill('🎯 技能使用後100%改變對方命中等級-1',[{acts:[action('stat',{chance:100,side:'opp',stats:['命中'],v:-1})]}],0),
   ]},
   // 5012 冰魄·柯爾德：傲視千川（其餘四招含 B 缺口，見交接單 §4）。「下2回合」一律 next:true；全屬性含命中（與舊 handler 一致）。
-  {elfIds:['5012'],name:'傲視千川',description:'■ 必中\n🎯 全屬性+1，對手處於冰封狀態時強化效果翻倍\n🎯 下2回合對手受到的傷害提高100%\n🎯 下2回合自身所有技能先制+2\n🎯 下2回合對手無法主動切換精靈',kit:[
+  {elfIds:['5012'],name:'傲視千川',description:'■ 必中\n🎯 全屬性+1，對手處於冰封狀態時強化效果翻倍\n🎯 下2回合對手受到的技能傷害提高100%\n🎯 下2回合自身所有技能先制+2\n🎯 下2回合對手無法主動切換精靈',kit:[
     property('■ 必中','sure_hit',true,0),
     sequence('🎯 全屬性+1，對手處於冰封狀態時強化效果翻倍',[{acts:[action('stat',{chance:100,side:'auto',stats:['全屬性'],v:1,x2If:{c:'has_status',p:{side:'opp',status:'冰封'},label:'對手處於冰封'}})]}],1),
-    sequence('🎯 下2回合對手受到的傷害提高100%',[{acts:[action('dmg_mod_turns',{turns:2,kind:'攻擊',boost:1,dir:'taken',next:true,side:'opp'})]}],2),
+    sequence('🎯 下2回合對手受到的技能傷害提高100%',[{acts:[action('dmg_mod_turns',{turns:2,kind:'攻擊',boost:1,dir:'taken',next:true,side:'opp'})]}],2),
     sequence('🎯 下2回合自身所有技能先制+2',[{acts:[action('prio_turns',{turns:2,attackOnly:false,v:2})]}],3),
     sequence('🎯 下2回合對手無法主動切換精靈',[{acts:[action('no_switch',{turns:2,next:true})]}],4),
   ]},
-  // 5013 柯爾霍德：寒淵之殤（其餘四招含 B 缺口）。「受到傷害提升100%」未指明類型＝只算攻擊傷害（使用者全域規則 2026-10-12）。
-  {elfIds:['5013'],name:'寒淵之殤',description:'■ 必中\n🎯 4回合免疫並反彈所有異常\n🎯 命中後100%令對手害怕，若未觸發則減少對手最大體力1/3\n🎯 下2回合對手受到傷害提升100%',kit:[
+  // 5013 柯爾霍德：寒淵之殤（其餘四招含 B 缺口）。「受到技能傷害提升100%」＝只算技能傷害（使用者全域規則 2026-10-12）。
+  {elfIds:['5013'],name:'寒淵之殤',description:'■ 必中\n🎯 4回合免疫並反彈所有異常\n🎯 命中後100%令對手害怕，若未觸發則減少對手最大體力1/3\n🎯 下2回合對手受到技能傷害提升100%',kit:[
     property('■ 必中','sure_hit',true,0),
     sequence('🎯 4回合免疫並反彈所有異常',[{acts:[action('immune_status_turns',{turns:4,reflect:true,cls:''})]}],1),
     afterHit('🎯 命中後100%令對手害怕，若未觸發則減少對手最大體力1/3',[{acts:[action('status',{chance:100,side:'opp',status:'害怕'})]},{chain:'fail',acts:[action('dmg',{base:'最大體力',of:'opp',ratio:1/3,type:'百分比'})]}],2),
-    sequence('🎯 下2回合對手受到傷害提升100%',[{acts:[action('dmg_mod_turns',{turns:2,kind:'攻擊',boost:1,dir:'taken',next:true,side:'opp'})]}],3),
+    sequence('🎯 下2回合對手受到技能傷害提升100%',[{acts:[action('dmg_mod_turns',{turns:2,kind:'攻擊',boost:1,dir:'taken',next:true,side:'opp'})]}],3),
   ]},
   // 5019 眾神之父·奧丁：ᚷᚢᚾᚷᚾᛁᚱ ᚦᚱᛖᚢᛗᚨᛞᚱ（岡格尼爾；其餘兩招與魂印含 B 缺口，ᛉᛖᛚᛃᚨ ᛟᚾ ᛁᚷᚷᛞᚱᚨᛋᛁᛚ 見下）。
   {elfIds:["5019"],name:"ᚷᚢᚾᚷᚾᛁᚱ ᚦᚱᛖᚢᛗᚨᛞᚱ",description:"■ 先制+3\n■ 必中\n🎯 解除自身能力下降狀態，解除成功則恢復自身全部體力\n🎯 消除對手能力提升狀態，消除成功則100%令對手害怕\n🎯 吸取對手最大體力¼，自身體力低於最大體力½時吸取效果翻倍",kit:[{"codeId": "skill_property", "node": "modify_priority", "source": "skill", "role": "innate", "order": 0, "customText": "■ 先制+3", "params": {"property": "base_priority", "value": 3, "conditions": []}}, {"codeId": "skill_property", "node": "before_skill", "source": "skill", "role": "innate", "order": 1, "customText": "■ 必中", "params": {"property": "sure_hit", "value": true, "conditions": []}}, {"codeId": "effect_sequence", "params": {"clause": {"raw": "🎯 解除自身能力下降狀態，解除成功則恢復自身全部體力", "marker": "🎯", "trig": "use", "body": [{"acts": [{"op": "stat_clear", "p": {"side": "self", "kind": "down"}, "label": "解除自身能力下降"}]}, {"chain": "success", "acts": [{"op": "heal", "p": {"side": "self", "ratio": 1}, "label": "恢復全部體力"}]}], "parsed": true}}, "node": "on_skill_use", "source": "skill", "order": 2, "customText": "🎯 解除自身能力下降狀態，解除成功則恢復自身全部體力", "role": "attached"}, {"codeId": "effect_sequence", "params": {"clause": {"raw": "🎯 消除對手能力提升狀態，消除成功則100%令對手害怕", "marker": "🎯", "trig": "use", "body": [{"acts": [{"op": "stat_clear", "p": {"side": "opp", "kind": "up"}, "label": "消除對手能力提升"}]}, {"chain": "success", "acts": [{"op": "status", "p": {"chance": 100, "side": "opp", "status": "害怕"}, "label": "對手 害怕"}]}], "parsed": true}}, "node": "on_skill_use", "source": "skill", "order": 3, "customText": "🎯 消除對手能力提升狀態，消除成功則100%令對手害怕", "role": "attached"}, {"codeId": "effect_sequence", "params": {"clause": {"raw": "🎯 吸取對手最大體力¼，自身體力低於最大體力½時吸取效果翻倍", "marker": "🎯", "trig": "use", "body": [{"acts": [{"op": "drain", "p": {"ratio": 0.25, "true": false, "x2If": {"c": "hp_ratio", "p": {"side": "self", "op": "低於", "ratio": 0.5}, "label": "自身體力低於½"}}, "label": "吸取對手最大體力 25%（自身體力低於½時×2）"}]}], "parsed": true}}, "node": "on_skill_use", "source": "skill", "order": 4, "customText": "🎯 吸取對手最大體力¼，自身體力低於最大體力½時吸取效果翻倍", "role": "attached"}]},

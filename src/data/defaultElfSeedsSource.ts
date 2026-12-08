@@ -848,7 +848,7 @@ export const SEED_ELVES: (Omit<Elf, "id" | "calculatedStats" | "currentHp" | "ma
         pp: 5,
         priority: 0,
         isSureHit: true,
-        description: "必中；全屬性+1，對手處於冰封狀態時強化效果翻倍；下2回合對手受到的傷害提高100%；下2回合自身所有技能先制+2；下2回合對手無法主動切換精靈",
+        description: "必中；全屬性+1，對手處於冰封狀態時強化效果翻倍；下2回合對手受到的技能傷害提高100%；下2回合自身所有技能先制+2；下2回合對手無法主動切換精靈",
         effectType: "stat_up",
         effectDetail: "all+1"
       },
@@ -911,7 +911,7 @@ export const SEED_ELVES: (Omit<Elf, "id" | "calculatedStats" | "currentHp" | "ma
         pp: 5,
         priority: 0,
         isSureHit: true,
-        description: "必中；全屬性+1，對手處於冰封狀態時強化效果翻倍；下2回合對手受到的傷害提高100%；下2回合自身所有技能先制+2；下2回合對手無法主動切換精靈",
+        description: "必中；全屬性+1，對手處於冰封狀態時強化效果翻倍；下2回合對手受到的技能傷害提高100%；下2回合自身所有技能先制+2；下2回合對手無法主動切換精靈",
         effectType: "stat_up",
         effectDetail: "all+1"
       },
@@ -1004,7 +1004,7 @@ export const SEED_ELVES: (Omit<Elf, "id" | "calculatedStats" | "currentHp" | "ma
         pp: 5,
         priority: 0,
         isSureHit: true,
-        description: "必中；4回合免疫並反彈所有異常；命中後100%令對手害怕，若未觸發則減少對手最大體力1/3；下2回合對手受到傷害提升100%",
+        description: "必中；4回合免疫並反彈所有異常；命中後100%令對手害怕，若未觸發則減少對手最大體力1/3；下2回合對手受到技能傷害提升100%",
         effectType: "none",
         effectDetail: ""
       },
@@ -1067,7 +1067,7 @@ export const SEED_ELVES: (Omit<Elf, "id" | "calculatedStats" | "currentHp" | "ma
         pp: 5,
         priority: 0,
         isSureHit: true,
-        description: "必中；4回合免疫並反彈所有異常；命中後100%令對手害怕，若未觸發則減少對手最大體力1/3；下2回合對手受到傷害提升100%",
+        description: "必中；4回合免疫並反彈所有異常；命中後100%令對手害怕，若未觸發則減少對手最大體力1/3；下2回合對手受到技能傷害提升100%",
         effectType: "none",
         effectDetail: ""
       },
@@ -2110,7 +2110,7 @@ export const SEED_ELVES: (Omit<Elf, "id" | "calculatedStats" | "currentHp" | "ma
         pp: 5,
         priority: 0,
         accuracy: 100,
-        description: "下2回合對手受到的傷害提高150%；5回合內免疫並反彈異常狀態；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
+        description: "下2回合對手受到的技能傷害提高150%；5回合內免疫並反彈異常狀態；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
         effectType: "buff",
         effectDetail: "wujin_ruqin"
       },
