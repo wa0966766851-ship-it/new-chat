@@ -14,6 +14,11 @@ try {
     try { for (let t = 0; t < turns; t++) { await e.idle(); const s = e.getState(); e.onSkillSelect('p1', s.p1.skills[0]); e.onSkillSelect('p2', s.p2.skills[0]); await e.idle(); hist.push(structuredClone(e.getState())); } } finally { e.unmount(); }
     return hist;
   };
+  // 雷暴條件吃水氣（vapor）：雷暴海域 vapor 30 → 7 次；把水氣抽乾就不該落雷。
+  const STORM = F.ENVIRONMENT_PRESETS.env_stormsea;
+  assert.equal(STORM.vapor, 30, '雷暴海域的水氣記在 vapor（不是 elements.H）');
+  assert.equal(F.lightningStrikes(STORM), 7);
+  assert.equal(F.lightningStrikes({ ...STORM, vapor: 10 }), 0, '水氣不足 15% 不落雷');
   for (const holder of ['p1', 'p2'] as const) {
     const other = holder === 'p1' ? 'p2' : 'p1';
     const duel = await run(undefined, holder, '火', '草', [fire]);
@@ -25,9 +30,9 @@ try {
     assert.equal(h.statuses(volcano[0][holder]).length, 0, `${holder} 火系免疫火山危害`);
     const storm = await run('env_stormsea', holder, '電', '水', [h.wait()]);
     const expect = Math.floor(Math.floor(100000 / 16) * 7 * F.damageTakenMultiplier(F.ENVIRONMENT_PRESETS.env_stormsea, '水'));
-    assert.ok(Math.abs(100000 - storm[0][other].currentHp - expect) <= 2, `${holder} 雷暴 7 次合併為一筆（經環境受傷倍率）：${100000 - storm[0][other].currentHp} vs ${expect}`);
+    assert.ok(Math.abs(100000 - storm[0][other].currentHp - expect) <= 2, `${holder} 雷暴 7 次（水氣 vapor 30%）合併為一筆（經環境受傷倍率）：${100000 - storm[0][other].currentHp} vs ${expect}`);
     assert.equal(storm[0][holder].currentHp, 100000, `${holder} 電系吸收落雷`);
   }
-  console.log('場地環境實戰：火山增傷、必定危害、異常轉換、雷暴合併 P1/P2 通過');
+  console.log('場地環境實戰：火山增傷、必定危害、異常轉化、雷暴合併（水氣 vapor）P1/P2 通過');
 } finally { await h.close(); }
 process.exit(0);

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ELEMENTS, ENVIRONMENT_AI_INSTRUCTIONS, ENVIRONMENT_PRESETS, estimateFor, readCustomEnvironments, sanitizeEnvironment, writeCustomEnvironments, type CustomEnvironmentStore, type ElementSymbol, type FieldEnvironment } from '../../battle/fieldEnvironment';
+import { ELEMENTS, ENVIRONMENT_AI_INSTRUCTIONS, ENVIRONMENT_PRESETS, deriveEnvironmentProfile, estimateFor, readCustomEnvironments, sanitizeEnvironment, writeCustomEnvironments, type CustomEnvironmentStore, type ElementSymbol, type FieldEnvironment } from '../../battle/fieldEnvironment';
 import { FREE_FIELD_GROUPS, FREE_FIELD_KEY } from '../../battle/freeBattleSetup';
 import { SEER_TYPES } from '../../utils/typeQuery';
 import { EnvironmentCard } from './EnvironmentCard';
@@ -42,7 +42,12 @@ export function FieldManager({ onClose, onPick }: { onClose: () => void; onPick?
   const reset = () => { const { [selected]: _, ...rest } = store.overrides; save({ ...store, overrides: rest }, '已還原預設'); setDraft(clone(ENVIRONMENT_PRESETS[selected])); };
   const remove = () => { if (!armDelete) { setArmDelete(true); return; } const { [selected]: _, ...rest } = store.custom; save({ ...store, custom: rest }, '已刪除'); select('env_volcano'); };
   const setEl = (sym: ElementSymbol, v: number | undefined) => setDraft(d => { const elements = { ...d.elements }; if (v === undefined || !(v > 0)) delete elements[sym]; else elements[sym] = Math.min(100, v); return { ...d, elements }; });
+  const setVapor = (v: number) => setDraft(d => { const vapor = Math.max(0, Math.min(100, v)); return { ...d, vapor: vapor > 0 ? vapor : undefined }; });
   const used = (Object.values(draft.elements) as number[]).reduce((n, v) => n + (v || 0), 0), free = SYMS.filter(s => s !== 'N' && draft.elements[s] === undefined);
+  const vapor = draft.vapor ?? 0, restPct = Math.max(0, 100 - used - vapor);
+  /** 預覽與「重新推導效果」共用：輸入任何氣體數值，效果即時跟著變。 */
+  const profile = deriveEnvironmentProfile(draft);
+  const redrive = () => setNote(`已重新推導：估算 ${profile.estimatedTemperature}°C；主導 ${profile.favored.map(x => x.type).join('、') || '無'}；不利 ${profile.unfavored.map(x => x.type).join('、') || '無'}；危害 ${profile.hazards.map(h => `${h.status}${h.turns}`).join('、') || '無'}；轉化 ${profile.shifts.map(s => `${s.from}→${s.to}`).join('、') || '無'}；雷暴 ${profile.lightning} 次`);
   const generate = async () => {
     setAiBusy(true); setError('');
     try {
@@ -71,7 +76,7 @@ export function FieldManager({ onClose, onPick }: { onClose: () => void; onPick?
             <h3>{isPreset ? (overridden ? '預設場地（已調整）' : '預設場地') : '自訂場地'}</h3>
             <label className="fman-field"><span>名稱</span><input type="text" value={draft.name} maxLength={24} onChange={e => setDraft({ ...draft, name: e.target.value })} /><span /></label>
             <label className="fman-field"><span>溫度</span><input type="range" min={-200} max={600} value={draft.temperature} onChange={e => setDraft({ ...draft, temperature: Number(e.target.value) })} /><input type="number" aria-label="溫度數值" style={{ width: 64 }} value={draft.temperature} onChange={e => setDraft({ ...draft, temperature: Number(e.target.value) })} /></label>
-            <label className="fman-field"><span>氣壓 atm</span><input type="number" step="0.1" min={0} value={draft.pressure ?? 1} onChange={e => setDraft({ ...draft, pressure: Number(e.target.value) })} /><button type="button" className="fman-btn" title="依溫室氣體、氣壓估算" onClick={() => setDraft({ ...draft, temperature: estimateFor(draft) })}>依組成估算</button></label>
+            <label className="fman-field"><span>氣壓 atm</span><input type="number" step="0.1" min={0} value={draft.pressure ?? 1} onChange={e => setDraft({ ...draft, pressure: Number(e.target.value) })} /><span className="fman-actions"><button type="button" className="fman-btn" title="依溫室氣體（碳＋水氣）、氣壓估算" onClick={() => setDraft({ ...draft, temperature: estimateFor(draft) })}>依組成估算</button><button type="button" className="fman-btn" title="依目前的氣體含量重算全部效果（主導／不利／危害／轉化／雷暴）" onClick={redrive}>重新推導效果</button></span></label>
             <label className="fman-field" title="當地精靈的屬性：不受壓制、必定主導"><span>原生屬性</span>
               <select aria-label="加入原生屬性" value="" onChange={e => e.target.value && setDraft({ ...draft, natives: [...new Set([...(draft.natives ?? []), e.target.value])] })}><option value="">＋ 加入</option>{SEER_TYPES.filter(t => !draft.natives?.includes(t)).map(t => <option key={t} value={t}>{t}</option>)}</select>
               <span className="fman-actions">{(draft.natives ?? []).map(t => <button type="button" key={t} className="fman-btn" aria-label={`移除原生${t}`} onClick={() => setDraft({ ...draft, natives: draft.natives!.filter(x => x !== t) })}>{t} ×</button>)}</span></label>
@@ -79,9 +84,12 @@ export function FieldManager({ onClose, onPick }: { onClose: () => void; onPick?
               {(Object.keys(draft.elements) as ElementSymbol[]).map(sym => <div className="fman-el" key={sym}><b>{sym}</b><small title={ELEMENTS[sym].basis}>{ELEMENTS[sym].name} · {Object.keys(ELEMENTS[sym].types).join('/')}</small>
                 <input type="number" min={0} max={100} step="0.5" aria-label={`${ELEMENTS[sym].name} 百分比`} value={draft.elements[sym]} onChange={e => setEl(sym, Number(e.target.value))} />
                 <button type="button" className="fman-btn" aria-label={`移除${ELEMENTS[sym].name}`} onClick={() => setEl(sym, undefined)}>×</button></div>)}
-              <div className="fman-el"><b>N</b><small>氮（其餘）</small><span>{Math.max(0, 100 - used).toFixed(1)}%</span><span /></div>
+              <div className="fman-el"><b>H₂O</b><small title="水氣（H₂O）：溫室、雷暴、冰封轉化、水系親和都吃這個；與氫氣 H₂ 分開">水氣（vapor） · 水/飛行</small>
+                <input type="number" min={0} max={100} step="0.5" aria-label="水氣百分比" value={vapor} onChange={e => setVapor(Number(e.target.value))} />
+                <span /></div>
+              <div className="fman-el"><b>N</b><small>氮（其餘）</small><span>{restPct.toFixed(1)}%</span><span /></div>
               <select aria-label="加入元素" value="" onChange={e => e.target.value && setEl(e.target.value as ElementSymbol, 5)}><option value="">＋ 加入元素</option>{free.map(s => <option key={s} value={s}>{s} {ELEMENTS[s].name}（{Object.keys(ELEMENTS[s].types).join('/')}）</option>)}</select>
-              {used > 100 && <p className="fman-error">合計 {used.toFixed(1)}%，儲存時會等比縮放到 100%。</p>}
+              {used + vapor > 100 && <p className="fman-error">合計 {used.toFixed(1)}%＋水氣 {vapor}%，儲存時會等比縮放到 100%。</p>}
             </div>
             <div className="fman-actions">
               <button type="button" className="fman-btn" data-tone="primary" disabled={!dirty} onClick={commit}>儲存</button>
@@ -92,7 +100,9 @@ export function FieldManager({ onClose, onPick }: { onClose: () => void; onPick?
             </div>
             {error && <p className="fman-error" role="alert">{error}</p>}{note && !error && <p className="fman-note" role="status">{note}</p>}
           </section>
-          <section className="fman-panel" aria-label="預覽"><h3>預覽</h3><EnvironmentCard env={draft} /></section>
+          <section className="fman-panel" aria-label="預覽"><h3>預覽</h3>
+            <p className="fman-note" data-profile-summary>推導：估算 {profile.estimatedTemperature}°C · 主導 {profile.favored.map(x => x.type).join('、') || '無'} · 不利 {profile.unfavored.map(x => x.type).join('、') || '無'} · 危害 {profile.hazards.map(h => `${h.status}${h.turns}`).join('、') || '無'} · 雷暴 {profile.lightning} 次</p>
+            <EnvironmentCard env={draft} /></section>
           <section className="fman-panel" aria-label="AI 協助" style={{ gridColumn: '1 / -1' }}>
             <h3>AI 協助新增</h3>
             <textarea aria-label="場地描述" placeholder="例：酸雨不斷的硫磺峽谷，雷雲低垂" maxLength={600} value={aiText} onChange={e => setAiText(e.target.value)} />

@@ -32,7 +32,7 @@ export function runFieldEnvironmentEffects(ctx: BattleEventContext, event: Effec
     }
   }
 }
-/** 附加異常前（免疫判定前）：依環境轉換異常與回合數。 */
+/** 附加異常前（免疫判定前）：依環境轉化異常與回合數。 */
 export function shiftEnvironmentStatus(env: FieldEnvironment | undefined, data: { status: string; duration: number }): string | undefined {
   if (!env) return;
   const r = shiftStatus(env, data.status, data.duration);
