@@ -25,6 +25,7 @@ export const FINAL_MARS_LAN_DRAGON_ACTION_FIELDS: Record<string, readonly string
   receipt_shields: ['ratio', 'shield', 'barrier'],
   hp_difference_damage: ['ratio', 'type', 'doublePerFullPp'],
   resource_query_rule: ['id', 'min', 'ignorePpLimit', 'selfDownAsUp', 'oppUpAsDown', 'ignoreDamageLimit', 'ignoreDamageBlock', 'ignoreAttackImmunity', 'oppDownFloorPerStack', 'ignoreOppUp'],
+  typed_skill_invalid_passive: ['kind', 'ppZeroAfterUse'],
   flag_set: ['key', 'value','thisRound'],
   resource_drain: ['id', 'baseRatio', 'bonusPerGroup', 'step'],
   next_skill_reduction: ['ratio'],

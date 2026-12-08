@@ -26,10 +26,10 @@ export const MARK_PROGRAM_FIELDS = [
   'holderInvalid',
   // 持有者機率不高於50%的異常附加效果機率降為0（battle/statusChanceRules 讀取端既有）。亮節。
   'statusChanceZeroAtMost50',
-  'countFromMark','turnsFromCount','priorityBonus','priorityPerStack','vsOpponentName','bindSource','incomingDamageLimitDisabled','incomingEffectChanceGuaranteed',
+  'countFromMark','turnsFromCount','priorityBonus','priorityPerStack','priorityFactorial','vsOpponentName','bindSource','incomingDamageLimitDisabled','incomingEffectChanceGuaranteed','lockAtMax','teamScopeAtMax','persistsAtMax','bestTypeAtMax',
 ] as const;
 export function markProgramIssue(p:any):string|null {
-  for(const key of ['stabDisabled','typeAdvantageDisabled'])if(p[key]!==undefined&&typeof p[key]!=='boolean')return '屬性加成限制需明確布林值';
+  for(const key of ['stabDisabled','typeAdvantageDisabled','lockAtMax','teamScopeAtMax','persistsAtMax','bestTypeAtMax'])if(p[key]!==undefined&&typeof p[key]!=='boolean')return '屬性加成限制需明確布林值';
   if(!['self','opp'].includes(p.side)||!['elf','team'].includes(p.scope))return '印記需明確目標與精靈／陣營作用域';
   if(!['add','set'].includes(p.mode)||!Number.isInteger(p.count)||p.count<1||p.count>10000)return '印記需明確累加／設定方式及正整數層數';
   if(!Number.isInteger(p.maxCount)||p.maxCount<1||p.maxCount>10000||p.count>p.maxCount)return '印記需有效層數上限';
@@ -58,6 +58,7 @@ export function markProgramIssue(p:any):string|null {
   if(p.turnsFromCount!==undefined&&(typeof p.turnsFromCount!=='boolean'||!p.countFromMark||p.turns!==undefined))return '依數量定期限需資源來源且不能重複指定期限';
   if(p.priorityBonus!==undefined&&(!Number.isInteger(p.priorityBonus)||!p.priorityBonus||Math.abs(p.priorityBonus)>6))return '印記先制需非零-6至6整數';
   if(p.priorityPerStack!==undefined&&(typeof p.priorityPerStack!=='boolean'||p.priorityBonus===undefined))return '逐層先制需布林值及先制數值';
+  if(p.priorityFactorial!==undefined&&(typeof p.priorityFactorial!=='boolean'||p.priorityBonus===undefined))return '階乘先制需布林值及先制數值';
   if(p.vsOpponentName!==undefined&&(typeof p.vsOpponentName!=='string'||!p.vsOpponentName||p.vsOpponentName.length>200||p.priorityBonus===undefined))return '對手名稱條件需有限文字及先制讀取效果';
   const hasEngineEffect=p.stabDisabled===true||p.typeAdvantageDisabled===true||p.incomingEffectChanceGuaranteed===true||p.incomingDamageLimitDisabled===true||p.priorityBonus!==undefined||p.holderInvalid!==undefined||p.statusChanceZeroAtMost50===true||p.nonTrueDamageDealtMultiplier!==undefined||p.nonTrueDamageTakenMultiplier!==undefined||p.guaranteedMaxHpDamageChance!==undefined;
   if(!Array.isArray(p.rules)||p.rules.length>30||(!p.rules.length&&p.recoveryReduction===undefined&&p.incomingDamageReduction===undefined&&!hasEngineEffect))return '印記需明確規則陣列；空陣列時需已接通的持有者限制';
@@ -73,26 +74,29 @@ export function applyMarkProgram(ctx:BattleEventContext,p:any,holder:any):boolea
   }
   const side=p.side==='self'?ctx.actor:ctx.targetSide;
   const ownerBattleId=p.scope==='elf'?String(holder.battleId||holder.id):undefined;
-  const previous=ctx.getMarks(side).find(m=>m.id===p.id&&m.ownerBattleId===ownerBattleId);
+  const previous=ctx.getMarks(side).find(m=>m.id===p.id&&(m.ownerBattleId===ownerBattleId||(p.teamScopeAtMax&&m.scope==='team'))); if(previous&&(p.lockAtMax||previous.effects?.lockAtMax)&&previous.count>=(previous.maxCount||p.maxCount))return false;
   const previousCount=p.turnsFromCount?(previous?.remainingRounds??previous?.count??0):(previous?.count||0);
-  const count=Math.min(p.maxCount,p.mode==='add'?previousCount+p.count:p.count);
+  const count=Math.min(p.maxCount,p.mode==='add'?previousCount+p.count:p.count); const atMax=count>=p.maxCount; const finalScope=atMax&&p.teamScopeAtMax?'team':p.scope; const finalOwnerId=finalScope==='elf'?ownerBattleId:undefined; const finalPersists=atMax&&p.persistsAtMax?true:p.persistsOffField; if(previous&&previous.scope==='elf'&&finalScope==='team'&&previous.ownerBattleId)ctx.clearMark(p.id,side,previous.ownerBattleId);
   const turns=p.turnsFromCount?count:p.turns;
   const mark:Omit<Mark,'source'>={
     id:p.id,name:p.name,displayChar:p.displayChar,description:p.description,
-    count,maxCount:p.maxCount,unit:p.unit,scope:p.scope,ownerBattleId,
-    persistsOffField:p.persistsOffField,clearable:false,remainingRounds:turns,
+    count,maxCount:p.maxCount,unit:p.unit,scope:finalScope,ownerBattleId:finalOwnerId,persistsOffField:finalPersists,clearable:false,remainingRounds:turns,
     effects:{blockProgram:structuredClone(p.rules) as Clause[],...(p.statusProjection?{statusProjection:structuredClone(p.statusProjection)}:{}),...(p.bindSource?{blockSource:{side:ctx.actor,battleId:String(ctx.self.battleId||ctx.self.id)}}:{}),...(p.holderInvalid!==undefined?{blkInvalid:p.holderInvalid}:{}),...(turns!==undefined?{blkTurns:turns}:{}),
       ...(p.incomingDamageLimitDisabled?{incomingDamageLimitDisabled:1}:{}),
       ...(p.stabDisabled?{stabDisabled:1}:{}),
       ...(p.statusChanceZeroAtMost50?{statusChanceZeroAtMost50:true}:{}),
       ...(p.typeAdvantageDisabled?{typeAdvantageDisabled:1}:{}),
       ...(p.incomingEffectChanceGuaranteed?{incomingEffectChanceGuaranteed:1}:{}),
-      ...(p.priorityBonus!==undefined?{priorityBonus:p.priorityBonus,...(p.priorityPerStack?{priorityPerStack:true}:{}),...(p.vsOpponentName?{vsOpponentName:p.vsOpponentName}:{})}:{}),
+      ...(p.priorityBonus!==undefined?{priorityBonus:p.priorityBonus,...(p.priorityPerStack?{priorityPerStack:true}:{}),...(p.priorityFactorial?{priorityFactorial:true}:{}),...(p.vsOpponentName?{vsOpponentName:p.vsOpponentName}:{})}:{}),
       ...(p.recoveryReduction!==undefined?{recoveryReduction:structuredClone(p.recoveryReduction)}:{}),
       ...(p.incomingDamageReduction!==undefined?{incomingDamageReduction:structuredClone(p.incomingDamageReduction)}:{}),
       ...(p.nonTrueDamageDealtMultiplier!==undefined?{nonTrueDamageDealtMultiplier:p.nonTrueDamageDealtMultiplier}:{}),
       ...(p.nonTrueDamageTakenMultiplier!==undefined?{nonTrueDamageTakenMultiplier:p.nonTrueDamageTakenMultiplier}:{}),
-      ...(p.guaranteedMaxHpDamageChance!==undefined?{guaranteedMaxHpDamageChance:p.guaranteedMaxHpDamageChance+(p.guaranteedMaxHpDamageChancePerStack||0)*(count-1)}:{})},
+      ...(p.guaranteedMaxHpDamageChance!==undefined?{guaranteedMaxHpDamageChance:p.guaranteedMaxHpDamageChance+(p.guaranteedMaxHpDamageChancePerStack||0)*(count-1)}:{}),
+      // 達上限時的印記語意（使用者：5 層自然祝福「層數不再變化」＋「按最優系別計算克制」）：
+      // 寫進 effects 供引擎與測試讀取；層數鎖定另由上面的 lockAtMax 在寫入端擋下。
+      ...(atMax&&p.lockAtMax?{lockAtMax:true}:{}),
+      ...(atMax&&p.bestTypeAtMax?{bestElementAdvantage:true}:{})},
   };
   ctx.setMark(mark,side);return true;
 }

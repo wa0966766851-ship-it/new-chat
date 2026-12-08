@@ -243,6 +243,13 @@ export const OP_DISPLAY_NAMES: Record<string, string> = {
   weight_record_song_category: '將額外行動記為選擇屬性技能',
   next_attack_priority_offset: '下次攻擊增加並抵銷等量先制',
   weight_entry_status_tick: '縮短登場精靈的異常回合',
+  target_best_opp_prev_turns: '對手及上隻在場最優系別',
+  pp_restore_collection: '集合恢復PP',
+  merge_invalid_turn_effect: '整合技能無效回合效果',
+  next_ally_pp_per_hit: '依在場攻擊次數下隻隨機補PP',
+  crit_as_hit_uses: '下數次致命視為命中並強制觸發效果',
+  kill_schedule_next_enemy_guard: '擊敗依印記封印敵方下隻非真實傷害與異常',
+  mark_gain_if_below_team_total: '低於全隊印記總和時獲得等量印記',
 };
 
 /** 取得動作顯示名稱；表內沒有時回傳 undefined（呼叫端決定後備，不輸出內部 op 代號）。 */

@@ -82,6 +82,14 @@ export function typeMemoryOperations(h:{liveElf:Function;ops:()=>any;runStmts:Fu
     h.runStmts(ctx,p.body,frame);
    });return true;
   },
+  /** 常駐版：令對手每次使用的所有非同系攻擊技能無效（不含回合上限，不可被消除回合類效果）。
+   *  與 typed_skill_constraint 的差別只在 tickAt：mode:'uses' → tickAt:'never'，kind 為 use_counter。
+   *  「同系」判定走 sameBattleType（屬性完整相等、順序無關），不是 sharesBattleType 的部分交集。 */
+  typed_skill_invalid_passive:(ctx:BattleEventContext,p:any,st:RunState)=>{
+    const kind=st.sourceKind==='skill'?'turn_effect':'round_counter';
+    h.addTimer(ctx,ctx.targetSide,'非同系攻擊技能無效',1,'uses',{invalid:p.kind||'攻擊',notMatchingType:true,ppZeroAfterUse:!!p.ppZeroAfterUse,src:ctx.self?.soulMark?.name||ctx.self?.name||'自然祝福'},false,kind,true);
+    return true;
+  },
   typed_skill_constraint:(ctx:BattleEventContext,p:any,st:RunState)=>{
    const kind=st.sourceKind==='skill'?'turn_effect':'round_counter';
    if(p.forceStab)h.addTimer(ctx,ctx.actor,'所有技能本系加成',p.turns,'turns',{forceStab:true},false,kind,true);

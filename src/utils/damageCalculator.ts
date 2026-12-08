@@ -9,7 +9,7 @@ import { Elf, Skill } from "../types";
 import { calculateEffectiveStat, getTypeMatchup } from "./statCalculator";
 import { SUIT_CATALOG } from "../data/suitsAndEyewears";
 import { TITLE_CATALOG } from "../data/titles";
-import { Mark, getMark } from "../battle/marks";
+import { Mark, getMark, markAppliesToElf } from "../battle/marks";
 import { critChanceBonus, traitPowerMultiplier } from "../effects/traitEffects";
 import { prdChance } from "./prd";
 import { skillStageView } from '../battle/skillStageView';
@@ -36,7 +36,7 @@ export const calculateDamage = (
   isCritOverride?: boolean,
   p1Team?: Elf[],
   p2Team?: Elf[],
-  options?: { traitPowerMultiplier?: number; ignoreSpDefPercent?: number, ignoreDefPercent?: number, ignoreOppBuff?: boolean, hitCount?: number, critChanceBonus?: number, actionId?: number, inherentInvalid?: boolean, actorBoostInvalid?: boolean, targetBoostInvalid?: boolean, stabDisabled?: boolean, typeAdvantageDisabled?: boolean },
+  options?: { traitPowerMultiplier?: number; ignoreSpDefPercent?: number, ignoreDefPercent?: number, ignoreOppBuff?: boolean, hitCount?: number, critChanceBonus?: number, actionId?: number, inherentInvalid?: boolean, actorBoostInvalid?: boolean, targetBoostInvalid?: boolean, stabDisabled?: boolean, typeAdvantageDisabled?: boolean, bestTargetOppAndPrev?: boolean },
   p1Title?: string,
   p2Title?: string,
   p1RegistryState?: any,
@@ -187,15 +187,31 @@ export const calculateDamage = (
   // 通用：下N次攻擊的屬性克制計算改以指定屬性（attackTypeOverride 自身攻擊屬性／targetTypeOverride 對手屬性；attackTypeOverrideUses 次數）
   const typeOverrideActive = Number(actorReg?.attackTypeOverrideUses) > 0;
   const targetType = actorReg?.targetTypeThisAction || (typeOverrideActive && actorReg?.targetTypeOverride) || target.type;
-  let typeMult = skill.resolvedTypeMultiplier ?? skillTypeMultiplier(actorReg, (typeOverrideActive && actorReg?.attackTypeOverride) || skill.type, targetType);
-  // 特質「戰士」：克制倍數取技能擁有的屬性中對對手最優的系別
-  // 最優屬性一律走 bestTypeMultiplier（skillTypeOverride.ts 的定義）；候選＝本次技能的系別組成。
-  const partRate = (part: string) => skillTypeMultiplier(actorReg, part, targetType);
-  const parts = battleTypeParts(skill.type);
-  const pinnedType = typeOverrideActive && actorReg?.attackTypeOverride;
   const targetReg = side === "p1" ? p2RegistryState : p1RegistryState;
-  // 攻方最有利（取最高）：特質「戰士」、受方 incoming_best_part_turns、受方 matchup_favor_turns（對手受到的技能傷害）。
-  if (!pinnedType && (atkMech.bestElementAdvantage || Number(targetReg?.incomingBestPartTurns) > 0 || Number(targetReg?.matchupFavorTurns) > 0))
+  const atkType = (typeOverrideActive && actorReg?.attackTypeOverride) || skill.type;
+  const pinnedType = typeOverrideActive && actorReg?.attackTypeOverride;
+  const parts = battleTypeParts(skill.type);
+  const hasMarkBestType = (actorMarks || []).some((m: any) => markAppliesToElf(m, actor) && m.effects?.bestElementAdvantage && m.count > 0);
+  const atkBestPart = !pinnedType && (atkMech.bestElementAdvantage || Number(targetReg?.incomingBestPartTurns) > 0 || Number(targetReg?.matchupFavorTurns) > 0 || hasMarkBestType);
+  const prevOppType = targetReg?.previousActiveElfType
+    || (side === 'p1' ? p2Team : p1Team)?.find(e => e.id === targetReg?.previousActiveElfId || e.battleId === targetReg?.previousActiveElfId)?.type;
+  const oppParts = options?.bestTargetOppAndPrev
+    ? [...new Set([...battleTypeParts(targetType), ...(prevOppType ? battleTypeParts(prevOppType) : [])])]
+    : [];
+
+  let typeMult: number;
+  if (skill.resolvedTypeMultiplier !== undefined) {
+    typeMult = skill.resolvedTypeMultiplier;
+  } else if (oppParts.length > 0) {
+    const atkCandidates = atkBestPart && parts.length ? [atkType, ...parts] : [atkType];
+    const rates = atkCandidates.flatMap(a => oppParts.map(t => skillTypeMultiplier(actorReg, a, t)));
+    typeMult = Math.max(...rates);
+  } else {
+    typeMult = skillTypeMultiplier(actorReg, atkType, targetType);
+  }
+  const partRate = (part: string) => skillTypeMultiplier(actorReg, part, targetType);
+  // 攻方最有利（取最高）：特質「戰士」、受方 incoming_best_part_turns、受方 matchup_favor_turns、5層資源印記 bestElementAdvantage。
+  if (oppParts.length === 0 && atkBestPart)
     typeMult = Math.max(typeMult, bestTypeMultiplier(parts, partRate, 'max') ?? typeMult);
   // 受方最有利（取最低）：攻方 matchup_favor_turns（對手造成的技能傷害）。
   if (!pinnedType && Number(actorReg?.matchupFavorTurns) > 0)

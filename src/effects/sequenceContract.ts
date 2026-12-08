@@ -1,4 +1,5 @@
 import {OWNER_LINK_ACTION_FIELDS,OWNER_LINK_CONDITION_FIELDS,ownerLinkActionIssue,ownerLinkConditionIssue} from '../blocks/ops/ownerLinks';
+import {MONIKA_MECHANISM_ACTION_FIELDS,monikaMechanismIssue} from '../blocks/ops/monikaMechanismOps';
 import { ELF_GROUP_TARGETS, validElfGroupId } from '../data/elfGroups';
 import {PANEL_DURATION_FIELDS,panelDurationIssue} from '../blocks/ops/panelAndDuration';
 import {RESOURCE_PANEL_FIELDS,resourcePanelIssue} from './resourcePanelOperations';
@@ -178,10 +179,11 @@ export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
   ...SELECTION_RULE_ACTION_FIELDS,
   ...THUNDER_GOD_ACTION_FIELDS,
   ...GROUP5_ACTION_FIELDS,
+  ...MONIKA_MECHANISM_ACTION_FIELDS,
   mark_program: MARK_PROGRAM_FIELDS,
   mark_remove_current: [],
   power_per_hp:['side','unit','boost'],
-  power_mod:['boost','flat','perMark','perStageLevel','perLevelAmount','final'],
+  power_mod:['boost','flat','per','perMark','perStageLevel','perLevelAmount','final'],
   status_mechanic_override:['statuses','skipDamage','powerMultiplier'],
   with_event_elf:['body'],with_active_elf:['body'],
   power_growth_add:['key','step','cap'],power_growth_apply:['key','baseBoost'],
@@ -199,11 +201,11 @@ export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
   reflect_received_damage:['ratio','type'],flat_reduction_uses:['uses','flat','kind'],
   timed_uses:['uses','trig','body','label','kind','scope'],ignore_def_action:['stat','ratio'],next_entry_pp_zero:[],pp_zero_selected:[],
   crit_received_turns:['turns','next'],damage_multiplier_turns:['side','dir','kind','mult','turns','next'],consume_shield:[],pp_zero_from_last:['unit'],
-  status: ['side','status','turns','chance','chanceX2If','chanceIncrement','chanceCap','chanceHpRatio'], status_seq: ['list','chance','side','turns','countFrom','countFailures'], status_random: ['count','cls','per','successClass'],
+  status: ['side','status','turns','chance','chanceX2If','chanceIncrement','chanceCap','chanceHpRatio','extraTurnsIfMark'], status_seq: ['list','chance','side','turns','countFrom','countFailures'], status_random: ['count','cls','per','successClass'],
   status_collection:['side','scope','mode','cls','turns'],
   status_or_extend:['side','status','turns','extend'],
   cure_status: ['side','cls','statuses'],
-  convert_status: ['side','status','turns','from'],
+  convert_status: ['side','status','turns','from','perMark'],
   stat: ['side','stats','v','chance','chanceX2If','stats2','side2','v2','hpGapUnit','requireAll'],
   stat_clear: ['side','kind','captureLevels'], stat_reverse: ['side','kind','transfer','failClear'], stat_steal: ['mode','double','reverse','v','perMark'],
   heal: ['side','ratio','missingRatio'], heal_flat: ['amount'],
@@ -219,9 +221,9 @@ export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
   no_heal: ['turns','next','scope','perStageKinds'], no_switch: ['turns','next'],
   timed: ['turns','from','trig','body','label','initial','once','onExpire','skillKind','onRoundMiss','perMark','initialAfterSettlement'],
   // perMarkTurns：依印記剩餘回合倍增；perShield：依護盾＋護罩每 per 點倍增；maxBoost：增傷總量上限。
-  dmg_mod: ['dir','kind','boost','reduce','perMark','perMarkTurns','perShield','maxBoost'],
+  dmg_mod: ['dir','kind','boost','reduce','per','perMark','perMarkTurns','perShield','maxBoost'],
   dmg_mod_turns: ['side','dir','kind','boost','reduce','chance','turns','next','lateCompensation','doubleIfAnyStatus'],
-  dmg_mod_uses:['uses','boost','kind','attackOnly'],
+  dmg_mod_uses:['uses','boost','kind','attackOnly','critOnly'],
   damage_boost_current_or_next_attack:['boost'],
   boost: ['perMark','mult','power','kind','chance','chanceX2If','add','per','perInc','perLastAmount'], ignore: ['what'], no_resist: [],
   heal_equal: [], dmg_equal: ['type'], dmg_from_last: ['ratio','type','elem','basis'],
@@ -252,7 +254,7 @@ export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
   // 資源印記移除（2026-10-15）：依正式 id 清空層數；讀取端 blocks/runtime.resource_mark_remove。
   resource_mark_remove: ['id','side','scope'],
   // 資源印記遞減：與 add 對稱；讀取端 blocks/runtime.resource_mark_subtract。
-  resource_mark_subtract: ['id','name','displayChar','unit','scope','side','persistsOffField','description','amount'],
+  resource_mark_subtract: ['id','name','displayChar','unit','scope','side','persistsOffField','description','amount','ratio'],
   // 已損失體力比例恢復：基於 maxHp-currentHp；讀取端 blocks/runtime.heal_missing。
   heal_missing: ['side','ratio'],
   // 開啟陣形：與 close_formation 對稱；讀取端 blocks/runtime.open_formation。
@@ -381,14 +383,14 @@ function paramsIssue(value: unknown, fields: readonly string[], path: string, nu
     if (['turns','uses','count'].includes(key) && (!Number.isInteger(v)||v>10000)) return `${path}.${key}需為有限整數期限`;
     if (['v','v2'].includes(key) && path !== 'condition' && (typeof v !== 'number'||!Number.isInteger(v)||Math.abs(v)>(fields.includes('attackOnly')?100:6))) return `${path}.${key}能力等級或先制超出允許範圍`;
     // next 允許 'auto'（原廠先後手規則：先出手＝當回合生效；後出手＝補償+1回合；20261017 使用者澄清）。
-    if (['neg','both','cur','ofSelf','true','double','now','power','attackOnly','reflect','rampStreak','stopIfEmpty','initial','persistsOffField','perStack','consume','lateCompensation','originalTarget','once','requireAdditional','actionOnly','captureLevels','captureRestored','captureRemoved','chanceHpRatio','current','sealOpponentAdded','initialAfterSettlement'].includes(key) && typeof v !== 'boolean') return `${path}.${key}需為布林值`;
+    if (['neg','both','cur','ofSelf','true','double','now','power','attackOnly','critOnly','reflect','rampStreak','stopIfEmpty','initial','persistsOffField','perStack','consume','lateCompensation','originalTarget','once','requireAdditional','actionOnly','captureLevels','captureRestored','captureRemoved','chanceHpRatio','current','sealOpponentAdded','initialAfterSettlement','ppClearFollowup','lockAtMax','teamScopeAtMax','persistsAtMax','bestTypeAtMax'].includes(key) && typeof v !== 'boolean') return `${path}.${key}需為布林值`;
     if (key==='next' && !(typeof v === 'boolean' || v === 'auto')) return `${path}.next需為布林值或auto`;
     if (['ids','stats','stats2','list','statuses','exclude','fields','phase'].includes(key) && (!Array.isArray(v)||!v.length||v.length>30||v.some(x=>typeof x!=='string'||x.length>200))) return `${path}.${key}需為有限名稱陣列`;
     if (key==='cls' && (typeof v!=='string'||!['','控制類','弱化類','限制類','衍化類','附屬類','非附屬類'].includes(v))) return `${path}.cls異常分類不明`;
     if (['label','text'].includes(key) && (typeof v!=='string'||v.length>100000)) return `${path}.${key}需為有限文字`;
     // The nested condition is checked by conds(), after the action allowlist.
     if(key==='chanceX2If'&&object(v))continue;
-    if (typeof v === 'object' && !['ids','names','loopList','terms','stats','stats2','list','statuses','exclude','fields','phase','effects','body','bodyLow','bodyHigh','belowBody','afterBody','smallBody','noHealBody','programs','statusProjection','families','onMatch','onMismatch','choices','onExpire','onRoundMiss','branches','perStageDown','from','onClose','onBlock','rules','marks','recoveryReduction','incomingDamageReduction','perMark','perMarkTurns','perShield','perStage','perStageKinds','perStageLevel','perMarkHits','scaleByMarks','perNonFullPp','keys','sides','types','resources','pool','repeat','fallback','traitSources','countFromMark','conversionTargetBan','cancelEffects','cycle'].includes(key)) return `${path}.${key}不接受程式或巢狀行為`;
+    if (typeof v === 'object' && !['ids','names','loopList','terms','stats','stats2','list','statuses','exclude','fields','phase','effects','body','bodyLow','bodyHigh','belowBody','afterBody','smallBody','noHealBody','programs','statusProjection','families','onMatch','onMismatch','choices','onExpire','onRoundMiss','branches','perStageDown','from','onClose','onBlock','rules','marks','recoveryReduction','incomingDamageReduction','perMark','perMarkTurns','perShield','perStage','perStageKinds','perStageLevel','perMarkHits','scaleByMarks','perNonFullPp','keys','sides','types','resources','pool','repeat','fallback','traitSources','countFromMark','conversionTargetBan','cancelEffects','cycle','extraTurnsIfMark','mark'].includes(key)) return `${path}.${key}不接受程式或巢狀行為`;
   }
   return null;
 }
@@ -588,7 +590,7 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(['recovery_scale_turns','recovery_backlash_turns'].includes(act.op)&&(!['self','opp'].includes(act.p.side)||!Number.isSafeInteger(act.p.turns)||act.p.turns<1||!Number.isFinite(act.p[act.op==='recovery_scale_turns'?'multiplier':'amount'])||act.p[act.op==='recovery_scale_turns'?'multiplier':'amount']<=0))return '恢復修正需明確持有者、正期限與正數值';
       if(act.op==='status_entry_block_turns'&&(!['self','opp'].includes(act.p.side)||!['','控制類','弱化類','非附屬類',undefined].includes(act.p.cls)||!Number.isSafeInteger(act.p.turns)||act.p.turns<1||act.p.turns>99||inMark))return '無法進入異常需明確對象、分類與正整數回合';
       if(act.op==='status_inflict_guard_turns'&&(!['self','opp'].includes(act.p.side)||!['all','攻擊','屬性','物理','特殊'].includes(act.p.kind)||!Number.isInteger(act.p.turns)||act.p.turns<=0))return '異常施加限制需單一持有者、技能類型或全部來源與正整數期限';
-      if(act.op==='heal_collection'&&(!['self','opp'].includes(act.p.side)||!['bench','team'].includes(act.p.scope)||!Number.isInteger(act.p.amount)||act.p.amount<=0))return '集合恢復需單一陣營、場下／全隊範圍與正整數點數';
+      if(act.op==='heal_collection'&&(!['self','opp'].includes(act.p.side)||!['bench','team','extra'].includes(act.p.scope)||!Number.isInteger(act.p.amount)||act.p.amount<=0))return '集合恢復需單一陣營、場下／全隊／額外精靈範圍與正整數點數';
       if(act.op==='damage_scale'&&(!['outgoing','outgoing_skill','outgoing_attack'].includes(value.trig)||!['','攻擊','技能','非真實','固定','百分比','真實'].includes(act.p.kind)||!(act.p.mult>0)))return '獨立傷害倍率需造成傷害事件、類別與正倍率';
       if(act.op==='vanish_defeated'&&value.trig!=='kill')return '消逝被擊敗者需正式擊敗事件';
       if(!['status_collection','cure_status'].includes(act.op)&&act.p.cls!==undefined&&!['','控制類','弱化類','非附屬類'].includes(act.p.cls))return '此動作的異常分類尚無讀取端';
@@ -615,7 +617,7 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
         }
       }
       if(act.op==='mark_lock_turns'&&(typeof act.p.id!=='string'||!act.p.id||act.p.id.length>200||!Number.isSafeInteger(act.p.turns)||act.p.turns<1||act.p.turns>1000000))return '印記遞減鎖需有限識別碼及正整數期限';
-      if(['resource_mark_subtract','resource_mark_remove'].includes(act.op)&&(typeof act.p.id!=='string'||!act.p.id||act.p.id.length>200||!['self','opp'].includes(act.p.side)||!['elf','team'].includes(act.p.scope)||act.op==='resource_mark_subtract'&&(!Number.isSafeInteger(act.p.amount)||act.p.amount<1||act.p.amount>1000000)))return '資源遞減／移除需有限識別碼、單一持有者、作用域及正整數減量';
+      if(['resource_mark_subtract','resource_mark_remove'].includes(act.op)&&(typeof act.p.id!=='string'||!act.p.id||act.p.id.length>200||!['self','opp'].includes(act.p.side)||!['elf','team'].includes(act.p.scope)||act.op==='resource_mark_subtract'&&!((act.p.ratio!==undefined&&Number.isFinite(act.p.ratio)&&act.p.ratio>0&&act.p.ratio<=1)||(Number.isSafeInteger(act.p.amount)&&act.p.amount>=1&&act.p.amount<=1000000))))return '資源遞減／移除需有限識別碼、單一持有者、作用域及正整數減量';
       if(act.op==='type_damage_floor_turns'&&(!['self','opp'].includes(act.p.side)||!Number.isFinite(act.p.base)||act.p.base<=0||act.p.base>1e6||!Number.isSafeInteger(act.p.turns)||act.p.turns<1||act.p.turns>10000||!Array.isArray(act.p.list)||act.p.list.length<1||act.p.list.length>12||!act.p.list.every((t:any)=>typeof t==='string'&&t.split('.').length<=2&&t.split('.').every(isKnownBattleType)&&new Set(t.split('.')).size===t.split('.').length)||new Set(act.p.list).size!==act.p.list.length||inMark))return '克制保底需明確目標、正基數、整數回合與不重複的已知屬性';
       if(act.op==='damage_floor'&&(!['outgoing_attack','use','self_attack'].includes(value.trig)||!['self','opp'].includes(act.p.side)||!['最大體力','全隊體力上限'].includes(act.p.base)||!(act.p.ratio>0)))return '攻擊保底需於技能使用時或造成攻擊傷害前設定，並指定基數與正比例';
       if(act.op==='block_damage'&&!['incoming','incoming_skill','incoming_attack','incoming_nontrue'].includes(value.trig))return '抵擋只能在受到傷害前登記';
@@ -683,7 +685,23 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(ENCYCLOPEDIA_TERM_ACTION_FIELDS[act.op as keyof typeof ENCYCLOPEDIA_TERM_ACTION_FIELDS]){const issue=encyclopediaTermActionIssue(act.op,act.p);if(issue)return issue;}
       if(SELECTION_RULE_ACTION_FIELDS[act.op as keyof typeof SELECTION_RULE_ACTION_FIELDS]){const issue=selectionRuleActionIssue(act.op,act.p);if(issue)return issue;}
       if(EXTRA_ELF_ACTION_FIELDS[act.op]){const issue=extraElfActionIssue(act.op,act.p);if(issue)return issue;}
-      if (WEIGHT_EFFECT_FIELDS[act.op]) { const issue = weightEffectIssue(act.op, act.p, value.trig); if (issue) return issue; }
+      if (WEIGHT_EFFECT_FIELDS[act.op]) {
+        const issue = weightEffectIssue(act.op, act.p, value.trig); if (issue) return issue;
+        if (act.op === 'mark_add_to_previous_ally' && act.p.rules) for (const rule of act.p.rules) { const sub = sequenceIssue(rule, undefined, depth + 1, true); if (sub) return `場下印記規則：${sub}`; }
+      }
+      if (MONIKA_MECHANISM_ACTION_FIELDS[act.op]) {
+        const issue = monikaMechanismIssue(act.op, act.p, value.trig); if (issue) return issue;
+        if (act.op === 'mark_gain_if_below_team_total' && act.p.mark?.rules) for (const rule of act.p.mark.rules) { const sub = sequenceIssue(rule, undefined, depth + 1, true); if (sub) return `跨隊印記規則：${sub}`; }
+      }
+      if (object(act.p.mark) && act.op !== 'mark_gain_if_below_team_total') return '此動作不接受印記設定物件';
+      if (act.p.extraTurnsIfMark !== undefined) {
+        if (!['status', 'target_best_opp_prev_turns', 'timed', 'invalid_turns', 'add_invalid_turns'].includes(act.op)) return '此動作不支援印記條件延長回合';
+        const q = act.p.extraTurnsIfMark;
+        if (!object(q) || Object.keys(q).some(k => !['side', 'id', 'min', 'bonus'].includes(k))
+          || !['self', 'opp'].includes(q.side) || typeof q.id !== 'string' || !q.id || q.id.length > 200
+          || !Number.isInteger(q.min) || q.min < 1 || q.min > 10000
+          || !Number.isInteger(q.bonus) || q.bonus < 1 || q.bonus > 10000) return '印記條件延長回合需持有者、印記ID及正整數門檻與增量';
+      }
       if (WEIGHT_COMPANION_FIELDS[act.op]) { const issue = weightCompanionIssue(act.op, act.p, value.trig); if (issue) return issue; }
       if (STATUS_PAIR_FIELDS[act.op]) {
         const issue = statusPairIssue(act.op, act.p, value.trig);
@@ -787,6 +805,10 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(['status','cure_status','clear_shield','stat_clear','clear_turn'].includes(act.op)&&!['self','opp','both'].includes(act.p.side))return '此動作目標不明';
       if(act.op==='cure_status'&&act.p.statuses!==undefined&&(act.p.cls!==undefined||!Array.isArray(act.p.statuses)||!act.p.statuses.length||act.p.statuses.some((n:any)=>typeof n!=='string'||!StatusRegistry[canonicalStatusName(n)])))return '指定解除需已登記的異常名稱清單，不可與分類混用';
       if(act.op==='clear_shield' && !['shield','barrier','both'].includes(act.p.kind ?? 'shield'))return '清除護盾／護罩範圍不明';
+      if(act.op==='convert_status'&&act.p.perMark!==undefined){
+        const q=act.p.perMark;
+        if(!object(q)||Object.keys(q).some(k=>!['side','id','mult'].includes(k))||!['self','opp'].includes(q.side)||typeof q.id!=='string'||!q.id||q.id.length>200||!Number.isInteger(q.mult)||q.mult<1||q.mult>100)return '異常轉化逐層延長需持有者、印記ID與正整數倍率';
+      }
       if(act.op==='convert_status'&&(!['self','opp'].includes(act.p.side)||typeof act.p.status!=='string'||!act.p.status||!(act.p.turns>0)))return '異常轉化需單一目標、名稱與期限';
       if(act.op==='convert_status'&&act.p.from!==undefined&&(typeof act.p.from!=='string'||!act.p.from||act.p.from===act.p.status))return '指定轉化需不同的來源與目標異常';
       if(act.op==='status_or_extend'&&(!['self','opp','both'].includes(act.p.side)||typeof act.p.status!=='string'||!act.p.status||!Number.isInteger(act.p.turns)||act.p.turns<=0||!Number.isInteger(act.p.extend)||act.p.extend<=0))return '異常延長／附加需目標、名稱、正整數初始期限與延長量';

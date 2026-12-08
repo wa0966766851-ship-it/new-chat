@@ -66,12 +66,24 @@ export const WEIERSHI_SKINS:readonly ElfSkin[]=[
  {id:'weiershi-original',name:'薇爾詩',elfId:'5061',elfName:'薇爾詩',body:'/seer/body/4000.png',head:'/seer/head/4000.png',spineAssetId:'weiershiOriginal'},
  {id:'weiershi-life',name:'於生命中得見·薇爾詩',elfId:'5061',elfName:'薇爾詩',body:'/seer/body/1400837.png',head:'/seer/head/1400837.png',spineAssetId:'weiershiLife'},
 ];
+/**
+ * 聖光·莫妮卡（5062）：四款外觀，body/head 皆用 SeerAPI pet_skin 的 resource id。純外觀。
+ * 2026-12-07 接上官方原生 .pet 動作：3711／1400286／1400813 各自有同資源的 bundle；
+ * 皮膚 1400819 官方索引沒有動畫（ppets_1400819 不存在），故借用「莫妮卡」本體 3355 的動作（monikaBase），
+ * 而不是借用聖光莫妮卡 3711 的動作——這款外觀就叫「莫妮卡」，3355 才是它的本體動作來源。
+ */
+export const MONIKA_SKINS:readonly ElfSkin[]=[
+ {id:'monika-original',name:'聖光·莫妮卡',elfId:'5062',elfName:'聖光·莫妮卡',body:'/seer/body/3711.png',head:'/seer/head/3711.png',animationAssetId:'monika'},
+ {id:'monika-base',name:'莫妮卡',elfId:'5062',elfName:'聖光·莫妮卡',body:'/seer/body/1400819.png',head:'/seer/head/1400819.png',animationAssetId:'monikaBase'},
+ {id:'monika-cloud',name:'云端少女·莫妮卡',elfId:'5062',elfName:'聖光·莫妮卡',body:'/seer/body/1400286.png',head:'/seer/head/1400286.png',animationAssetId:'monikaCloud'},
+ {id:'monika-swallow',name:'燕归青野·莫妮卡',elfId:'5062',elfName:'聖光·莫妮卡',body:'/seer/body/1400813.png',head:'/seer/head/1400813.png',animationAssetId:'monikaSwallow'},
+];
 /** 不提供「原始外觀」選項的精靈（使用者指定不用原本皮膚）。 */
-const NO_ORIGINAL_SKIN=new Set(['5056','5060','5061']); // 5061 薇爾詩：原皮以 weiershi-original 明列（帶動作）
+const NO_ORIGINAL_SKIN=new Set(['5056','5060','5061','5062']); // 5061 薇爾詩／5062 莫妮卡：原皮各自以 weiershi-original／monika-original 明列
 export const ELF_SKINS:readonly ElfSkin[]=[
  ...[{id:'hermes-original',name:'赫爾墨斯',resource:2102,animationAssetId:'hermesOriginal' as const},{id:'hermes-dream',name:'夢赫爾墨斯',resource:3420,animationAssetId:'hermesDream' as const}].map(s=>({id:s.id,name:s.name,elfId:'5059',elfName:'夢境之神.赫爾墨斯',body:`/seer/body/${s.resource}.png`,head:`/seer/head/${s.resource}.png`,animationAssetId:s.animationAssetId})),
  ...[{id:'hathaway-original',name:'幻世·海瑟薇',resource:3529,animationAssetId:'hathawayOriginal' as const},{id:'hathaway-police',name:'時空女警',resource:1400299,animationAssetId:'hathawayPolice' as const},{id:'hathaway-moe',name:'萌瞳薇薇',resource:1400239,animationAssetId:'hathawayMoe' as const}].map(s=>({id:s.id,name:s.name,elfId:'5058',elfName:'幻世·海瑟薇',body:`/seer/body/${s.resource}.png`,head:`/seer/head/${s.resource}.png`,animationAssetId:s.animationAssetId})),
- ...PANDORA_SKINS,...QILING_SKINS,...WEIERSHI_SKINS,
+ ...PANDORA_SKINS,...QILING_SKINS,...WEIERSHI_SKINS,...MONIKA_SKINS,
  ...[{id:'dido-detective',name:'剖玄析微·蒂小朵',resource:1400473,animationAssetId:'didoDetective' as const},{id:'dido-original',name:'蒂朵',resource:4377,animationAssetId:'didoOriginal' as const},{id:'dido-summer',name:'汐風微涼·蒂朵',resource:1400467,animationAssetId:'didoSummer' as const}].map(s=>({id:s.id,name:s.name,elfId:'5055',elfName:'蒂朵',body:`/seer/body/${s.resource}.png`,head:`/seer/head/${s.resource}.png`,animationAssetId:s.animationAssetId})),
  { id: 'huoguang-beiming', name: '北冥之怒·霍光', elfId: '5051', elfName: '霍光', body: '/seer/body/1400551.png', head: '/seer/head/1400551.png', animationAssetId: 'huoguangBeiming' }, ...GAIA_SKINS,...ZHAOYUN_SKINS,...OSCAR_SKINS,...ZHAKESI_AVATAR_SKINS,ORIGINAL_PUNI_SKIN,...CASSIUS_SKINS,{
  id:'rey-thunder-dragon-v1',name:'雷龍之翼',elfId:'5029',elfName:'異境神霆·雷伊',body:'/elf-skins/rey-thunder-dragon-v1.png',portrait:{scale:3,origin:'50% 70%',position:'50% 60%'},

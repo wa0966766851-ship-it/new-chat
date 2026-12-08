@@ -19,6 +19,7 @@ import { applyKitPpOperation } from './ppOperations';
 import {queueHpDrain} from '../battle/hpDrain';
 import {repeatAgainst} from '../battle/repeatSettlement';
 import {teamForcedHitLifecycle} from '../battle/forcedHitRules';
+import { sameBattleType } from '../utils/typeQuery';
 
 /** 效果綁持有者：施加者下場後仍由受方執行，不依賴特定精靈 handler。 */
 export function runNewElfLifecycle(ctx: BattleEventContext, event: EffectTiming, data?: any): void {
@@ -36,7 +37,7 @@ export function runNewElfLifecycle(ctx: BattleEventContext, event: EffectTiming,
   if (event === EffectTiming.ON_SWITCH_OUT) {
     if((ctx.self as any).statusDurationLink)ctx.updateElf(ctx.actor,{statusDurationLink:undefined} as any);
     if((ctx.self as any).ppLimitIgnoredUntilSwitch)ctx.updateElf(ctx.actor,{ppLimitIgnoredUntilSwitch:false} as any);
-    endIllusion(ctx); ctx.setPlayerState('fieldPpChanged', false);
+    endIllusion(ctx); ctx.setPlayerState('fieldPpChanged', false); ctx.setPlayerState('fieldOutgoingAttackHits', 0);
     if (ctx.getPlayerState('timedInherentWasActive')) {
       ctx.updateElf(ctx.actor, { isInherentInvalid: ctx.getPlayerState('timedInherentOriginal') });
       ctx.setPlayerState('timedInherentWasActive', false);
@@ -74,6 +75,15 @@ export function runNewElfLifecycle(ctx: BattleEventContext, event: EffectTiming,
     ctx.setPlayerState('fieldPpSnapshot', ctx.self.skills.map(s => s.pp));
     ctx.setPlayerState('fieldDamageCounts', {});
     ctx.setPlayerState('fieldStatusCount', 0);
+    ctx.setPlayerState('fieldOutgoingAttackHits', 0);
+    const actionSeal = ctx.getPlayerState('nextElfActionSeal');
+    if (actionSeal && actionSeal.turns > 0) {
+      ctx.setPlayerState('nextElfActionSeal', undefined);
+      timed(ctx, ctx.actor, `next_entry_action_seal:${identity(ctx.self)}`, actionSeal.turns, {
+        ...(actionSeal.statusInflictGuardKind ? { statusInflictGuard: { kind: actionSeal.statusInflictGuardKind } } : {}),
+        ...(actionSeal.nonTrueDealtZero ? { block: { dir: 'out', damageCap: 0, kind: '非真實' } } : {}),
+      }, false, 'skill', false);
+    }
     const nextInvalid = ctx.getPlayerState('nextElfInvalidCategory');
     if (nextInvalid) {
       ctx.setPlayerState('nextElfInvalidCategory', undefined);
@@ -141,6 +151,17 @@ export function runNewElfLifecycle(ctx: BattleEventContext, event: EffectTiming,
       timed(ctx, ctx.actor, 'invalid_same_category_followup', followup.rounds,
         { block: { addInvalid: followup.sameCategory ? data.skill.category : 'all' } }, true);
     }
+    const sub = data?.kind === 'invalid' ? data?.consumedInvalidation?.payload?.block?.onInvalidSubtractMark : undefined;
+    if (sub && sub.id && sub.amount > 0) {
+      const marks = ctx.getAllMarks?.(sub.side) || ctx.getMarks?.(sub.side) || [];
+      const targetMark = marks.find((m: any) => m.id === sub.id && (m.ownerBattleId || null) === (sub.ownerBattleId || null));
+      if (targetMark && targetMark.count > 0) {
+        const nextCount = Math.max(0, targetMark.count - sub.amount);
+        if (nextCount === 0) ctx.clearMark(targetMark.id, sub.side, targetMark.ownerBattleId || null);
+        else ctx.setMark({ ...targetMark, count: nextCount }, sub.side);
+        ctx.addLog(`🔖 【${targetMark.name}】觸發無效效果後減少 ${targetMark.count - nextCount} 道（剩餘 ${nextCount}）。`, 'effect');
+      }
+    }
   }
   if ([EffectTiming.ENFORCE, EffectTiming.ROUND_START, EffectTiming.BEFORE_SKILL].includes(event) && onField) {
     const disabled = payloads.some(p => p.inherentInvalid === true);
@@ -168,7 +189,7 @@ export function runNewElfLifecycle(ctx: BattleEventContext, event: EffectTiming,
     }
     ctx.setPlayerState('soulSureHitThisAction', false);
     ctx.setPlayerState('sourceSkillThisAction', ctx.skill);
-    ctx.setPlayerState('zeroSelectedPpAfterUse',ctx.skill&&ownBlockTimers.some(t=>{const p=t.payload?.block;return p?.ppZeroAfterUse&&(!p.notMatchingType||!String(ctx.self.type).split(/[.·・]/).some(x=>String(ctx.skill?.type).split(/[.·・]/).includes(x)));}));
+    ctx.setPlayerState('zeroSelectedPpAfterUse',ctx.skill&&ownBlockTimers.some(t=>{const p=t.payload?.block;return p?.ppZeroAfterUse&&(!p.notMatchingType||!sameBattleType(ctx.self.type, ctx.skill?.type));}));
     if(ctx.skill?.category!=='屬性')for(const timer of ownBlockTimers){
       const prop=timer.payload?.block?.attackProperty;
       if(!prop||timer.payload.block.startAfterActionId===ctx.actionId)continue;
@@ -268,6 +289,9 @@ export function runNewElfLifecycle(ctx: BattleEventContext, event: EffectTiming,
         if (ctx.getPlayerState('mogosPercentOnAttackThisAction')) ctx.applyPinkDamage(ctx.targetSide, r.settledAmount, undefined, undefined, undefined, 'percent');
       });
     }
+  }
+  if (onField && event === EffectTiming.ON_SKILL_HIT && data?.skill?.category !== '屬性' && (data?.settledDamage ?? data?.damage ?? 0) > 0) {
+    ctx.setPlayerState('fieldOutgoingAttackHits', (Number(ctx.getPlayerState('fieldOutgoingAttackHits')) || 0) + 1);
   }
   if (event === EffectTiming.ON_SKILL_HIT && ctx.skill?.category !== '屬性') for (const p of payloads) if (p.attackAdditionalTruePercent) ctx.applyTrueDamage(ctx.targetSide, Math.floor(ctx.target.maxHp * p.attackAdditionalTruePercent));
   if ([EffectTiming.AFTER_ACTION, EffectTiming.ACTION_FAILED].includes(event) && onField) {

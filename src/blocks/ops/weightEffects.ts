@@ -19,6 +19,8 @@ export const WEIGHT_EFFECT_FIELDS: Record<string, readonly string[]> = {
   weight_pp_set: ['amount', 'kind'],
   weight_pp_transfer: ['ratio'],
   weight_previous_heal: ['ratio'],
+  pp_restore_previous_ally: [],
+  mark_add_to_previous_ally: ['id','name','displayChar','count','maxCount','unit','ppClearFloor','ppClearFollowup','rules'],
   heal_and_percent: ['ratio'],
   status_random_then_invalid: ['count', 'successClass', 'fallbackStatus', 'kind', 'turns'],
   status_clear_weight: ['amount', 'rewardStatus', 'kind'],
@@ -35,6 +37,11 @@ export function weightEffectIssue(op: string, p: any, trig: string): string | nu
   if (op === 'weight_skill_damage' && (!['self', 'opp'].includes(p.side) || !p.element)) return '等量系別傷害需明確重量來源及屬性';
   if (op === 'weight_control_cleanse' && !['status_received', 'team_status_received'].includes(trig)) return '控制解除需異常實際附加事件';
   if (op === 'weight_drain_from_skill' && trig !== 'after_hit') return '按技能傷害吸取須於命中後結算';
+  if (op === 'mark_add_to_previous_ally') {
+    if (p.ppClearFloor !== undefined && (!Number.isInteger(p.ppClearFloor) || p.ppClearFloor < 1 || p.ppClearFloor > 100)) return 'PP被清除保留下限需正整數';
+    if (p.ppClearFollowup !== undefined && typeof p.ppClearFollowup !== 'boolean') return 'PP保留反制需布林值';
+    if (p.rules !== undefined && !Array.isArray(p.rules)) return '場下印記規則需陣列';
+  }
   return null;
 }
 
@@ -134,6 +141,47 @@ export function weightEffectOperations(deps: {
     },
     weight_pp_transfer: (ctx: Context, p: any) => {
       transferSlotPp(ctx, self(ctx), opp(ctx), p.ratio);
+      return true;
+    },
+    /** 聖光·莫妮卡：恢復「己方上隻在場精靈」所有 PP 不為滿的技能至滿（含該精靈已下場）。 */
+    pp_restore_previous_ally: (ctx: Context, p: any) => {
+      const previousId = ctx.getPlayerState('previousActiveElfId');
+      if (!previousId) return false;
+      const ally:any = ctx.getFullTeam(ctx.actor).find((e:any) => (e.id === previousId || (e as any).battleId === previousId) && e.currentHp > 0 && !e.isVanished);
+      if (!ally) return false;
+      const skills = (ally.skills || []).map((s:any) => ({ ...s, pp: Math.min(getMaxPp(s, ally), s.pp === 0 ? s.pp : s.pp) }));
+      // 只補「PP 不為滿」的技能至滿；PP 已為 0 的技能依原文「不為滿」也補滿。
+      const restored = (ally.skills || []).map((s:any) => ({ ...s, pp: getMaxPp(s, ally) }));
+      if (!restored.some((s:any, i:number) => s.pp !== ally.skills[i].pp)) return false;
+      ctx.updateAnyElf(ctx.actor, (ally as any).battleId || ally.id, { skills: restored } as any);
+      return true;
+    },
+    /** 聖光·莫妮卡：對「己方上隻在場精靈」附加印記（下場保留，指定場下持有者）。 */
+    mark_add_to_previous_ally: (ctx: Context, p: any) => {
+      const previousId = ctx.getPlayerState('previousActiveElfId');
+      if (!previousId) return false;
+      const ally:any = ctx.getFullTeam(ctx.actor).find((e:any) => (e.id === previousId || (e as any).battleId === previousId) && e.currentHp > 0 && !e.isVanished);
+      if (!ally) return false;
+      const ownerId = (ally as any).battleId || ally.id;
+      // 場下持有者的印記不在 getMarks（它只回傳在場者可用的印記）裡，
+      // 因此必須連 getAllMarks 一起讀；只用 getMarks 會在每次登場時新建 count=1 覆蓋掉既有層數。
+      const all:any[] = (ctx.getAllMarks?.(ctx.actor) || ctx.getMarks(ctx.actor) || []);
+      const existing = all.find((m:any) => m.id === p.id && m.ownerBattleId === ownerId);
+      const count = Math.min(p.maxCount ?? 3, (existing?.count || 0) + (p.count || 1));
+      // 只寫這一筆持有者的印記；不要用整份清單回寫，否則會把其他持有者的印記一併搬動。
+      ctx.setMark({
+        ...(existing || {}),
+        id: p.id, name: p.name || p.id, displayChar: p.displayChar || '庇',
+        count, maxCount: p.maxCount ?? 3, unit: p.unit || '道', scope: 'elf',
+        ownerBattleId: ownerId, persistsOffField: true, clearable: false,
+        effects: {
+          ...(existing?.effects || {}),
+          incomingDamageReduction: { kind: '攻擊', ratio: 0.04, perStack: true },
+          ...(typeof p.ppClearFloor === 'number' ? { ppClearFloor: p.ppClearFloor } : {}),
+          ...(p.ppClearFollowup ? { ppClearFollowup: true } : {}),
+          ...(Array.isArray(p.rules) && p.rules.length ? { blockProgram: structuredClone(p.rules) } : {}),
+        },
+      } as any, ctx.actor);
       return true;
     },
     weight_previous_heal: (ctx: Context, p: any) => {

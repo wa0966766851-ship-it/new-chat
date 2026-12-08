@@ -5,7 +5,7 @@ import {checkElfDead} from '../battle/elfAlive';
 
 const key='nextElfBlockPrograms';
 const identity=(elf:any)=>String(elf?.battleId||elf?.id||'');
-type Pending={sourceSide:'p1'|'p2';sourceBattleId:string;sourceKind:'skill'|'soul'|'trait';amount:number;excludeSource:boolean;body:Stmt[];label:string};
+type Pending={sourceSide:'p1'|'p2';sourceBattleId:string;sourceKind:'skill'|'soul'|'trait';amount:number;excludeSource:boolean;body:Stmt[];label:string;replaceKey?:string};
 
 /** 排入的是資料圖紙及施加時的資源快照，沒有專屬名稱查詢或可執行函式。 */
 export function deferAllyEntry(ctx:BattleEventContext,p:any,st:RunState):boolean {
@@ -13,9 +13,12 @@ export function deferAllyEntry(ctx:BattleEventContext,p:any,st:RunState):boolean
   if(pending.length>=100)return false;
   const value=p.resource==='last_amount'?st.lastAmount:p.resource==='none'?0:Number((ctx.self as any)[p.resource]??0);
   if(!Number.isFinite(value))return false;
-  ctx.setPlayerState(key,[...pending,{sourceSide:ctx.actor,sourceBattleId:identity(ctx.self),
+  const entry:Pending={sourceSide:ctx.actor,sourceBattleId:identity(ctx.self),
     sourceKind:st.sourceKind||'skill',amount:Math.max(0,Math.floor(value*p.ratio)),
-    excludeSource:p.excludeSource,body:structuredClone(p.body),label:p.label||'下次隊友登場效果'}]);
+    excludeSource:p.excludeSource,body:structuredClone(p.body),label:p.label||'下次隊友登場效果',
+    ...(typeof p.replaceKey==='string'&&p.replaceKey?{replaceKey:p.replaceKey}:{})};
+  const nextList=entry.replaceKey?pending.filter(item=>item.replaceKey!==entry.replaceKey):pending;
+  ctx.setPlayerState(key,[...nextList,entry]);
   return true;
 }
 
