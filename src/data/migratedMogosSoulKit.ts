@@ -20,6 +20,13 @@ const MARK = { id: 'mogos_residual', name: '埒殘銜闕', displayChar: '闕', u
   description: '非真實傷害提升50%；每道獨立吸取該傷害50%；上限3道，下場後保留。',
   effects: { nonTrueDamageTakenMultiplier: 1.5 } };
 const ORB_PHASES = [PHASE_ABUNDANCE, PHASE_EXHAUST, PHASE_CHAOS];
+// 吸取魂珠（摩哥斯出戰效果）；不給 initialPhase/remaining，既有魂珠不被重置，
+// 只有新建魂珠（order 0）才帶初始期別與 2 次額度。
+const absorbBody = () => [a('orb_draw', {
+  clearStatuses: true, heal: true, restorePp: true,
+  calmStatus: '平靜', calmPerAlive: 1, calmPerAlien: 1, calmAlienElem: '邪靈',
+  chaosElem: '混沌', chaosPhase: PHASE_CHAOS, abundancePhase: PHASE_ABUNDANCE,
+  abundanceFlag: 'orbAbundanceThisRound' })];
 const draw = (order: number) => entry('on_entered', 'entrance',
   '出戰時若己方不存在魂珠則獲得魂珠，擁有/獲得魂珠後從中吸取力量並開始根據魂珠狀態變化執行相應效果', [
   { acts: [a('orb_draw', {
@@ -73,6 +80,8 @@ export const MIGRATED_MOGOS_SOUL_KIT = {
         a('stat_scale', { ratio: 1.25, includeMaxHp: true }),
         // 同一傷害及其印記等反應全部結束後，最後保留1點再驅逐（與舊 handler 語意一致）。
         a('expel', { side: 'self', deferToDamageChain: true, keepHp: 1 }),
+        // 驅逐會跳過登場鉤子；在此直接武裝竭擇期轉化，對下場後任一己方在場精靈生效。
+        a('orb_convert_arm', { orbPhase: PHASE_EXHAUST }),
       ] },
     ], 5),
     // ── 戰鬥階段結束：吸取對手350固定體力（低於½翻倍）＋恢復溢出轉下回合攻擊真傷 ──
@@ -82,5 +91,20 @@ export const MIGRATED_MOGOS_SOUL_KIT = {
       { chain: 'success', acts: [a('drain_fixed_overflow', {
         flat: 350, doubleBelowRatio: 0.5, doubleMultiplier: 2, turns: 1, id: 'mogos_overflow', label: '魂珠溢出' })] },
     ], 6),
+    // ── 竭擇期：己方精靈出戰時首次受到的攻擊傷害轉化為等量體力並執行摩哥斯出戰效果，
+    //     最多執行2次失去魂珠 ──
+    // 一般換人／被驅動上場：隊友出戰時武裝下一次受擊（FATAL 驅逐路徑已於 order 5 武裝）。
+    entry('ally_entered', 'ally_entered',
+      '竭擇期：己方精靈出戰時首次受到的攻擊傷害轉化為等量體力並執行摩哥斯出戰效果，最多執行2次失去魂珠（出戰時武裝）', [
+      { acts: [a('orb_query', { phase: [PHASE_EXHAUST] })] },
+      { chain: 'success', acts: [a('orb_convert_arm', { orbPhase: PHASE_EXHAUST })] },
+    ], 7),
+    // 受擊時（team 旁觀全隊在場精靈）：把已武裝的技能攻擊傷害歸零、轉為等量體力，
+    // 執行摩哥斯出戰效果（吸取魂珠），扣 remaining；用完即失去魂珠。
+    entry('before_damage', 'team_before_damage',
+      '竭擇期：己方精靈出戰時首次受到的攻擊傷害轉化為等量體力並執行摩哥斯出戰效果，最多執行2次失去魂珠（受擊時轉化）', [
+      { acts: [a('orb_query', { phase: [PHASE_EXHAUST] })] },
+      { chain: 'success', acts: [a('orb_attack_convert', { orbPhase: PHASE_EXHAUST, body: [{ acts: absorbBody() }] })] },
+    ], 8),
   ],
 };

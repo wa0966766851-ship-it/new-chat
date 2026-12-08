@@ -133,7 +133,8 @@ const SIGN_ICON_IDS: Record<string, number> = {
  */
 const CUSTOM_MARK_ICONS: Record<string, string> = {
   幻滅: '/seer/signbuff/65.png',
-  無色龍鱗: '/seer/signbuff/custom/無色龍鱗.png',
+  魂珠: '/seer/signbuff/custom/印記_魂珠.png',
+   無色龍鱗: '/seer/signbuff/custom/無色龍鱗.png',
   无色龙鳞: '/seer/signbuff/custom/無色龍鱗.png',
   綠色龍鱗: '/seer/signbuff/custom/綠色龍鱗.png',
   绿色龙鳞: '/seer/signbuff/custom/綠色龍鱗.png',

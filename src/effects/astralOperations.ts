@@ -13,6 +13,8 @@ import { startIllusion, endIllusion, correspondingInitialElf } from '../battle/i
 import { STAR_STATUSES } from './newElfOperations';
 import { getTypeMatchup } from '../utils/statCalculator';
 import { skillSlot } from '../battle/skillSlot';
+import { combineSettlementCallbacks } from '../battle/settlementReceipt';
+import { bypassesAttackDefense } from '../battle/attackDefense';
 
 type Side = 'p1' | 'p2';
 const identity = (elf: any) => String(elf?.battleId || elf?.id || '');
@@ -635,6 +637,56 @@ export function astralOperations(helpers: {
       ctx.addLog(`🔮 吸取對手 ${amount} 點固定體力${doubled ? '（低於半血翻倍）' : ''}！`, 'damage');
       done = true;
       return done;
+    },
+
+    /** 竭擇期武裝「己方下一次受到的技能攻擊傷害轉化」（5034 魂珠）。
+     *  標記寫在 teamMogosOrbConvertArmed（team 前綴＝陣營共用，綁該顆魂珠而非單一精靈）：
+     *  FATAL 轉竭擇後摩哥斯立即被驅逐，標記仍須對場下任一己方精靈生效；
+     *  一般換人則由 ally_entered 條款再次武裝。僅在魂珠仍存在且階段吻合、remaining>0 時武裝。 */
+    orb_convert_arm: (ctx: BattleEventContext, p: any, st: RunState): boolean => {
+      const value = ctx.getPlayerState('teamMogosOrb');
+      const phase = p.orbPhase || p.phase || '竭擇期';
+      const armed = !!value && value.phase === phase && (value.remaining ?? 0) > 0;
+      if (armed) ctx.setPlayerState('teamMogosOrbConvertArmed', true);
+      st.last = armed;
+      return armed;
+    },
+
+    /** 竭擇期出戰轉化：本次受到的技能攻擊傷害歸零、轉為等量體力回復、執行摩哥斯出戰效果
+     *  （由 Kit 條目的 body 給定，通常為 orb_draw），再把該顆魂珠 remaining-1；用盡則移除魂珠。
+     *  只處理武裝過（teamMogosOrbConvertArmed）且魂珠仍為竭擇期的 incoming skill_attack；
+     *  無視傷害轉化（戰士等）不生效。值與後果全由 Kit 數值/算式給定，op 不含專屬邏輯。 */
+    orb_attack_convert: (ctx: BattleEventContext, p: any, st: RunState): boolean => {
+      const comp: any = (ctx as any).damageComp;
+      if (!comp || !comp.isIncoming || comp.damageCategory !== 'skill_attack') { st.last = false; return false; }
+      if (bypassesAttackDefense(comp, 'conversion')) { st.last = false; return false; }
+      if (!ctx.getPlayerState('teamMogosOrbConvertArmed')) { st.last = false; return false; }
+      const value = ctx.getPlayerState('teamMogosOrb');
+      const phase = p.orbPhase || p.phase || '竭擇期';
+      if (!value || value.phase !== phase || (value.remaining ?? 0) <= 0) { st.last = false; return false; }
+      // 一次性武裝：命中即清除，避免同一次受擊連鎖重複轉化。
+      ctx.setPlayerState('teamMogosOrbConvertArmed', false);
+      let recovery = 0;
+      (comp.beforeFinalDamage ||= []).push(() => {
+        recovery = Math.max(0, Math.floor(comp.base * (1 + comp.increasePercent) * Math.max(0, 1 - comp.decreasePercent) * comp.multiplier - (comp.flatReduction || 0)));
+        comp.multiplier = 0;
+        comp.incomingDamageCancellation = 'conversion';
+      });
+      comp.afterDamage = combineSettlementCallbacks(comp.afterDamage, () => {
+        if (recovery > 0) ctx.applyHeal(ctx.actor, recovery);
+        // 執行摩哥斯出戰效果（吸取魂珠等）：由 Kit body 提供。
+        if (Array.isArray(p.body) && p.body.length) helpers.run(ctx, p.body, { ...st, last: null, lastAmount: recovery });
+        // 扣除該顆魂珠的轉化額度；用盡即移除。再次讀取以反映 body 內可能的 orb_draw。
+        const after = ctx.getPlayerState('teamMogosOrb');
+        if (after && after.phase === phase) {
+          const left = Math.max(0, (after.remaining ?? 0) - 1);
+          ctx.setPlayerState('teamMogosOrb', left <= 0 ? undefined : { ...after, remaining: left });
+        }
+        ctx.setPlayerState('teamMogosOrbConvertArmed', false);
+        ctx.addLog(`🔮 魂珠轉化攻擊傷害為 ${recovery} 點體力（剩餘 ${Math.max(0, ((ctx.getPlayerState('teamMogosOrb') || {}).remaining ?? 0))} 次）！`, 'effect');
+      });
+      st.last = true;
+      return true;
     },
   };
 }

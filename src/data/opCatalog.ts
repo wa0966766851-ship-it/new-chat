@@ -398,6 +398,8 @@ export const OP_CATALOG: Record<string, OpEntry> = {
   "orb_mark_add": { op:"orb_mark_add", code:"M-019", family:"M", familyLabel:"印記／標記", kind:"action", declaredIn:["action"] },
   "orb_phase_set": { op:"orb_phase_set", code:"C-030", family:"C", familyLabel:"條件／查詢", kind:"action", declaredIn:["action"] },
   "orb_query": { op:"orb_query", code:"C-031", family:"C", familyLabel:"條件／查詢", kind:"dual", conditionCode:"Q-102", declaredIn:["action","condition"] },
+  "orb_attack_convert": { op:"orb_attack_convert", code:"C-034", family:"C", familyLabel:"條件／查詢", kind:"action", declaredIn:["action"] },
+  "orb_convert_arm": { op:"orb_convert_arm", code:"C-035", family:"C", familyLabel:"條件／查詢", kind:"action", declaredIn:["action"] },
   "owner_on_field": { op:"owner_on_field", code:"C-018", family:"C", familyLabel:"條件／查詢", kind:"condition", deprecatedCode:"C-018", declaredIn:["condition"] },
   "panel_health": { op:"panel_health", code:"A-018", family:"A", familyLabel:"能力／面板", kind:"action", declaredIn:["action"] },
   "panel_pool_transfer": { op:"panel_pool_transfer", code:"X-085", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },

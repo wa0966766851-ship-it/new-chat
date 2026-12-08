@@ -1745,6 +1745,15 @@ case 'switch': {
           const ctx0 = getBattleEventContext(side, false, 0);
           try { runNode('ally_entered', (elf as any).kit.filter((x: any) => x.source !== 'skill'), CODEX, Object.assign(Object.create(ctx0), { enteredSide, enteredId, kitOwner: elf })); } catch (err) { console.error('[ally_entered]', err); }
         }
+        // 魂印 Kit 也存在 soulMark.kit（非 elf.kit）：隊友出戰的「己方精靈出戰時」條款
+        // （如 5034 竭擇期武裝）必須同構派發，否則只有寫在 elf.kit 的額外精靈才會觸發。
+        if (elf && (elf as any).soulMark?.kit?.length && (elf as any).soulMark.effectMode === 'kit') {
+          const ctx0 = getBattleEventContext(side, false, 0);
+          const clauses = (elf as any).soulMark.kit.filter((x: any) => x.node === 'ally_entered');
+          if (clauses.length) {
+            try { runNode('ally_entered', clauses, CODEX, Object.assign(Object.create(ctx0), { enteredSide, enteredId, kitOwner: elf })); } catch (err) { console.error('[ally_entered:soul]', err); }
+          }
+        }
         if (SoulMarkRegistry[elf.name]) {
           const ctx = getBattleEventContext(side, false, 0, elf);
           SoulMarkRegistry[elf.name](ctx, EffectTiming.ELF_ENTERED, { enteredSide, enteredId, ...(opening ? { opening: true } : {}) });

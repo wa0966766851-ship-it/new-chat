@@ -41,6 +41,8 @@ export const ASTRAL_ACTION_FIELDS: Record<string, readonly string[]> = {
     'chaosElem', 'chaosPhase', 'abundancePhase', 'abundanceFlag'],
   orb_query: ['phase', 'neg', 'fatalUsed'],
   orb_phase_set: ['targetPhase', 'fatalUsed', 'remaining', 'decrementRemaining', 'remove'],
+  orb_convert_arm: ['orbPhase'],
+  orb_attack_convert: ['orbPhase', 'body'],
   orb_mark_add: ['id', 'name', 'displayChar', 'count', 'max', 'unit', 'markedSide', 'consumer', 'healMult', 'typeExchange', 'description', 'effects'],
   drain_fixed_overflow: ['flat', 'doubleBelowRatio', 'doubleMultiplier', 'turns', 'id', 'label'],
   stat_scale: ['ratio', 'includeMaxHp'],
@@ -209,6 +211,15 @@ export function astralActionIssue(op: string, p: any, _trig: string, inMark: boo
     if (!p.remove && p.targetPhase !== undefined && !['豐腴期', '竭擇期', '混沌期'].includes(p.targetPhase)) return '魂珠設定期別不明';
     if (p.remaining !== undefined && (!Number.isInteger(p.remaining) || p.remaining < 0)) return '魂珠剩餘次數需非負整數';
     if (p.decrementRemaining !== undefined && (!Number.isInteger(p.decrementRemaining) || p.decrementRemaining < 1)) return '魂珠遞減需正整數';
+    return null;
+  }
+  if (op === 'orb_convert_arm') {
+    if (p.orbPhase !== undefined && !['豐腴期', '竭擇期', '混沌期'].includes(p.orbPhase)) return '魂珠武裝期別不明';
+    return null;
+  }
+  if (op === 'orb_attack_convert') {
+    if (p.orbPhase !== undefined && !['豐腴期', '竭擇期', '混沌期'].includes(p.orbPhase)) return '魂珠轉化期別不明';
+    if (p.body !== undefined && (!Array.isArray(p.body) || !p.body.length)) return '魂珠轉化後續需非空子流程';
     return null;
   }
   if (op === 'orb_mark_add') {
