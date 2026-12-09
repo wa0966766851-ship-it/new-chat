@@ -246,7 +246,7 @@ export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
   watch: ['key','trig','body','text','actionOnly','persistsOffField','resource'], stat_protect_turns: ['turns'], ignore_next: ['what'], heal_reduce_turns: ['turns','ratio'],
   next_entry_status:['status','turns'],
   stop_status_tick:[],
-  heal_overflow: ['unit','reduce','shield','kind'], battle_boost: ['inc','cap','kind'],
+  heal_overflow: ['unit','reduce','shield','kind'], heal_overflow_damage: ['ratio','type','elem'], battle_boost: ['inc','cap','kind'],
   // 陣形／印記鎖／每場一次衰變（2026-10-15）：讀取端見 markQueries、battleEventRegistry.transformSkillBeforeResolve、battleEngine.onSkillSelect。
   mark_lock_turns: ['id','turns'],
   close_formation: ['formationId','lockTurns'],
@@ -971,6 +971,7 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(act.op==='stage_guard_turns'&&(!['up','down'].includes(act.p.kind)||!Number.isInteger(act.p.turns)||act.p.turns<1||act.p.turns>10000||act.p.side!==undefined&&!['self','opp'].includes(act.p.side)||act.p.from!==undefined&&!['any','opponent'].includes(act.p.from)))return '能力等級操作保護需明確提升／下降、目標及正整數期限';
       if(act.op==='pp_zero'&&act.p.highestOnly!==undefined&&typeof act.p.highestOnly!=='boolean')return '最高PP選取需布林';
       if(act.op==='heal_overflow'&&(!(act.p.unit>0)||(act.p.reduce===undefined&&act.p.shield===undefined)||(act.p.reduce!==undefined&&!(act.p.reduce>0&&act.p.reduce<=1))||(act.p.kind!==undefined&&act.p.kind!=='攻擊')))return '溢出換算需單位、減傷比例或護盾';
+      if(act.op==='heal_overflow_damage'&&(!(act.p.ratio>0)||(act.p.type!==undefined&&!['真實','固定','百分比'].includes(act.p.type))))return '溢出轉傷害需正比例與有效傷害類型';
       if(act.op==='battle_boost'&&(!(act.p.inc>0)||(act.p.cap!==undefined&&!(act.p.cap>=act.p.inc))||(act.p.kind??'攻擊')!=='攻擊'))return '本場累積增傷需每次增量與上限（目前只限攻擊傷害）';
       if(act.op==='ignore_next'&&!['攻擊免疫','傷害限制'].includes(act.p.what))return '下次無視範圍不明';
       if(act.op==='heal_reduce_turns'&&(!(act.p.turns>0)||!(act.p.ratio>0&&act.p.ratio<=1)))return '恢復減少需期限與0至100%';

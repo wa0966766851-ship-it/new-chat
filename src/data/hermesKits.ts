@@ -66,6 +66,7 @@ const nodes: Record<string, string> = {
   status_immune: 'on_status_immunized', status_end: 'on_status_ended', stat_changed: 'stat_changed',
   incoming: 'before_damage', outgoing: 'before_damage', out_power: 'modify_power',
   invalid: 'on_invalid', self_invalid: 'on_invalid', pp_consumed: 'pp_consumed', not_killed: 'on_not_killed', nokill: 'on_not_killed',
+  fatal: 'self_fatal',
 };
 const c = (name: string, p: any, label?: string) => ({ c: name, p, label: label ?? name });
 const act = (...acts: any[]) => ({ acts });
@@ -218,6 +219,10 @@ const endlessTale: KitEntry[] = [
   entry('>>將雙方在場精靈均驅逐', 'entrance', [
     act(a('expel', { side: 'self' }), a('expel', { side: 'opp' })),
   ], 3),
+  // H7：受到致死傷害→消耗雙方第五PP重生→重置HP/PP→鏈尾驅逐（X-173 封裝完整流程）。
+  entry('>>若受到致死傷害則消耗在場雙方第五技能PP值以令自身100%重生並重置體力、技能PP值為100%', 'fatal', [
+    act(a('fatal_rebirth_recycle', { resetHpRatio: 1, restorePp: true, consumeFifth: true, expelSelf: true, expelOpp: true })),
+  ], 4),
 
   entry('>上述效果無視成功則令在場雙方解除噩夢狀態且100%驚醒', 'entrance', [
     { acts: [a('cure_status', { side: 'both', statuses: ['噩夢'] }), a('status', { side: 'both', status: '驚醒', chance: 100, turns: 3 })] },
@@ -255,7 +260,7 @@ export const HERMES_NEEDS_NEW_BLOCKS: string[] = [
   'two_dimensional_status_count：界主餘暉按（精靈,異常）二維分別紀錄計數——通用 op tagged_count_snapshot（S-073）已具備二維寫入＋c(player_state) 讀取，待把界主餘暉 mark rules 的「首次附加各異常」逐條接到該 op 的計數鍵；handler 仍執行真實邏輯',
   'huge_damage_multiplier：巨額傷害倍增採有限數值表示（屬引擎數值表示，無 op）',
   'status_duration_compare：雙方異常回合數比較與削減場下精靈當前體力上限 1%（ Hay 異常回合比較 op；maxhp 比例削減下端點不同）',
-  'fifth_rebirth_expel：神殞.無終奇談 受到致死傷害→消耗雙方第五技能PP重生→重置體力/PP→驅逐雙方在場精靈——通用 op fatal_rebirth_recycle（X-173）已封裝完整流程（含 reportFatalResult rebirth 標記與 afterDamageChain 驅逐），待把 FATAL 時點條目從 noop 改接該 op',
+  '（已解決）fifth_rebirth_expel：神殞.無終奇談 致死重生回收已用 fatal_rebirth_recycle（X-173）接入 self_fatal 時點（消耗雙方第五PP＋重置HP/PP＋rebirth標記＋鏈尾驅逐）',
   'fifth_pp_lock_revive：神殞.碎夢無疆 第五技能PP鎖定至下場、低血秒殺/未被擊敗附加幻滅（幻滅死亡印記與 PP 鎖無通用 op）',
   'priority_ignore_success：無視對手正先制／自身負先制、無視技能傷害減免的「無視成功」判定（ignore_success 僅攻擊免疫/傷害限制兩類）',
   'opp_fifth_selected ：若當回合對手選擇第五技能則當回合無法行動（skill_fifth 條件無 side 欄位，只能查自身）',

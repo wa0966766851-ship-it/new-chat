@@ -55,7 +55,7 @@ const nodes: Record<string, string> = {
   battle_start: 'battle_start', entrance: 'on_entered',
   round_start: 'round_start', round_end: 'round_end', phase_end: 'battle_phase_end',
   opp_used_attack: 'on_opponent_skill_use', before_damage: 'before_damage', out_power: 'modify_power',
-  incoming: 'before_damage', status_immune: 'on_status_immunized', fatal: 'fatal',
+  incoming: 'before_damage', incoming_nontrue: 'before_damage', status_immune: 'on_status_immunized', fatal: 'fatal',
 };
 const act = (...acts: any[]) => ({ acts });
 type Role = 'innate' | 'attached' | 'carried';
@@ -72,6 +72,11 @@ const entry = (raw: string, trig: string, body: any[], order: number, opts: { so
 const soulLines = source.soul.split('\n').filter((l: string) => l.trim());
 let soulKit: KitEntry[] = soulLines.map((raw: string, i: number) => {
   let body: any[] = [];
+  // Ha4：受到非致死傷害→恢復「實際減少傷害量50%」—用 H-085 收據轉回血（incoming_nontrue）。
+  if (raw.includes('非致死傷害') && raw.includes('恢復')) {
+    const e = entry(raw.trim().replace(/^>+/, ''), 'incoming_nontrue', [act(a('prevented_damage_to_heal', { ratio: 0.5 }))], i, { soul: true });
+    return e;
+  }
   if (raw.includes('免疫')&&raw.includes('異常')) body = [act(a('immune_status_turns', { turns: 999 }))];
   else if (raw.includes('免疫')&&raw.includes('能力下降')) body = [act(a('immune_statdown_turns', { turns: 999 }))];
   else if (raw.includes('吸取')||raw.includes('恢復')) body = [act(a('heal', { side: 'self', ratio: 0.25 }))];

@@ -1062,6 +1062,18 @@ export const OPS: Record<string, OpFn> = {
     ctx.addLog(`🔷 恢復溢出 ${over} 點：下回合受到的${p.kind || "攻擊"}傷害減少 ${Math.round(Math.min(1, n * (p.reduce || 0)) * 100)}%、獲得 ${n * (p.shield || 0)} 點護盾！`, "effect");
     return true;
   },
+  // 恢復溢出量 × ratio 造成傷害（W5 薇爾詩「溢出量26%真實傷害」；通用可複用）。
+  heal_overflow_damage: (ctx, p, st) => {
+   const over = Math.max(0, Math.floor(Number((st as any).lastHealOverflow) || 0));
+   const amount = Math.floor(over * p.ratio);
+   if (!(amount > 0)) return false;
+   st.lastAmount = p.type === '固定' ? ctx.applyPinkDamage(ctx.targetSide, amount, undefined, undefined, undefined, 'fixed', p.elem)
+     : p.type === '百分比' ? ctx.applyPinkDamage(ctx.targetSide, amount, undefined, undefined, undefined, 'percent', p.elem)
+     : ctx.applyTrueDamage(ctx.targetSide, amount, undefined, undefined, undefined, p.elem);
+   ctx.addLog(`🔷 恢復溢出 ${over} 點轉為 ${st.lastAmount} 點${p.type || '真實'}傷害！`, 'damage');
+   return st.lastAmount > 0;
+  },
+
   /** 「本場戰鬥自身造成的X傷害提升a%，最高b%」：每次累加，跟著精靈保留（個體鍵），由引擎攻擊流程讀取 battleDamageBoost */
   battle_boost: (ctx, p) => {
     const cur = Number(ctx.getPlayerState("battleDamageBoost")) || 0;

@@ -3,17 +3,17 @@
   "note": "L4 usage index, ACTION/CONDITION split + P3 alias families. Actions resolve to FAMILY-###, conditions to Q-###. unindexedRefs are references whose context had no code (not an error).",
   "totals": {
     "dataFiles": 161,
-    "opReferences": 3241,
-    "actionRefs": 2624,
+    "opReferences": 3246,
+    "actionRefs": 2629,
     "conditionRefs": 617,
-    "indexedRefs": 3241,
-    "distinctOpsReferenced": 585,
+    "indexedRefs": 3246,
+    "distinctOpsReferenced": 590,
     "unindexedRefs": 0,
     "contextWarnings": 0,
-    "catalogCodes": 780,
+    "catalogCodes": 781,
     "conditionCatalogCodes": 117,
-    "usedCodes": 587,
-    "unusedCodes": 288,
+    "usedCodes": 592,
+    "unusedCodes": 284,
     "aliasFamilies": 6,
     "aliasErrors": 0
   },
@@ -526,7 +526,7 @@
     },
     "H-008": {
       "op": "drain",
-      "count": 113,
+      "count": 114,
       "elves": [
         "300",
         "5000",
@@ -940,6 +940,14 @@
       ],
       "context": "condition"
     },
+    "H-085": {
+      "op": "prevented_damage_to_heal",
+      "count": 1,
+      "elves": [
+        "5058"
+      ],
+      "context": "action"
+    },
     "S-010": {
       "op": "immune_status_turns",
       "count": 49,
@@ -1063,7 +1071,7 @@
     },
     "D-021": {
       "op": "dmg",
-      "count": 114,
+      "count": 112,
       "elves": [
         "5000",
         "5001",
@@ -1099,7 +1107,6 @@
         "5041",
         "5058",
         "5059",
-        "5060",
         "5061",
         "5062",
         "arena_12",
@@ -1455,6 +1462,14 @@
       "count": 3,
       "elves": [
         "5034",
+        "5059"
+      ],
+      "context": "action"
+    },
+    "X-173": {
+      "op": "fatal_rebirth_recycle",
+      "count": 1,
+      "elves": [
         "5059"
       ],
       "context": "action"
@@ -5590,8 +5605,24 @@
       ],
       "context": "action"
     },
+    "S-073": {
+      "op": "tagged_count_snapshot",
+      "count": 2,
+      "elves": [
+        "5060"
+      ],
+      "context": "action"
+    },
     "X-167": {
       "op": "turn_effect_guard_turns",
+      "count": 1,
+      "elves": [
+        "5060"
+      ],
+      "context": "action"
+    },
+    "X-172": {
+      "op": "damage_complement_from_last",
       "count": 1,
       "elves": [
         "5060"
@@ -5656,6 +5687,14 @@
       "op": "reset_field_rounds",
       "count": 2,
       "elves": [],
+      "context": "action"
+    },
+    "X-174": {
+      "op": "heal_overflow_damage",
+      "count": 1,
+      "elves": [
+        "5061"
+      ],
       "context": "action"
     },
     "P-057": {
@@ -7264,6 +7303,19 @@
         "王·凜冬葬歌"
       ]
     },
+    "damage_complement_from_last": {
+      "actionCode": "X-172",
+      "conditionCode": null,
+      "count": 1,
+      "actionCount": 1,
+      "conditionCount": 0,
+      "elves": [
+        "5060"
+      ],
+      "definitions": [
+        "神"
+      ]
+    },
     "damage_extrema_record": {
       "actionCode": "D-084",
       "conditionCode": null,
@@ -7572,8 +7624,8 @@
     "dmg": {
       "actionCode": "D-021",
       "conditionCode": null,
-      "count": 114,
-      "actionCount": 114,
+      "count": 112,
+      "actionCount": 112,
       "conditionCount": 0,
       "elves": [
         "5000",
@@ -7610,7 +7662,6 @@
         "5041",
         "5058",
         "5059",
-        "5060",
         "5061",
         "5062",
         "arena_12",
@@ -8012,8 +8063,8 @@
     "drain": {
       "actionCode": "H-008",
       "conditionCode": null,
-      "count": 113,
-      "actionCount": 113,
+      "count": 114,
+      "actionCount": 114,
       "conditionCount": 0,
       "elves": [
         "300",
@@ -8783,6 +8834,19 @@
       "elves": [],
       "definitions": []
     },
+    "fatal_rebirth_recycle": {
+      "actionCode": "X-173",
+      "conditionCode": null,
+      "count": 1,
+      "actionCount": 1,
+      "conditionCount": 0,
+      "elves": [
+        "5059"
+      ],
+      "definitions": [
+        "夢"
+      ]
+    },
     "fatal_survival_window": {
       "actionCode": "G-028",
       "conditionCode": null,
@@ -9329,6 +9393,19 @@
       "definitions": [
         "海",
         "芳"
+      ]
+    },
+    "heal_overflow_damage": {
+      "actionCode": "X-174",
+      "conditionCode": null,
+      "count": 1,
+      "actionCount": 1,
+      "conditionCount": 0,
+      "elves": [
+        "5061"
+      ],
+      "definitions": [
+        "萬象"
       ]
     },
     "heal_selected_pp": {
@@ -12289,6 +12366,19 @@
       "elves": [],
       "definitions": []
     },
+    "prevented_damage_to_heal": {
+      "actionCode": "H-085",
+      "conditionCode": null,
+      "count": 1,
+      "actionCount": 1,
+      "conditionCount": 0,
+      "elves": [
+        "5058"
+      ],
+      "definitions": [
+        "邪"
+      ]
+    },
     "prio_bonus": {
       "actionCode": "D-116",
       "conditionCode": null,
@@ -15137,6 +15227,19 @@
         "萬象"
       ]
     },
+    "tagged_count_snapshot": {
+      "actionCode": "S-073",
+      "conditionCode": null,
+      "count": 2,
+      "actionCount": 2,
+      "conditionCount": 0,
+      "elves": [
+        "5060"
+      ],
+      "definitions": [
+        "神"
+      ]
+    },
     "target_best_opp_prev_turns": {
       "actionCode": "D-156",
       "conditionCode": null,
@@ -16389,7 +16492,6 @@
     "H-082",
     "H-083",
     "H-084",
-    "H-085",
     "M-001",
     "M-002",
     "M-003",
@@ -16462,7 +16564,6 @@
     "S-070",
     "S-071",
     "S-072",
-    "S-073",
     "T-002",
     "T-004",
     "T-005",
@@ -16540,8 +16641,6 @@
     "X-164",
     "X-165",
     "X-166",
-    "X-168",
-    "X-172",
-    "X-173"
+    "X-168"
   ]
 }

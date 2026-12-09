@@ -820,6 +820,7 @@ export const OP_CATALOG: Record<string, OpEntry> = {
   // 全面 kit-only：同時序傷害反推／減免收據轉回血（純 op + Kit，不碰引擎核心）。
   "damage_complement_from_last": { op:"damage_complement_from_last", code:"X-172", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
   "fatal_rebirth_recycle": { op:"fatal_rebirth_recycle", code:"X-173", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "heal_overflow_damage": { op:"heal_overflow_damage", code:"X-174", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
   "prevented_damage_to_heal": { op:"prevented_damage_to_heal", code:"H-085", family:"H", familyLabel:OP_FAMILY_LABEL.H, kind:"action", declaredIn:["action"] },
 };
 
