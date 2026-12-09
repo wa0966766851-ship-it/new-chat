@@ -314,6 +314,8 @@ export const SEQUENCE_CONDITION_FIELDS: Record<string, readonly string[]> = {
   no_damage_kind: ['kind'],
   // 對手在場期間 PP 曾變化（newElfLifecycle 寫入；變思遷憶 kind3）。
   opp_pp_changed: [],
+  // 在場精靈 PP 實際減少事件（PP_CHANGED removed>0；回復不觸發）；side=self/opp/both 可指定監看方。
+  pp_changed: ['side'],
   // 「處於回合類效果」＝該側存在回合類計時器（5032 變思遷憶／星核脈衝；blocks/runtime hasTurnEffectOn）
   has_turn_effect: ['side','neg','polarity'],
   has_skill_invalid: ['side'],
@@ -424,7 +426,7 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       const finalIssue=finalOdbConditionIssue(c);if(finalIssue)return finalIssue;
       const selectionIssue=selectionRuleConditionIssue(c.c,c.p||{});if(selectionIssue)return selectionIssue;
       const issue=paramsIssue(c.p || {},SEQUENCE_CONDITION_FIELDS[c.c],'condition')||groupAConditionIssue(c)||powerStatConditionIssue(c)||stageDamageConditionIssue(c)||keldSoulConditionIssue(c)||linkedTeamConditionIssue(c)||stageShieldConditionIssue(c)||entranceStackConditionIssue(c);if(issue)return issue;
-      const conditionSides=c.c==='has_status'?['self','opp','both']:c.c==='abnormal'?['self','opp','any']:['stage_any','stage_total','has_skill_invalid'].includes(c.c)?['self','opp','both']:['self','opp'];
+      const conditionSides=c.c==='has_status'?['self','opp','both']:c.c==='abnormal'?['self','opp','any']:['stage_any','stage_total','has_skill_invalid','pp_changed'].includes(c.c)?['self','opp','both']:['self','opp'];
       if(SEQUENCE_CONDITION_FIELDS[c.c].includes('side')&&!(c.c==='field_rounds'&&c.p?.side===undefined)&&!(c.c==='round_first_user'?['self','opp','none']:conditionSides).includes(c.p?.side))return '條件缺少明確持有者';
       if(c.c.startsWith('hp') && c.p?.op && !compare.includes(c.p.op)) return '體力比較運算不明';
       if(c.c==='stage_all'&&!['up','down'].includes(c.p?.kind))return '全部能力查詢需明確上升／下降方向';

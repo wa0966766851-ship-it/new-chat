@@ -822,6 +822,7 @@ export const OP_CATALOG: Record<string, OpEntry> = {
   "fatal_rebirth_recycle": { op:"fatal_rebirth_recycle", code:"X-173", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
   "heal_overflow_damage": { op:"heal_overflow_damage", code:"X-174", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
   "mark_count_reduce_exponential": { op:"mark_count_reduce_exponential", code:"X-175", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "pp_restore_from_event": { op:"pp_restore_from_event", code:"X-176", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
   "prevented_damage_to_heal": { op:"prevented_damage_to_heal", code:"H-085", family:"H", familyLabel:OP_FAMILY_LABEL.H, kind:"action", declaredIn:["action"] },
 };
 

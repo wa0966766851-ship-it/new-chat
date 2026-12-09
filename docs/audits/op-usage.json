@@ -3,16 +3,16 @@
   "note": "L4 usage index, ACTION/CONDITION split + P3 alias families. Actions resolve to FAMILY-###, conditions to Q-###. unindexedRefs are references whose context had no code (not an error).",
   "totals": {
     "dataFiles": 161,
-    "opReferences": 3246,
-    "actionRefs": 2629,
-    "conditionRefs": 617,
-    "indexedRefs": 3246,
-    "distinctOpsReferenced": 591,
-    "unindexedRefs": 0,
-    "contextWarnings": 0,
-    "catalogCodes": 782,
+    "opReferences": 3248,
+    "actionRefs": 2630,
+    "conditionRefs": 618,
+    "indexedRefs": 3247,
+    "distinctOpsReferenced": 593,
+    "unindexedRefs": 1,
+    "contextWarnings": 1,
+    "catalogCodes": 783,
     "conditionCatalogCodes": 117,
-    "usedCodes": 593,
+    "usedCodes": 594,
     "unusedCodes": 284,
     "aliasFamilies": 6,
     "aliasErrors": 0
@@ -1326,6 +1326,14 @@
         "5035",
         "5059",
         "5062"
+      ],
+      "context": "action"
+    },
+    "X-176": {
+      "op": "pp_restore_from_event",
+      "count": 1,
+      "elves": [
+        "5059"
       ],
       "context": "action"
     },
@@ -11918,6 +11926,19 @@
         "萬象"
       ]
     },
+    "pp_changed": {
+      "actionCode": null,
+      "conditionCode": null,
+      "count": 1,
+      "actionCount": 0,
+      "conditionCount": 1,
+      "elves": [
+        "5059"
+      ],
+      "definitions": [
+        "夢"
+      ]
+    },
     "pp_combo_hits": {
       "actionCode": "P-006",
       "conditionCode": null,
@@ -12198,6 +12219,19 @@
       ],
       "definitions": [
         "妮"
+      ]
+    },
+    "pp_restore_from_event": {
+      "actionCode": "X-176",
+      "conditionCode": null,
+      "count": 1,
+      "actionCount": 1,
+      "conditionCount": 0,
+      "elves": [
+        "5059"
+      ],
+      "definitions": [
+        "夢"
       ]
     },
     "pp_restore_previous_ally": {
@@ -16376,8 +16410,23 @@
     ]
   },
   "aliasErrors": [],
-  "unindexed": [],
-  "contextWarnings": [],
+  "unindexed": [
+    {
+      "op": "pp_changed",
+      "context": "condition",
+      "file": "hermesKits.ts",
+      "definitionName": "夢"
+    }
+  ],
+  "contextWarnings": [
+    {
+      "op": "pp_changed",
+      "context": "condition",
+      "warning": "c() 引用了非條件 op（可能誤用動作名當條件）",
+      "file": "hermesKits.ts",
+      "definitionName": "夢"
+    }
+  ],
   "unusedCodes": [
     "A-022",
     "A-024",

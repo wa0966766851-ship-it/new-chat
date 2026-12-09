@@ -58,6 +58,8 @@ export const ASTRAL_ACTION_FIELDS: Record<string, readonly string[]> = {
   damage_complement_from_last: ['cap', 'ratio', 'type', 'elem'],
   // 致死後重生回收：消耗雙方第五 PP→重置自身 HP/PP→標記 rebirth→傷害鏈尾驅逐雙方（通用容器）。
   fatal_rebirth_recycle: ['resetHpRatio', 'restorePp', 'consumeFifth', 'expelSelf', 'expelOpp'],
+  // PP 回響：讀 PP_CHANGED 事件的 consumedSlots/removed，回復自身同槽 PP（通用容器）。
+  pp_restore_from_event: ['side', 'amount', 'cap', 'fromSlots'],
   round_once: ['key'],
   field_pp_zero: [],
   field_status: ['status'],
@@ -255,6 +257,11 @@ export function astralActionIssue(op: string, p: any, _trig: string, inMark: boo
     if (!Number.isFinite(p.cap) || p.cap <= 0) return '互補傷害需正基數';
     if (p.ratio !== undefined && (!Number.isFinite(p.ratio) || p.ratio <= 0 || p.ratio > 100)) return '互補倍率需 0 至 100';
     if (p.type !== undefined && !['true', 'fixed', 'percent'].includes(p.type)) return '互補傷害類型需真實／固定／百分比';
+    return null;
+  }
+  if (op === 'pp_restore_from_event') {
+    if (p.side !== undefined && !['self', 'opp'].includes(p.side)) return 'PP 回響需明確陣營';
+    if (p.amount !== undefined && (!Number.isFinite(p.amount) || p.amount <= 0)) return 'PP 回響量需正數';
     return null;
   }
   if (op === 'fatal_rebirth_recycle') {

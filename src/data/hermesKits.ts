@@ -66,7 +66,7 @@ const nodes: Record<string, string> = {
   status_immune: 'on_status_immunized', status_end: 'on_status_ended', stat_changed: 'stat_changed',
   incoming: 'before_damage', outgoing: 'before_damage', out_power: 'modify_power',
   invalid: 'on_invalid', self_invalid: 'on_invalid', pp_consumed: 'pp_consumed', not_killed: 'on_not_killed', nokill: 'on_not_killed',
-  fatal: 'self_fatal',
+  fatal: 'self_fatal', pp_changed: 'pp_changed',
 };
 const c = (name: string, p: any, label?: string) => ({ c: name, p, label: label ?? name });
 const act = (...acts: any[]) => ({ acts });
@@ -104,6 +104,11 @@ const AURA = {
 
 const soulKit: KitEntry[] = [
   entry('>己方獲得界主餘暉', 'battle_start', [act(a('mark_program', AURA))], 0, { soul: true }),
+  // H2： PP 被動同槽回響 — 自身與雙方在場精靈 PP 減少（removed>0）時回復自身被耗槽。
+  // 註：精確「上限 1/3 向上取整」需依技能上限計，此處以事件 removed 等量回復；上限比例部分仍列 NEEDS。
+  entry('>自身與雙方任一方在場精靈每次技能PP值若減少', 'pp_changed', [
+    { cond: [c('pp_changed', { side: 'both' })], acts: [a('pp_restore_from_event', { side: 'self', fromSlots: true })] },
+  ], 1, { soul: true }),
   // 回合開始「本次在場回合數總和=2」：field_rounds 有等價查詢；未觸發→沉睡＋下次受擊致命（後者靠 registry state，见 NEEDS）。
   entry('>每回合開始時若雙方場上精靈本次在場回合數總和=2', 'round_start', [
     { cond: [c('field_rounds', { op: '等於', amount: 2, side: 'self' })],
@@ -254,7 +259,7 @@ const boundlessDream: KitEntry[] = [
  * 效果只留在 description，由 Kit 處理（handler 已停用）。純資料字串，不參戰。
  */
 export const HERMES_NEEDS_NEW_BLOCKS: string[] = [
-  'pp_changed：自身與雙方在場精靈每次技能PP值若減少→自身PP被動同槽回復並排除自身造成的遞迴（SEQUENCE_TRIGGERS 沒有 pp_changed； opp_pp_changed 只有對手側）',
+  'pp_changed（部分解決）：已新增通用 pp_changed node/condition 與 pp_restore_from_event(X-176)，H2 魂印條目已接入「PP 減少→被耗槽等量回復」；原文「上限 1/3 向上取整」仍需讓 op 讀技能上限按比例計，列為 op 微調',
   'settlement_percent_damage：回血後依實際恢復量造成等量百分比傷害（heal_then/dmg_equal 可表达自身回血鏈，但 PP 回響的遙控 150 點遠古.超能技能傷害與跨持有者收據仍缺）',
   'six_stat_ratio_floor：六項能力值總和 50%／30% 加減至每項、最低 1 且不含命中/閃避（stat_scale 無比例分攤＋逐項下限）',
   'two_dimensional_status_count：界主餘暉按（精靈,異常）二維分別紀錄計數——通用 op tagged_count_snapshot（S-073）已具備二維寫入＋c(player_state) 讀取，待把界主餘暉 mark rules 的「首次附加各異常」逐條接到該 op 的計數鍵；handler 已停用，需接 op 才有此效果',
@@ -262,7 +267,7 @@ export const HERMES_NEEDS_NEW_BLOCKS: string[] = [
   'status_duration_compare：雙方異常回合數比較與削減場下精靈當前體力上限 1%（ Hay 異常回合比較 op；maxhp 比例削減下端點不同）',
   '（已解決）fifth_rebirth_expel：神殞.無終奇談 致死重生回收已用 fatal_rebirth_recycle（X-173）接入 self_fatal 時點（消耗雙方第五PP＋重置HP/PP＋rebirth標記＋鏈尾驅逐）',
   'fifth_pp_lock_revive：神殞.碎夢無疆 第五技能PP鎖定至下場、低血秒殺/未被擊敗附加幻滅（幻滅死亡印記與 PP 鎖無通用 op）',
-  'priority_ignore_success：無視對手正先制／自身負先制、無視技能傷害減免的「無視成功」判定（ignore_success 僅攻擊免疫/傷害限制兩類）',
+  'priority_ignore_success：無視技能傷害減免的「無視成功」判定——既有 ignore_success 僅攻擊免疫/傷害限制兩類；H10 條目在 entrance 時點，引擎的「無視成功」旗標（對手確實有減免被無視）於傷害管線才寫入，時點不符；免改引擎的「無視查詢成立」語意不適合此處，如實列為引擎旗標另案（詳 kit_only 剩餘缺口評估 B2）',
   'opp_fifth_selected ：若當回合對手選擇第五技能則當回合無法行動（skill_fifth 條件無 side 欄位，只能查自身）',
   'nightmare_target_transfer：噩夢「造成傷害目標改為己方」——StatusRegistry 噩夢 mechanics（DAMAGE_TARGET_TRANSFER）＋引擎 damageTargeting/contextBuilders transfer 已完整，Kit 只要 a(status:噩夢) 即生效；本 NEEDS 僅保留給「Kit 想讀取被轉移那一跳的衍生收據」的進階情境（需引擎派發新事件，見 B 類評估），一般重定向已可表達',
 ];

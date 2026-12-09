@@ -53,6 +53,8 @@ export function connectedEventNodes(event: EffectTiming, data: any, battleStart 
   if(event===EffectTiming.ACTION_FAILED)nodes.push('after_action');
   if (event === EffectTiming.PP_CHANGED && isPpConsumption(event,data)) nodes.push('pp_consumed');
   if(event===EffectTiming.PP_CHANGED&&data?.reason==='clear'&&data.emptied?.length)nodes.push('pp_cleared');
+  // PP 實際減少（含消耗／清除／削PP；回復 removed=0 不觸發）→ 在場／場下持有者皆可收，供 PP 回響被動。
+  if(event===EffectTiming.PP_CHANGED&&Number(data?.removed)>0)nodes.push('pp_changed');
   if (event === EffectTiming.ON_PP_CONSUME && !isPpConsumption(event,data)) return [];
   if (battleStart&&!nodes.includes('battle_start')) nodes.unshift('battle_start');
   if (event === EffectTiming.BEFORE_DAMAGE) nodes.push('passive_always');

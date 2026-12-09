@@ -20,6 +20,7 @@ export const SEQUENCE_TRIGGERS: Record<string,string> = {
   turn_effects_cleared:'on_turn_effects_cleared',
   pp_consumed:'pp_consumed',
   pp_cleared:'pp_cleared',
+  pp_changed:'pp_changed',
   self_invalid:'on_invalid',
   status_reflected:'on_status_reflected',status_end:'on_status_ended',status_received:'on_status_received',status_immune:'on_status_immunized',damage_immune:'on_damage_immunized',status_tick:'before_status_tick',
   fatal:'self_fatal',before_status:'before_status_apply',bench:'opponent_entered',team_round_start:'round_start',

@@ -593,6 +593,21 @@ export function astralOperations(helpers: {
     /** 致死後重生回收（通用容器）：消耗雙方在場精靈第五技能 PP → 重置自身 HP／PP →
      *  標記 rebirth（不開致死保留窗口）→ 傷害鏈尾驅逐雙方在場精靈。
      *  5059 神殞.無終奇談／5060 第五技能重生皆用；數值與開關全由 Kit 給。 */
+    // PP 回響：讀 PP_CHANGED 事件的 consumedSlots／removed，回復自身同槽 PP（fromSlots=true 只回復被消耗槽）。
+    pp_restore_from_event: (ctx: BattleEventContext, p: any, st: RunState): boolean => {
+      const d: any = (st.event?.data || (ctx as any).effectEventData || {});
+      if (!(Number(d.removed) > 0)) return false;
+      const side: Side = p.side === 'opp' ? ctx.targetSide : ctx.actor;
+      const slots: number[] = Array.isArray(d.consumedSlots) ? d.consumedSlots : [];
+      const amount = Number.isFinite(p.amount) ? p.amount : Math.max(1, Number(d.removed));
+      const elf = helpers.liveElf(ctx, side);
+      if (!elf) return false;
+      const rep = changePp(ctx, side, elf, (s: any, i: number) => {
+        const pick = p.fromSlots === false || !slots.length || slots.includes(i);
+        return pick ? Math.min(getMaxPp(s, elf), (s.pp || 0) + amount) : s.pp;
+      }, true, 'restore');
+      const ok = rep.restored > 0; st.last = ok; return ok;
+    },
     fatal_rebirth_recycle: (ctx: BattleEventContext, p: any, st: RunState): boolean => {
       const selfSide: Side = ctx.actor, oppSide: Side = ctx.targetSide;
       if (p.consumeFifth !== false) {

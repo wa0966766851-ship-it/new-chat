@@ -119,7 +119,7 @@ export const OP_DISPLAY_NAMES: Record<string, string> = {
   pp_slot_steal: '奪取PP', damage_selected: '指定目標傷害', heal_selected_pp: '指定精靈PP恢復', illusion_start: '幻化開始', illusion_end: '幻化結束',
   queue_extra_action: '額外行動', effect_turns: '效果回合', stat_match: '能力值對齊', reflect_skill_quarter: '技能傷害¼反彈', bench_pp_lost_sum: '背包PP損失統計',
   repeat: '重複執行', multi_hit: '連擊', self_damage: '自身受傷', entrance_fresh_start: '登場重置', crit_received_uses: '受致命次數', stat_swap: '能力對調',
-  combo_add: '連擊增加', aesfig_release_check: '釋放判定', damage_count: '傷害計次', orb_draw: '抽取靈珠', orb_query: '靈珠查詢', orb_phase_set: '靈珠階段', orb_convert_arm: '竭擇轉化武裝', orb_attack_convert: '竭擇攻擊轉化', damage_complement_from_last: '依本次傷害反推互補傷害', fatal_rebirth_recycle: '致死重生回收（第五PP／驅逐）', heal_overflow_damage: '恢復溢出量轉傷害', mark_count_reduce_exponential: '依印記數指數減傷',
+  combo_add: '連擊增加', aesfig_release_check: '釋放判定', damage_count: '傷害計次', orb_draw: '抽取靈珠', orb_query: '靈珠查詢', orb_phase_set: '靈珠階段', orb_convert_arm: '竭擇轉化武裝', orb_attack_convert: '竭擇攻擊轉化', damage_complement_from_last: '依本次傷害反推互補傷害', fatal_rebirth_recycle: '致死重生回收（第五PP／驅逐）', heal_overflow_damage: '恢復溢出量轉傷害', mark_count_reduce_exponential: '依印記數指數減傷', pp_restore_from_event: 'PP 減少事件回響補PP',
   orb_mark_add: '靈珠印記', stat_scale: '能力縮放', expel: '驅逐', clear_faith_target: '清除信仰目標', mark_gap_to_last: '印記差值', power_from_last: '威力承接',
   ignore_negative_priority: '無視負先制', stat_to_last: '能力值承接', round_once: '每回合一次', sure_hit: '必中', field_pp_zero: '全場PP歸0', field_status: '全場異常',
   drain_fixed_overflow: '固定吸取溢出', stat_apply_last: '套用能力值', next_entry_priority: '下次登場先制', heal_then: '恢復後續', abolish_selected: '廢除指定效果',

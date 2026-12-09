@@ -457,6 +457,16 @@ export function evalCond(ctx: BattleEventContext, c: Cond, st: RunState): boolea
     // 「無視成功時→…」：讀引擎寫入的無視成功旗標（本次行動結束重置）；與免疫／傷害限制的無視鍵對稱。
     case "ignore_success": return p.what === '攻擊免疫' ? ctx.getPlayerState('attackImmunityIgnoredThisAction') === true
       : p.what === '傷害限制' ? ctx.getPlayerState('ignoreDamageLimitSucceededThisAction') === true : false;
+    // PP 實際減少事件（Hermes PP 回響）：讀 PP_CHANGED payload；side 指定監看方，排除自身造成的遞迴。
+    case "pp_changed": {
+      const d = st.event?.data || (ctx as any).effectEventData || {};
+      if (!(Number(d.removed) > 0)) return false;
+      const source = d.sourceSide, holder = ctx.actor;
+      // 排除自身造成的遞迴：自己出招扣自己 PP 不該觸發自身回響。
+      if (p.side === 'opp') return source === holder;
+      if (p.side === 'both') return true;
+      return source !== holder || source === undefined; // self：他人造成或來源不明時觸發
+    }
     // 白名單 payload 布林鍵的計時器存在查詢（如 spaceShift）。
     case "timer_active": { const ts = (ctx.actor === 'p1' ? ctx.p1Timers : ctx.p2Timers) || []; return ts.some((t: any) => t.payload?.[p.key] === true && (t.remaining ?? 0) > 0 && !t.pendingActivation); }
     case "stab": {
