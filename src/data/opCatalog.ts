@@ -595,6 +595,7 @@ export const OP_CATALOG: Record<string, OpEntry> = {
   "stat_random": { op:"stat_random", code:"A-045", family:"A", familyLabel:"能力／面板", kind:"action", declaredIn:["action"] },
   "stat_reverse": { op:"stat_reverse", code:"A-010", family:"A", familyLabel:"能力／面板", kind:"action", declaredIn:["action"] },
   "stat_scale": { op:"stat_scale", code:"A-032", family:"A", familyLabel:"能力／面板", kind:"action", declaredIn:["action"] },
+  "stat_ratio_share": { op:"stat_ratio_share", code:"A-059", family:"A", familyLabel:"能力／面板", kind:"action", declaredIn:["action"] },
   "stat_set_sum_half": { op:"stat_set_sum_half", code:"A-033", family:"A", familyLabel:"能力／面板", kind:"action", declaredIn:["action"] },
   "stat_steal": { op:"stat_steal", code:"A-011", family:"A", familyLabel:"能力／面板", kind:"action", declaredIn:["action"] },
   "stat_steal_random": { op:"stat_steal_random", code:"A-012", family:"A", familyLabel:"能力／面板", kind:"action", declaredIn:["action"] },

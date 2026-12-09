@@ -16,6 +16,8 @@ export const ASTRAL_ACTION_FIELDS: Record<string, readonly string[]> = {
   effect_turns: ['keys', 'turns', 'side', 'label'],
   // 能力值拉平（差值總和寫 lastAmount）與技能傷害¼反彈（殞星衝擊；引擎 reflectSkillQuarter 讀取端）。
   stat_match: ['stats'],
+  // 六項能力總和比例分攤＋逐項下限（H3）：share = floor(sum×ratio/6)，每項 max(floor, 原值±share)。
+  stat_ratio_share: ['ratio','stats','floor','direction'],
   reflect_skill_quarter: ['turns'],
   // 場下已損PP總和（×mult 寫 lastAmount）與重複執行容器（寰宇幻影閃）。
   bench_pp_lost_sum: ['mult'],
@@ -168,6 +170,13 @@ export function astralActionIssue(op: string, p: any, _trig: string, inMark: boo
     if (inMark) return '重複容器不可在印記程式內執行';
     if (p.count !== 'star_statuses' && (!Number.isInteger(p.count) || p.count < 1 || p.count > 100)) return '重複次數需1至100或 star_statuses';
     if (!Array.isArray(p.body) || !p.body.length) return '重複容器需子流程';
+    return null;
+  }
+  if (op === 'stat_ratio_share') {
+    if (!Number.isFinite(p.ratio) || p.ratio <= 0 || p.ratio > 1) return '比例分攤需 0 至 1 比例';
+    if (p.floor !== undefined && (!Number.isFinite(p.floor) || p.floor < 0)) return '逐項下限需非負數';
+    if (p.direction !== undefined && !['add', 'sub'].includes(p.direction)) return '分攤方向需 add 或 sub';
+    if (p.stats !== undefined && (!Array.isArray(p.stats) || p.stats.some((k: string) => !['hp','atk','def','spatk','spdef','speed'].includes(k)))) return '分攤需明確六項能力清單（不含命中/閃避）';
     return null;
   }
   if (op === 'stat_match') {

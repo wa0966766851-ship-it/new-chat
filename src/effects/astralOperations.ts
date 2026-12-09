@@ -211,6 +211,23 @@ export function astralOperations(helpers: {
     },
 
     /** 能力值拉平：逐項將自身能力提升至與對方相同（僅對方較高項）；差值總和寫 st.lastAmount。 */
+    /** 六項能力總和比例分攤＋逐項下限（H3）：sum(選定項)×ratio 平均分攤，每項套用後不低於 floor。 */
+    stat_ratio_share: (ctx: BattleEventContext, p: any, st: any): boolean => {
+      const elf = helpers.liveElf(ctx, ctx.actor);
+      if (!elf?.calculatedStats) return false;
+      const keys: string[] = Array.isArray(p.stats) && p.stats.length ? p.stats : ['atk','def','spatk','spdef','speed'];
+      const sum = keys.reduce((n, k) => n + (Number(elf.calculatedStats[k]) || 0), 0);
+      const share = Math.floor((sum * p.ratio) / Math.max(1, keys.length));
+      if (!(share > 0)) return false;
+      const floor = Number.isFinite(p.floor) ? p.floor : 1;
+      const dir = p.direction === 'sub' ? -1 : 1;
+      const stats = { ...elf.calculatedStats };
+      for (const k of keys) stats[k] = Math.max(floor, (Number(stats[k]) || 0) + dir * share);
+      ctx.updateElf(ctx.actor, { calculatedStats: stats } as any);
+      st.lastAmount = share * keys.length;
+      ctx.addLog(`📐 能力總和分攤：${keys.length} 項各${dir > 0 ? '+' : '-'}${share}（下限 ${floor}）。`, 'effect');
+      return true;
+    },
     stat_match: (ctx: BattleEventContext, p: any, st: any): boolean => {
       if (!Array.isArray(p.stats) || !p.stats.length) return false;
       const self = helpers.liveElf(ctx, ctx.actor), opp = helpers.liveElf(ctx, ctx.targetSide);

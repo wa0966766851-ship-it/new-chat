@@ -7,12 +7,12 @@
     "actionRefs": 2633,
     "conditionRefs": 618,
     "indexedRefs": 3251,
-    "distinctOpsReferenced": 593,
+    "distinctOpsReferenced": 594,
     "unindexedRefs": 0,
     "contextWarnings": 0,
-    "catalogCodes": 784,
+    "catalogCodes": 785,
     "conditionCatalogCodes": 118,
-    "usedCodes": 594,
+    "usedCodes": 595,
     "unusedCodes": 285,
     "aliasFamilies": 6,
     "aliasErrors": 0
@@ -2095,7 +2095,7 @@
     },
     "D-091": {
       "op": "damage_reduce_first",
-      "count": 5,
+      "count": 4,
       "elves": [
         "5016",
         "5060",
@@ -4425,7 +4425,7 @@
     },
     "D-082": {
       "op": "damage_cap_now",
-      "count": 6,
+      "count": 5,
       "elves": [
         "5035",
         "5061"
@@ -5706,6 +5706,14 @@
       "op": "reset_field_rounds",
       "count": 2,
       "elves": [],
+      "context": "action"
+    },
+    "D-157": {
+      "op": "damage_cap_with_fallback",
+      "count": 2,
+      "elves": [
+        "5061"
+      ],
       "context": "action"
     },
     "X-174": {
@@ -7282,8 +7290,8 @@
     "damage_cap_now": {
       "actionCode": "D-082",
       "conditionCode": null,
-      "count": 6,
-      "actionCount": 6,
+      "count": 5,
+      "actionCount": 5,
       "conditionCount": 0,
       "elves": [
         "5035",
@@ -7320,6 +7328,19 @@
         "深淵凝視",
         "無盡入侵",
         "王·凜冬葬歌"
+      ]
+    },
+    "damage_cap_with_fallback": {
+      "actionCode": "D-157",
+      "conditionCode": null,
+      "count": 2,
+      "actionCount": 2,
+      "conditionCount": 0,
+      "elves": [
+        "5061"
+      ],
+      "definitions": [
+        "萬象"
       ]
     },
     "damage_complement_from_last": {
@@ -7460,8 +7481,8 @@
     "damage_reduce_first": {
       "actionCode": "D-091",
       "conditionCode": null,
-      "count": 5,
-      "actionCount": 5,
+      "count": 4,
+      "actionCount": 4,
       "conditionCount": 0,
       "elves": [
         "5016",
@@ -16183,7 +16204,7 @@
         "5036",
         "5061"
       ],
-      "referenceCount": 22
+      "referenceCount": 21
     },
     {
       "id": "status-cure",
@@ -16436,6 +16457,7 @@
     "A-055",
     "A-057",
     "A-058",
+    "A-059",
     "C-001",
     "C-002",
     "C-003",
@@ -16513,7 +16535,6 @@
     "D-153",
     "D-154",
     "D-155",
-    "D-157",
     "G-009",
     "G-010",
     "G-032",
