@@ -1,0 +1,165 @@
+import type { KitEntry } from '../effects/effectSystem.schema';
+import type { ReviewedSequenceSkill } from './reviewedSequenceSkillKits';
+import { action as a } from './reviewedSequenceSkillKits';
+import { WEIERSHI_SOUL_TEXT, WEIERSHI_SKILL_TEXT as SKILL_TEXT } from './weiershiText';
+
+/**
+ * 薇爾詩（5061）積木化語意資料（2026-12-09）。
+ *
+ * 雙軌遷移（照 5059/5060）：handler 維生（effectMode:'registry'），Kit 供工作室／AI 讀取。
+ * 原文可等價表達者寫成 KitEntry；不能精確表達者留 description 並登記 NEEDS_NEW_BLOCKS。
+ * 複用原則：優先既有 op（stat／shield／drain／pp_*／status／clear_turn／invalid_turns／
+ * dmg_mod_turns／damage_reduce_first 等），參數不同直接微調。
+ * raw 逐字取自 weiershiText.ts；■／🎯／◇ 角色寫在 role，raw 不帶前綴。
+ */
+
+const nodes: Record<string, string> = {
+  use: 'on_skill_use', self_skill: 'on_skill_use', self_attack: 'on_skill_use',
+  after_hit: 'on_hit', kill: 'on_kill', not_killed: 'on_not_killed',
+  battle_start: 'battle_start', entrance: 'on_entered',
+  round_start: 'round_start', round_end: 'round_end', phase_end: 'battle_phase_end',
+  opp_used_skill: 'on_opponent_skill_use', before_damage: 'before_damage', out_power: 'modify_power',
+  status_immune: 'on_status_immunized', invalid: 'on_invalid', pp_consumed: 'pp_consumed', self_fatal: 'fatal',
+};
+const act = (...acts: any[]) => ({ acts });
+type Role = 'innate' | 'attached' | 'carried';
+const entry = (raw: string, trig: string, body: any[], order: number, opts: { soul?: boolean; role?: Role } = {}): KitEntry => ({
+  codeId: 'effect_sequence',
+  node: nodes[trig] as any,
+  source: opts.soul ? 'soulmark' : 'skill',
+  role: opts.role ?? (opts.soul ? 'innate' : 'attached'),
+  order,
+  customText: raw,
+  params: { clause: { raw, marker: opts.soul ? '>' : opts.role === 'innate' ? '■' : opts.role === 'carried' ? '◇' : '🎯', trig, parsed: true, body } },
+});
+
+/** 黃金萬象：紀錄薇爾詩能力值、死亡時讓其在背包末位重生的持有者印記。 */
+const GOLDEN = {
+  id: 'golden_omen', name: '黃金萬象', displayChar: '萬', unit: '道',
+  side: 'self', mode: 'add', count: 1, maxCount: 1, scope: 'elf', persistsOffField: true,
+  description: '紀錄薇爾詩能力值與存在；消耗成功且薇爾詩陣亡時令其在背包末位以紀錄值重生。',
+};
+
+const soulKit: KitEntry[] = [
+  entry('>雙方場下的精靈均無法指定場上的精靈為附加效果的對象(孤立標記)', 'battle_start', [
+    act(a('mark_program', { ...GOLDEN, name: '孤立標記A型', id: 'isolation_a', description: '持有者無法指定場上精靈為附加效果對象' })),
+  ], 0, { soul: true }),
+  entry('>為己方存活精靈附加黃金萬象', 'self_fatal', [act(a('mark_program', GOLDEN))], 1, { soul: true }),
+  entry('>受到技能傷害無法超過260', 'before_damage', [
+    act(a('damage_cap_now', { cap: 260, types: ['skill'] })),
+  ], 2, { soul: true }),
+  entry('>>對手無視技能傷害限制效果時則本次技能傷害減半1次', 'before_damage', [
+    act(a('damage_reduce_first', { id: 'wei_cap_fail', ratio: 0.5, types: ['skill'] })),
+  ], 3, { soul: true }),
+  entry('>自身受到技能傷害後恢復最大體力的1/3並附加溢出量26%的真實傷害', 'after_hit', [
+    act(a('heal', { side: 'self', basis: 'self_max_hp', ratio: 1 / 3 }), a('dmg', { type: '真實', basis: 'overflow', ratio: 0.26 })),
+  ], 4, { soul: true }),
+  entry('>本場戰鬥自身免疫受到的能力下降狀態', 'battle_start', [
+    act(a('immune_statdown_turns', { turns: 999 })),
+  ], 5, { soul: true }),
+  entry('>自身每次登場時雙方在場精靈免疫下1次受到的異常狀態(下場後保留)', 'entrance', [
+    act(a('immune_status_count', { count: 1 })),
+  ], 6, { soul: true }),
+  entry('>>免疫成功則該精靈所有技能PP值歸1', 'status_immune', [
+    act(a('pp_cap_turns', { side: 'self', cap: 1, turns: 999 })),
+  ], 7, { soul: true }),
+  entry('>本場戰鬥自身免疫受到的異常狀態', 'battle_start', [
+    act(a('immune_status_turns', { turns: 999 })),
+  ], 8, { soul: true }),
+  entry('>己方所有精靈每損失1點的體力，自身造成的攻擊傷害提升13%', 'out_power', [
+    act(a('noop', {})),
+  ], 9, { soul: true }),
+  entry('>本場戰鬥自身免疫受到的百分比傷害', 'battle_start', [
+    act(a('damage_reduce_first', { id: 'wei_pct_immune', ratio: 1, types: ['percent'] })),
+  ], 10, { soul: true }),
+  entry('>對手使用技能後自身恢復所有技能1點PP值', 'opp_used_skill', [
+    act(a('pp_restore', { side: 'self', value: 1, all: true })),
+  ], 11, { soul: true }),
+  entry('>本場戰鬥自身免疫受到的固定傷害', 'battle_start', [
+    act(a('damage_reduce_first', { id: 'wei_fixed_immune', ratio: 1, types: ['fixed'] })),
+  ], 12, { soul: true }),
+  entry('>>消耗黃金萬象並消除對手的回合類效果與能力提升狀態，消除成功則1回合內免疫受到的異常狀態', 'entrance', [
+    act(a('clear_turn', { side: 'opp' }), a('stat_clear', { side: 'opp' }), a('immune_status_turns', { turns: 1 })),
+  ], 13, { soul: true }),
+];
+
+const lines = (name: string) => SKILL_TEXT[name].split('\n');
+const skillEntries = (name: string, extra: (line: string, i: number) => any[] = () => []): KitEntry[] => {
+  const out: KitEntry[] = [];
+  lines(name).forEach((line, i) => {
+    const raw = line.replace(/^(?:■|🎯|◇)\s*/, '');
+    const role: Role = line.startsWith('■') ? 'innate' : line.startsWith('◇') ? 'carried' : 'attached';
+    const body = extra(line, i);
+    out.push(entry(raw, 'use', body.length ? body : [act(a('noop', {}))], i, { role }));
+  });
+  return out;
+};
+
+const sha = skillEntries('沙海萌芽', (line) => {
+  if (line.includes('先制+3')&&line.includes('真實傷害')) return [act(a('prio_bonus', { v: 6 }), a('stab', {}), a('change_type', { side: 'self', type: '輪迴' }))];
+  if (line.includes('先制')) return [act(a('prio_bonus', { v: 3 }))];
+  if (line.includes('回合類效果')&&line.includes('燒傷')) return [act(a('clear_turn', { side: 'opp' }), a('status', { side: 'opp', status: '燒傷', chance: 100 }), a('status', { side: 'opp', status: '凍傷', chance: 100 }))];
+  if (line.includes('反轉')) return [act(a('stat_reverse', { side: 'opp', kind: 'all' }), a('status', { side: 'opp', status: '睡眠', chance: 100 }))];
+  if (line.includes('護盾')) return [act(a('clear_shield', { side: 'both', kind: 'all' }), a('switch_lock_scoped', { side: 'opp', turns: 3, scope: 'team' }), a('invalid_turns', { kind: '屬性', turns: 3, side: 'opp' }))];
+  if (line.includes('90%')) return [act(a('dmg_mod_turns', { side: 'opp', dir: 'taken', kind: '固定', boost: -0.9, turns: 2 }), a('dmg_mod_turns', { side: 'opp', dir: 'taken', kind: '百分比', boost: -0.9, turns: 2 }))];
+  return [];
+});
+const bai = skillEntries('白皚紛爭', (line) => {
+  if (line.includes('必中')) return [act(a('sure_hit', {}))];
+  if (line.includes('攜帶')&&line.includes('異常')) return [act(a('prio_bonus', { v: 3 }), a('stab', {}), a('change_type', { side: 'self', type: '輪迴' }))];
+  if (line.includes('無視技能傷害限制')) return [act(a('damage_cap_now', { cap: 99999, types: ['skill'] }))];
+  if (line.includes('170')) return [act(a('dmg', { type: '技能', elem: '冰', flat: 170 }))];
+  if (line.includes('26%')) return [act(a('shield', { side: 'self', ratio: 0.26, kind: 'shield', basis: 'self_max_hp' }), a('shield', { side: 'self', ratio: 0.26, kind: 'barrier', basis: 'self_max_hp' }))];
+  if (line.includes('解除自身')) return [act(a('cure_status', { side: 'self', all: true }))];
+  if (line.includes('免疫下2次')) return [act(a('immune_status_count', { count: 2 }))];
+  if (line.includes('先制-3')) return [act(a('prio_bonus', { side: 'opp', v: -3, turns: 2 }))];
+  return [];
+});
+const le = skillEntries('樂園初誕', (line) => {
+  if (line.includes('必中')) return [act(a('sure_hit', {}))];
+  if (line.includes('全屬性+1')) return [act(a('stat', { side: 'self', stats: ['全屬性'], v: 1 }))];
+  if (line.includes('300')) return [act(a('drain', { base: '固定', amount: 300 }))];
+  if (line.includes('先制+3')) return [act(a('prio_bonus', { v: 3, turns: 2 }))];
+  if (line.includes('技能無效')) return [act(a('power_mod', { boost: 1 }))];
+  return [];
+});
+const ziyou = skillEntries('自由榮光', (line) => {
+  if (line.includes('必中')) return [act(a('sure_hit', {}))];
+  if (line.includes('能力下降狀態')&&line.includes('先制+3')) return [act(a('prio_bonus', { v: 3 }))];
+  if (line.includes('能力提升狀態視為')) return [act(a('stage_view_rule', { selfDownAsUpMult: 1 }))];
+  if (line.includes('反饋')) return [act(a('stat_reverse', { side: 'self', kind: 'down' }), a('hp_set', { side: 'self', ratio: 1 }))];
+  if (line.includes('4點PP')) return [act(a('pp_restore', { side: 'self', value: 4 }), a('drain', { base: '固定', amount: 17 }))];
+  return [];
+});
+const xiang = skillEntries('向未來祈願', (line) => {
+  if (line.includes('必中')) return [act(a('sure_hit', {}))];
+  if (line.includes('最優系別')) return [act(a('type_best_of', { candidates: ['自然','光','冰','超能','輪迴'] }))];
+  if (line.includes('回合類效果')) return [act(a('clear_turn', { side: 'opp' }), a('invalid_turns', { kind: '屬性', turns: 3, side: 'opp', attached: true }))];
+  if (line.includes('吸取')&&line.includes('150%')) return [act(a('stat_steal', { side: 'opp' }), a('dmg_mod_turns', { side: 'self', dir: 'out', kind: '技能', boost: 1.5, turns: 2 }))];
+  if (line.includes('無法解除')) return [act(a('mark_lock_turns', { id: 'wei_stat_lock', turns: 3 }))];
+  if (line.includes('全屬性-1')) return [act(a('stat', { side: 'opp', stats: ['全屬性'], v: -1 }), a('switch_lock_scoped', { side: 'opp', turns: 2, scope: 'team' }))];
+  return [];
+});
+const tian = skillEntries('天輝聖印', (line) => [
+  act(a('pp_free_turns', { turns: 1, hpBelow: 0.5 })),
+]);
+
+export const WEIERSHI_NEEDS_NEW_BLOCKS: string[] = [
+  '孤立標記：雙方場下精靈無法指定場上精靈、場上無法指定場下精靈為附加對象——mark_program 無 target-scope 禁令',
+  '背包位置判定（相鄰／隔位／首位／末位）與其存活/死亡分支——op catalog 無背包位置查詢',
+  '黃金萬象：記錄薇爾詩能力值→陣亡時於背包末位以記錄值重生——缺場下原地復活並移末位',
+  '技能傷害上限 260/250 且無視限制時改減半——damage_cap 無「失敗轉減半」鏈',
+  '溢出量 26% 真實傷害／(600-傷害) 類公式——dmg 無溢出基数 op',
+  '後手先制-3、每損失1點體力提升攻擊13% 等條件分�——op 需自訂 basis',
+  '攜帶技能依賴上回合事件（真實傷害／異常／PP被清／微弱）自動先制+3+輪迴系——carried 觸發條件無對應',
+  '性別判定与小 PP最大值-1 等——condition catalog 無 gender / pp_max_offset_random',
+];
+
+export const WEIERSHI_SOUL_KIT = soulKit;
+export const WEIERSHI_SKILL_KITS: Record<string, KitEntry[]> = {
+  '沙海萌芽': sha, '白皚紛爭': bai, '樂園初誕': le, '自由榮光': ziyou, '向未來祈願': xiang, '天輝聖印': tian,
+};
+export const WEIERSHI_KITS: ReviewedSequenceSkill[] = [
+  { kind: 'soul', elfIds: ['5061'], name: '萬象', description: WEIERSHI_SOUL_TEXT, kit: soulKit } as any,
+  ...Object.entries(WEIERSHI_SKILL_KITS).map(([name, kit]) => ({ elfIds: ['5061'], name, description: SKILL_TEXT[name], kit } as any)),
+];

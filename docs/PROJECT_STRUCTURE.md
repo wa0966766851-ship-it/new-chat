@@ -86,7 +86,9 @@
 | `dist_release/<版本>/`、`release/*.zip` | 版本工具或舊免安裝流程的正式成品，與中繼副本分開 |
 | `docs/開發日誌.md` | 最新開發紀錄與歷史索引的統一入口；舊原文證據不重複複製 |
 
-## 已完成專屬註冊表收斂（2026-10-08）
+## 專屬註冊表收斂（2026-10-08，歷史）
+
+> **2026-12-09 註記**：本章是 2026-10 的 registry 時代紀錄。現行做法已改為「積木優先」，新精靈一律寫 kit，registry 僅為表達力不足時的最後手段（見 AGENTS.md）。
 
 實際結構為 `src/effects/elves/<模組名>/`：多隻共用的家族模組（例如astral-twins、wuxu）不強行複製成多份ID目錄。單隻模組內含registry及專屬helper；帝辛天陣搬到dixin/formation.ts，投石者魂印搬到wuxu/stoneThrowerSoul.ts。共用newElfLifecycle/newElfOperations、傷害分類、PP、狀態引擎不搬入某一隻。
 

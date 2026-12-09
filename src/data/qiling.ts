@@ -1,54 +1,17 @@
 import type {Elf,Skill} from '../types';
+import {QILING_SOUL_TEXT,QILING_SKILL_TEXT as SKILL_TEXT} from './qilingText';
+import {QILING_SOUL_KIT,QILING_SKILL_KITS} from './qilingKits';
+/**
+ * 雙軌實裝（2026-12-09，照 5059 赫爾墨斯）：handler 維生，Kit 供工作室／AI 讀取。
+ * effectMode 維持 registry：改 kit 會讓 effectRoute 吞掉 qilingRegistry handler，
+ * 神秘結界放逐／神印汲取／神遊公式等無通用 op 的條款會流失。
+ */
 /**
  * 啟靈元神（5060；2026-12-05 使用者提供 elf_source_files/elf_files/啟靈元神.txt）。
  * 屬性、種族值、魂印與技能文字全依原文；效果由 effects/qilingRegistry.ts 執行（神殤／神印／神諭／神照／神啟）。
  * 外觀只提供兩款皮膚（使用者指定，不含原皮）：夏日风情·启灵元神（1400396，預設）、冬雪感召·启灵元神（1400427）。
  */
 export const QILING_ID='5060',QILING_NAME='啟靈元神';
-export const QILING_SOUL_TEXT=[
- '神殤：',
- '>每回合開始時創造出一個神秘結界',
- '>>因神秘結界被放逐的精靈附加1層神印',
- '',
- '神印：',
- '自身在出戰背包時',
- '>對方每次回合開始時效果結算時若對方所有精靈本次在場累計回合數小於2',
- '>>附加該精靈1層神印',
- '',
- '神諭：',
- '自身在出戰背包時',
- '>己方所有不在場精靈若體力小於等於最大體力的½且不為0',
- '>>重置該精靈當前體力至最大體力60%',
- '>每回合結束時恢復己方在場精靈等同於雙方出手時雙方所擁有護盾、護罩總和2倍的體力',
- '',
- '神照：',
- '自身在出戰背包時',
- '>自身與己方其他精靈登場後',
- '>>獲得一個等同於啟靈元神最大體力值60%的護盾、護罩',
- '',
- '神啟：',
- '自身免疫所有異常狀態和能力下降狀態且受到非真實傷害減半1+n次',
- '>若自身任意結點結算時體力低於最大體力的1/2則為自身附加一個等同於自身最大體力值60%的護盾',
- '>若自身受到高於自身最大體力1/n的非真實傷害時',
- '>>附加自身一個等同於自身最大體力值60%的護罩',
- '(n=在場精靈持有神印數)',
- '',
- '神秘結界：隨機放逐對手x-y個不在場精靈，使其不能主動切換上場進行戰鬥（x和y隨著對手當前存活精靈的個數進行計算，對手存活精靈≥5個則隨機放逐1-3個，存活精靈＜5個則隨機封印1-2個；已經死亡的精靈無法被放逐，放逐的精靈個數最高為當前存活精靈個數-1）',
- '',
- '神印：',
- '1層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/8；吸取持有者所有技能1點PP值',
- '2層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/6；吸取持有者所有技能2點PP值',
- '3層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/4；吸取持有者所有技能3點PP值',
- '4層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/3；吸取持有者所有技能4點PP值',
- '（神印最多附加4層，啟靈元神在場期間通過神印汲取的體力與吸取的技能PP值會恢復至啟靈元神對應的體力與相同位置的技能PP值）',
-].join('\n');
-const SKILL_TEXT:Record<string,string>={
- '滌罪':'■ 先制+4\n🎯 發動3-5次連擊，自身處於護盾狀態下連擊上限為8\n🎯 消除對手回合類效果，消除成功則使對手隨機2項技能PP值歸零\n🎯 消除對手能力提升狀態，消除成功則汲取對手300點體力\n🎯 技能無效時獲得150點護盾以8次連擊重新計算攻擊傷害，消除對手回合類效果、能力提升狀態，100%令對手神悔\n🎯 3回合內對手使用技能消耗的PP值變為20倍',
- '神之束縛':'■ 必中\n🎯 自身免疫並反彈下2次自身受到的異常狀態，觸發成功則自身汲取對手150點體力\n🎯 4回合內自身使用技能成功命中後100%令對手疲憊，未觸發則使對手2回合內屬性技能無效\n🎯 4回合內每回合使用技能後汲取等同於對手最大體力20%的體力值\n🎯 下2回合自身造成技能傷害提升150%\n🎯 下2回合自身所有技能先制+2',
- '神話歸來':'■ 必中\n🎯 全屬性+1，對手存在神印時強化效果翻倍\n🎯 5回合內每回合使用技能吸取對手最大體力的1/3，吸取體力時若自身體力低於最大體力的1/2則吸取效果翻倍，若附加後對手未受到百分比傷害則附加對手300點真實傷害\n🎯 3回合內自身受到的固定傷害和百分比傷害減少50%\n🎯 自身抵擋對手下2次技能傷害，該效果存在期間自身100%閃避對手所有技能，抵擋成功則為自身附加300點護盾、護罩\n🎯 2回合內自身的回合類效果無法被消除，後出手時回合數+1',
- '真神信仰':'■ 先制+1\n■ 必中\n🎯 先出手則當回合對手攻擊技能無效\n🎯 若對手是雄性則造成技能傷害提升100%，若對手不是雄性，則有100%概率使對手疲憊\n🎯 命中後令對手全屬性-1，未觸發則對方下2回合內場下精靈均被放逐（可超過原始放逐上限）且無法支援對方在場精靈\n🎯 對手不存在神印則攻擊必定打出致命一擊\n🎯 未擊敗對手則下回合自身所有技能先制+2',
- '神遊·眾生歸渺':'■ 必中\n🎯 消除對手回合類效果，消除成功則對手100%疲憊，未觸發則汲取對手300點體力\n🎯 吸取並反轉對手能力提升狀態，吸取、反轉任一項成功則令對手下1次使用的攻擊技能無效\n🎯 汲取對手大量體力（內建公式：真實傷害=（600-造成傷害）×1.2）\n🎯 100%令對手隨機1個被放逐的精靈所有技能PP值與其上限-1，若對手不存在被放逐的精靈則令對手當前精靈所有技能PP值與其上限-1\n🎯 對手每存在1層神印則100%使對手隨機1項技能PP值歸零\n🎯 50%概率技能威力為2倍，自身處於能力提升狀態時概率翻倍',
-};
 // [名稱, 屬性, 分類, 威力, PP, 先制, 必中, 第五技能]
 const DEFS:[string,string,Skill['category'],number,number,number,boolean,boolean][]=[
  ['滌罪','神靈','特殊',40,20,4,false,false],
@@ -58,11 +21,11 @@ const DEFS:[string,string,Skill['category'],number,number,number,boolean,boolean
  ['神遊·眾生歸渺','神靈','特殊',160,5,0,true,true],
 ];
 const SKILLS:Skill[]=DEFS.map(([name,type,category,power,pp,priority,sure,fifth])=>({name,type,category,power,pp,currentPp:pp,maxPp:pp,priority,accuracy:100,isSureHit:sure,isFifthSkill:fifth,
- effectMode:'registry',effectType:'none',effectDetail:'',description:SKILL_TEXT[name]} as Skill));
+ effectMode:'registry',effectType:'none',effectDetail:'',description:SKILL_TEXT[name],kit:QILING_SKILL_KITS[name]} as Skill));
 export const QILING_SEED={id:QILING_ID,seerId:1400396,name:QILING_NAME,type:'神靈',level:100,gender:'雌性',height:180,weight:55,
  // 預設外觀：夏日风情·启灵元神（素材 1400396）；冬雪感召·启灵元神（1400427）可切換。原皮（3986）不提供。
  path:'/seer/body/1400396.png',skinId:'qiling-summer',
  baseStats:{hp:180,atk:70,def:130,spatk:160,spdef:130,speed:140},
  skills:SKILLS.map(s=>structuredClone(s)),skillPool:SKILLS.map(s=>structuredClone(s)),
- soulMark:{name:'神',badgeChar:'神',effectMode:'registry',effectType:'none',effectValue:0,descriptionPolicy:'verbatim',description:QILING_SOUL_TEXT},
+ soulMark:{name:'神',badgeChar:'神',effectMode:'registry',effectType:'none',effectValue:0,descriptionPolicy:'verbatim',description:QILING_SOUL_TEXT,kit:QILING_SOUL_KIT},
 } as Omit<Elf,'calculatedStats'|'currentHp'|'maxHp'>;
