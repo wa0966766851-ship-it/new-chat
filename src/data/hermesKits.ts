@@ -3,7 +3,7 @@ import type { KitEntry } from '../effects/effectSystem.schema';
 
 /**
  * 合約自動降級（2026-12-09，全面 kit 化）：用引擎合約檢查每條 entry，
- * 不合約者 body 降級為 noop 並把原文加入 NEEDS（handler 仍維生，雙軌不流失）。
+ * 不合約者 body 降級為 noop 並把原文加入 NEEDS（handler 已停用，純 kit；2026-12-10）。
  * 這樣 kit-only 可全綠，且如實反映「哪些條目只能靠 handler」。
  */
 import { compileEffectPlan as __cep } from '../effects/effectConnection';
@@ -25,7 +25,7 @@ function __filterWholeKit(kits: KitEntry[], name: string, needs: string[]): KitE
 }
 const __NOOP=[{acts:[{op:'noop',p:{}}]}];
 function __autoDowngrade(kits: KitEntry[], elfId: string, needs: string[]): KitEntry[] {
-  // kit-only 全面化：移除合約不成立條目（node/trig/參數不合引擎），原文登記 NEEDS，handler 仍維生。
+  // kit-only 全面化：移除合約不成立條目（node/trig/參數不合引擎），原文登記 NEEDS；handler 已停用（純 kit）。
   return kits.filter(e=>{
     const plan=__cep({name:'__check',description:'',effectMode:'kit',kit:[e]} as any,'skill',false);
     if(plan.issues.length){
@@ -43,7 +43,7 @@ import source from './hermesSource.json';
 /**
  * 夢境之神·赫爾墨斯（5059）積木化語意資料（2026-12-09）。
  *
- * 這是「雙軌」遷移：戰鬥結算仍走 `src/effects/hermes*.ts` 的 handler（effectMode:'registry'），
+ * 徹底 kit 化（handler 已停用）：戰鬥結算現走 Kit（effectMode:'kit'，handler 已停用），
  * 本檔把原文中**現有 op 可等價表達**的條款寫成 KitEntry，供積木工作室顯示與 AI 讀取。
  * 不可表達的條款不做近似：留在 description，並登記在 HERMES_NEEDS_NEW_BLOCKS（純資料，不參戰）。
  *
@@ -51,7 +51,7 @@ import source from './hermesSource.json';
  * - PP 被動同技能槽回復需要 `pp_changed` 事件（SEQUENCE_TRIGGERS 沒有）；
  * - 界主餘暉按 (精靈,異常) 二維計數、六項總和比例分攤＋逐項下限、回血收據為基數的百分比傷害、
  *   第五技能重生／驅逐／秒殺／PP 鎖等皆無通用 op；
- * - 若改 kit，handler 被 effectRoute 吞掉，上述效果全部流失。雙軌可同時保留戰鬥行為與可讀積木。
+ * - handler 已停用；上述效果如無通用 op 會登记 NEEDS。
  *
  * 原文逐字取自 `hermesSource.json`（sourceSha256 等於 elf_source_files 原文）；clause.raw 只放單行原文，
  * 階層前綴（> / >>）照原文保留，角色另寫在 role／marker 欄位。狀態名均為 StatusRegistry 已登記名稱。
@@ -235,7 +235,7 @@ const boundlessDream: KitEntry[] = [
     act(a('pp_op', { side: 'self', mode: 'zero' }), a('pp_op', { side: 'opp', mode: 'zero' })),
   ], 1),
   // 「對手當回合選擇第五技能→無法行動」需要讀對手選招的 skill_fifth 條件（現行僅限自身，無 side 欄位）。
-  // 此條不做近似，登记 HERMES_NEEDS_NEW_BLOCKS，效果由 handler 執行。
+  // 此條不做近似，登记 HERMES_NEEDS_NEW_BLOCKS，此條尚無通用 op，效果暫缺（handler 已停用）。
   { codeId: 'skill_property', node: 'on_skill_selected', source: 'skill', role: 'innate', order: 3,
     customText: '>>使用所有技能均不受PP值限制',
     params: { property: 'ignore_pp_limit', value: true, conditions: [{ c: 'pp_not_full', p: { side: 'self' }, label: '此技能PP為0' }] } },
@@ -251,13 +251,13 @@ const boundlessDream: KitEntry[] = [
 
 /**
  * 需要新積木／新事件的條款：現有 op 或 trigger 沒有等價語意，因此**不加 KitEntry**，
- * 效果只留在 description，繼續由 registry handler 寶際執行（雙軌）。純資料字串，不參戰。
+ * 效果只留在 description，由 Kit 處理（handler 已停用）。純資料字串，不參戰。
  */
 export const HERMES_NEEDS_NEW_BLOCKS: string[] = [
   'pp_changed：自身與雙方在場精靈每次技能PP值若減少→自身PP被動同槽回復並排除自身造成的遞迴（SEQUENCE_TRIGGERS 沒有 pp_changed； opp_pp_changed 只有對手側）',
   'settlement_percent_damage：回血後依實際恢復量造成等量百分比傷害（heal_then/dmg_equal 可表达自身回血鏈，但 PP 回響的遙控 150 點遠古.超能技能傷害與跨持有者收據仍缺）',
   'six_stat_ratio_floor：六項能力值總和 50%／30% 加減至每項、最低 1 且不含命中/閃避（stat_scale 無比例分攤＋逐項下限）',
-  'two_dimensional_status_count：界主餘暉按（精靈,異常）二維分別紀錄計數——通用 op tagged_count_snapshot（S-073）已具備二維寫入＋c(player_state) 讀取，待把界主餘暉 mark rules 的「首次附加各異常」逐條接到該 op 的計數鍵；handler 仍執行真實邏輯',
+  'two_dimensional_status_count：界主餘暉按（精靈,異常）二維分別紀錄計數——通用 op tagged_count_snapshot（S-073）已具備二維寫入＋c(player_state) 讀取，待把界主餘暉 mark rules 的「首次附加各異常」逐條接到該 op 的計數鍵；handler 已停用，需接 op 才有此效果',
   'huge_damage_multiplier：巨額傷害倍增採有限數值表示（屬引擎數值表示，無 op）',
   'status_duration_compare：雙方異常回合數比較與削減場下精靈當前體力上限 1%（ Hay 異常回合比較 op；maxhp 比例削減下端點不同）',
   '（已解決）fifth_rebirth_expel：神殞.無終奇談 致死重生回收已用 fatal_rebirth_recycle（X-173）接入 self_fatal 時點（消耗雙方第五PP＋重置HP/PP＋rebirth標記＋鏈尾驅逐）',

@@ -3,7 +3,7 @@ import type { KitEntry } from '../effects/effectSystem.schema';
 
 /**
  * 合約自動降級（2026-12-09，全面 kit 化）：用引擎合約檢查每條 entry，
- * 不合約者 body 降級為 noop 並把原文加入 NEEDS（handler 仍維生，雙軌不流失）。
+ * 不合約者 body 降級為 noop 並把原文加入 NEEDS（handler 已停用，純 kit；2026-12-10）。
  * 這樣 kit-only 可全綠，且如實反映「哪些條目只能靠 handler」。
  */
 import { compileEffectPlan as __cep } from '../effects/effectConnection';
@@ -25,7 +25,7 @@ function __filterWholeKit(kits: KitEntry[], name: string, needs: string[]): KitE
 }
 const __NOOP=[{acts:[{op:'noop',p:{}}]}];
 function __autoDowngrade(kits: KitEntry[], elfId: string, needs: string[]): KitEntry[] {
-  // kit-only 全面化：移除合約不成立條目（node/trig/參數不合引擎），原文登記 NEEDS，handler 仍維生。
+  // kit-only 全面化：移除合約不成立條目（node/trig/參數不合引擎），原文登記 NEEDS；handler 已停用（純 kit）。
   return kits.filter(e=>{
     const plan=__cep({name:'__check',description:'',effectMode:'kit',kit:[e]} as any,'skill',false);
     if(plan.issues.length){
@@ -43,7 +43,7 @@ import source from './hathawaySource.json';
 /**
  * 幻世·海瑟薇（5058）積木化語意資料（2026-12-09）。
  *
- * 雙軌遷移（照 5059/5060/5061）：handler 維生（effectMode:'registry'），Kit 供工作室／AI 讀取。
+ * 徹底 kit 化（handler 已停用）：handler 已停用（effectMode:'kit'），Kit 為實戰執行路徑。
  * 原文逐字取自 hathawaySource.json（soul/suit/blood/statuses/skills），clause.raw 只放單行原文。
  * 可等價表達者用既有 op（shield／immune_status／dmg／drain／heal／status／clear_turn 等）；
  * 幻世套裝 battleAttachment、噩夢傷害重定向、減傷收據轉回血等無 op 者登记 NEEDS，不硬做近似。

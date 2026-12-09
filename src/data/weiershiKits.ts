@@ -3,7 +3,7 @@ import type { KitEntry } from '../effects/effectSystem.schema';
 
 /**
  * 合約自動降級（2026-12-09，全面 kit 化）：用引擎合約檢查每條 entry，
- * 不合約者 body 降級為 noop 並把原文加入 NEEDS（handler 仍維生，雙軌不流失）。
+ * 不合約者 body 降級為 noop 並把原文加入 NEEDS（handler 已停用，純 kit；2026-12-10）。
  * 這樣 kit-only 可全綠，且如實反映「哪些條目只能靠 handler」。
  */
 import { compileEffectPlan as __cep } from '../effects/effectConnection';
@@ -25,7 +25,7 @@ function __filterWholeKit(kits: KitEntry[], name: string, needs: string[]): KitE
 }
 const __NOOP=[{acts:[{op:'noop',p:{}}]}];
 function __autoDowngrade(kits: KitEntry[], elfId: string, needs: string[]): KitEntry[] {
-  // kit-only 全面化：移除合約不成立條目（node/trig/參數不合引擎），原文登記 NEEDS，handler 仍維生。
+  // kit-only 全面化：移除合約不成立條目（node/trig/參數不合引擎），原文登記 NEEDS；handler 已停用（純 kit）。
   return kits.filter(e=>{
     const plan=__cep({name:'__check',description:'',effectMode:'kit',kit:[e]} as any,'skill',false);
     if(plan.issues.length){
@@ -43,7 +43,7 @@ import { WEIERSHI_SOUL_TEXT, WEIERSHI_SKILL_TEXT as SKILL_TEXT } from './weiersh
 /**
  * 薇爾詩（5061）積木化語意資料（2026-12-09）。
  *
- * 雙軌遷移（照 5059/5060）：handler 維生（effectMode:'registry'），Kit 供工作室／AI 讀取。
+ * 徹底 kit 化（handler 已停用）：handler 已停用（effectMode:'kit'），Kit 為實戰執行路徑。
  * 原文可等價表達者寫成 KitEntry；不能精確表達者留 description 並登記 NEEDS_NEW_BLOCKS。
  * 複用原則：優先既有 op（stat／shield／drain／pp_*／status／clear_turn／invalid_turns／
  * dmg_mod_turns／damage_reduce_first 等），參數不同直接微調。

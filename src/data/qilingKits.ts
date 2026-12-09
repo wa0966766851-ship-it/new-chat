@@ -3,7 +3,7 @@ import type { KitEntry } from '../effects/effectSystem.schema';
 
 /**
  * 合約自動降級（2026-12-09，全面 kit 化）：用引擎合約檢查每條 entry，
- * 不合約者 body 降級為 noop 並把原文加入 NEEDS（handler 仍維生，雙軌不流失）。
+ * 不合約者 body 降級為 noop 並把原文加入 NEEDS（handler 已停用，純 kit；2026-12-10）。
  * 這樣 kit-only 可全綠，且如實反映「哪些條目只能靠 handler」。
  */
 import { compileEffectPlan as __cep } from '../effects/effectConnection';
@@ -25,7 +25,7 @@ function __filterWholeKit(kits: KitEntry[], name: string, needs: string[]): KitE
 }
 const __NOOP=[{acts:[{op:'noop',p:{}}]}];
 function __autoDowngrade(kits: KitEntry[], elfId: string, needs: string[]): KitEntry[] {
-  // kit-only 全面化：移除合約不成立條目（node/trig/參數不合引擎），原文登記 NEEDS，handler 仍維生。
+  // kit-only 全面化：移除合約不成立條目（node/trig/參數不合引擎），原文登記 NEEDS；handler 已停用（純 kit）。
   return kits.filter(e=>{
     const plan=__cep({name:'__check',description:'',effectMode:'kit',kit:[e]} as any,'skill',false);
     if(plan.issues.length){
@@ -43,11 +43,11 @@ import { QILING_SOUL_TEXT, QILING_SKILL_TEXT as SKILL_TEXT } from './qilingText'
 /**
  * 啟靈元神（5060）積木化語意資料（2026-12-09）。
  *
- * 雙軌遷移（照 5059 赫爾墨斯）：戰鬥結算仍走 src/effects/qilingRegistry.ts handler（effectMode:'registry'），
+ * 徹底 kit 化（handler 已停用）：戰鬥結算現走 Kit（effectMode:'kit'，handler 已停用），
  * 本檔把原文中**現有 op 可等價表達**的條款寫成 KitEntry，供積木工作室顯示與 AI 讀取。
  * 不能精確表達的不做近似：留在 description，登記在 QILING_NEEDS_NEW_BLOCKS（純資料，不參戰）。
  *
- * 為什麼 effectMode 維持 registry：改 kit 會讓 effectRoute 吞掉 handler，
+ * effectMode 已改 kit（handler 停用）；以下說明哪些條款尚無通用 op：
  * 神印個數／神印汲取（以元神最大體力為基數、場下持有者）、神秘結界個體放逐、
  * 神遊的（600-傷害）×1.2 公式、第五技能 PP 鎖等皆無通用 op，改 kit 會流失。
  *
@@ -78,7 +78,7 @@ const entry = (raw: string, trig: string, body: any[], order: number, opts: { so
   params: { clause: { raw, marker: opts.soul ? '>' : opts.role === 'innate' ? '■' : '🎯', trig, parsed: true, body } },
 });
 
-/** 神印：最多 4 層、下場保留的持有者印記（內建汲取規則由 handler 執行）。 */
+/** 神印：最多 4 層、下場保留的持有者印記（內建汲取規則尚無通用 op，handler 已停用）。 */
 const SEAL = {
   id: 'qiling_divine_seal', name: '神印', displayChar: '印', unit: '層',
   side: 'opp', mode: 'add', count: 1, maxCount: 4, scope: 'elf', persistsOffField: true,
@@ -193,7 +193,7 @@ const you = skillEntries('神遊·眾生歸渺', (line) => {
   return [];
 });
 
-/** 無通用 op 可精確表達者（不硬做近似，原文留在 description，handler 繼續執行）。 */
+/** 無通用 op 可精確表達者（不硬做近似，原文留在 description，handler 已停用，僅 registry 保留 Historic）。 */
 export const QILING_NEEDS_NEW_BLOCKS: string[] = [
   '神秘結界：隨機放逐對手 x-y 個不在場精靈（x/y 依存活數、上限存活數-1、已死亡不可放逐）——banish_turns 僅全隊固定數',
   '神印汲取：以啟靈元神最大體力 1/8~1/3 汲取持有者並吸取 PP，且只在元神在場時回復至自身——缺「場下持有者為基數＋回復至遠端持有者」',
