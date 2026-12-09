@@ -943,6 +943,7 @@ export const CONDITION_CATALOG: Record<string, {code:string; op:string}> = {
   "opp_selected_sure": { code:"Q-110", op:"opp_selected_sure" },
   "stat_event_side": { code:"Q-111", op:"stat_event_side" },
   "gender": { code:"Q-112", op:"gender" },
+  "pp_changed": { code:"Q-113", op:"pp_changed" },
   // 補 indexed：這兩個 c() 條件（qilingKits 神印／神啟）先前無 Q 代號。
   "bench_hp_ratio": { code:"Q-113", op:"bench_hp_ratio" },
   "incoming_nontrue_ratio": { code:"Q-114", op:"incoming_nontrue_ratio" },

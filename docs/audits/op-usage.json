@@ -6,12 +6,12 @@
     "opReferences": 3248,
     "actionRefs": 2630,
     "conditionRefs": 618,
-    "indexedRefs": 3247,
+    "indexedRefs": 3248,
     "distinctOpsReferenced": 593,
-    "unindexedRefs": 1,
-    "contextWarnings": 1,
+    "unindexedRefs": 0,
+    "contextWarnings": 0,
     "catalogCodes": 783,
-    "conditionCatalogCodes": 117,
+    "conditionCatalogCodes": 118,
     "usedCodes": 594,
     "unusedCodes": 284,
     "aliasFamilies": 6,
@@ -1490,6 +1490,15 @@
         "arena_12"
       ],
       "context": "action"
+    },
+    "Q-113": {
+      "op": "pp_changed",
+      "count": 2,
+      "elves": [
+        "5059",
+        "5060"
+      ],
+      "context": "condition"
     },
     "Q-029": {
       "op": "field_shield",
@@ -5644,14 +5653,6 @@
         "5060"
       ],
       "context": "action"
-    },
-    "Q-113": {
-      "op": "bench_hp_ratio",
-      "count": 1,
-      "elves": [
-        "5060"
-      ],
-      "context": "condition"
     },
     "Q-114": {
       "op": "incoming_nontrue_ratio",
@@ -11928,7 +11929,7 @@
     },
     "pp_changed": {
       "actionCode": null,
-      "conditionCode": null,
+      "conditionCode": "Q-113",
       "count": 1,
       "actionCount": 0,
       "conditionCount": 1,
@@ -16410,23 +16411,8 @@
     ]
   },
   "aliasErrors": [],
-  "unindexed": [
-    {
-      "op": "pp_changed",
-      "context": "condition",
-      "file": "hermesKits.ts",
-      "definitionName": "夢"
-    }
-  ],
-  "contextWarnings": [
-    {
-      "op": "pp_changed",
-      "context": "condition",
-      "warning": "c() 引用了非條件 op（可能誤用動作名當條件）",
-      "file": "hermesKits.ts",
-      "definitionName": "夢"
-    }
-  ],
+  "unindexed": [],
+  "contextWarnings": [],
   "unusedCodes": [
     "A-022",
     "A-024",
