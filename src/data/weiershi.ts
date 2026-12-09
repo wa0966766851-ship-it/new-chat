@@ -69,7 +69,7 @@ const DEFS:[string,string,Skill['category'],number,number,number,number,boolean,
  ['天輝聖印','聖靈','特殊',140,5,0,95,false,false],
 ];
 const make=([name,type,category,power,pp,priority,accuracy,sure,fifth]:typeof DEFS[number]):Skill=>({name,type,category,power,pp,currentPp:pp,maxPp:pp,priority,accuracy,isSureHit:sure,isFifthSkill:fifth,
- effectType:'none',effectDetail:'',description:SKILL_TEXT[name]} as Skill);
+ effectMode:'registry',effectType:'none',effectDetail:'',description:SKILL_TEXT[name]} as Skill);
 const SKILLS:Skill[]=DEFS.slice(0,5).map(make);
 /** 備選技能：天輝聖印。 */
 const POOL:Skill[]=DEFS.map(make);

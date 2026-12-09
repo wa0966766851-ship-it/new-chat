@@ -72,47 +72,63 @@
 3. **註冊表生成**：基於分詞結果自動生成註冊表代碼，並掛鉤至 `BattleContext`。
 4. **禁止直接修改主控台**：嚴禁繞過此步驟直接修改 `BattleScreen.tsx` 的邏輯。
 
-## 實裝模式：註冊表模式 (Registry Pattern)
+## 實裝模式：積木模式優先（Kit First）
 
-### 1. 專屬註冊表檔案
-每個複雜精靈應在 `src/effects/` 目錄下擁有自己的註冊表檔案（例如 `deluRegistry.ts`）。
-- **技能效果**：匯出 `Record<string, (ctx: BattleContext) => void>`。
-- **魂印效果**：匯出專門的處理函數或生命週期掛鉤。
+> **2026-12-09 修訂**：本章原本標題為「實裝模式：註冊表模式 (Registry Pattern)」，
+> 要求「每個**複雜**精靈應在 `src/effects/` 擁有自己的註冊表檔案」。
+> 該指示已造成至少 4 隻精靈（5058／5059／5060／5061）走回頭路、無法被積木工作室編輯、
+> 也無法被 AI 決策層讀取結構。**現行唯一正確做法是積木（kit）。**
+> 稽核與根因見 [docs/開發文檔治理_20261209.md](docs/開發文檔治理_20261209.md)。
 
-### 2. BattleContext 介面
-所有外部化的邏輯必須透過 `BattleContext` 與主狀態互動。該介面定義在 `src/effects/battleEventRegistry.ts` 中，包含：
-- `getPlayerState / setPlayerState`: 訪問動態回合狀態（如 `p1DeluFatalResistTurns`）。
-- `addLog`: 輸出戰鬥日誌。
-- `applyPinkDamage / applyTrueDamage`: 處理各類傷害。
-- `applyStatusWithImmunityCheck`: 處理異常狀態。
+### 0. 預設答案：積木（kit）
 
-### 3. 註冊流程
-1. 在 `src/effects/` 建立精靈註冊表。
-2. 在 `src/effects/battleEventRegistry.ts` 中匯入並使用展開運算子 `...` 加入 `BattleSkillRegistry`。
-3. 在 `BattleScreen.tsx` 中，透過 `BattleSkillRegistry[skill.name]?.(context)` 來觸發邏輯。
+新增或重構任何精靈效果，**一律先寫積木**：
 
-### 4. 複雜精靈實裝指南 (範例：蟲后·奧佩婭)
-對於機制極其複雜的精靈，應遵循以下邏輯拆解：
+- 魂印：`soulMark.effectMode = 'kit'`，條目放 `src/data/*SoulKit.ts`
+- 技能：`skill.kit`，條目放 `src/data/migrated*SkillKits.ts` 或 `reviewed*Kits`
+- 條目結構：`{ codeId:'effect_sequence', source, role, node, order, params:{ clause:{ raw, trig, parsed, body } } }`
+- 節點（node）對應時點：`on_entered`／`round_start`／`before_skill`／`on_attacked`／
+  `self_fatal`／`battle_phase_end`／`ally_entered`／`before_damage`／`on_kill` 等
+- 動作（op）查 `src/data/opCatalog.ts`（現有 700+ 個），條件查 `CONDITION_CATALOG`
 
-- **多時點監控**：奧佩婭的魂印涉及「登場時」、「對手使用技能時」、「自身使用技能時」。
-- **代碼組織**：
-  ```typescript
-  // src/effects/opeiaRegistry.ts
-  export const handleOpeiaSoulMark = (ctx: BattleContext, event: EffectTiming, extraData?: any) => {
-    switch(event) {
-      case EffectTiming.ON_ENTRANCE:
-        // 處理屬性加成與連擊次數
-        break;
-      case EffectTiming.BEFORE_ACTION:
-        // 判定對手技能類型 (攻擊/屬性) 並觸發封印邏輯
-        break;
-      case EffectTiming.BEFORE_SKILL:
-        // 處理自身技能不消耗 PP 與強制異常
-        break;
-    }
-  };
-  ```
-- **動態狀態管理**：使用 `setPlayerState("opeiaComboBonus", n)` 來管理跨回合的計數器，避免在 `BattleScreen.tsx` 中定義過多單一用途的 `useState`。
+**參考樣板**：5062 聖光·莫妮卡（魂印 15 條 + 技能 42 條）是目前最新最完整的 kit 實作，
+新精靈請照它的結構寫。
+
+### 1. 積木表達不了時：先造新積木，不要退回 registry
+
+若現有 op／trigger 不足，**正確做法是新增通用積木**，而不是為該精靈寫 registry：
+
+1. 在 `src/effects/astralOperations.ts`（或對應 ops 檔）新增 **通用參數化 op**
+   —— op 只提供機制（集合、計數、容器、轉化），**數值與條件一律由 Kit 條目給**
+2. 在 `src/effects/astralContract.ts` 白名單註冊參數
+3. 在 `src/data/opCatalog.ts` 補 `code`／`family`／`kind`
+4. 在 `src/battle/opDisplayNames.ts` 補中文顯示名（積木工作室要看得到）
+5. 在 Kit 條目中引用新 op
+6. **重新打包**：`npm run data:kit-pack`（否則 runtime 看不到新條目）
+
+判準：新 op 必須能被**其他精靈**重用。若只有一隻用得到，先確認是不是條件寫錯了。
+
+### 2. registry 僅為最後手段（需明確理由）
+
+只有在**同時滿足**以下全部條件時，才允許寫 `src/effects/elves/<name>/registry.ts`：
+
+- 該效果涉及引擎核心流程（傷害管線、行動順序、回合結構）**無法**以 op 容器表達
+- 已嘗試過新增通用 op 但確實做不到
+- 已在該檔開頭註解寫明「為何 kit 表達不了、缺哪個 op」
+
+即便如此，`effectMode` 仍**必須顯式設為 `'registry'`**。
+**踩雷登記 #5（活體案例）**：若 `effectMode` 未設而技能有 `handler`，
+`effectRoute()` 會因為 `hasHandler` 為真而回傳 registry，**kit 條目會被靜默吞掉**。
+2026-12-09 實測 5060／5061 的五招正是此狀況。
+
+### 3. 檢查清單（每次實裝前後）
+
+- [ ] 魂印／技能的 `effectMode` 是 `'kit'`？
+- [ ] 有 `handler` 的舊技能，`effectMode` 有顯式設定？
+- [ ] 條目的 `raw` 與遊戲原文逐字一致（`descriptionPolicy: 'verbatim'`）？
+- [ ] PP／威力／先制／命中寫在 Skill 欄位，**不寫進描述文字**？
+- [ ] 新增 op 有跑 `npm run data:kit-pack` 重新打包？
+- [ ] `node tools/gen_elf_facts.mjs` 重跑，確認權威清單反映現況？
 
 ## 行動限制（切換／藥劑）注意事項（2026-11-07）
 - **一律讀 `src/battle/actionRestrictions.ts`**：`switchRestrictions`／`itemRestrictions`／`potionBacklash`。引擎、AI、畫面共用同一份判斷，不要各自重寫。
@@ -126,13 +142,13 @@
 
 ## 注意事項
 - **機制優先**：實裝邏輯必須嚴格對齊精靈技能/魂印的文本描述。
-- **命名規範**：註冊表鍵值必須與 `Elf.name` 或 `Skill.name` 完全一致。
+- **命名規範**：積木條目的 `raw` 必須與遊戲原文逐字一致；op／trigger 名稱使用通用語意（不可帶精靈名）。
 - **類型安全**：優先使用 `src/effects/types.ts` 中定義的類型。
 
 ## 永久性防範與開發自我檢查規則 (Permanent Anti-Hardcoding Rule)
 以後在實裝或重構任何新增機制、魂印、技能或異常時，**必須進行自我檢查**：
 1. **去特定名稱化**：所使用的 State 鍵名（如 `puniXuWuActiveTurns` 應設計為 `globalSkillInvalidTurns`）、Log 提示文字等，是否僅有某一隻特定精靈才會用到？
 2. **優先進行抽象與通用化**：如果該屬性、狀態或行為只針對某一隻精靈，則**嚴格禁止**寫在 `BattleScreen.tsx` 的核心流程中：
-   - 必須搬遷至該精靈的專屬 effects 註冊表（Registry）中。
-   - 或將該屬性設計為通用的參數化配置/狀態（例如藉由 `RegistryState` 的通用鍵與通用 Reason 屬性傳遞），由 `BattleScreen.tsx` 進行統一、數據驅動的核心行為判定與處理。
+   - 必須改寫為積木（kit）條目，或新增通用 op 後以積木表達（**不要**退回專屬 registry，見「實裝模式」章）。
+   - 或將該屬性設計為通用的參數化配置／狀態（例如藉由 `RegistryState` 的通用鍵與通用 Reason 屬性傳遞），由 `BattleScreen.tsx` 進行統一、數據驅動的核心行為判定與處理。
 3. **單步搬移與驗證**：每次只重構或新增一個機制，並在修改後立即進行 `compile_applet` 和 `lint_applet` 驗證，確保機制 100% 正常運作、無代碼膨脹且完全向後相容。

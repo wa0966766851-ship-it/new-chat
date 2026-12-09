@@ -58,7 +58,7 @@ const DEFS:[string,string,Skill['category'],number,number,number,boolean,boolean
  ['神遊·眾生歸渺','神靈','特殊',160,5,0,true,true],
 ];
 const SKILLS:Skill[]=DEFS.map(([name,type,category,power,pp,priority,sure,fifth])=>({name,type,category,power,pp,currentPp:pp,maxPp:pp,priority,accuracy:100,isSureHit:sure,isFifthSkill:fifth,
- effectType:'none',effectDetail:'',description:SKILL_TEXT[name]} as Skill));
+ effectMode:'registry',effectType:'none',effectDetail:'',description:SKILL_TEXT[name]} as Skill));
 export const QILING_SEED={id:QILING_ID,seerId:1400396,name:QILING_NAME,type:'神靈',level:100,gender:'雌性',height:180,weight:55,
  // 預設外觀：夏日风情·启灵元神（素材 1400396）；冬雪感召·启灵元神（1400427）可切換。原皮（3986）不提供。
  path:'/seer/body/1400396.png',skinId:'qiling-summer',
