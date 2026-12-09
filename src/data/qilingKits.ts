@@ -62,7 +62,7 @@ const nodes: Record<string, string> = {
   battle_start: 'battle_start', entrance: 'on_entered',
   round_start: 'round_start', round_end: 'round_end', phase_end: 'battle_phase_end',
   opp_used_attack: 'on_opponent_skill_use', out_power: 'modify_power',
-  incoming: 'before_damage', status_immune: 'on_status_immunized', status_end: 'on_status_ended', 
+  incoming: 'before_damage', incoming_nontrue: 'before_damage', status_immune: 'on_status_immunized', status_end: 'on_status_ended', 
   invalid: 'on_invalid', not_killed: 'on_not_killed',
 };
 const c = (name: string, p: any, label?: string) => ({ c: name, p, label: label ?? name });
@@ -108,10 +108,13 @@ const soulKit: KitEntry[] = [
     act(a('shield', { side: 'self', ratio: 0.6, kind: 'shield' }),
         a('shield', { side: 'self', ratio: 0.6, kind: 'barrier' })),
   ], 5, { soul: true }),
-  entry('自身免疫所有異常狀態和能力下降狀態且受到非真實傷害減半1+n次', 'entrance', [
+  entry('自身免疫所有異常狀態和能力下降狀態', 'entrance', [
     act(a('immune_status_turns', { turns: 999 }),
-        a('immune_statdown_turns', { turns: 999 }),
-        a('damage_reduce_first', { id: 'qiling_nontrue', ratio: 0.5, types: ['non_true'], resources: ['shield','barrier'] })),
+        a('immune_statdown_turns', { turns: 999 })),
+  ], 6, { soul: true }),
+  // Q5：受到非真實傷害 ×½^(1+n)（n=在場神印數）——X-175 指數減傷（raw 逐字取原文同一行）。
+  entry('自身免疫所有異常狀態和能力下降狀態且受到非真實傷害減半1+n次', 'incoming_nontrue', [
+    act(a('mark_count_reduce_exponential', { ratio: 0.5, markId: 'qiling_divine_seal', side: 'opp' })),
   ], 6, { soul: true }),
   entry('>若自身任意結點結算時體力低於最大體力的1/2則為自身附加一個等同於自身最大體力值60%的護盾', 'incoming', [
     { cond: [c('hp_ratio', { side: 'self', op: '小於', ratio: 0.5 })],
@@ -199,7 +202,7 @@ export const QILING_NEEDS_NEW_BLOCKS: string[] = [
   '神印汲取：以啟靈元神最大體力 1/8~1/3 汲取持有者並吸取 PP，且只在元神在場時回復至自身——缺「場下持有者為基數＋回復至遠端持有者」',
   '神印層數二維計數——通用 op tagged_count_snapshot（S-073）已具備，但「附加神印」的 mark_program 條目因缺 rules 陣列被 __autoDowngrade 移除；需先補 mark_program.rules 讓條目留在 kit，再接 S-073（寫 qiling_seal_count:<battleId>|qiling_divine_seal）',
   '神照：自身與己方其他精靈登場後皆獲 60% 護盾護罩——mark/entrance 無法指定「全隊含自身」的登場觸發',
-  '神啟：受到非真實傷害 ×½^(1+n)（n=在場神印數）——damage_reduce 無 per:field_seals 指數型參數',
+  '（已解決）神啟：受到非真實傷害 ×½^(1+n)（n=在場神印數）——已用通用 op mark_count_reduce_exponential（X-175）接入 incoming_nontrue 時點',
   '第五技能重生／驅逐時點——通用 op fatal_rebirth_recycle（X-173）已封裝消耗雙方第五 PP＋重置 HP/PP＋rebirth 標記＋鏈尾驅逐；PP 鎖／秒殺／幻滅死亡印記仍無通用 op，維持 handler',
 ];
 

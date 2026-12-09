@@ -7,12 +7,12 @@
     "actionRefs": 2629,
     "conditionRefs": 617,
     "indexedRefs": 3246,
-    "distinctOpsReferenced": 590,
+    "distinctOpsReferenced": 591,
     "unindexedRefs": 0,
     "contextWarnings": 0,
-    "catalogCodes": 781,
+    "catalogCodes": 782,
     "conditionCatalogCodes": 117,
-    "usedCodes": 592,
+    "usedCodes": 593,
     "unusedCodes": 284,
     "aliasFamilies": 6,
     "aliasErrors": 0
@@ -2068,7 +2068,7 @@
     },
     "D-091": {
       "op": "damage_reduce_first",
-      "count": 6,
+      "count": 5,
       "elves": [
         "5016",
         "5060",
@@ -5613,6 +5613,14 @@
       ],
       "context": "action"
     },
+    "X-175": {
+      "op": "mark_count_reduce_exponential",
+      "count": 1,
+      "elves": [
+        "5060"
+      ],
+      "context": "action"
+    },
     "X-167": {
       "op": "turn_effect_guard_turns",
       "count": 1,
@@ -7441,8 +7449,8 @@
     "damage_reduce_first": {
       "actionCode": "D-091",
       "conditionCode": null,
-      "count": 6,
-      "actionCount": 6,
+      "count": 5,
+      "actionCount": 5,
       "conditionCount": 0,
       "elves": [
         "5016",
@@ -10626,6 +10634,19 @@
         "遺典.妄世律裁",
         "鱗",
         "龍之治癒"
+      ]
+    },
+    "mark_count_reduce_exponential": {
+      "actionCode": "X-175",
+      "conditionCode": null,
+      "count": 1,
+      "actionCount": 1,
+      "conditionCount": 0,
+      "elves": [
+        "5060"
+      ],
+      "definitions": [
+        "神"
       ]
     },
     "mark_gain_if_below_team_total": {

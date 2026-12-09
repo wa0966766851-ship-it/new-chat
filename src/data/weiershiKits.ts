@@ -190,7 +190,7 @@ export const WEIERSHI_NEEDS_NEW_BLOCKS: string[] = [
   '（已解決）溢出量 26% 真實傷害——溢出量指恢復 1/3 體力時超出上限的部分；已用通用 op heal_overflow_damage（X-174）接入「heal→溢出轉真傷」',
   '後手先制-3、每損失1點體力提升攻擊13% 等條件分�——op 需自訂 basis',
   '攜帶技能依賴上回合事件（真實傷害／異常／PP被清／微弱）自動先制+3+輪迴系——carried 觸發條件無對應',
-  '技能 PP 最大值隨機 -1（小 PP 最大值-1）——pp_max_offset_selected 僅固定 delta，無隨機 slot 參數（性別判定屬 5060 啟靈元神，非本精靈；gender 條件现已通用）',
+  '（誤植，已澄清）「隨機精靈所有技能 PP 上限-1」屬 5060 啟靈元神神遊·眾生歸渺（qilingText.ts:47），由 QILING Kits 的 pp_max_offset_selected 處理；本精靈 5061 無此效果（性別判定亦屬 5060，gender Q-112 已通用）',
 ];
 
 
