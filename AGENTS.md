@@ -72,47 +72,20 @@
 3. **註冊表生成**：基於分詞結果自動生成註冊表代碼，並掛鉤至 `BattleContext`。
 4. **禁止直接修改主控台**：嚴禁繞過此步驟直接修改 `BattleScreen.tsx` 的邏輯。
 
-## 實裝模式：註冊表模式 (Registry Pattern)
+## 實裝模式：積木模式優先（Kit First）
 
-### 1. 專屬註冊表檔案
-每個複雜精靈應在 `src/effects/` 目錄下擁有自己的註冊表檔案（例如 `deluRegistry.ts`）。
-- **技能效果**：匯出 `Record<string, (ctx: BattleContext) => void>`。
-- **魂印效果**：匯出專門的處理函數或生命週期掛鉤。
+> **2026-12-09 修訂**：本章原本是「註冊表模式 (Registry Pattern)」，要求「每個**複雜**精靈
+> 應在 `src/effects/` 擁有自己的註冊表檔案」。該指示已造成 4 隻精靈走回頭路。
+> **現行唯一正確做法是積木（kit）**，詳見 `對戰模擬器/AGENTS.md` 與
+> `對戰模擬器/docs/開發文檔治理_20261209.md`。
 
-### 2. BattleContext 介面
-所有外部化的邏輯必須透過 `BattleContext` 與主狀態互動。該介面定義在 `src/effects/battleEventRegistry.ts` 中，包含：
-- `getPlayerState / setPlayerState`: 訪問動態回合狀態（如 `p1DeluFatalResistTurns`）。
-- `addLog`: 輸出戰鬥日誌。
-- `applyPinkDamage / applyTrueDamage`: 處理各類傷害。
-- `applyStatusWithImmunityCheck`: 處理異常狀態。
+- 魂印：`soulMark.effectMode = 'kit'`，條目放 `src/data/*SoulKit.ts`
+- 技能：`skill.kit`，條目放 `src/data/migrated*SkillKits.ts`
+- 表達力不足時：**新增通用 op**（astralOperations → astralContract 白名單 → opCatalog → opDisplayNames），
+  再用積木引用；**不要**為單一精靈寫 registry
+- registry 僅為最後手段，且 `effectMode` 必須顯式設 `'registry'`（否則 kit 會被 `hasHandler` 靜默吞掉）
+- 新增 op 後必須跑 `npm run data:kit-pack` 重新打包
 
-### 3. 註冊流程
-1. 在 `src/effects/` 建立精靈註冊表。
-2. 在 `src/effects/battleEventRegistry.ts` 中匯入並使用展開運算子 `...` 加入 `BattleSkillRegistry`。
-3. 在 `BattleScreen.tsx` 中，透過 `BattleSkillRegistry[skill.name]?.(context)` 來觸發邏輯。
-
-### 4. 複雜精靈實裝指南 (範例：蟲后·奧佩婭)
-對於機制極其複雜的精靈，應遵循以下邏輯拆解：
-
-- **多時點監控**：奧佩婭的魂印涉及「登場時」、「對手使用技能時」、「自身使用技能時」。
-- **代碼組織**：
-  ```typescript
-  // src/effects/opeiaRegistry.ts
-  export const handleOpeiaSoulMark = (ctx: BattleContext, event: EffectTiming, extraData?: any) => {
-    switch(event) {
-      case EffectTiming.ON_ENTRANCE:
-        // 處理屬性加成與連擊次數
-        break;
-      case EffectTiming.BEFORE_ACTION:
-        // 判定對手技能類型 (攻擊/屬性) 並觸發封印邏輯
-        break;
-      case EffectTiming.BEFORE_SKILL:
-        // 處理自身技能不消耗 PP 與強制異常
-        break;
-    }
-  };
-  ```
-- **動態狀態管理**：使用 `setPlayerState("opeiaComboBonus", n)` 來管理跨回合的計數器，避免在 `BattleScreen.tsx` 中定義過多單一用途的 `useState`。
 
 ## 行動限制（切換／藥劑）注意事項（2026-11-07）
 - **一律讀 `src/battle/actionRestrictions.ts`**：`switchRestrictions`／`itemRestrictions`／`potionBacklash`。引擎、AI、畫面共用同一份判斷，不要各自重寫。
