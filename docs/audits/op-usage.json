@@ -3,10 +3,10 @@
   "note": "L4 usage index, ACTION/CONDITION split + P3 alias families. Actions resolve to FAMILY-###, conditions to Q-###. unindexedRefs are references whose context had no code (not an error).",
   "totals": {
     "dataFiles": 161,
-    "opReferences": 3248,
-    "actionRefs": 2630,
+    "opReferences": 3251,
+    "actionRefs": 2633,
     "conditionRefs": 618,
-    "indexedRefs": 3248,
+    "indexedRefs": 3251,
     "distinctOpsReferenced": 593,
     "unindexedRefs": 0,
     "contextWarnings": 0,
@@ -526,7 +526,7 @@
     },
     "H-008": {
       "op": "drain",
-      "count": 114,
+      "count": 115,
       "elves": [
         "300",
         "5000",
@@ -788,7 +788,7 @@
     },
     "P-010": {
       "op": "pp_op",
-      "count": 62,
+      "count": 63,
       "elves": [
         "300",
         "5000",
@@ -811,6 +811,7 @@
         "5034",
         "5041",
         "5059",
+        "5060",
         "5062",
         "arena_12",
         "arena_13",
@@ -1326,6 +1327,15 @@
         "5035",
         "5059",
         "5062"
+      ],
+      "context": "action"
+    },
+    "S-073": {
+      "op": "tagged_count_snapshot",
+      "count": 3,
+      "elves": [
+        "5059",
+        "5060"
       ],
       "context": "action"
     },
@@ -5622,14 +5632,6 @@
       ],
       "context": "action"
     },
-    "S-073": {
-      "op": "tagged_count_snapshot",
-      "count": 2,
-      "elves": [
-        "5060"
-      ],
-      "context": "action"
-    },
     "X-175": {
       "op": "mark_count_reduce_exponential",
       "count": 1,
@@ -8080,8 +8082,8 @@
     "drain": {
       "actionCode": "H-008",
       "conditionCode": null,
-      "count": 114,
-      "actionCount": 114,
+      "count": 115,
+      "actionCount": 115,
       "conditionCount": 0,
       "elves": [
         "300",
@@ -12101,8 +12103,8 @@
     "pp_op": {
       "actionCode": "P-010",
       "conditionCode": null,
-      "count": 62,
-      "actionCount": 62,
+      "count": 63,
+      "actionCount": 63,
       "conditionCount": 0,
       "elves": [
         "300",
@@ -12126,6 +12128,7 @@
         "5034",
         "5041",
         "5059",
+        "5060",
         "5062",
         "arena_12",
         "arena_13",
@@ -12159,6 +12162,7 @@
         "王·蒼銀之棺",
         "異",
         "百法拜",
+        "神",
         "神懺福音之章",
         "神聖復甦",
         "聖靈乾坤斷",
@@ -15286,13 +15290,15 @@
     "tagged_count_snapshot": {
       "actionCode": "S-073",
       "conditionCode": null,
-      "count": 2,
-      "actionCount": 2,
+      "count": 3,
+      "actionCount": 3,
       "conditionCount": 0,
       "elves": [
+        "5059",
         "5060"
       ],
       "definitions": [
+        "夢",
         "神"
       ]
     },

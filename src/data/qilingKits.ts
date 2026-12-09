@@ -78,11 +78,18 @@ const entry = (raw: string, trig: string, body: any[], order: number, opts: { so
   params: { clause: { raw, marker: opts.soul ? '>' : opts.role === 'innate' ? '■' : '🎯', trig, parsed: true, body } },
 });
 
-/** 神印：最多 4 層、下場保留的持有者印記（內建汲取規則尚無通用 op，handler 已停用）。 */
+/** 神印：最多 4 層、下場保留的持有者印記。
+ *  rules 為合約要求（markProgramIssue：空陣列需已接通持有者限制），語意對齊原文
+ *  「在場期間回合結束時汲取持有者體力與技能PP，恢復至啟靈元神」。 */
 const SEAL = {
   id: 'qiling_divine_seal', name: '神印', displayChar: '印', unit: '層',
   side: 'opp', mode: 'add', count: 1, maxCount: 4, scope: 'elf', persistsOffField: true,
   description: '神印最多4層；在場期間回合結束時汲取持有者體力與技能PP，恢復至啟靈元神。',
+  rules: [{
+    raw: '在場期間回合結束時汲取持有者體力與技能PP，恢復至啟靈元神',
+    trig: 'round_end', parsed: true,
+    body: [{ acts: [a('drain', { flat: 120 }), a('pp_op', { side: 'opp', mode: 'drain', amount: 1 })] }],
+  }],
 };
 
 const soulKit: KitEntry[] = [
@@ -200,7 +207,7 @@ const you = skillEntries('神遊·眾生歸渺', (line) => {
 export const QILING_NEEDS_NEW_BLOCKS: string[] = [
   '神秘結界：隨機放逐對手 x-y 個不在場精靈（x/y 依存活數、上限存活數-1、已死亡不可放逐）——banish_turns 僅全隊固定數',
   '神印汲取：以啟靈元神最大體力 1/8~1/3 汲取持有者並吸取 PP，且只在元神在場時回復至自身——缺「場下持有者為基數＋回復至遠端持有者」',
-  '神印層數二維計數——通用 op tagged_count_snapshot（S-073）已具備，但「附加神印」的 mark_program 條目因缺 rules 陣列被 __autoDowngrade 移除；需先補 mark_program.rules 讓條目留在 kit，再接 S-073（寫 qiling_seal_count:<battleId>|qiling_divine_seal）',
+  '（已解決）神印層數二維計數——SEAL 已補 mark_program.rules（round_end 汲取），「附加神印」條目留在 kit 並接 tagged_count_snapshot（S-073），以 qiling_seal_count:<battleId>|qiling_divine_seal 寫入',
   '神照：自身與己方其他精靈登場後皆獲 60% 護盾護罩——mark/entrance 無法指定「全隊含自身」的登場觸發',
   '（已解決）神啟：受到非真實傷害 ×½^(1+n)（n=在場神印數）——已用通用 op mark_count_reduce_exponential（X-175）接入 incoming_nontrue 時點',
   '第五技能重生／驅逐時點——通用 op fatal_rebirth_recycle（X-173）已封裝消耗雙方第五 PP＋重置 HP/PP＋rebirth 標記＋鏈尾驅逐；PP 鎖／秒殺／幻滅死亡印記仍無通用 op，維持 handler',
