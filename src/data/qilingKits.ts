@@ -194,11 +194,11 @@ const you = skillEntries('神遊·眾生歸渺', (line) => {
 export const QILING_NEEDS_NEW_BLOCKS: string[] = [
   '神秘結界：隨機放逐對手 x-y 個不在場精靈（x/y 依存活數、上限存活數-1、已死亡不可放逐）——banish_turns 僅全隊固定數',
   '神印汲取：以啟靈元神最大體力 1/8~1/3 汲取持有者並吸取 PP，且只在元神在場時回復至自身——缺「場下持有者為基數＋回復至遠端持有者」',
-  '神印層數以持有者 battleId 為鍵記在元神陣營——缺陣營級二維計數',
+  '神印層數以持有者 battleId 為鍵記在元神陣營——通用 op tagged_count_snapshot（S-073，source:mark/keyBy:tag）已具備，待把「附加神印」條目接到該 op 的計數鍵；handler 仍執行真實邏輯',
   '神照：自身與己方其他精靈登場後皆獲 60% 護盾護罩——mark/entrance 無法指定「全隊含自身」的登場觸發',
   '神啟：受到非真實傷害 ×½^(1+n)（n=在場神印數）——damage_reduce 無 per:field_seals 指數型參數',
-  '神遊：(600-造成傷害)×1.2 真實傷害——dmg 無「依本次已造成傷害反推」公式',
-  '第五技能重生／驅逐／PP 鎖／秒殺時點——fatal_survival_window 無同時消耗雙方第五技能 PP 與驅逐雙方的參數',
+  '神遊：(600-造成傷害)×1.2 真實傷害——通用 op damage_complement_from_last（X-172，cap:600 ratio:1.2）已具備，待把「600」條目從 flat 近似改接該 op（需 chain 讀前句 st.lastAmount）',
+  '第五技能重生／驅逐時點——通用 op fatal_rebirth_recycle（X-173）已封裝消耗雙方第五 PP＋重置 HP/PP＋rebirth 標記＋鏈尾驅逐；PP 鎖／秒殺／幻滅死亡印記仍無通用 op，維持 handler',
 ];
 
 

@@ -186,7 +186,7 @@ export const WEIERSHI_NEEDS_NEW_BLOCKS: string[] = [
   '背包位置判定（相鄰／隔位／首位／末位）與其存活/死亡分支——op catalog 無背包位置查詢',
   '黃金萬象：記錄薇爾詩能力值→陣亡時於背包末位以記錄值重生——缺場下原地復活並移末位',
   '技能傷害上限 260/250 且無視限制時改減半——damage_cap 無「失敗轉減半」鏈',
-  '溢出量 26% 真實傷害／(600-傷害) 類公式——dmg 無溢出基数 op',
+  '溢出量 26% 真實傷害／(600-傷害) 類公式——通用 op damage_complement_from_last（X-172）已具備反推容器，待把「26%」條目從 shield 近似改接該 op（需 chain 讀前句 st.lastAmount）',
   '後手先制-3、每損失1點體力提升攻擊13% 等條件分�——op 需自訂 basis',
   '攜帶技能依賴上回合事件（真實傷害／異常／PP被清／微弱）自動先制+3+輪迴系——carried 觸發條件無對應',
   '技能 PP 最大值隨機 -1（小 PP 最大值-1）——pp_max_offset_selected 僅固定 delta，無隨機 slot 參數（性別判定屬 5060 啟靈元神，非本精靈；gender 條件现已通用）',

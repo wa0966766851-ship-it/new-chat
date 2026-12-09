@@ -54,6 +54,10 @@ export const ASTRAL_ACTION_FIELDS: Record<string, readonly string[]> = {
   clear_faith_target: ['side'],
   expel: ['side', 'deferToDamageChain', 'keepHp'],
   sure_hit: [],
+  // 依前一句已造成傷害反推互補真／固定傷害：(cap − 本次傷害) × ratio（Qiling 神遊／Weiershi 溢出／Hathaway 原基數）。
+  damage_complement_from_last: ['cap', 'ratio', 'type', 'elem'],
+  // 致死後重生回收：消耗雙方第五 PP→重置自身 HP/PP→標記 rebirth→傷害鏈尾驅逐雙方（通用容器）。
+  fatal_rebirth_recycle: ['resetHpRatio', 'restorePp', 'consumeFifth', 'expelSelf', 'expelOpp'],
   round_once: ['key'],
   field_pp_zero: [],
   field_status: ['status'],
@@ -245,6 +249,21 @@ export function astralActionIssue(op: string, p: any, _trig: string, inMark: boo
   }
   if (op === 'sure_hit') {
     if (inMark) return '必中不可在印記程式內執行';
+    return null;
+  }
+  if (op === 'damage_complement_from_last') {
+    if (!Number.isFinite(p.cap) || p.cap <= 0) return '互補傷害需正基數';
+    if (p.ratio !== undefined && (!Number.isFinite(p.ratio) || p.ratio <= 0 || p.ratio > 100)) return '互補倍率需 0 至 100';
+    if (p.type !== undefined && !['true', 'fixed', 'percent'].includes(p.type)) return '互補傷害類型需真實／固定／百分比';
+    return null;
+  }
+  if (op === 'fatal_rebirth_recycle') {
+    if (p.resetHpRatio !== undefined && (!Number.isFinite(p.resetHpRatio) || p.resetHpRatio <= 0 || p.resetHpRatio > 1)) return '重生體力比例需 0 至 1';
+    if (p.restorePp !== undefined && typeof p.restorePp !== 'boolean') return '重生 PP 重置需布林';
+    if (p.consumeFifth !== undefined && typeof p.consumeFifth !== 'boolean') return '第五 PP 消耗需布林';
+    if (p.expelSelf !== undefined && typeof p.expelSelf !== 'boolean') return '自身驅逐需布林';
+    if (p.expelOpp !== undefined && typeof p.expelOpp !== 'boolean') return '對手驅逐需布林';
+    if (inMark) return '致死重生不可在印記程式內執行';
     return null;
   }
   if (op === 'field_status') {

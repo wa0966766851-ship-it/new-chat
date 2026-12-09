@@ -701,6 +701,7 @@ export const OP_CATALOG: Record<string, OpEntry> = {
   "halve_next_damage": { op:"halve_next_damage", code:"D-136", family:"D", familyLabel:OP_FAMILY_LABEL.D, kind:"action", declaredIn:["action"] },
   "status_count_priority": { op:"status_count_priority", code:"P-050", family:"P", familyLabel:OP_FAMILY_LABEL.P, kind:"action", declaredIn:["action"] },
   "status_count_snapshot": { op:"status_count_snapshot", code:"S-056", family:"S", familyLabel:OP_FAMILY_LABEL.S, kind:"action", declaredIn:["action"] },
+  "tagged_count_snapshot": { op:"tagged_count_snapshot", code:"S-073", family:"S", familyLabel:OP_FAMILY_LABEL.S, kind:"action", declaredIn:["action"] },
   "status_count_damage": { op:"status_count_damage", code:"D-137", family:"D", familyLabel:OP_FAMILY_LABEL.D, kind:"action", declaredIn:["action"] },
   "clear_both_protections": { op:"clear_both_protections", code:"M-025", family:"M", familyLabel:OP_FAMILY_LABEL.M, kind:"action", declaredIn:["action"] },
   "balance_paired_marks": { op:"balance_paired_marks", code:"M-026", family:"M", familyLabel:OP_FAMILY_LABEL.M, kind:"action", declaredIn:["action"] },
@@ -816,6 +817,10 @@ export const OP_CATALOG: Record<string, OpEntry> = {
   "typed_skill_invalid_passive": { op:"typed_skill_invalid_passive", code:"X-169", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
   "pp_restore_previous_ally": { op:"pp_restore_previous_ally", code:"X-170", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
   "mark_add_to_previous_ally": { op:"mark_add_to_previous_ally", code:"X-171", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  // 全面 kit-only：同時序傷害反推／減免收據轉回血（純 op + Kit，不碰引擎核心）。
+  "damage_complement_from_last": { op:"damage_complement_from_last", code:"X-172", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "fatal_rebirth_recycle": { op:"fatal_rebirth_recycle", code:"X-173", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "prevented_damage_to_heal": { op:"prevented_damage_to_heal", code:"H-085", family:"H", familyLabel:OP_FAMILY_LABEL.H, kind:"action", declaredIn:["action"] },
 };
 
 // Condition-only lookup: c("name") resolves here, never to an action code.

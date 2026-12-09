@@ -110,9 +110,9 @@ export const HATHAWAY_NEEDS_NEW_BLOCKS: string[] = [
   '幻世套裝（仙冠／仙衣／仙履／仙仗）附加於四個一般技能、依序激活、第五技能排除——battleAttachment 在 773 op 中完全不存在',
   '套裝各件的 ppFree／ppUnrestricted／specialBadge 切換（Skill 物件級欄位）——無對應 op',
   '滿血回合快照→額外5次減半＋每次受非真實傷害逐次套用——缺複合容器',
-  '減傷「實際擋下的量」一半轉回血（damageReductionReceipt 收據鏈）——無對應 op',
-  '噩夢：任意傷害請求轉移給敵方 n 位不重複存活精靈（傷害重定向）——無對應 op',
-  '歸魂血光以「原基數」重算百分比（不從取整後傷害反推）——缺保留百分比基數的傷害容器',
+  '減傷「實際擋下的量」一半轉回血——通用 op prevented_damage_to_heal（H-085，仿 prevented_damage_drain 改為自身回血）已具備，待把套裝減傷條目接到該 op',
+  '噩夢：通道傷害目標由對方改為包含自身在內的己方精靈——StatusRegistry 噩夢 mechanics（DAMAGE_TARGET_TRANSFER，random_alive_allies）＋引擎 transfer 已完整，Kit 只要 a(status:噩夢) 即生效；原 NEEDS 文字「敵方 n 位」有誤（原文與 StatusRegistry 皆為己方），一般重定向已可表達',
+  '歸魂血光以「原基數」重算百分比——通用 op damage_complement_from_last（X-172，讀 st.lastAmount 反推）已具備反推容器，待把原基數求導鏈接到該 op',
 ];
 
 

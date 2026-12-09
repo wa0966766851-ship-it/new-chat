@@ -15,6 +15,7 @@ import { getTypeMatchup } from '../utils/statCalculator';
 import { skillSlot } from '../battle/skillSlot';
 import { combineSettlementCallbacks } from '../battle/settlementReceipt';
 import { bypassesAttackDefense } from '../battle/attackDefense';
+import { reportFatalResult } from '../battle/fatalHold';
 
 type Side = 'p1' | 'p2';
 const identity = (elf: any) => String(elf?.battleId || elf?.id || '');
@@ -574,6 +575,53 @@ export function astralOperations(helpers: {
       if (!Number.isFinite(v)) return false;
       st.lastAmount = Math.floor(v * p.ratio);
       return st.lastAmount > 0;
+    },
+
+    /** 依前一句已造成傷害 st.lastAmount 反推互補傷害：max(0, (cap − 本次傷害) × ratio)。
+     *  Qiling 神遊 (600−傷害)×1.2、Weiershi 溢出、Hathaway 原基數重算%：
+     *  基數 cap／倍率 ratio／類型 type 全由 Kit 給，op 只提供反推與造成傷害機制。 */
+    damage_complement_from_last: (ctx: BattleEventContext, p: any, st: RunState): boolean => {
+      const dealt = Math.max(0, Math.floor(st.lastAmount || 0));
+      const amount = Math.max(0, Math.floor((p.cap - dealt) * (p.ratio ?? 1)));
+      if (!(amount > 0)) { st.lastAmount = 0; return false; }
+      st.lastAmount = p.type === 'true'
+        ? (ctx.applyTrueDamage(ctx.targetSide, amount, undefined, undefined, undefined, p.elem) ?? 0)
+        : (ctx.applyPinkDamage(ctx.targetSide, amount, undefined, undefined, undefined, p.type === 'fixed' ? 'fixed' : 'percent', p.elem) ?? 0);
+      return st.lastAmount > 0;
+    },
+
+    /** 致死後重生回收（通用容器）：消耗雙方在場精靈第五技能 PP → 重置自身 HP／PP →
+     *  標記 rebirth（不開致死保留窗口）→ 傷害鏈尾驅逐雙方在場精靈。
+     *  5059 神殞.無終奇談／5060 第五技能重生皆用；數值與開關全由 Kit 給。 */
+    fatal_rebirth_recycle: (ctx: BattleEventContext, p: any, st: RunState): boolean => {
+      const selfSide: Side = ctx.actor, oppSide: Side = ctx.targetSide;
+      if (p.consumeFifth !== false) {
+        for (const side of [selfSide, oppSide]) {
+          const active = side === 'p1' ? ctx.activeP1 : ctx.activeP2;
+          if (active) changePp(ctx, side, active, (s: any) => s.isFifthSkill ? 0 : s.pp, false, 'normal_cost');
+        }
+      }
+      const latest: any = ctx.self;
+      const hp = Math.max(1, Math.floor((latest?.maxHp || 1) * (p.resetHpRatio ?? 1)));
+      ctx.updateAnyElf(selfSide, identity(latest), { currentHp: hp } as any);
+      if (p.restorePp !== false) restorePp(ctx, selfSide, ctx.getFullTeam(selfSide).find((e: any) => identity(e) === identity(latest)) || latest);
+      reportFatalResult(ctx, 'rebirth');
+      const ownId = identity(latest);
+      const enemyId = identity(oppSide === 'p1' ? ctx.activeP1 : ctx.activeP2);
+      if (p.expelSelf || p.expelOpp) {
+        const chain = (ctx as any).afterDamageChain;
+        const run = (settled: any) => {
+          const settledSelf = settled?.activeP1 !== undefined ? (selfSide === 'p1' ? settled.activeP1 : settled.activeP2) : undefined;
+          const settledOpp = settled?.activeP2 !== undefined ? (oppSide === 'p1' ? settled.activeP1 : settled.activeP2) : undefined;
+          // 與 handler 一致：重生後仍在場的原本精靈才驅逐（避免驅逐到換上來的新精靈）。
+          if (p.expelSelf && settledSelf && identity(settledSelf) === ownId) settled?.expel?.(selfSide);
+          if (p.expelOpp && settledOpp && identity(settledOpp) === enemyId) settled?.expel?.(oppSide);
+        };
+        if (typeof chain === 'function') chain(run);
+      }
+      ctx.addLog('🔄 重生回收：消耗雙方第五技能 PP、重置體力與 PP 並重生！', 'effect');
+      st.last = true;
+      return true;
     },
 
     /** 每回合一次：同一 key 於同一回合僅第一次回傳 true（寫 st.last 供 chain）。

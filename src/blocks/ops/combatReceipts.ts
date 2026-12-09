@@ -11,7 +11,7 @@ import {isNonTrueDamageType} from '../../battle/damageSemantics';
 
 export const COMBAT_RECEIPT_FIELDS:Record<string,readonly string[]>={
  damage_extrema_record:['key'],
- status_duration_damage:['remaining','increase'],status_duration_damage_boost:['increase'],prevented_damage_drain:['ratio'],
+ status_duration_damage:['remaining','increase'],status_duration_damage_boost:['increase'],prevented_damage_drain:['ratio'],prevented_damage_to_heal:['ratio','cap'],
  damage_values_record:['key'],damage_values_drain:['key','threshold','maxHpThreshold','nextPower'],
  pp_attack_absorb_to:['remaining'],zero_pp_max_zero:[],pp_reduce_stop:['amount'],
  minimum_matchup:['value'],self_down_as_up:[],next_selection_no_attack:[],transfer_next_departure:[],next_enemy_entry:['statuses','duration','drainRatio'],seal_by_status_turns:['status','side','skillInvalid'],maxhp_flat_reduce:['amount'],
@@ -21,6 +21,7 @@ export function combatReceiptIssue(op:string,p:any,trig:string):string|null{
  if(op==='status_duration_damage'&&(trig!=='incoming_nontrue'||!(p.remaining>0&&p.remaining<1)||!Number.isFinite(p.increase)||p.increase<0))return '異常回合增減傷需非真實受傷公式、每次傷害保留比例與非負增傷比例';
  if(op==='status_duration_damage_boost'&&(trig!=='outgoing'||!Number.isFinite(p.increase)||p.increase<=0))return '異常回合造成增傷需造成傷害公式與正比例';
  if(op==='prevented_damage_drain'&&(trig!=='incoming_nontrue'||!(p.ratio>0)))return '減免量汲取需非真實受傷公式與正比例';
+  if(op==='prevented_damage_to_heal'&&(trig!=='incoming_nontrue'||!(p.ratio>0)||(p.cap!==undefined&&!(p.cap>0))))return '減免量轉回血需非真實受傷公式、正比例與可選正上限';
  if(['damage_values_record','damage_values_drain'].includes(op)&&(!p.key||typeof p.key!=='string'||p.key.length>200))return '逐次傷害紀錄需有限識別碼';
  if(op==='damage_values_record'&&trig!=='opp_damage_settled')return '傷害紀錄需正式受方結算事件';
  if(op==='damage_values_drain'&&(!(p.threshold>0)||!(p.maxHpThreshold>0)||!(p.nextPower>1)||trig!=='self_after_use'))return '逐次汲取需使用後與固定／最大體力雙門檻';
@@ -71,6 +72,20 @@ export function combatReceiptOperations(h:{liveElf:Function;ops:()=>any;addTimer
     const reachedHp=r.resistedFatal?r.hpLost:Math.max(0,r.settledAmount-r.shieldAbsorbed-r.barrierAbsorbed);
     const prevented=Math.max(0,before-reachedHp);
     if(prevented>0)queueHpDrain(ctx,ctx.targetSide,Math.floor(prevented*p.ratio),'true','減免傷害汲取');
+   });return true;
+  },
+  // 與 prevented_damage_drain 同一收據，但把「實際擋下的量 × ratio」轉為自身回血（可選 cap 上限）。
+  prevented_damage_to_heal:(ctx:BattleEventContext,p:any,st:RunState)=>{
+   const comp=st.event?.data?.damageComp||(ctx as any).damageComp;if(!comp?.isIncoming)return false;
+   const owner=identity(ctx.self);let before=0;
+   (comp.beforeFinalDamage||=[]).push(()=>{before=damageReductionReceipt(comp).beforeReduction;});
+   comp.afterDamage=combineSettlementCallbacks(comp.afterDamage,r=>{
+    if(r.targetBattleId!==owner)return;
+    const reachedHp=r.resistedFatal?r.hpLost:Math.max(0,r.settledAmount-r.shieldAbsorbed-r.barrierAbsorbed);
+    const prevented=Math.max(0,before-reachedHp);
+    let heal=Math.floor(prevented*p.ratio);
+    if(p.cap!==undefined)heal=Math.min(heal,p.cap);
+    if(heal>0)ctx.applyHeal(ctx.actor,heal);
    });return true;
   },
   damage_values_record:(ctx:BattleEventContext,p:any,st:RunState)=>{
