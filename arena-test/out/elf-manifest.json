@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-09 07:31:27",
+ "generatedAt": "2026-12-09 12:16:22",
  "source": "src/data/defaultElves.ts",
  "counts": {
   "core": 66,
@@ -822,8 +822,8 @@
    "name": "夢境之神.赫爾墨斯",
    "soul": "夢",
    "soulMode": "registry",
-   "soulKit": 0,
-   "skillKit": 0,
+   "soulKit": 7,
+   "skillKit": 29,
    "skillModes": "registry",
    "hp": 1026,
    "speed": 461,
@@ -1760,8 +1760,8 @@
    "name": "夢境之神.赫爾墨斯",
    "soul": "夢",
    "soulMode": "registry",
-   "soulKit": 0,
-   "skillKit": 0,
+   "soulKit": 7,
+   "skillKit": 29,
    "skillModes": "registry",
    "hp": 1026,
    "speed": 461,
