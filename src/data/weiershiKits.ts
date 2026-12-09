@@ -189,7 +189,7 @@ export const WEIERSHI_NEEDS_NEW_BLOCKS: string[] = [
   '溢出量 26% 真實傷害／(600-傷害) 類公式——dmg 無溢出基数 op',
   '後手先制-3、每損失1點體力提升攻擊13% 等條件分�——op 需自訂 basis',
   '攜帶技能依賴上回合事件（真實傷害／異常／PP被清／微弱）自動先制+3+輪迴系——carried 觸發條件無對應',
-  '性別判定与小 PP最大值-1 等——condition catalog 無 gender / pp_max_offset_random',
+  '技能 PP 最大值隨機 -1（小 PP 最大值-1）——pp_max_offset_selected 僅固定 delta，無隨機 slot 參數（性別判定屬 5060 啟靈元神，非本精靈；gender 條件现已通用）',
 ];
 
 

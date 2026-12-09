@@ -237,6 +237,8 @@ const boundlessDream: KitEntry[] = [
   entry('>>>100%將對手秒殺', 'phase_end', [
     { cond: [c('nokill', {}), c('hp_cmp', { side: 'opp', op: '低於', ratio: 0.3 })], acts: [a('instant_kill', { chance: 100 })] },
   ], 4),
+  // 無視對手技能傷害減免：skill_property ignore_damage_reduction 需公式前固有布林查詢（node=before_damage）。
+  skillProperty('無視對手技能傷害減免效果', 'ignore_damage_reduction', 5, 'before_damage'),
   entry('>上述效果無視成功則令在場雙方解除噩夢狀態且令對手100%夢囈', 'entrance', [
     { acts: [a('cure_status', { side: 'both', statuses: ['噩夢'] }), a('status', { side: 'opp', status: '夢囈', chance: 100, turns: 1 })] },
   ], 6),
@@ -247,7 +249,6 @@ const boundlessDream: KitEntry[] = [
  * 效果只留在 description，繼續由 registry handler 寶際執行（雙軌）。純資料字串，不參戰。
  */
 export const HERMES_NEEDS_NEW_BLOCKS: string[] = [
-  '無視對手技能傷害減免效果（skillProperty ignore_damage_reduction 的 incoming node 不被 validateKit 接受，handler 仍執行）',
   'pp_changed：自身與雙方在場精靈每次技能PP值若減少→自身PP被動同槽回復並排除自身造成的遞迴（SEQUENCE_TRIGGERS 沒有 pp_changed； opp_pp_changed 只有對手側）',
   'settlement_percent_damage：回血後依實際恢復量造成等量百分比傷害（heal_then/dmg_equal 可表达自身回血鏈，但 PP 回響的遙控 150 點遠古.超能技能傷害與跨持有者收據仍缺）',
   'six_stat_ratio_floor：六項能力值總和 50%／30% 加減至每項、最低 1 且不含命中/閃避（stat_scale 無比例分攤＋逐項下限）',

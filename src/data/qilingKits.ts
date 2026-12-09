@@ -169,7 +169,11 @@ const zhen = skillEntries('真神信仰', (line) => {
   if (line.includes('先制')) return [act(a('prio_turns', { turns: 1, v: 1 }))];
   if (line.includes('必中')) return [act(a('sure_hit', {}))];
   if (line.includes('先出手')) return [act(a('invalid_turns', { kind: '攻擊', turns: 1 }))];
-  if (line.includes('雄性')) return [act(a('boost', { mult: 2, kind: '技能' }), a('status', { side: 'opp', status: '疲憊', chance: 100, turns: 3 }))];
+  // 雄性增傷，否則疲憊：用通用 gender 條件精確分支（handler 亦查 opp.gender）。
+  if (line.includes('雄性')) return [
+    { cond: [c('gender', { side: 'opp', gender: '雄性' })], acts: [a('boost', { mult: 2, kind: '技能' })] },
+    { cond: [c('gender', { side: 'opp', gender: '雄性', neg: true })], acts: [a('status', { side: 'opp', status: '疲憊', chance: 100, turns: 3 })] },
+  ];
   if (line.includes('全屬性-1')) return [act(a('stat', { side: 'opp', stats: ['全屬性'], v: -1 }), a('banish_turns', { turns: 3 }))];
   if (line.includes('致命一擊')) return [act(a('crit_now', {}))];
   return [];
@@ -195,7 +199,6 @@ export const QILING_NEEDS_NEW_BLOCKS: string[] = [
   '神啟：受到非真實傷害 ×½^(1+n)（n=在場神印數）——damage_reduce 無 per:field_seals 指數型參數',
   '神遊：(600-造成傷害)×1.2 真實傷害——dmg 無「依本次已造成傷害反推」公式',
   '第五技能重生／驅逐／PP 鎖／秒殺時點——fatal_survival_window 無同時消耗雙方第五技能 PP 與驅逐雙方的參數',
-  '精靈性別判定（雄性增傷，否則疲憊）——condition catalog 無 gender 查詢',
 ];
 
 

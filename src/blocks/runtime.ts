@@ -347,6 +347,7 @@ export function evalCond(ctx: BattleEventContext, c: Cond, st: RunState): boolea
     case "pp_full": { const e=liveElf(ctx,ctx.actor),slot=skillSlot(e,ctx.skill),sk=slot>=0?e.skills[slot]:ctx.skill; const r = !!sk && (sk.pp ?? 0) >= getMaxPp(sk,e); return p.neg ? !r : r; }
     case 'pp_not_full': {const e=pick(p.side);return (e?.skills||[]).some((s:any)=>(s.pp??0)<getMaxPp(s,e));}
     case 'is_boss': {const e=pick(p.side),r=bossTraitsOf(e).length>0;return p.neg?!r:r;}
+    case 'gender': {const e=pick(p.side),r=!!e&&(e.gender||'none')===(p.gender||'');return p.neg?!r:r;}
     case 'selected_charge':{
       const elf=pick(p.side),selected=p.side==='self'?ctx.skill:ctx.opponentSkill;
       const slot=skillSlot(elf,selected);if(slot<0)return false;

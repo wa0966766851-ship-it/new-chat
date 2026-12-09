@@ -2,29 +2,30 @@
   "schemaVersion": 3,
   "note": "L4 usage index, ACTION/CONDITION split + P3 alias families. Actions resolve to FAMILY-###, conditions to Q-###. unindexedRefs are references whose context had no code (not an error).",
   "totals": {
-    "dataFiles": 157,
-    "opReferences": 3021,
-    "actionRefs": 2422,
-    "conditionRefs": 599,
-    "indexedRefs": 3018,
-    "distinctOpsReferenced": 574,
-    "unindexedRefs": 3,
+    "dataFiles": 161,
+    "opReferences": 3241,
+    "actionRefs": 2624,
+    "conditionRefs": 617,
+    "indexedRefs": 3241,
+    "distinctOpsReferenced": 585,
+    "unindexedRefs": 0,
     "contextWarnings": 0,
-    "catalogCodes": 773,
-    "conditionCatalogCodes": 114,
-    "usedCodes": 573,
-    "unusedCodes": 291,
+    "catalogCodes": 776,
+    "conditionCatalogCodes": 117,
+    "usedCodes": 587,
+    "unusedCodes": 284,
     "aliasFamilies": 6,
     "aliasErrors": 0
   },
   "byCode": {
     "D-007": {
       "op": "change_type",
-      "count": 5,
+      "count": 7,
       "elves": [
         "5014",
         "5018",
-        "5035"
+        "5035",
+        "5061"
       ],
       "context": "action"
     },
@@ -93,7 +94,7 @@
     },
     "A-007": {
       "op": "stat_clear",
-      "count": 49,
+      "count": 53,
       "elves": [
         "5000",
         "5001",
@@ -118,6 +119,9 @@
         "5035",
         "5036",
         "5041",
+        "5059",
+        "5060",
+        "5061",
         "5062",
         "arena_12",
         "arena_13",
@@ -129,7 +133,7 @@
     },
     "S-013": {
       "op": "status",
-      "count": 173,
+      "count": 195,
       "elves": [
         "300",
         "5000",
@@ -163,6 +167,9 @@
         "5035",
         "5036",
         "5041",
+        "5059",
+        "5060",
+        "5061",
         "5062",
         "arena_12",
         "arena_13",
@@ -300,13 +307,16 @@
     },
     "M-006": {
       "op": "mark_program",
-      "count": 17,
+      "count": 22,
       "elves": [
         "5001",
         "5006",
         "5008",
         "5010",
         "5011",
+        "5059",
+        "5060",
+        "5061",
         "5062",
         "arena_14"
       ],
@@ -331,7 +341,7 @@
     },
     "D-027": {
       "op": "dmg_mod_turns",
-      "count": 37,
+      "count": 42,
       "elves": [
         "5000",
         "5007",
@@ -348,6 +358,9 @@
         "5031",
         "5033",
         "5034",
+        "5058",
+        "5060",
+        "5061",
         "5062",
         "arena_13",
         "arena_14",
@@ -368,7 +381,7 @@
     },
     "D-060": {
       "op": "prio_turns",
-      "count": 54,
+      "count": 65,
       "elves": [
         "5000",
         "5001",
@@ -398,6 +411,10 @@
         "5035",
         "5036",
         "5041",
+        "5058",
+        "5059",
+        "5060",
+        "5061",
         "5062",
         "arena_12",
         "arena_14",
@@ -438,7 +455,7 @@
     },
     "Q-001": {
       "op": "abnormal",
-      "count": 24,
+      "count": 27,
       "elves": [
         "5007",
         "5008",
@@ -452,6 +469,7 @@
         "5029",
         "5030",
         "5034",
+        "5059",
         "arena_12"
       ],
       "context": "condition"
@@ -464,19 +482,21 @@
     },
     "D-035": {
       "op": "evade_turns",
-      "count": 6,
+      "count": 8,
       "elves": [
         "5001",
         "5013",
         "5027",
         "5036",
+        "5059",
+        "5060",
         "5062"
       ],
       "context": "action"
     },
     "S-004": {
       "op": "cure_status",
-      "count": 23,
+      "count": 27,
       "elves": [
         "5007",
         "5009",
@@ -489,6 +509,8 @@
         "5030",
         "5032",
         "5034",
+        "5059",
+        "5061",
         "arena_12",
         "arena_13",
         "arena_14",
@@ -504,7 +526,7 @@
     },
     "H-008": {
       "op": "drain",
-      "count": 104,
+      "count": 113,
       "elves": [
         "300",
         "5000",
@@ -533,6 +555,10 @@
         "5035",
         "5036",
         "5041",
+        "5058",
+        "5059",
+        "5060",
+        "5061",
         "5062",
         "arena_12",
         "arena_13",
@@ -551,10 +577,11 @@
     },
     "S-021": {
       "op": "status_seq",
-      "count": 10,
+      "count": 11,
       "elves": [
         "5008",
         "5030",
+        "5059",
         "5062",
         "arena_13",
         "arena_16"
@@ -563,7 +590,7 @@
     },
     "P-017": {
       "op": "pp_zero_random",
-      "count": 14,
+      "count": 16,
       "elves": [
         "5000",
         "5008",
@@ -572,6 +599,7 @@
         "5015",
         "5027",
         "5031",
+        "5060",
         "5062",
         "arena_15"
       ],
@@ -619,7 +647,7 @@
     },
     "G-007": {
       "op": "clear_turn",
-      "count": 98,
+      "count": 105,
       "elves": [
         "300",
         "5000",
@@ -654,6 +682,10 @@
         "5035",
         "5036",
         "5041",
+        "5058",
+        "5059",
+        "5060",
+        "5061",
         "5062",
         "arena_12",
         "arena_13",
@@ -677,10 +709,12 @@
     },
     "Q-028": {
       "op": "field_rounds",
-      "count": 7,
+      "count": 9,
       "elves": [
         "5035",
-        "5041"
+        "5041",
+        "5059",
+        "5060"
       ],
       "context": "condition"
     },
@@ -754,7 +788,7 @@
     },
     "P-010": {
       "op": "pp_op",
-      "count": 57,
+      "count": 62,
       "elves": [
         "300",
         "5000",
@@ -776,6 +810,7 @@
         "5033",
         "5034",
         "5041",
+        "5059",
         "5062",
         "arena_12",
         "arena_13",
@@ -798,7 +833,7 @@
     },
     "G-006": {
       "op": "clear_shield",
-      "count": 9,
+      "count": 12,
       "elves": [
         "5008",
         "5016",
@@ -806,6 +841,8 @@
         "5023",
         "5028",
         "5035",
+        "5059",
+        "5061",
         "arena_16"
       ],
       "context": "action"
@@ -902,6 +939,275 @@
         "arena_16"
       ],
       "context": "condition"
+    },
+    "S-010": {
+      "op": "immune_status_turns",
+      "count": 49,
+      "elves": [
+        "5001",
+        "5007",
+        "5008",
+        "5009",
+        "5010",
+        "5011",
+        "5012",
+        "5013",
+        "5014",
+        "5015",
+        "5016",
+        "5018",
+        "5021",
+        "5022",
+        "5023",
+        "5024",
+        "5025",
+        "5026",
+        "5027",
+        "5028",
+        "5030",
+        "5031",
+        "5032",
+        "5033",
+        "5034",
+        "5036",
+        "5058",
+        "5059",
+        "5060",
+        "5061",
+        "5062",
+        "arena_12",
+        "arena_13",
+        "arena_14",
+        "arena_15"
+      ],
+      "context": "action"
+    },
+    "S-007": {
+      "op": "immune_statdown_turns",
+      "count": 10,
+      "elves": [
+        "5000",
+        "5010",
+        "5023",
+        "5027",
+        "5036",
+        "5058",
+        "5060",
+        "5061",
+        "arena_13"
+      ],
+      "context": "action"
+    },
+    "H-010": {
+      "op": "heal",
+      "count": 61,
+      "elves": [
+        "300",
+        "5000",
+        "5001",
+        "5002",
+        "5003",
+        "5004",
+        "5006",
+        "5007",
+        "5009",
+        "5010",
+        "5011",
+        "5012",
+        "5014",
+        "5016",
+        "5017",
+        "5018",
+        "5021",
+        "5025",
+        "5027",
+        "5028",
+        "5030",
+        "5031",
+        "5032",
+        "5033",
+        "5035",
+        "5036",
+        "5058",
+        "5059",
+        "5060",
+        "5061",
+        "5062",
+        "arena_12",
+        "arena_14",
+        "arena_15",
+        "arena_16"
+      ],
+      "context": "action"
+    },
+    "G-017": {
+      "op": "shield",
+      "count": 42,
+      "elves": [
+        "5002",
+        "5010",
+        "5011",
+        "5016",
+        "5017",
+        "5024",
+        "5028",
+        "5031",
+        "5041",
+        "5058",
+        "5059",
+        "5060",
+        "5061",
+        "arena_15"
+      ],
+      "context": "action"
+    },
+    "D-021": {
+      "op": "dmg",
+      "count": 114,
+      "elves": [
+        "5000",
+        "5001",
+        "5006",
+        "5007",
+        "5008",
+        "5009",
+        "5010",
+        "5011",
+        "5012",
+        "5013",
+        "5014",
+        "5015",
+        "5016",
+        "5017",
+        "5018",
+        "5021",
+        "5022",
+        "5023",
+        "5024",
+        "5025",
+        "5026",
+        "5027",
+        "5028",
+        "5029",
+        "5030",
+        "5031",
+        "5032",
+        "5033",
+        "5034",
+        "5035",
+        "5036",
+        "5041",
+        "5058",
+        "5059",
+        "5060",
+        "5061",
+        "5062",
+        "arena_12",
+        "arena_14",
+        "arena_15",
+        "arena_16"
+      ],
+      "context": "action"
+    },
+    "X-004": {
+      "op": "noop",
+      "count": 12,
+      "elves": [
+        "5058",
+        "5059",
+        "5060",
+        "5061",
+        "5062"
+      ],
+      "context": "action"
+    },
+    "X-136": {
+      "op": "sure_hit",
+      "count": 11,
+      "elves": [
+        "5034",
+        "5058",
+        "5060",
+        "5061"
+      ],
+      "context": "action"
+    },
+    "S-008": {
+      "op": "immune_status_count",
+      "count": 19,
+      "elves": [
+        "5002",
+        "5009",
+        "5012",
+        "5014",
+        "5015",
+        "5018",
+        "5021",
+        "5025",
+        "5028",
+        "5033",
+        "5041",
+        "5058",
+        "5060",
+        "5061",
+        "arena_12",
+        "arena_14",
+        "arena_15"
+      ],
+      "context": "action"
+    },
+    "A-005": {
+      "op": "stat",
+      "count": 103,
+      "elves": [
+        "300",
+        "5000",
+        "5001",
+        "5002",
+        "5003",
+        "5004",
+        "5006",
+        "5007",
+        "5009",
+        "5010",
+        "5011",
+        "5012",
+        "5013",
+        "5014",
+        "5015",
+        "5016",
+        "5017",
+        "5018",
+        "5019",
+        "5021",
+        "5022",
+        "5023",
+        "5024",
+        "5025",
+        "5026",
+        "5027",
+        "5028",
+        "5029",
+        "5030",
+        "5031",
+        "5032",
+        "5033",
+        "5034",
+        "5035",
+        "5036",
+        "5041",
+        "5058",
+        "5059",
+        "5060",
+        "5061",
+        "5062",
+        "arena_12",
+        "arena_13",
+        "arena_14",
+        "arena_15",
+        "arena_16"
+      ],
+      "context": "action"
     },
     "D-118": {
       "op": "priority_disabled_turns",
@@ -1002,6 +1308,266 @@
       ],
       "context": "condition"
     },
+    "S-044": {
+      "op": "status_guard",
+      "count": 7,
+      "elves": [
+        "5000",
+        "5002",
+        "5015",
+        "5024",
+        "5035",
+        "5059",
+        "5062"
+      ],
+      "context": "action"
+    },
+    "T-017": {
+      "op": "timed",
+      "count": 115,
+      "elves": [
+        "300",
+        "5000",
+        "5001",
+        "5006",
+        "5007",
+        "5008",
+        "5009",
+        "5010",
+        "5011",
+        "5012",
+        "5013",
+        "5014",
+        "5015",
+        "5016",
+        "5017",
+        "5018",
+        "5019",
+        "5021",
+        "5022",
+        "5023",
+        "5024",
+        "5025",
+        "5027",
+        "5028",
+        "5029",
+        "5030",
+        "5031",
+        "5032",
+        "5033",
+        "5034",
+        "5035",
+        "5036",
+        "5041",
+        "5059",
+        "5062",
+        "arena_12",
+        "arena_13",
+        "arena_15",
+        "arena_16"
+      ],
+      "context": "action"
+    },
+    "H-022": {
+      "op": "heal_then",
+      "count": 16,
+      "elves": [
+        "5014",
+        "5016",
+        "5019",
+        "5022",
+        "5027",
+        "5032",
+        "5033",
+        "5059",
+        "arena_16"
+      ],
+      "context": "action"
+    },
+    "D-024": {
+      "op": "dmg_equal",
+      "count": 17,
+      "elves": [
+        "5000",
+        "5004",
+        "5006",
+        "5010",
+        "5011",
+        "5016",
+        "5031",
+        "5032",
+        "5033",
+        "5034",
+        "5059",
+        "arena_13"
+      ],
+      "context": "action"
+    },
+    "D-058": {
+      "op": "power_ratio_turns",
+      "count": 2,
+      "elves": [
+        "5029",
+        "5059"
+      ],
+      "context": "action"
+    },
+    "A-019": {
+      "op": "recalculate_skill",
+      "count": 2,
+      "elves": [
+        "5035",
+        "5059"
+      ],
+      "context": "action"
+    },
+    "D-026": {
+      "op": "dmg_mod",
+      "count": 23,
+      "elves": [
+        "5003",
+        "5011",
+        "5013",
+        "5021",
+        "5024",
+        "5028",
+        "5029",
+        "5032",
+        "5033",
+        "5034",
+        "5059",
+        "5062",
+        "arena_13",
+        "arena_14"
+      ],
+      "context": "action"
+    },
+    "H-063": {
+      "op": "maxhp_flat_reduce",
+      "count": 1,
+      "elves": [
+        "5059"
+      ],
+      "context": "action"
+    },
+    "X-049": {
+      "op": "expel",
+      "count": 3,
+      "elves": [
+        "5034",
+        "5059"
+      ],
+      "context": "action"
+    },
+    "D-044": {
+      "op": "instant_kill",
+      "count": 3,
+      "elves": [
+        "5059",
+        "arena_12"
+      ],
+      "context": "action"
+    },
+    "Q-029": {
+      "op": "field_shield",
+      "count": 5,
+      "elves": [
+        "5028",
+        "5041",
+        "5059"
+      ],
+      "context": "condition"
+    },
+    "Q-012": {
+      "op": "dmg_cmp",
+      "count": 13,
+      "elves": [
+        "5009",
+        "5015",
+        "5027",
+        "5036",
+        "5059",
+        "arena_13",
+        "arena_15"
+      ],
+      "context": "condition"
+    },
+    "Q-042": {
+      "op": "hp_ratio",
+      "count": 67,
+      "elves": [
+        "5000",
+        "5009",
+        "5010",
+        "5012",
+        "5013",
+        "5014",
+        "5015",
+        "5016",
+        "5018",
+        "5021",
+        "5023",
+        "5024",
+        "5025",
+        "5028",
+        "5029",
+        "5030",
+        "5034",
+        "5035",
+        "5036",
+        "5041",
+        "5059",
+        "5060",
+        "5062",
+        "arena_12",
+        "arena_13",
+        "arena_14",
+        "arena_15",
+        "arena_16"
+      ],
+      "context": "condition"
+    },
+    "Q-007": {
+      "op": "crit",
+      "count": 1,
+      "elves": [
+        "5059"
+      ],
+      "context": "condition"
+    },
+    "Q-061": {
+      "op": "nokill",
+      "count": 7,
+      "elves": [
+        "300",
+        "5000",
+        "5014",
+        "5024",
+        "5025",
+        "5059",
+        "arena_14",
+        "arena_16"
+      ],
+      "context": "condition"
+    },
+    "Q-040": {
+      "op": "hp_cmp",
+      "count": 19,
+      "elves": [
+        "5000",
+        "5009",
+        "5010",
+        "5011",
+        "5019",
+        "5020",
+        "5021",
+        "5031",
+        "5035",
+        "5059",
+        "arena_16"
+      ],
+      "context": "condition"
+    },
     "G-042": {
       "op": "round_opp_restrict",
       "count": 1,
@@ -1029,62 +1595,10 @@
       ],
       "context": "action"
     },
-    "X-136": {
-      "op": "sure_hit",
-      "count": 2,
-      "elves": [
-        "5034"
-      ],
-      "context": "action"
-    },
     "H-038": {
       "op": "drain_checked_then",
       "count": 2,
       "elves": [],
-      "context": "action"
-    },
-    "D-021": {
-      "op": "dmg",
-      "count": 107,
-      "elves": [
-        "5000",
-        "5001",
-        "5006",
-        "5007",
-        "5008",
-        "5009",
-        "5010",
-        "5011",
-        "5012",
-        "5013",
-        "5014",
-        "5015",
-        "5016",
-        "5017",
-        "5018",
-        "5021",
-        "5022",
-        "5023",
-        "5024",
-        "5025",
-        "5026",
-        "5027",
-        "5028",
-        "5029",
-        "5030",
-        "5031",
-        "5032",
-        "5033",
-        "5034",
-        "5035",
-        "5036",
-        "5041",
-        "5062",
-        "arena_12",
-        "arena_14",
-        "arena_15",
-        "arena_16"
-      ],
       "context": "action"
     },
     "D-134": {
@@ -1170,12 +1684,14 @@
     },
     "H-024": {
       "op": "hp_set",
-      "count": 6,
+      "count": 8,
       "elves": [
         "5001",
         "5013",
         "5017",
-        "5029"
+        "5029",
+        "5060",
+        "5061"
       ],
       "context": "action"
     },
@@ -1202,44 +1718,6 @@
       "count": 1,
       "elves": [
         "5007"
-      ],
-      "context": "action"
-    },
-    "H-010": {
-      "op": "heal",
-      "count": 56,
-      "elves": [
-        "300",
-        "5000",
-        "5001",
-        "5002",
-        "5003",
-        "5004",
-        "5006",
-        "5007",
-        "5009",
-        "5010",
-        "5011",
-        "5012",
-        "5014",
-        "5016",
-        "5017",
-        "5018",
-        "5021",
-        "5025",
-        "5027",
-        "5028",
-        "5030",
-        "5031",
-        "5032",
-        "5033",
-        "5035",
-        "5036",
-        "5062",
-        "arena_12",
-        "arena_14",
-        "arena_15",
-        "arena_16"
       ],
       "context": "action"
     },
@@ -1303,51 +1781,6 @@
       "elves": [
         "5014",
         "5027"
-      ],
-      "context": "action"
-    },
-    "T-017": {
-      "op": "timed",
-      "count": 111,
-      "elves": [
-        "300",
-        "5000",
-        "5001",
-        "5006",
-        "5007",
-        "5008",
-        "5009",
-        "5010",
-        "5011",
-        "5012",
-        "5013",
-        "5014",
-        "5015",
-        "5016",
-        "5017",
-        "5018",
-        "5019",
-        "5021",
-        "5022",
-        "5023",
-        "5024",
-        "5025",
-        "5027",
-        "5028",
-        "5029",
-        "5030",
-        "5031",
-        "5032",
-        "5033",
-        "5034",
-        "5035",
-        "5036",
-        "5041",
-        "5062",
-        "arena_12",
-        "arena_13",
-        "arena_15",
-        "arena_16"
       ],
       "context": "action"
     },
@@ -1421,55 +1854,6 @@
       "count": 2,
       "elves": [
         "5014"
-      ],
-      "context": "action"
-    },
-    "A-005": {
-      "op": "stat",
-      "count": 95,
-      "elves": [
-        "300",
-        "5000",
-        "5001",
-        "5002",
-        "5003",
-        "5004",
-        "5006",
-        "5007",
-        "5009",
-        "5010",
-        "5011",
-        "5012",
-        "5013",
-        "5014",
-        "5015",
-        "5016",
-        "5017",
-        "5018",
-        "5019",
-        "5021",
-        "5022",
-        "5023",
-        "5024",
-        "5025",
-        "5026",
-        "5027",
-        "5028",
-        "5029",
-        "5030",
-        "5031",
-        "5032",
-        "5033",
-        "5034",
-        "5035",
-        "5036",
-        "5041",
-        "5062",
-        "arena_12",
-        "arena_13",
-        "arena_14",
-        "arena_15",
-        "arena_16"
       ],
       "context": "action"
     },
@@ -1646,38 +2030,6 @@
       ],
       "context": "action"
     },
-    "G-017": {
-      "op": "shield",
-      "count": 25,
-      "elves": [
-        "5002",
-        "5010",
-        "5011",
-        "5016",
-        "5017",
-        "5024",
-        "5028",
-        "5031",
-        "5041",
-        "arena_15"
-      ],
-      "context": "action"
-    },
-    "H-022": {
-      "op": "heal_then",
-      "count": 15,
-      "elves": [
-        "5014",
-        "5016",
-        "5019",
-        "5022",
-        "5027",
-        "5032",
-        "5033",
-        "arena_16"
-      ],
-      "context": "action"
-    },
     "D-025": {
       "op": "dmg_from_last",
       "count": 28,
@@ -1701,9 +2053,11 @@
     },
     "D-091": {
       "op": "damage_reduce_first",
-      "count": 1,
+      "count": 6,
       "elves": [
-        "5016"
+        "5016",
+        "5060",
+        "5061"
       ],
       "context": "action"
     },
@@ -1823,39 +2177,6 @@
       ],
       "context": "condition"
     },
-    "Q-042": {
-      "op": "hp_ratio",
-      "count": 64,
-      "elves": [
-        "5000",
-        "5009",
-        "5010",
-        "5012",
-        "5013",
-        "5014",
-        "5015",
-        "5016",
-        "5018",
-        "5021",
-        "5023",
-        "5024",
-        "5025",
-        "5028",
-        "5029",
-        "5030",
-        "5034",
-        "5035",
-        "5036",
-        "5041",
-        "5062",
-        "arena_12",
-        "arena_13",
-        "arena_14",
-        "arena_15",
-        "arena_16"
-      ],
-      "context": "condition"
-    },
     "Q-004": {
       "op": "alive",
       "count": 4,
@@ -1937,23 +2258,6 @@
       ],
       "context": "action"
     },
-    "Q-040": {
-      "op": "hp_cmp",
-      "count": 18,
-      "elves": [
-        "5000",
-        "5009",
-        "5010",
-        "5011",
-        "5019",
-        "5020",
-        "5021",
-        "5031",
-        "5035",
-        "arena_16"
-      ],
-      "context": "condition"
-    },
     "M-024": {
       "op": "shield_change_mark",
       "count": 1,
@@ -1978,26 +2282,6 @@
       ],
       "context": "action"
     },
-    "D-026": {
-      "op": "dmg_mod",
-      "count": 22,
-      "elves": [
-        "5003",
-        "5011",
-        "5013",
-        "5021",
-        "5024",
-        "5028",
-        "5029",
-        "5032",
-        "5033",
-        "5034",
-        "5062",
-        "arena_13",
-        "arena_14"
-      ],
-      "context": "action"
-    },
     "D-123": {
       "op": "resource_damage_modifier",
       "count": 3,
@@ -2014,15 +2298,6 @@
         "5028"
       ],
       "context": "action"
-    },
-    "Q-029": {
-      "op": "field_shield",
-      "count": 3,
-      "elves": [
-        "5028",
-        "5041"
-      ],
-      "context": "condition"
     },
     "A-033": {
       "op": "stat_set_sum_half",
@@ -2049,71 +2324,12 @@
       ],
       "context": "action"
     },
-    "S-008": {
-      "op": "immune_status_count",
-      "count": 15,
-      "elves": [
-        "5002",
-        "5009",
-        "5012",
-        "5014",
-        "5015",
-        "5018",
-        "5021",
-        "5025",
-        "5028",
-        "5033",
-        "5041",
-        "arena_12",
-        "arena_14",
-        "arena_15"
-      ],
-      "context": "action"
-    },
     "X-137": {
       "op": "sure_hit_force",
       "count": 2,
       "elves": [
         "arena_12",
         "arena_16"
-      ],
-      "context": "action"
-    },
-    "S-010": {
-      "op": "immune_status_turns",
-      "count": 44,
-      "elves": [
-        "5001",
-        "5007",
-        "5008",
-        "5009",
-        "5010",
-        "5011",
-        "5012",
-        "5013",
-        "5014",
-        "5015",
-        "5016",
-        "5018",
-        "5021",
-        "5022",
-        "5023",
-        "5024",
-        "5025",
-        "5026",
-        "5027",
-        "5028",
-        "5030",
-        "5031",
-        "5032",
-        "5033",
-        "5034",
-        "5036",
-        "5062",
-        "arena_12",
-        "arena_13",
-        "arena_14",
-        "arena_15"
       ],
       "context": "action"
     },
@@ -2127,7 +2343,7 @@
     },
     "A-011": {
       "op": "stat_steal",
-      "count": 19,
+      "count": 20,
       "elves": [
         "5000",
         "5007",
@@ -2144,6 +2360,7 @@
         "5028",
         "5030",
         "5035",
+        "5061",
         "arena_12",
         "arena_15",
         "arena_16"
@@ -2161,22 +2378,16 @@
     },
     "D-056": {
       "op": "power_mod",
-      "count": 12,
+      "count": 14,
       "elves": [
         "5017",
         "5029",
         "5035",
+        "5060",
+        "5061",
         "5062",
         "arena_12",
         "arena_16"
-      ],
-      "context": "action"
-    },
-    "D-044": {
-      "op": "instant_kill",
-      "count": 2,
-      "elves": [
-        "arena_12"
       ],
       "context": "action"
     },
@@ -2239,27 +2450,9 @@
       ],
       "context": "condition"
     },
-    "D-024": {
-      "op": "dmg_equal",
-      "count": 16,
-      "elves": [
-        "5000",
-        "5004",
-        "5006",
-        "5010",
-        "5011",
-        "5016",
-        "5031",
-        "5032",
-        "5033",
-        "5034",
-        "arena_13"
-      ],
-      "context": "action"
-    },
     "G-012": {
       "op": "invalid_turns",
-      "count": 31,
+      "count": 35,
       "elves": [
         "5000",
         "5001",
@@ -2281,6 +2474,8 @@
         "5033",
         "5034",
         "5041",
+        "5060",
+        "5061",
         "5062",
         "arena_13",
         "arena_14",
@@ -2307,22 +2502,9 @@
       ],
       "context": "condition"
     },
-    "S-007": {
-      "op": "immune_statdown_turns",
-      "count": 7,
-      "elves": [
-        "5000",
-        "5010",
-        "5023",
-        "5027",
-        "5036",
-        "arena_13"
-      ],
-      "context": "action"
-    },
     "A-010": {
       "op": "stat_reverse",
-      "count": 16,
+      "count": 19,
       "elves": [
         "5012",
         "5025",
@@ -2332,6 +2514,8 @@
         "5031",
         "5035",
         "5036",
+        "5060",
+        "5061",
         "5062",
         "arena_13",
         "arena_14",
@@ -2360,19 +2544,6 @@
         "arena_13"
       ],
       "context": "action"
-    },
-    "Q-012": {
-      "op": "dmg_cmp",
-      "count": 12,
-      "elves": [
-        "5009",
-        "5015",
-        "5027",
-        "5036",
-        "arena_13",
-        "arena_15"
-      ],
-      "context": "condition"
     },
     "X-025": {
       "op": "count_team_trait",
@@ -2539,7 +2710,7 @@
     },
     "D-005": {
       "op": "boost",
-      "count": 31,
+      "count": 32,
       "elves": [
         "300",
         "5000",
@@ -2558,6 +2729,7 @@
         "5029",
         "5031",
         "5035",
+        "5060",
         "arena_13",
         "arena_16"
       ],
@@ -2606,20 +2778,6 @@
       ],
       "context": "condition"
     },
-    "Q-061": {
-      "op": "nokill",
-      "count": 6,
-      "elves": [
-        "300",
-        "5000",
-        "5014",
-        "5024",
-        "5025",
-        "arena_14",
-        "arena_16"
-      ],
-      "context": "condition"
-    },
     "D-126": {
       "op": "stored_damage_convert_next",
       "count": 1,
@@ -2648,10 +2806,11 @@
     },
     "P-037": {
       "op": "pp_max_offset_selected",
-      "count": 4,
+      "count": 5,
       "elves": [
         "5032",
-        "5033"
+        "5033",
+        "5060"
       ],
       "context": "action"
     },
@@ -2804,11 +2963,12 @@
     },
     "D-108": {
       "op": "multi_hit",
-      "count": 3,
+      "count": 4,
       "elves": [
         "5010",
         "5012",
-        "5033"
+        "5033",
+        "5060"
       ],
       "context": "action"
     },
@@ -3194,13 +3354,14 @@
     },
     "P-007": {
       "op": "pp_cost_mult",
-      "count": 5,
+      "count": 6,
       "elves": [
         "5008",
         "5011",
         "5016",
         "5029",
-        "5035"
+        "5035",
+        "5060"
       ],
       "context": "action"
     },
@@ -3346,11 +3507,12 @@
     },
     "M-004": {
       "op": "mark_lock_turns",
-      "count": 3,
+      "count": 4,
       "elves": [
         "5001",
         "5017",
-        "5035"
+        "5035",
+        "5061"
       ],
       "context": "action"
     },
@@ -3611,9 +3773,10 @@
     },
     "X-147": {
       "op": "type_best_of",
-      "count": 2,
+      "count": 3,
       "elves": [
-        "5007"
+        "5007",
+        "5061"
       ],
       "context": "action"
     },
@@ -4044,10 +4207,11 @@
     },
     "G-003": {
       "op": "block_attack",
-      "count": 2,
+      "count": 3,
       "elves": [
         "5000",
-        "5011"
+        "5011",
+        "5060"
       ],
       "context": "action"
     },
@@ -4099,19 +4263,6 @@
       ],
       "context": "action"
     },
-    "S-044": {
-      "op": "status_guard",
-      "count": 6,
-      "elves": [
-        "5000",
-        "5002",
-        "5015",
-        "5024",
-        "5035",
-        "5062"
-      ],
-      "context": "action"
-    },
     "D-029": {
       "op": "dmg_of_event",
       "count": 4,
@@ -4141,9 +4292,10 @@
     },
     "D-009": {
       "op": "crit_now",
-      "count": 4,
+      "count": 5,
       "elves": [
         "5010",
+        "5060",
         "arena_14",
         "arena_15"
       ],
@@ -4154,14 +4306,6 @@
       "count": 1,
       "elves": [
         "5010"
-      ],
-      "context": "action"
-    },
-    "A-019": {
-      "op": "recalculate_skill",
-      "count": 1,
-      "elves": [
-        "5035"
       ],
       "context": "action"
     },
@@ -4239,9 +4383,10 @@
     },
     "D-082": {
       "op": "damage_cap_now",
-      "count": 4,
+      "count": 6,
       "elves": [
-        "5035"
+        "5035",
+        "5061"
       ],
       "context": "action"
     },
@@ -4630,14 +4775,6 @@
     },
     "A-032": {
       "op": "stat_scale",
-      "count": 1,
-      "elves": [
-        "5034"
-      ],
-      "context": "action"
-    },
-    "X-049": {
-      "op": "expel",
       "count": 1,
       "elves": [
         "5034"
@@ -5098,14 +5235,6 @@
       ],
       "context": "condition"
     },
-    "D-058": {
-      "op": "power_ratio_turns",
-      "count": 1,
-      "elves": [
-        "5029"
-      ],
-      "context": "action"
-    },
     "A-008": {
       "op": "stat_floor_opponent",
       "count": 1,
@@ -5285,8 +5414,24 @@
       "elves": [],
       "context": "condition"
     },
-    "X-004": {
-      "op": "noop",
+    "X-169": {
+      "op": "typed_skill_invalid_passive",
+      "count": 1,
+      "elves": [
+        "5062"
+      ],
+      "context": "action"
+    },
+    "X-170": {
+      "op": "pp_restore_previous_ally",
+      "count": 1,
+      "elves": [
+        "5062"
+      ],
+      "context": "action"
+    },
+    "X-171": {
+      "op": "mark_add_to_previous_ally",
       "count": 1,
       "elves": [
         "5062"
@@ -5437,6 +5582,46 @@
       "elves": [],
       "context": "condition"
     },
+    "G-041": {
+      "op": "banish_turns",
+      "count": 2,
+      "elves": [
+        "5060"
+      ],
+      "context": "action"
+    },
+    "X-167": {
+      "op": "turn_effect_guard_turns",
+      "count": 1,
+      "elves": [
+        "5060"
+      ],
+      "context": "action"
+    },
+    "Q-113": {
+      "op": "bench_hp_ratio",
+      "count": 1,
+      "elves": [
+        "5060"
+      ],
+      "context": "condition"
+    },
+    "Q-114": {
+      "op": "incoming_nontrue_ratio",
+      "count": 1,
+      "elves": [
+        "5060"
+      ],
+      "context": "condition"
+    },
+    "Q-112": {
+      "op": "gender",
+      "count": 2,
+      "elves": [
+        "5060"
+      ],
+      "context": "condition"
+    },
     "X-162": {
       "op": "partner_link",
       "count": 1,
@@ -5473,6 +5658,46 @@
       "elves": [],
       "context": "action"
     },
+    "P-057": {
+      "op": "pp_cap_turns",
+      "count": 1,
+      "elves": [
+        "5061"
+      ],
+      "context": "action"
+    },
+    "P-012": {
+      "op": "pp_restore",
+      "count": 2,
+      "elves": [
+        "5061"
+      ],
+      "context": "action"
+    },
+    "G-040": {
+      "op": "switch_lock_scoped",
+      "count": 2,
+      "elves": [
+        "5061"
+      ],
+      "context": "action"
+    },
+    "A-056": {
+      "op": "stage_view_rule",
+      "count": 2,
+      "elves": [
+        "5061"
+      ],
+      "context": "action"
+    },
+    "P-059": {
+      "op": "pp_free_turns",
+      "count": 1,
+      "elves": [
+        "5061"
+      ],
+      "context": "action"
+    },
     "M-034": {
       "op": "mark_consume_current",
       "count": 4,
@@ -5503,12 +5728,6 @@
       "elves": [],
       "context": "action"
     },
-    "A-056": {
-      "op": "stage_view_rule",
-      "count": 1,
-      "elves": [],
-      "context": "action"
-    },
     "H-076": {
       "op": "drain_stage_levels",
       "count": 2,
@@ -5532,9 +5751,9 @@
     "abnormal": {
       "actionCode": null,
       "conditionCode": "Q-001",
-      "count": 24,
+      "count": 27,
       "actionCount": 0,
-      "conditionCount": 24,
+      "conditionCount": 27,
       "elves": [
         "5007",
         "5008",
@@ -5548,11 +5767,13 @@
         "5029",
         "5030",
         "5034",
+        "5059",
         "arena_12"
       ],
       "definitions": [
         "ᛟᛞᛁᚾᛋ ᚨᚾᛋᚢᛉ",
         "冰",
+        "夢",
         "妖靈天性",
         "孑身誡",
         "敕界歸元",
@@ -5964,6 +6185,19 @@
         "冰"
       ]
     },
+    "banish_turns": {
+      "actionCode": "G-041",
+      "conditionCode": null,
+      "count": 2,
+      "actionCount": 2,
+      "conditionCount": 0,
+      "elves": [
+        "5060"
+      ],
+      "definitions": [
+        "神"
+      ]
+    },
     "barrier_add": {
       "actionCode": "G-024",
       "conditionCode": null,
@@ -6027,6 +6261,19 @@
         "械"
       ]
     },
+    "bench_hp_ratio": {
+      "actionCode": null,
+      "conditionCode": "Q-113",
+      "count": 1,
+      "actionCount": 0,
+      "conditionCount": 1,
+      "elves": [
+        "5060"
+      ],
+      "definitions": [
+        "神"
+      ]
+    },
     "bench_pp_drain_random": {
       "actionCode": "P-023",
       "conditionCode": null,
@@ -6082,12 +6329,13 @@
     "block_attack": {
       "actionCode": "G-003",
       "conditionCode": null,
-      "count": 2,
-      "actionCount": 2,
+      "count": 3,
+      "actionCount": 3,
       "conditionCount": 0,
       "elves": [
         "5000",
-        "5011"
+        "5011",
+        "5060"
       ],
       "definitions": [
         "星光·花草能量",
@@ -6145,8 +6393,8 @@
     "boost": {
       "actionCode": "D-005",
       "conditionCode": null,
-      "count": 31,
-      "actionCount": 31,
+      "count": 32,
+      "actionCount": 32,
       "conditionCount": 0,
       "elves": [
         "300",
@@ -6166,6 +6414,7 @@
         "5029",
         "5031",
         "5035",
+        "5060",
         "arena_13",
         "arena_16"
       ],
@@ -6187,6 +6436,7 @@
         "王·肅正協議",
         "璨靈聖光",
         "破曉",
+        "神",
         "訣別",
         "超界審判",
         "遺典.妄世律裁",
@@ -6239,17 +6489,19 @@
     "change_type": {
       "actionCode": "D-007",
       "conditionCode": null,
-      "count": 5,
-      "actionCount": 5,
+      "count": 7,
+      "actionCount": 7,
       "conditionCount": 0,
       "elves": [
         "5014",
         "5018",
-        "5035"
+        "5035",
+        "5061"
       ],
       "definitions": [
         "暮光舞動",
         "燼世",
+        "萬象",
         "蟲后之冠"
       ]
     },
@@ -6347,8 +6599,8 @@
     "clear_shield": {
       "actionCode": "G-006",
       "conditionCode": null,
-      "count": 9,
-      "actionCount": 9,
+      "count": 12,
+      "actionCount": 12,
       "conditionCount": 0,
       "elves": [
         "5008",
@@ -6357,14 +6609,18 @@
         "5023",
         "5028",
         "5035",
+        "5059",
+        "5061",
         "arena_16"
       ],
       "definitions": [
+        "夢",
         "幽魔相嘯",
         "械律·置換",
         "狂刃無生",
         "王·洛浦凌波",
         "王·超限共頻",
+        "萬象",
         "鎖魂曲",
         "鱗"
       ]
@@ -6372,8 +6628,8 @@
     "clear_turn": {
       "actionCode": "G-007",
       "conditionCode": null,
-      "count": 98,
-      "actionCount": 98,
+      "count": 105,
+      "actionCount": 105,
       "conditionCount": 0,
       "elves": [
         "300",
@@ -6409,6 +6665,10 @@
         "5035",
         "5036",
         "5041",
+        "5058",
+        "5059",
+        "5060",
+        "5061",
         "5062",
         "arena_12",
         "arena_13",
@@ -6431,6 +6691,7 @@
         "四象崩壞砲",
         "夜",
         "夜·冥昭瞢闇",
+        "夢",
         "妮",
         "孑身誡",
         "寰宇星軌陣",
@@ -6474,8 +6735,10 @@
         "聖靈乾坤斷",
         "背隳誓盟",
         "艷羅劍典",
+        "萬象",
         "蒼白冥步",
         "逐波",
+        "邪",
         "鋒毫浸血雨",
         "鋭武銘戈",
         "鎖魂曲",
@@ -6772,6 +7035,19 @@
         "后"
       ]
     },
+    "crit": {
+      "actionCode": null,
+      "conditionCode": "Q-007",
+      "count": 1,
+      "actionCount": 0,
+      "conditionCount": 1,
+      "elves": [
+        "5059"
+      ],
+      "definitions": [
+        "夢"
+      ]
+    },
     "crit_as_hit_uses": {
       "actionCode": "G-051",
       "conditionCode": null,
@@ -6788,17 +7064,19 @@
     "crit_now": {
       "actionCode": "D-009",
       "conditionCode": null,
-      "count": 4,
-      "actionCount": 4,
+      "count": 5,
+      "actionCount": 5,
       "conditionCount": 0,
       "elves": [
         "5010",
+        "5060",
         "arena_14",
         "arena_15"
       ],
       "definitions": [
         "九轉輪迴天",
         "海",
+        "神",
         "聖武·虛極拓世"
       ]
     },
@@ -6872,8 +7150,8 @@
     "cure_status": {
       "actionCode": "S-004",
       "conditionCode": null,
-      "count": 23,
-      "actionCount": 23,
+      "count": 27,
+      "actionCount": 27,
       "conditionCount": 0,
       "elves": [
         "5007",
@@ -6887,6 +7165,8 @@
         "5030",
         "5032",
         "5034",
+        "5059",
+        "5061",
         "arena_12",
         "arena_13",
         "arena_14",
@@ -6898,6 +7178,7 @@
         "冰天花葬",
         "凕",
         "夜",
+        "夢",
         "寰宇幻影閃",
         "專屬特性",
         "深海働哭",
@@ -6906,6 +7187,7 @@
         "獅",
         "王·墮落絕語",
         "聖",
+        "萬象",
         "雅髯獅嘯",
         "靜刃止水",
         "龍"
@@ -6942,13 +7224,15 @@
     "damage_cap_now": {
       "actionCode": "D-082",
       "conditionCode": null,
-      "count": 4,
-      "actionCount": 4,
+      "count": 6,
+      "actionCount": 6,
       "conditionCount": 0,
       "elves": [
-        "5035"
+        "5035",
+        "5061"
       ],
       "definitions": [
+        "萬象",
         "鱗"
       ]
     },
@@ -7105,14 +7389,18 @@
     "damage_reduce_first": {
       "actionCode": "D-091",
       "conditionCode": null,
-      "count": 1,
-      "actionCount": 1,
+      "count": 6,
+      "actionCount": 6,
       "conditionCount": 0,
       "elves": [
-        "5016"
+        "5016",
+        "5060",
+        "5061"
       ],
       "definitions": [
-        "械"
+        "械",
+        "神",
+        "萬象"
       ]
     },
     "damage_reduction_steps": {
@@ -7284,8 +7572,8 @@
     "dmg": {
       "actionCode": "D-021",
       "conditionCode": null,
-      "count": 107,
-      "actionCount": 107,
+      "count": 114,
+      "actionCount": 114,
       "conditionCount": 0,
       "elves": [
         "5000",
@@ -7320,6 +7608,10 @@
         "5035",
         "5036",
         "5041",
+        "5058",
+        "5059",
+        "5060",
+        "5061",
         "5062",
         "arena_12",
         "arena_14",
@@ -7337,6 +7629,7 @@
         "告命詩途",
         "四象靈獸",
         "夜",
+        "夢",
         "妮",
         "孑然孤夢",
         "安息契",
@@ -7387,11 +7680,13 @@
         "背隳誓盟",
         "荒",
         "萬壑崩摧",
+        "萬象",
         "蒼茫幽魂舞",
         "蟲后之冠",
         "血稅迴轉",
         "辟冥·鎮獄斷",
         "遺典.妄世律裁",
+        "邪",
         "鎖魂曲",
         "陰世遊靈",
         "陰陽三合",
@@ -7418,19 +7713,21 @@
     "dmg_cmp": {
       "actionCode": null,
       "conditionCode": "Q-012",
-      "count": 12,
+      "count": 13,
       "actionCount": 0,
-      "conditionCount": 12,
+      "conditionCount": 13,
       "elves": [
         "5009",
         "5015",
         "5027",
         "5036",
+        "5059",
         "arena_13",
         "arena_15"
       ],
       "definitions": [
         "夜·冥昭瞢闇",
+        "夢",
         "專屬特性",
         "恆·蒼穹斗轉",
         "曙天",
@@ -7440,8 +7737,8 @@
     "dmg_equal": {
       "actionCode": "D-024",
       "conditionCode": null,
-      "count": 16,
-      "actionCount": 16,
+      "count": 17,
+      "actionCount": 17,
       "conditionCount": 0,
       "elves": [
         "5000",
@@ -7454,11 +7751,13 @@
         "5032",
         "5033",
         "5034",
+        "5059",
         "arena_13"
       ],
       "definitions": [
         "光榮之夢",
         "千鳥俱寂",
+        "夢",
         "心像重構",
         "星光·光合作用",
         "星光·水天一色",
@@ -7517,8 +7816,8 @@
     "dmg_mod": {
       "actionCode": "D-026",
       "conditionCode": null,
-      "count": 22,
-      "actionCount": 22,
+      "count": 23,
+      "actionCount": 23,
       "conditionCount": 0,
       "elves": [
         "5003",
@@ -7531,6 +7830,7 @@
         "5032",
         "5033",
         "5034",
+        "5059",
         "5062",
         "arena_13",
         "arena_14"
@@ -7538,6 +7838,7 @@
       "definitions": [
         "凕",
         "咤",
+        "夢",
         "妮",
         "寰宇幻影閃",
         "寰宇星軌陣",
@@ -7555,8 +7856,8 @@
     "dmg_mod_turns": {
       "actionCode": "D-027",
       "conditionCode": null,
-      "count": 37,
-      "actionCount": 37,
+      "count": 42,
+      "actionCount": 42,
       "conditionCount": 0,
       "elves": [
         "5000",
@@ -7574,6 +7875,9 @@
         "5031",
         "5033",
         "5034",
+        "5058",
+        "5060",
+        "5061",
         "5062",
         "arena_13",
         "arena_14",
@@ -7597,12 +7901,15 @@
         "王·潰墮妖族",
         "界",
         "異境神霆",
+        "神",
         "聖光吟誦",
         "聖武·虛極拓世",
         "背隳誓盟",
         "芳",
+        "萬象",
         "蟲群庇護",
         "負岳勢",
+        "邪",
         "鎮",
         "龍之治癒"
       ]
@@ -7705,8 +8012,8 @@
     "drain": {
       "actionCode": "H-008",
       "conditionCode": null,
-      "count": 104,
-      "actionCount": 104,
+      "count": 113,
+      "actionCount": 113,
       "conditionCount": 0,
       "elves": [
         "300",
@@ -7736,6 +8043,10 @@
         "5035",
         "5036",
         "5041",
+        "5058",
+        "5059",
+        "5060",
+        "5061",
         "5062",
         "arena_12",
         "arena_13",
@@ -7751,6 +8062,7 @@
         "列星安辰",
         "告命詩途",
         "夜",
+        "夢",
         "天佑聖障",
         "天雷誅殺",
         "妖靈天性",
@@ -7792,6 +8104,7 @@
         "目瘴淵禁",
         "破影",
         "破曉",
+        "神",
         "神靈救世光",
         "空墟赫星",
         "絕滅死亡",
@@ -7803,10 +8116,12 @@
         "荒",
         "萬壑崩摧",
         "萬蒼書帝錄",
+        "萬象",
         "蟲后之冠",
         "血稅迴轉",
         "訣別",
         "逐波",
+        "邪",
         "霜凍之錮",
         "革新已至",
         "鹿台悲歌",
@@ -8215,19 +8530,23 @@
     "evade_turns": {
       "actionCode": "D-035",
       "conditionCode": null,
-      "count": 6,
-      "actionCount": 6,
+      "count": 8,
+      "actionCount": 8,
       "conditionCount": 0,
       "elves": [
         "5001",
         "5013",
         "5027",
         "5036",
+        "5059",
+        "5060",
         "5062"
       ],
       "definitions": [
+        "夢",
         "妮",
         "星河入眸",
+        "神",
         "蒼白冥步",
         "黯·萬魂歸寂"
       ]
@@ -8353,13 +8672,15 @@
     "expel": {
       "actionCode": "X-049",
       "conditionCode": null,
-      "count": 1,
-      "actionCount": 1,
+      "count": 3,
+      "actionCount": 3,
       "conditionCount": 0,
       "elves": [
-        "5034"
+        "5034",
+        "5059"
       ],
       "definitions": [
+        "夢",
         "邪"
       ]
     },
@@ -8491,29 +8812,35 @@
     "field_rounds": {
       "actionCode": null,
       "conditionCode": "Q-028",
-      "count": 7,
+      "count": 9,
       "actionCount": 0,
-      "conditionCount": 7,
+      "conditionCount": 9,
       "elves": [
         "5035",
-        "5041"
+        "5041",
+        "5059",
+        "5060"
       ],
       "definitions": [
+        "夢",
         "山",
+        "神",
         "鱗"
       ]
     },
     "field_shield": {
       "actionCode": null,
       "conditionCode": "Q-029",
-      "count": 3,
+      "count": 5,
       "actionCount": 0,
-      "conditionCount": 3,
+      "conditionCount": 5,
       "elves": [
         "5028",
-        "5041"
+        "5041",
+        "5059"
       ],
       "definitions": [
+        "夢",
         "山",
         "瀾"
       ]
@@ -8665,6 +8992,19 @@
       "elves": [],
       "definitions": []
     },
+    "gender": {
+      "actionCode": null,
+      "conditionCode": "Q-112",
+      "count": 2,
+      "actionCount": 0,
+      "conditionCount": 2,
+      "elves": [
+        "5060"
+      ],
+      "definitions": [
+        "神"
+      ]
+    },
     "god_descent": {
       "actionCode": null,
       "conditionCode": "Q-033",
@@ -8760,8 +9100,8 @@
     "heal": {
       "actionCode": "H-010",
       "conditionCode": null,
-      "count": 56,
-      "actionCount": 56,
+      "count": 61,
+      "actionCount": 61,
       "conditionCount": 0,
       "elves": [
         "300",
@@ -8790,6 +9130,10 @@
         "5033",
         "5035",
         "5036",
+        "5058",
+        "5059",
+        "5060",
+        "5061",
         "5062",
         "arena_12",
         "arena_14",
@@ -8805,6 +9149,7 @@
         "千鳥俱寂",
         "后",
         "命運龍輪",
+        "夢",
         "妮",
         "帝永壁令",
         "念力傾瀉",
@@ -8835,6 +9180,8 @@
         "聖",
         "芳",
         "荒",
+        "萬象",
+        "邪",
         "陰世遊靈",
         "雅髯獅嘯",
         "龍神·御天陣"
@@ -9037,8 +9384,8 @@
     "heal_then": {
       "actionCode": "H-022",
       "conditionCode": null,
-      "count": 15,
-      "actionCount": 15,
+      "count": 16,
+      "actionCount": 16,
       "conditionCount": 0,
       "elves": [
         "5014",
@@ -9048,10 +9395,12 @@
         "5027",
         "5032",
         "5033",
+        "5059",
         "arena_16"
       ],
       "definitions": [
         "ᛏ",
+        "夢",
         "專屬特性",
         "幽魔相嘯",
         "心像重構",
@@ -9135,9 +9484,9 @@
     "hp_cmp": {
       "actionCode": null,
       "conditionCode": "Q-040",
-      "count": 18,
+      "count": 19,
       "actionCount": 0,
-      "conditionCount": 18,
+      "conditionCount": 19,
       "elves": [
         "5000",
         "5009",
@@ -9148,12 +9497,14 @@
         "5021",
         "5031",
         "5035",
+        "5059",
         "arena_16"
       ],
       "definitions": [
         "ᛏ",
         "升臨恩澤",
         "同生共死",
+        "夢",
         "星光·浪打千擊",
         "星光·花草能量",
         "獅",
@@ -9237,9 +9588,9 @@
     "hp_ratio": {
       "actionCode": null,
       "conditionCode": "Q-042",
-      "count": 64,
+      "count": 67,
       "actionCount": 0,
-      "conditionCount": 64,
+      "conditionCount": 67,
       "elves": [
         "5000",
         "5009",
@@ -9261,6 +9612,8 @@
         "5035",
         "5036",
         "5041",
+        "5059",
+        "5060",
         "5062",
         "arena_12",
         "arena_13",
@@ -9276,6 +9629,7 @@
         "千秋虔",
         "命運龍輪",
         "夜洛烏澤",
+        "夢",
         "天佑聖障",
         "妖靈天性",
         "妮",
@@ -9298,6 +9652,7 @@
         "王·霜祲霞罰",
         "百法拜",
         "破曉",
+        "神",
         "神靈救世光",
         "絕滅死亡",
         "蟲后之冠",
@@ -9312,20 +9667,24 @@
     "hp_set": {
       "actionCode": "H-024",
       "conditionCode": null,
-      "count": 6,
-      "actionCount": 6,
+      "count": 8,
+      "actionCount": 8,
       "conditionCount": 0,
       "elves": [
         "5001",
         "5013",
         "5017",
-        "5029"
+        "5029",
+        "5060",
+        "5061"
       ],
       "definitions": [
         "同塵祭",
         "影之牢籠",
         "王·夜予寒吟",
-        "荒"
+        "神",
+        "荒",
+        "萬象"
       ]
     },
     "hp_steps": {
@@ -9551,8 +9910,8 @@
     "immune_statdown_turns": {
       "actionCode": "S-007",
       "conditionCode": null,
-      "count": 7,
-      "actionCount": 7,
+      "count": 10,
+      "actionCount": 10,
       "conditionCount": 0,
       "elves": [
         "5000",
@@ -9560,6 +9919,9 @@
         "5023",
         "5027",
         "5036",
+        "5058",
+        "5060",
+        "5061",
         "arena_13"
       ],
       "definitions": [
@@ -9568,14 +9930,16 @@
         "星垂穹儀",
         "汨",
         "神",
-        "萬蒼書帝錄"
+        "萬蒼書帝錄",
+        "萬象",
+        "邪"
       ]
     },
     "immune_status_count": {
       "actionCode": "S-008",
       "conditionCode": null,
-      "count": 15,
-      "actionCount": 15,
+      "count": 19,
+      "actionCount": 19,
       "conditionCount": 0,
       "elves": [
         "5002",
@@ -9589,6 +9953,9 @@
         "5028",
         "5033",
         "5041",
+        "5058",
+        "5060",
+        "5061",
         "arena_12",
         "arena_14",
         "arena_15"
@@ -9608,14 +9975,17 @@
         "王·聖璨天潔",
         "王·鏽腑喰心",
         "王·霜祲霞罰",
-        "聖武·虛極拓世"
+        "神",
+        "聖武·虛極拓世",
+        "萬象",
+        "邪"
       ]
     },
     "immune_status_turns": {
       "actionCode": "S-010",
       "conditionCode": null,
-      "count": 44,
-      "actionCount": 44,
+      "count": 49,
+      "actionCount": 49,
       "conditionCount": 0,
       "elves": [
         "5001",
@@ -9644,6 +10014,10 @@
         "5033",
         "5034",
         "5036",
+        "5058",
+        "5059",
+        "5060",
+        "5061",
         "5062",
         "arena_12",
         "arena_13",
@@ -9657,6 +10031,7 @@
         "凕",
         "十玄釋",
         "升臨恩澤",
+        "夢",
         "妮",
         "安息契",
         "專屬特性",
@@ -9680,10 +10055,13 @@
         "王·超限共頻",
         "界",
         "目瘴淵禁",
+        "神",
         "絕滅死亡",
         "背隳誓盟",
         "艷羅劍典",
+        "萬象",
         "蟲群庇護",
+        "邪",
         "鎖魂曲",
         "霜凍之錮",
         "靜刃止水",
@@ -9714,6 +10092,19 @@
       ],
       "definitions": [
         "聖"
+      ]
+    },
+    "incoming_nontrue_ratio": {
+      "actionCode": null,
+      "conditionCode": "Q-114",
+      "count": 1,
+      "actionCount": 0,
+      "conditionCount": 1,
+      "elves": [
+        "5060"
+      ],
+      "definitions": [
+        "神"
       ]
     },
     "incoming_panel_attack": {
@@ -9772,13 +10163,15 @@
     "instant_kill": {
       "actionCode": "D-044",
       "conditionCode": null,
-      "count": 2,
-      "actionCount": 2,
+      "count": 3,
+      "actionCount": 3,
       "conditionCount": 0,
       "elves": [
+        "5059",
         "arena_12"
       ],
       "definitions": [
+        "夢",
         "無相諦"
       ]
     },
@@ -9845,8 +10238,8 @@
     "invalid_turns": {
       "actionCode": "G-012",
       "conditionCode": null,
-      "count": 31,
-      "actionCount": 31,
+      "count": 35,
+      "actionCount": 35,
       "conditionCount": 0,
       "elves": [
         "5000",
@@ -9869,6 +10262,8 @@
         "5033",
         "5034",
         "5041",
+        "5060",
+        "5061",
         "5062",
         "arena_13",
         "arena_14",
@@ -9893,12 +10288,14 @@
         "王·潰墮妖族",
         "目瘴淵禁",
         "破影",
+        "神",
         "空墟赫星",
         "純白聖翎",
         "聖光吟誦",
         "聖武·虛極拓世",
         "聖靈乾坤斷",
         "荒",
+        "萬象",
         "蒼茫幽魂舞",
         "遺典.妄世律裁",
         "鋒毫浸血雨",
@@ -10078,7 +10475,7 @@
       ]
     },
     "mark_add_to_previous_ally": {
-      "actionCode": null,
+      "actionCode": "X-171",
       "conditionCode": null,
       "count": 1,
       "actionCount": 1,
@@ -10183,16 +10580,18 @@
     "mark_lock_turns": {
       "actionCode": "M-004",
       "conditionCode": null,
-      "count": 3,
-      "actionCount": 3,
+      "count": 4,
+      "actionCount": 4,
       "conditionCount": 0,
       "elves": [
         "5001",
         "5017",
-        "5035"
+        "5035",
+        "5061"
       ],
       "definitions": [
         "九鼎震八荒",
+        "萬象",
         "鱗",
         "黯"
       ]
@@ -10213,8 +10612,8 @@
     "mark_program": {
       "actionCode": "M-006",
       "conditionCode": null,
-      "count": 17,
-      "actionCount": 17,
+      "count": 22,
+      "actionCount": 22,
       "conditionCount": 0,
       "elves": [
         "5001",
@@ -10222,16 +10621,22 @@
         "5008",
         "5010",
         "5011",
+        "5059",
+        "5060",
+        "5061",
         "5062",
         "arena_14"
       ],
       "definitions": [
         "亂武天傀",
+        "夢",
         "妮",
         "海",
         "灼",
         "無極聖武",
+        "神",
         "芳",
+        "萬象",
         "鎮",
         "黯"
       ]
@@ -10303,6 +10708,19 @@
       ],
       "definitions": [
         "懼"
+      ]
+    },
+    "maxhp_flat_reduce": {
+      "actionCode": "H-063",
+      "conditionCode": null,
+      "count": 1,
+      "actionCount": 1,
+      "conditionCount": 0,
+      "elves": [
+        "5059"
+      ],
+      "definitions": [
+        "夢"
       ]
     },
     "maximum_health_lock": {
@@ -10421,18 +10839,20 @@
     "multi_hit": {
       "actionCode": "D-108",
       "conditionCode": null,
-      "count": 3,
-      "actionCount": 3,
+      "count": 4,
+      "actionCount": 4,
       "conditionCount": 0,
       "elves": [
         "5010",
         "5012",
-        "5033"
+        "5033",
+        "5060"
       ],
       "definitions": [
         "凝寒止喧",
         "星光·浪打千擊",
-        "星軌念刃"
+        "星軌念刃",
+        "神"
       ]
     },
     "next_ally_entry": {
@@ -10696,20 +11116,22 @@
     "nokill": {
       "actionCode": null,
       "conditionCode": "Q-061",
-      "count": 6,
+      "count": 7,
       "actionCount": 0,
-      "conditionCount": 6,
+      "conditionCount": 7,
       "elves": [
         "300",
         "5000",
         "5014",
         "5024",
         "5025",
+        "5059",
         "arena_14",
         "arena_16"
       ],
       "definitions": [
         "但願不會是個怪物",
+        "夢",
         "極武稜殺",
         "王·聖璨天潔",
         "神靈救世光",
@@ -10720,14 +11142,22 @@
     "noop": {
       "actionCode": "X-004",
       "conditionCode": null,
-      "count": 1,
-      "actionCount": 1,
+      "count": 12,
+      "actionCount": 12,
       "conditionCount": 0,
       "elves": [
+        "5058",
+        "5059",
+        "5060",
+        "5061",
         "5062"
       ],
       "definitions": [
-        "妮"
+        "夢",
+        "妮",
+        "神",
+        "萬象",
+        "邪"
       ]
     },
     "nullify_incoming": {
@@ -11273,13 +11703,15 @@
     "power_mod": {
       "actionCode": "D-056",
       "conditionCode": null,
-      "count": 12,
-      "actionCount": 12,
+      "count": 14,
+      "actionCount": 14,
       "conditionCount": 0,
       "elves": [
         "5017",
         "5029",
         "5035",
+        "5060",
+        "5061",
         "5062",
         "arena_12",
         "arena_16"
@@ -11287,7 +11719,9 @@
       "definitions": [
         "妮",
         "無相諦",
+        "神",
         "荒",
+        "萬象",
         "雅髯獅嘯",
         "電氣纏繞",
         "龍神·御天陣"
@@ -11322,13 +11756,15 @@
     "power_ratio_turns": {
       "actionCode": "D-058",
       "conditionCode": null,
-      "count": 1,
-      "actionCount": 1,
+      "count": 2,
+      "actionCount": 2,
       "conditionCount": 0,
       "elves": [
-        "5029"
+        "5029",
+        "5059"
       ],
       "definitions": [
+        "夢",
         "空墟赫星"
       ]
     },
@@ -11371,6 +11807,19 @@
         "王·夜予寒吟"
       ]
     },
+    "pp_cap_turns": {
+      "actionCode": "P-057",
+      "conditionCode": null,
+      "count": 1,
+      "actionCount": 1,
+      "conditionCount": 0,
+      "elves": [
+        "5061"
+      ],
+      "definitions": [
+        "萬象"
+      ]
+    },
     "pp_combo_hits": {
       "actionCode": "P-006",
       "conditionCode": null,
@@ -11389,20 +11838,22 @@
     "pp_cost_mult": {
       "actionCode": "P-007",
       "conditionCode": null,
-      "count": 5,
-      "actionCount": 5,
+      "count": 6,
+      "actionCount": 6,
       "conditionCount": 0,
       "elves": [
         "5008",
         "5011",
         "5016",
         "5029",
-        "5035"
+        "5035",
+        "5060"
       ],
       "definitions": [
         "同塵祭",
         "星光·光合作用",
         "王·肅正協議",
+        "神",
         "纏根",
         "鎖魂曲"
       ]
@@ -11442,6 +11893,19 @@
       "elves": [],
       "definitions": []
     },
+    "pp_free_turns": {
+      "actionCode": "P-059",
+      "conditionCode": null,
+      "count": 1,
+      "actionCount": 1,
+      "conditionCount": 0,
+      "elves": [
+        "5061"
+      ],
+      "definitions": [
+        "萬象"
+      ]
+    },
     "pp_full": {
       "actionCode": null,
       "conditionCode": "Q-068",
@@ -11474,18 +11938,20 @@
     "pp_max_offset_selected": {
       "actionCode": "P-037",
       "conditionCode": null,
-      "count": 4,
-      "actionCount": 4,
+      "count": 5,
+      "actionCount": 5,
       "conditionCount": 0,
       "elves": [
         "5032",
-        "5033"
+        "5033",
+        "5060"
       ],
       "definitions": [
         "心像重構",
         "念力傾瀉",
         "星霧迷境",
-        "殞星衝擊"
+        "殞星衝擊",
+        "神"
       ]
     },
     "pp_no_cost": {
@@ -11515,8 +11981,8 @@
     "pp_op": {
       "actionCode": "P-010",
       "conditionCode": null,
-      "count": 57,
-      "actionCount": 57,
+      "count": 62,
+      "actionCount": 62,
       "conditionCount": 0,
       "elves": [
         "300",
@@ -11539,6 +12005,7 @@
         "5033",
         "5034",
         "5041",
+        "5059",
         "5062",
         "arena_12",
         "arena_13",
@@ -11551,6 +12018,7 @@
         "千秋虔",
         "后",
         "命運龍輪",
+        "夢",
         "妮",
         "孑身誡",
         "安息契",
@@ -11608,6 +12076,19 @@
         "燦"
       ]
     },
+    "pp_restore": {
+      "actionCode": "P-012",
+      "conditionCode": null,
+      "count": 2,
+      "actionCount": 2,
+      "conditionCount": 0,
+      "elves": [
+        "5061"
+      ],
+      "definitions": [
+        "萬象"
+      ]
+    },
     "pp_restore_collection": {
       "actionCode": "P-061",
       "conditionCode": null,
@@ -11622,7 +12103,7 @@
       ]
     },
     "pp_restore_previous_ally": {
-      "actionCode": null,
+      "actionCode": "X-170",
       "conditionCode": null,
       "count": 1,
       "actionCount": 1,
@@ -11726,8 +12207,8 @@
     "pp_zero_random": {
       "actionCode": "P-017",
       "conditionCode": null,
-      "count": 14,
-      "actionCount": 14,
+      "count": 16,
+      "actionCount": 16,
       "conditionCount": 0,
       "elves": [
         "5000",
@@ -11737,6 +12218,7 @@
         "5015",
         "5027",
         "5031",
+        "5060",
         "5062",
         "arena_15"
       ],
@@ -11748,6 +12230,7 @@
         "曙天",
         "狂影逆命沖",
         "界",
+        "神",
         "神聖啟示歌",
         "蒼白冥步",
         "蒼茫幽魂舞",
@@ -11866,8 +12349,8 @@
     "prio_turns": {
       "actionCode": "D-060",
       "conditionCode": null,
-      "count": 54,
-      "actionCount": 54,
+      "count": 65,
+      "actionCount": 65,
       "conditionCount": 0,
       "elves": [
         "5000",
@@ -11898,6 +12381,10 @@
         "5035",
         "5036",
         "5041",
+        "5058",
+        "5059",
+        "5060",
+        "5061",
         "5062",
         "arena_12",
         "arena_14",
@@ -11912,6 +12399,7 @@
         "千鳥俱寂",
         "升臨恩澤",
         "告命詩途",
+        "夢",
         "天佑聖障",
         "妖靈天性",
         "妮",
@@ -11936,14 +12424,17 @@
         "異境神霆",
         "百法拜",
         "盾碎同歸",
+        "神",
         "神懺福音之章",
         "神聖啟示歌",
+        "萬象",
         "蟄刃復歸",
         "蟲群庇護",
         "血稅迴轉",
         "負岳勢",
         "逐波",
         "遺典.妄世律裁",
+        "邪",
         "鋭武銘戈",
         "鎮",
         "陰世遊靈",
@@ -12055,13 +12546,15 @@
     "recalculate_skill": {
       "actionCode": "A-019",
       "conditionCode": null,
-      "count": 1,
-      "actionCount": 1,
+      "count": 2,
+      "actionCount": 2,
       "conditionCount": 0,
       "elves": [
-        "5035"
+        "5035",
+        "5059"
       ],
       "definitions": [
+        "夢",
         "逐波"
       ]
     },
@@ -12790,8 +13283,8 @@
     "shield": {
       "actionCode": "G-017",
       "conditionCode": "Q-077",
-      "count": 31,
-      "actionCount": 25,
+      "count": 48,
+      "actionCount": 42,
       "conditionCount": 6,
       "elves": [
         "5002",
@@ -12804,11 +13297,16 @@
         "5028",
         "5031",
         "5041",
+        "5058",
+        "5059",
+        "5060",
+        "5061",
         "arena_15"
       ],
       "definitions": [
         "命運龍輪",
         "咤",
+        "夢",
         "山",
         "星光·究極吸取",
         "星光·花草能量",
@@ -12820,8 +13318,11 @@
         "界",
         "界·六神歸一",
         "盾",
+        "神",
         "群山許諾",
-        "荒"
+        "荒",
+        "萬象",
+        "邪"
       ]
     },
     "shield_change_mark": {
@@ -13294,17 +13795,21 @@
     "stage_view_rule": {
       "actionCode": "A-056",
       "conditionCode": null,
-      "count": 1,
-      "actionCount": 1,
+      "count": 2,
+      "actionCount": 2,
       "conditionCount": 0,
-      "elves": [],
-      "definitions": []
+      "elves": [
+        "5061"
+      ],
+      "definitions": [
+        "萬象"
+      ]
     },
     "stat": {
       "actionCode": "A-005",
       "conditionCode": null,
-      "count": 95,
-      "actionCount": 95,
+      "count": 103,
+      "actionCount": 103,
       "conditionCount": 0,
       "elves": [
         "300",
@@ -13343,6 +13848,10 @@
         "5035",
         "5036",
         "5041",
+        "5058",
+        "5059",
+        "5060",
+        "5061",
         "5062",
         "arena_12",
         "arena_13",
@@ -13361,6 +13870,7 @@
         "告命詩途",
         "命運龍輪",
         "四象崩壞砲",
+        "夢",
         "天佑聖障",
         "天雷誅殺",
         "妖靈天性",
@@ -13403,17 +13913,20 @@
         "盾",
         "盾碎同歸",
         "破影",
+        "神",
         "禁靈領域",
         "空墟赫星",
         "絕滅死亡",
         "群山許諾",
         "聖影流光破",
         "聖靈乾坤斷",
+        "萬象",
         "蟄刃復歸",
         "蟲后之冠",
         "血稅迴轉",
         "負岳勢",
         "逐波",
+        "邪",
         "鋒毫浸血雨",
         "閱世",
         "陰世遊靈",
@@ -13450,8 +13963,8 @@
     "stat_clear": {
       "actionCode": "A-007",
       "conditionCode": null,
-      "count": 49,
-      "actionCount": 49,
+      "count": 53,
+      "actionCount": 53,
       "conditionCount": 0,
       "elves": [
         "5000",
@@ -13477,6 +13990,9 @@
         "5035",
         "5036",
         "5041",
+        "5059",
+        "5060",
+        "5061",
         "5062",
         "arena_12",
         "arena_13",
@@ -13489,6 +14005,7 @@
         "命運龍輪",
         "咤",
         "四象崩壞砲",
+        "夢",
         "妮",
         "寰宇幻影閃",
         "幻象帷幔",
@@ -13511,9 +14028,11 @@
         "王·鏽腑喰心",
         "界・裁決之劍",
         "盾",
+        "神",
         "神聖復甦",
         "純白聖翎",
         "萬蒼書帝錄",
+        "萬象",
         "辟冥·鎮獄斷",
         "鋭武銘戈",
         "鎖魂曲",
@@ -13672,8 +14191,8 @@
     "stat_reverse": {
       "actionCode": "A-010",
       "conditionCode": null,
-      "count": 16,
-      "actionCount": 16,
+      "count": 19,
+      "actionCount": 19,
       "conditionCount": 0,
       "elves": [
         "5012",
@@ -13684,6 +14203,8 @@
         "5031",
         "5035",
         "5036",
+        "5060",
+        "5061",
         "5062",
         "arena_13",
         "arena_14",
@@ -13701,7 +14222,9 @@
         "王·霜祲霞罰",
         "界",
         "界・裁決之劍",
+        "神",
         "萬蒼書帝錄",
+        "萬象",
         "超界審判",
         "鋭武銘戈"
       ]
@@ -13735,8 +14258,8 @@
     "stat_steal": {
       "actionCode": "A-011",
       "conditionCode": null,
-      "count": 19,
-      "actionCount": 19,
+      "count": 20,
+      "actionCount": 20,
       "conditionCount": 0,
       "elves": [
         "5000",
@@ -13754,6 +14277,7 @@
         "5028",
         "5030",
         "5035",
+        "5061",
         "arena_12",
         "arena_15",
         "arena_16"
@@ -13771,6 +14295,7 @@
         "王·凜冬葬歌",
         "破曉",
         "荒",
+        "萬象",
         "訣別",
         "閱世",
         "陰陽三合",
@@ -13867,8 +14392,8 @@
     "status": {
       "actionCode": "S-013",
       "conditionCode": null,
-      "count": 173,
-      "actionCount": 173,
+      "count": 195,
+      "actionCount": 195,
       "conditionCount": 0,
       "elves": [
         "300",
@@ -13903,6 +14428,9 @@
         "5035",
         "5036",
         "5041",
+        "5059",
+        "5060",
+        "5061",
         "5062",
         "arena_12",
         "arena_13",
@@ -13928,6 +14456,7 @@
         "夜",
         "夜·冥昭瞢闇",
         "夜洛烏澤",
+        "夢",
         "妮",
         "寒夜未央",
         "寰宇星軌陣",
@@ -13980,10 +14509,12 @@
         "癡愚之觸",
         "目瘴淵禁",
         "破曉",
+        "神",
         "纏根",
         "群山許諾",
         "聖光吟誦",
         "背隳誓盟",
+        "萬象",
         "蒼白冥步",
         "蒼茫幽魂舞",
         "蝕言",
@@ -14131,8 +14662,8 @@
     "status_guard": {
       "actionCode": "S-044",
       "conditionCode": null,
-      "count": 6,
-      "actionCount": 6,
+      "count": 7,
+      "actionCount": 7,
       "conditionCount": 0,
       "elves": [
         "5000",
@@ -14140,11 +14671,13 @@
         "5015",
         "5024",
         "5035",
+        "5059",
         "5062"
       ],
       "definitions": [
         "咤",
         "夜",
+        "夢",
         "妮",
         "盾",
         "神",
@@ -14288,12 +14821,13 @@
     "status_seq": {
       "actionCode": "S-021",
       "conditionCode": null,
-      "count": 10,
-      "actionCount": 10,
+      "count": 11,
+      "actionCount": 11,
       "conditionCount": 0,
       "elves": [
         "5008",
         "5030",
+        "5059",
         "5062",
         "arena_13",
         "arena_16"
@@ -14301,6 +14835,7 @@
       "definitions": [
         "但願不會是個怪物",
         "四象靈獸",
+        "夢",
         "妮",
         "挨打要立正",
         "艷羅劍典",
@@ -14472,13 +15007,18 @@
     "sure_hit": {
       "actionCode": "X-136",
       "conditionCode": null,
-      "count": 2,
-      "actionCount": 2,
+      "count": 11,
+      "actionCount": 11,
       "conditionCount": 0,
       "elves": [
-        "5034"
+        "5034",
+        "5058",
+        "5060",
+        "5061"
       ],
       "definitions": [
+        "神",
+        "萬象",
         "邪"
       ]
     },
@@ -14582,6 +15122,19 @@
         "械律·置換",
         "荒",
         "蟲群庇護"
+      ]
+    },
+    "switch_lock_scoped": {
+      "actionCode": "G-040",
+      "conditionCode": null,
+      "count": 2,
+      "actionCount": 2,
+      "conditionCount": 0,
+      "elves": [
+        "5061"
+      ],
+      "definitions": [
+        "萬象"
       ]
     },
     "target_best_opp_prev_turns": {
@@ -14704,8 +15257,8 @@
     "timed": {
       "actionCode": "T-017",
       "conditionCode": null,
-      "count": 111,
-      "actionCount": 111,
+      "count": 115,
+      "actionCount": 115,
       "conditionCount": 0,
       "elves": [
         "300",
@@ -14741,6 +15294,7 @@
         "5035",
         "5036",
         "5041",
+        "5059",
         "5062",
         "arena_12",
         "arena_13",
@@ -14759,6 +15313,7 @@
         "啟蟄·冥土荒蕪",
         "夜",
         "夜·冥昭瞢闇",
+        "夢",
         "天佑聖障",
         "妖靈天性",
         "妮",
@@ -14897,6 +15452,19 @@
         "濁"
       ]
     },
+    "turn_effect_guard_turns": {
+      "actionCode": "X-167",
+      "conditionCode": null,
+      "count": 1,
+      "actionCount": 1,
+      "conditionCount": 0,
+      "elves": [
+        "5060"
+      ],
+      "definitions": [
+        "神"
+      ]
+    },
     "turn_key_set": {
       "actionCode": "T-020",
       "conditionCode": null,
@@ -14931,14 +15499,16 @@
     "type_best_of": {
       "actionCode": "X-147",
       "conditionCode": null,
-      "count": 2,
-      "actionCount": 2,
+      "count": 3,
+      "actionCount": 3,
       "conditionCount": 0,
       "elves": [
-        "5007"
+        "5007",
+        "5061"
       ],
       "definitions": [
-        "深潛者盛宴"
+        "深潛者盛宴",
+        "萬象"
       ]
     },
     "type_damage_floor_turns": {
@@ -15021,7 +15591,7 @@
       "definitions": []
     },
     "typed_skill_invalid_passive": {
-      "actionCode": null,
+      "actionCode": "X-169",
       "conditionCode": null,
       "count": 1,
       "actionCount": 1,
@@ -15256,13 +15826,17 @@
         "5035",
         "5036",
         "5041",
+        "5058",
+        "5059",
+        "5060",
+        "5061",
         "5062",
         "arena_12",
         "arena_13",
         "arena_14",
         "arena_15"
       ],
-      "referenceCount": 72
+      "referenceCount": 82
     },
     {
       "id": "fatal-survival",
@@ -15306,10 +15880,11 @@
         "5028",
         "5029",
         "5034",
+        "5059",
         "arena_14",
         "arena_16"
       ],
-      "referenceCount": 29
+      "referenceCount": 30
     },
     {
       "id": "shield-barrier",
@@ -15353,10 +15928,14 @@
         "5031",
         "5035",
         "5041",
+        "5058",
+        "5059",
+        "5060",
+        "5061",
         "arena_15",
         "arena_16"
       ],
-      "referenceCount": 61
+      "referenceCount": 83
     },
     {
       "id": "recovery-modifier",
@@ -15436,9 +16015,10 @@
         "5030",
         "5031",
         "5035",
-        "5036"
+        "5036",
+        "5061"
       ],
-      "referenceCount": 20
+      "referenceCount": 22
     },
     {
       "id": "status-cure",
@@ -15483,6 +16063,8 @@
         "5034",
         "5036",
         "5041",
+        "5059",
+        "5061",
         "5062",
         "arena_12",
         "arena_13",
@@ -15490,7 +16072,7 @@
         "arena_15",
         "arena_16"
       ],
-      "referenceCount": 51
+      "referenceCount": 56
     }
   ],
   "aliasOfOp": {
@@ -15670,26 +16252,7 @@
     ]
   },
   "aliasErrors": [],
-  "unindexed": [
-    {
-      "op": "typed_skill_invalid_passive",
-      "context": "action",
-      "file": "monikaKits.ts",
-      "definitionName": "妮"
-    },
-    {
-      "op": "pp_restore_previous_ally",
-      "context": "action",
-      "file": "monikaKits.ts",
-      "definitionName": "妮"
-    },
-    {
-      "op": "mark_add_to_previous_ally",
-      "context": "action",
-      "file": "monikaKits.ts",
-      "definitionName": "妮"
-    }
-  ],
+  "unindexed": [],
   "contextWarnings": [],
   "unusedCodes": [
     "A-022",
@@ -15790,8 +16353,6 @@
     "G-032",
     "G-034",
     "G-039",
-    "G-040",
-    "G-041",
     "G-043",
     "G-044",
     "G-045",
@@ -15812,7 +16373,6 @@
     "H-040",
     "H-050",
     "H-052",
-    "H-063",
     "H-066",
     "H-067",
     "H-068",
@@ -15851,7 +16411,6 @@
     "P-004",
     "P-005",
     "P-009",
-    "P-012",
     "P-013",
     "P-015",
     "P-019",
@@ -15870,9 +16429,7 @@
     "P-054",
     "P-055",
     "P-056",
-    "P-057",
     "P-058",
-    "P-059",
     "P-060",
     "S-001",
     "S-002",
@@ -15981,7 +16538,6 @@
     "X-164",
     "X-165",
     "X-166",
-    "X-167",
     "X-168"
   ]
 }

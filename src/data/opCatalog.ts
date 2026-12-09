@@ -811,6 +811,11 @@ export const OP_CATALOG: Record<string, OpEntry> = {
   "heal_random": { op:"heal_random", code:"H-084", family:"H", familyLabel:"恢復", kind:"action", declaredIn:["action"] },
   "flat_reduction_turns": { op:"flat_reduction_turns", code:"D-153", family:"D", familyLabel:"傷害", kind:"action", declaredIn:["action"] },
   "pp_clamp": { op:"pp_clamp", code:"P-060", family:"P", familyLabel:"資源／PP", kind:"action", declaredIn:["action"] },
+  // 補 indexed：這三個 op 實際由 a() 當動作使用（weightEffects / typeMemory），
+  // 先前只在 CONDITION_CATALOG 有 Q 碼，導致 op-usage 的 action 語境查不到代號。
+  "typed_skill_invalid_passive": { op:"typed_skill_invalid_passive", code:"X-169", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "pp_restore_previous_ally": { op:"pp_restore_previous_ally", code:"X-170", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "mark_add_to_previous_ally": { op:"mark_add_to_previous_ally", code:"X-171", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
 };
 
 // Condition-only lookup: c("name") resolves here, never to an action code.
@@ -929,6 +934,10 @@ export const CONDITION_CATALOG: Record<string, {code:string; op:string}> = {
   "pp_below_either": { code:"Q-109", op:"pp_below_either" },
   "opp_selected_sure": { code:"Q-110", op:"opp_selected_sure" },
   "stat_event_side": { code:"Q-111", op:"stat_event_side" },
+  "gender": { code:"Q-112", op:"gender" },
+  // 補 indexed：這兩個 c() 條件（qilingKits 神印／神啟）先前無 Q 代號。
+  "bench_hp_ratio": { code:"Q-113", op:"bench_hp_ratio" },
+  "incoming_nontrue_ratio": { code:"Q-114", op:"incoming_nontrue_ratio" },
 };
 
 export const OP_CODES = Object.values(OP_CATALOG).filter(e=>e.kind!=="deprecatedCondition").map(e=>e.code);

@@ -328,6 +328,8 @@ export const SEQUENCE_CONDITION_FIELDS: Record<string, readonly string[]> = {
   // 「N%機率」：偽隨機（PRD），使用技能時擲一次
   chance: ['pct'],
   pp_full:['neg'],pp_not_full:['side'],is_boss:['side','neg'],
+  // 精靈性別查詢（雄性／雌性／無性別）：側別由 Kit 給，條件可 neg。
+  gender:['side','gender','neg'],
   action_priority:['side','op','amount'],stage_value:['side','stat','op','amount'],selected_charge:['side','op','amount'],selected_pp:['side','op','amount'],skill_pp_any:['side','op','amount'], skill_pp_all:['side'],
   atk_gap:['side','op','amount'],
   skill_kind:['kind'],skill_invalid:[],skill_fifth:['neg'],
