@@ -15,8 +15,8 @@ try{
  ok(Array.isArray(m.WEIERSHI_NEEDS_NEW_BLOCKS)&&m.WEIERSHI_NEEDS_NEW_BLOCKS.length>0,'NEEDS 登記非空');
  const {DEFAULT_ELVES}=await h.ssrLoadModule('/src/data/defaultElves.ts');
  const w=DEFAULT_ELVES.find((e:any)=>String(e.id)==='5061');
- ok(w&&w.soulMark?.effectMode==='registry','effectMode 維持 registry');
+ ok(w&&w.soulMark?.effectMode==='kit','effectMode 為 kit');
  ok(w&&(w.skills||[]).every((s:any)=>(s.kit||[]).length>0),'技能都掛 kit');
- console.log(`薇爾詩雙軌 Kit 遷移：${checks} 項通過（魂印 ${soul.length} 條、技能 ${Object.values(skills).flat().length} 條、NEEDS ${m.WEIERSHI_NEEDS_NEW_BLOCKS.length} 項）`);
+ console.log(`薇爾詩純 kit 遷移：${checks} 項通過（魂印 ${soul.length} 條、技能 ${Object.values(skills).flat().length} 條、NEEDS ${m.WEIERSHI_NEEDS_NEW_BLOCKS.length} 項）`);
 }catch(e){console.error('✗',String(e).slice(0,300));process.exit(1)}
 finally{await h.close()}

@@ -21,11 +21,11 @@ check('hermesKits 存在且結構完整（魂印＋五招＋兩第五）', () =>
   for (const d of HERMES_KITS) { assert.deepEqual(d.elfIds, ['5059']); validateKit(d.kit); }
 });
 
-check('effectMode 雙軌：registry 保留 handler，kit 確實掛在魂印與六招', () => {
-  assert.equal(HERMES_SEED.soulMark.effectMode, 'registry');
+check('effectMode 純 kit（2026-12-10 徹底 kit 化）：handler 已停用，kit 掛在魂印與六招', () => {
+  assert.equal(HERMES_SEED.soulMark.effectMode, 'kit');
   assert.equal(HERMES_SEED.soulMark.kit, HERMES_SOUL_KIT);
   for (const skill of HERMES_SEED.skillPool!) {
-    assert.equal(skill.effectMode, 'registry', `${skill.name} 雙軌維持 registry`);
+    assert.equal(skill.effectMode, 'kit', `${skill.name} 已切 kit（不得回歸 registry 雙軌）`);
     assert.equal(skill.kit, HERMES_SKILL_KITS[skill.name], `${skill.name} 已掛 kit`);
   }
 });

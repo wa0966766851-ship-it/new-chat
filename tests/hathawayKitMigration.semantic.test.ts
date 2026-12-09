@@ -9,9 +9,9 @@ try{
  ok(Object.keys(skills).length===5,'5 招技能都有 kit');
  const {DEFAULT_ELVES}=await h.ssrLoadModule('/src/data/defaultElves.ts');
  const elf=DEFAULT_ELVES.find((e:any)=>String(e.id)==='5058');
- ok(elf&&elf.soulMark?.effectMode==='registry','effectMode 維持 registry');
+ ok(elf&&elf.soulMark?.effectMode==='kit','effectMode 為 kit');
  ok(elf&&(elf.skills||[]).every((s:any)=>(s.kit||[]).length>0),'技能都掛 kit');
  ok(Array.isArray(m.HATHAWAY_NEEDS_NEW_BLOCKS)&&m.HATHAWAY_NEEDS_NEW_BLOCKS.length>0,'NEEDS 登記非空');
- console.log(`幻世海瑟薇雙軌 Kit 遷移：${checks} 項通過（魂印 ${soul.length} 條、技能 ${Object.values(skills).flat().length} 條、NEEDS ${m.HATHAWAY_NEEDS_NEW_BLOCKS.length} 項）`);
+ console.log(`幻世海瑟薇純 kit 遷移：${checks} 項通過（魂印 ${soul.length} 條、技能 ${Object.values(skills).flat().length} 條、NEEDS ${m.HATHAWAY_NEEDS_NEW_BLOCKS.length} 項）`);
 }catch(e){console.error('✗',String(e).slice(0,300));process.exit(1)}
 finally{await h.close()}
