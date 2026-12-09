@@ -144,6 +144,7 @@ export const OP_CATALOG: Record<string, OpEntry> = {
   "damage_boost_current_or_next_attack": { op:"damage_boost_current_or_next_attack", code:"D-014", family:"D", familyLabel:"傷害", kind:"action", declaredIn:["action"] },
   "damage_cap_by_mark": { op:"damage_cap_by_mark", code:"D-081", family:"D", familyLabel:"傷害", kind:"action", declaredIn:["action"] },
   "damage_cap_now": { op:"damage_cap_now", code:"D-082", family:"D", familyLabel:"傷害", kind:"action", declaredIn:["action"] },
+  "damage_cap_with_fallback": { op:"damage_cap_with_fallback", code:"D-157", family:"D", familyLabel:"傷害", kind:"action", declaredIn:["action"] },
   "damage_cap_turns": { op:"damage_cap_turns", code:"D-015", family:"D", familyLabel:"傷害", kind:"action", declaredIn:["action"] },
   "damage_count": { op:"damage_count", code:"D-083", family:"D", familyLabel:"傷害", kind:"action", declaredIn:["action"] },
   "damage_extrema_record": { op:"damage_extrema_record", code:"D-084", family:"D", familyLabel:"傷害", kind:"action", declaredIn:["action"] },

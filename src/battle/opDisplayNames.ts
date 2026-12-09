@@ -193,7 +193,7 @@ export const OP_DISPLAY_NAMES: Record<string, string> = {
   receipt_shields: '憑據護盾', hp_difference_damage: '體力差傷害', status_batch_failure: '異常批次失敗', charge_add: '蓄能增加', charge_if: '蓄能條件', any_effect: '任意效果',
   archive_cure: '歸檔解除', pp_zero_to_charge: 'PP歸0轉蓄能', typed_cycle_reset: '屬性循環重置', typed_damage_cycle: '屬性傷害循環', resource_dye_first: '資源染色', team_type_stats_mult: '全隊屬性能力倍率',
   damage_reduce_first: '首次減傷', reset_hp_pp_on_clear: '清除時重置體力與PP', stat_drop_guard: '能力下降防護', damage_immunity_now: '傷害免疫', status_immunity_now: '異常免疫', resource_consume_pending: '消耗待結算資源',
-  resource_pending_reset: '重置待結算資源', resource_resolve_pending: '結算待結算資源', missing_hp_scaled_boost: '損失體力強化', missing_hp_scaled_heal: '損失體力恢復', damage_cap_now: '傷害上限',
+  resource_pending_reset: '重置待結算資源', resource_resolve_pending: '結算待結算資源', missing_hp_scaled_boost: '損失體力強化', missing_hp_scaled_heal: '損失體力恢復', damage_cap_now: '傷害上限', damage_cap_with_fallback: '傷害上限（被無視則減半）',
   removed_effects_capture: '捕捉被消除效果', removed_effects_arm: '預約還原效果', removed_effects_restore: '還原被消除效果', maximum_health_lock: '體力上限鎖定', portable_mark: '可攜印記',
   portable_mark_transfer: '轉移可攜印記', panel_health: '面板體力', copy_statuses: '複製異常', hp_gate_snapshot: '體力門檻快照', hp_gate_clear: '體力門檻清除', incoming_health_floor: '受傷體力下限',
   consume_current_health: '消耗當前體力', self_health_damage: '自身體力傷害', opponent_incoming_floor_turns: '對手受傷下限', fatal_survival_window: '致死存活窗口', resistance_record: '抗性記錄',

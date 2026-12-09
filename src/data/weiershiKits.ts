@@ -82,11 +82,12 @@ const soulKit: KitEntry[] = [
     act(a('mark_program', { ...GOLDEN, name: '孤立標記A型', id: 'isolation_a', description: '持有者無法指定場上精靈為附加效果對象' })),
   ], 0, { soul: true }),
   entry('>為己方存活精靈附加黃金萬象', 'fatal', [act(a('mark_program', GOLDEN))], 1, { soul: true }),
+  // W4：上限 260；若被對手無視限制則本次技能傷害減半（同一 op 內判 bypass）。
   entry('>受到技能傷害無法超過260', 'incoming', [
-    act(a('damage_cap_now', { cap: 260, types: ['skill'] })),
+    act(a('damage_cap_with_fallback', { cap: 260, types: ['skill'], fallbackRatio: 0.5 })),
   ], 2, { soul: true }),
   entry('>>對手無視技能傷害限制效果時則本次技能傷害減半1次', 'incoming', [
-    act(a('damage_reduce_first', { id: 'wei_cap_fail', ratio: 0.5, types: ['skill'] })),
+    act(a('damage_cap_with_fallback', { cap: 250, types: ['skill'], fallbackRatio: 0.5 })),
   ], 3, { soul: true }),
   // 溢出量＝恢復 1/3 體力請求量−實際恢復量；heal 寫 st.lastHealOverflow，X-174 取 26% 轉真傷。
   entry('>自身受到技能傷害後恢復最大體力的1/3並附加溢出量26%的真實傷害', 'after_hit', [
@@ -186,7 +187,7 @@ export const WEIERSHI_NEEDS_NEW_BLOCKS: string[] = [
   '孤立標記：雙方場下精靈無法指定場上精靈、場上無法指定場下精靈為附加對象——mark_program 無 target-scope 禁令',
   '背包位置判定（相鄰／隔位／首位／末位）與其存活/死亡分支——op catalog 無背包位置查詢',
   '黃金萬象：記錄薇爾詩能力值→陣亡時於背包末位以記錄值重生——缺場下原地復活並移末位',
-  '技能傷害上限 260/250 且無視限制時改減半——damage_cap 無「失敗轉減半」鏈',
+  '（已解決）技能傷害上限 260/250 且無視限制時改減半——已用通用 op damage_cap_with_fallback（D-157）在受傷前判定 bypass 後轉減半',
   '（已解決）溢出量 26% 真實傷害——溢出量指恢復 1/3 體力時超出上限的部分；已用通用 op heal_overflow_damage（X-174）接入「heal→溢出轉真傷」',
   '後手先制-3、每損失1點體力提升攻擊13% 等條件分�——op 需自訂 basis',
   '攜帶技能依賴上回合事件（真實傷害／異常／PP被清／微弱）自動先制+3+輪迴系——carried 觸發條件無對應',
