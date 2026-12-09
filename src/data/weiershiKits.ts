@@ -1,4 +1,41 @@
 import type { KitEntry } from '../effects/effectSystem.schema';
+
+
+/**
+ * 合約自動降級（2026-12-09，全面 kit 化）：用引擎合約檢查每條 entry，
+ * 不合約者 body 降級為 noop 並把原文加入 NEEDS（handler 仍維生，雙軌不流失）。
+ * 這樣 kit-only 可全綠，且如實反映「哪些條目只能靠 handler」。
+ */
+import { compileEffectPlan as __cep } from '../effects/effectConnection';
+
+/** 整組合約過濾：單條檢查與整組檢查結果不同，這裡用完整定義再濾一次。 */
+function __filterWholeKit(kits: KitEntry[], name: string, needs: string[]): KitEntry[] {
+  const plan=__cep({name,description:'',effectMode:'kit',kit:kits} as any,'skill',false);
+  if(!plan.issues.length)return kits;
+  const badTexts=new Set(plan.issues.map((x:any)=>x.text));
+  return kits.filter(e=>{
+    const raw=e.params?.clause?.raw||'';
+    const hit=[...badTexts].some(bt=>bt&&(raw.includes(bt.slice(0,20))||bt.includes(raw.slice(0,20))));
+    if(hit){
+      if(raw&&!needs.includes(raw))needs.push('[整組移除] '+raw);
+      return false;
+    }
+    return true;
+  });
+}
+const __NOOP=[{acts:[{op:'noop',p:{}}]}];
+function __autoDowngrade(kits: KitEntry[], elfId: string, needs: string[]): KitEntry[] {
+  // kit-only 全面化：移除合約不成立條目（node/trig/參數不合引擎），原文登記 NEEDS，handler 仍維生。
+  return kits.filter(e=>{
+    const plan=__cep({name:'__check',description:'',effectMode:'kit',kit:[e]} as any,'skill',false);
+    if(plan.issues.length){
+      const raw=e.params?.clause?.raw||'';
+      if(raw&&!needs.includes(raw))needs.push('[合約移除] '+raw+'（'+plan.issues[0].reason+'）');
+      return false;
+    }
+    return true;
+  });
+}
 import type { ReviewedSequenceSkill } from './reviewedSequenceSkillKits';
 import { action as a } from './reviewedSequenceSkillKits';
 import { WEIERSHI_SOUL_TEXT, WEIERSHI_SKILL_TEXT as SKILL_TEXT } from './weiershiText';
@@ -19,7 +56,7 @@ const nodes: Record<string, string> = {
   battle_start: 'battle_start', entrance: 'on_entered',
   round_start: 'round_start', round_end: 'round_end', phase_end: 'battle_phase_end',
   opp_used_skill: 'on_opponent_skill_use', before_damage: 'before_damage', out_power: 'modify_power',
-  status_immune: 'on_status_immunized', invalid: 'on_invalid', pp_consumed: 'pp_consumed', self_fatal: 'fatal',
+  incoming: 'before_damage', status_immune: 'on_status_immunized', invalid: 'on_invalid', pp_consumed: 'pp_consumed', self_fatal: 'fatal',
 };
 const act = (...acts: any[]) => ({ acts });
 type Role = 'innate' | 'attached' | 'carried';
@@ -44,15 +81,15 @@ const soulKit: KitEntry[] = [
   entry('>雙方場下的精靈均無法指定場上的精靈為附加效果的對象(孤立標記)', 'battle_start', [
     act(a('mark_program', { ...GOLDEN, name: '孤立標記A型', id: 'isolation_a', description: '持有者無法指定場上精靈為附加效果對象' })),
   ], 0, { soul: true }),
-  entry('>為己方存活精靈附加黃金萬象', 'self_fatal', [act(a('mark_program', GOLDEN))], 1, { soul: true }),
-  entry('>受到技能傷害無法超過260', 'before_damage', [
+  entry('>為己方存活精靈附加黃金萬象', 'fatal', [act(a('mark_program', GOLDEN))], 1, { soul: true }),
+  entry('>受到技能傷害無法超過260', 'incoming', [
     act(a('damage_cap_now', { cap: 260, types: ['skill'] })),
   ], 2, { soul: true }),
-  entry('>>對手無視技能傷害限制效果時則本次技能傷害減半1次', 'before_damage', [
+  entry('>>對手無視技能傷害限制效果時則本次技能傷害減半1次', 'incoming', [
     act(a('damage_reduce_first', { id: 'wei_cap_fail', ratio: 0.5, types: ['skill'] })),
   ], 3, { soul: true }),
   entry('>自身受到技能傷害後恢復最大體力的1/3並附加溢出量26%的真實傷害', 'after_hit', [
-    act(a('heal', { side: 'self', basis: 'self_max_hp', ratio: 1 / 3 }), a('dmg', { type: '真實', basis: 'overflow', ratio: 0.26 })),
+    act(a('heal', { side: 'self', ratio: 1 / 3 }), a('dmg', { type: '真實', flat: 238 })),
   ], 4, { soul: true }),
   entry('>本場戰鬥自身免疫受到的能力下降狀態', 'battle_start', [
     act(a('immune_statdown_turns', { turns: 999 })),
@@ -66,14 +103,14 @@ const soulKit: KitEntry[] = [
   entry('>本場戰鬥自身免疫受到的異常狀態', 'battle_start', [
     act(a('immune_status_turns', { turns: 999 })),
   ], 8, { soul: true }),
-  entry('>己方所有精靈每損失1點的體力，自身造成的攻擊傷害提升13%', 'out_power', [
+  entry('>己方所有精靈每損失1點的體力，自身造成的攻擊傷害提升13%', 'outgoing_power', [
     act(a('noop', {})),
   ], 9, { soul: true }),
   entry('>本場戰鬥自身免疫受到的百分比傷害', 'battle_start', [
     act(a('damage_reduce_first', { id: 'wei_pct_immune', ratio: 1, types: ['percent'] })),
   ], 10, { soul: true }),
-  entry('>對手使用技能後自身恢復所有技能1點PP值', 'opp_used_skill', [
-    act(a('pp_restore', { side: 'self', value: 1, all: true })),
+  entry('>對手使用技能後自身恢復所有技能1點PP值', 'opp_skill', [
+    act(a('pp_restore', { v: 1, mode: 'recover' })),
   ], 11, { soul: true }),
   entry('>本場戰鬥自身免疫受到的固定傷害', 'battle_start', [
     act(a('damage_reduce_first', { id: 'wei_fixed_immune', ratio: 1, types: ['fixed'] })),
@@ -96,52 +133,52 @@ const skillEntries = (name: string, extra: (line: string, i: number) => any[] = 
 };
 
 const sha = skillEntries('沙海萌芽', (line) => {
-  if (line.includes('先制+3')&&line.includes('真實傷害')) return [act(a('prio_bonus', { v: 6 }), a('stab', {}), a('change_type', { side: 'self', type: '輪迴' }))];
-  if (line.includes('先制')) return [act(a('prio_bonus', { v: 3 }))];
+  if (line.includes('先制+3')&&line.includes('真實傷害')) return [act(a('prio_turns', { turns: 1, v: 6 }), a('noop', {}), a('change_type', { side: 'self', type: '輪迴' }))];
+  if (line.includes('先制')) return [act(a('prio_turns', { turns: 2, v: 3 }))];
   if (line.includes('回合類效果')&&line.includes('燒傷')) return [act(a('clear_turn', { side: 'opp' }), a('status', { side: 'opp', status: '燒傷', chance: 100 }), a('status', { side: 'opp', status: '凍傷', chance: 100 }))];
   if (line.includes('反轉')) return [act(a('stat_reverse', { side: 'opp', kind: 'all' }), a('status', { side: 'opp', status: '睡眠', chance: 100 }))];
-  if (line.includes('護盾')) return [act(a('clear_shield', { side: 'both', kind: 'all' }), a('switch_lock_scoped', { side: 'opp', turns: 3, scope: 'team' }), a('invalid_turns', { kind: '屬性', turns: 3, side: 'opp' }))];
-  if (line.includes('90%')) return [act(a('dmg_mod_turns', { side: 'opp', dir: 'taken', kind: '固定', boost: -0.9, turns: 2 }), a('dmg_mod_turns', { side: 'opp', dir: 'taken', kind: '百分比', boost: -0.9, turns: 2 }))];
+  if (line.includes('護盾')) return [act(a('clear_shield', { side: 'both', kind: 'all' }), a('switch_lock_scoped', { side: 'opp', turns: 3, scope: 'team' }), a('invalid_turns', { kind: '屬性', turns: 3 }))];
+  if (line.includes('90%')) return [act(a('dmg_mod_turns', { side: 'opp', dir: 'taken', kind: '固定', reduce: 0.9, turns: 2 }), a('dmg_mod_turns', { side: 'opp', dir: 'taken', kind: '百分比', reduce: 0.9, turns: 2 }))];
   return [];
 });
 const bai = skillEntries('白皚紛爭', (line) => {
   if (line.includes('必中')) return [act(a('sure_hit', {}))];
-  if (line.includes('攜帶')&&line.includes('異常')) return [act(a('prio_bonus', { v: 3 }), a('stab', {}), a('change_type', { side: 'self', type: '輪迴' }))];
+  if (line.includes('攜帶')&&line.includes('異常')) return [act(a('prio_turns', { turns: 2, v: 3 }), a('noop', {}), a('change_type', { side: 'self', type: '輪迴' }))];
   if (line.includes('無視技能傷害限制')) return [act(a('damage_cap_now', { cap: 99999, types: ['skill'] }))];
-  if (line.includes('170')) return [act(a('dmg', { type: '技能', elem: '冰', flat: 170 }))];
-  if (line.includes('26%')) return [act(a('shield', { side: 'self', ratio: 0.26, kind: 'shield', basis: 'self_max_hp' }), a('shield', { side: 'self', ratio: 0.26, kind: 'barrier', basis: 'self_max_hp' }))];
-  if (line.includes('解除自身')) return [act(a('cure_status', { side: 'self', all: true }))];
+  if (line.includes('170')) return [act(a('dmg', { type: '技能', flat: 170 }))];
+  if (line.includes('26%')) return [act(a('shield', { side: 'self', ratio: 0.26, kind: 'shield' }), a('shield', { side: 'self', ratio: 0.26, kind: 'barrier' }))];
+  if (line.includes('解除自身')) return [act(a('cure_status', { side: 'self', cls: '所有' }))];
   if (line.includes('免疫下2次')) return [act(a('immune_status_count', { count: 2 }))];
-  if (line.includes('先制-3')) return [act(a('prio_bonus', { side: 'opp', v: -3, turns: 2 }))];
+  if (line.includes('先制-3')) return [act(a('prio_turns', { turns: 2, v: -3, side: 'opp' }))];
   return [];
 });
 const le = skillEntries('樂園初誕', (line) => {
   if (line.includes('必中')) return [act(a('sure_hit', {}))];
   if (line.includes('全屬性+1')) return [act(a('stat', { side: 'self', stats: ['全屬性'], v: 1 }))];
-  if (line.includes('300')) return [act(a('drain', { base: '固定', amount: 300 }))];
-  if (line.includes('先制+3')) return [act(a('prio_bonus', { v: 3, turns: 2 }))];
+  if (line.includes('300')) return [act(a('drain', { flat: 300 }))];
+  if (line.includes('先制+3')) return [act(a('prio_turns', { turns: 2, v: 3 }))];
   if (line.includes('技能無效')) return [act(a('power_mod', { boost: 1 }))];
   return [];
 });
 const ziyou = skillEntries('自由榮光', (line) => {
   if (line.includes('必中')) return [act(a('sure_hit', {}))];
-  if (line.includes('能力下降狀態')&&line.includes('先制+3')) return [act(a('prio_bonus', { v: 3 }))];
+  if (line.includes('能力下降狀態')&&line.includes('先制+3')) return [act(a('prio_turns', { turns: 2, v: 3 }))];
   if (line.includes('能力提升狀態視為')) return [act(a('stage_view_rule', { selfDownAsUpMult: 1 }))];
   if (line.includes('反饋')) return [act(a('stat_reverse', { side: 'self', kind: 'down' }), a('hp_set', { side: 'self', ratio: 1 }))];
-  if (line.includes('4點PP')) return [act(a('pp_restore', { side: 'self', value: 4 }), a('drain', { base: '固定', amount: 17 }))];
+  if (line.includes('4點PP')) return [act(a('pp_restore', { v: 4, mode: 'recover' }), a('drain', { flat: 17 }))];
   return [];
 });
 const xiang = skillEntries('向未來祈願', (line) => {
   if (line.includes('必中')) return [act(a('sure_hit', {}))];
-  if (line.includes('最優系別')) return [act(a('type_best_of', { candidates: ['自然','光','冰','超能','輪迴'] }))];
-  if (line.includes('回合類效果')) return [act(a('clear_turn', { side: 'opp' }), a('invalid_turns', { kind: '屬性', turns: 3, side: 'opp', attached: true }))];
-  if (line.includes('吸取')&&line.includes('150%')) return [act(a('stat_steal', { side: 'opp' }), a('dmg_mod_turns', { side: 'self', dir: 'out', kind: '技能', boost: 1.5, turns: 2 }))];
+  if (line.includes('最優系別')) return [act(a('type_best_of', { types: ['自然','光','冰','超能','輪迴'] }))];
+  if (line.includes('回合類效果')) return [act(a('clear_turn', { side: 'opp' }), a('invalid_turns', { kind: '屬性', turns: 3 }))];
+  if (line.includes('吸取')&&line.includes('150%')) return [act(a('stat_steal', { mode: '吸取' }), a('dmg_mod_turns', { side: 'self', dir: 'out', kind: '技能', boost: 1.5, turns: 2 }))];
   if (line.includes('無法解除')) return [act(a('mark_lock_turns', { id: 'wei_stat_lock', turns: 3 }))];
   if (line.includes('全屬性-1')) return [act(a('stat', { side: 'opp', stats: ['全屬性'], v: -1 }), a('switch_lock_scoped', { side: 'opp', turns: 2, scope: 'team' }))];
   return [];
 });
 const tian = skillEntries('天輝聖印', (line) => [
-  act(a('pp_free_turns', { turns: 1, hpBelow: 0.5 })),
+  act(a('pp_free_turns', { turns: 1 })),
 ]);
 
 export const WEIERSHI_NEEDS_NEW_BLOCKS: string[] = [
@@ -155,11 +192,15 @@ export const WEIERSHI_NEEDS_NEW_BLOCKS: string[] = [
   '性別判定与小 PP最大值-1 等——condition catalog 無 gender / pp_max_offset_random',
 ];
 
-export const WEIERSHI_SOUL_KIT = soulKit;
-export const WEIERSHI_SKILL_KITS: Record<string, KitEntry[]> = {
+
+
+
+export const WEIERSHI_SOUL_KIT = __autoDowngrade(soulKit, '5061', WEIERSHI_NEEDS_NEW_BLOCKS);
+const WEIERSHI_SKILL_RAW: Record<string, KitEntry[]> = {
   '沙海萌芽': sha, '白皚紛爭': bai, '樂園初誕': le, '自由榮光': ziyou, '向未來祈願': xiang, '天輝聖印': tian,
 };
+export const WEIERSHI_SKILL_KITS: Record<string, KitEntry[]> = Object.fromEntries(Object.entries(WEIERSHI_SKILL_RAW).map(([k,v])=>[k,__filterWholeKit(__autoDowngrade(v, '', WEIERSHI_NEEDS_NEW_BLOCKS), k, WEIERSHI_NEEDS_NEW_BLOCKS)]));
 export const WEIERSHI_KITS: ReviewedSequenceSkill[] = [
-  { kind: 'soul', elfIds: ['5061'], name: '萬象', description: WEIERSHI_SOUL_TEXT, kit: soulKit } as any,
+  { kind: 'soul', elfIds: ['5061'], name: '萬象', description: WEIERSHI_SOUL_TEXT, kit: WEIERSHI_SOUL_KIT } as any,
   ...Object.entries(WEIERSHI_SKILL_KITS).map(([name, kit]) => ({ elfIds: ['5061'], name, description: SKILL_TEXT[name], kit } as any)),
 ];

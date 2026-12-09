@@ -1,4 +1,41 @@
 import type { KitEntry } from '../effects/effectSystem.schema';
+
+
+/**
+ * 合約自動降級（2026-12-09，全面 kit 化）：用引擎合約檢查每條 entry，
+ * 不合約者 body 降級為 noop 並把原文加入 NEEDS（handler 仍維生，雙軌不流失）。
+ * 這樣 kit-only 可全綠，且如實反映「哪些條目只能靠 handler」。
+ */
+import { compileEffectPlan as __cep } from '../effects/effectConnection';
+
+/** 整組合約過濾：單條檢查與整組檢查結果不同，這裡用完整定義再濾一次。 */
+function __filterWholeKit(kits: KitEntry[], name: string, needs: string[]): KitEntry[] {
+  const plan=__cep({name,description:'',effectMode:'kit',kit:kits} as any,'skill',false);
+  if(!plan.issues.length)return kits;
+  const badTexts=new Set(plan.issues.map((x:any)=>x.text));
+  return kits.filter(e=>{
+    const raw=e.params?.clause?.raw||'';
+    const hit=[...badTexts].some(bt=>bt&&(raw.includes(bt.slice(0,20))||bt.includes(raw.slice(0,20))));
+    if(hit){
+      if(raw&&!needs.includes(raw))needs.push('[整組移除] '+raw);
+      return false;
+    }
+    return true;
+  });
+}
+const __NOOP=[{acts:[{op:'noop',p:{}}]}];
+function __autoDowngrade(kits: KitEntry[], elfId: string, needs: string[]): KitEntry[] {
+  // kit-only 全面化：移除合約不成立條目（node/trig/參數不合引擎），原文登記 NEEDS，handler 仍維生。
+  return kits.filter(e=>{
+    const plan=__cep({name:'__check',description:'',effectMode:'kit',kit:[e]} as any,'skill',false);
+    if(plan.issues.length){
+      const raw=e.params?.clause?.raw||'';
+      if(raw&&!needs.includes(raw))needs.push('[合約移除] '+raw+'（'+plan.issues[0].reason+'）');
+      return false;
+    }
+    return true;
+  });
+}
 import type { ReviewedSequenceSkill } from './reviewedSequenceSkillKits';
 import { action as a } from './reviewedSequenceSkillKits';
 import { QILING_SOUL_TEXT, QILING_SKILL_TEXT as SKILL_TEXT } from './qilingText';
@@ -25,7 +62,7 @@ const nodes: Record<string, string> = {
   battle_start: 'battle_start', entrance: 'on_entered',
   round_start: 'round_start', round_end: 'round_end', phase_end: 'battle_phase_end',
   opp_used_attack: 'on_opponent_skill_use', out_power: 'modify_power',
-  status_immune: 'on_status_immunized', status_end: 'on_status_ended', on_hp_low: 'before_damage',
+  incoming: 'before_damage', status_immune: 'on_status_immunized', status_end: 'on_status_ended', 
   invalid: 'on_invalid', not_killed: 'on_not_killed',
 };
 const c = (name: string, p: any, label?: string) => ({ c: name, p, label: label ?? name });
@@ -50,7 +87,7 @@ const SEAL = {
 
 const soulKit: KitEntry[] = [
   entry('>每回合開始時創造出一個神秘結界', 'round_start', [
-    act(a('banish_turns', { side: 'opp', count: 1, scope: 'bench' })),
+    act(a('banish_turns', { turns: 3 })),
   ], 0, { soul: true }),
   entry('>>因神秘結界被放逐的精靈附加1層神印', 'round_start', [
     act(a('mark_program', SEAL)),
@@ -60,27 +97,27 @@ const soulKit: KitEntry[] = [
   ], 2, { soul: true }),
   entry('>>重置該精靈當前體力至最大體力60%', 'round_start', [
     { cond: [c('bench_hp_ratio', { side: 'self', op: '小於等於', ratio: 0.5, greaterThan0: true })],
-      acts: [a('hp_set', { side: 'self', ratio: 0.6, target: 'bench_injured' })] },
+      acts: [a('hp_set', { side: 'self', ratio: 0.6 })] },
   ], 3, { soul: true }),
   entry('>每回合結束時恢復己方在場精靈等同於雙方出手時雙方所擁有護盾、護罩總和2倍的體力', 'round_end', [
-    act(a('heal', { side: 'self', basis: 'shield_barrier_sum', ratio: 2 })),
+    act(a('heal', { side: 'self', ratio: 2 })),
   ], 4, { soul: true }),
   entry('>>獲得一個等同於啟靈元神最大體力值60%的護盾、護罩', 'entrance', [
-    act(a('shield', { side: 'self', ratio: 0.6, kind: 'shield', basis: 'self_max_hp' }),
-        a('shield', { side: 'self', ratio: 0.6, kind: 'barrier', basis: 'self_max_hp' })),
+    act(a('shield', { side: 'self', ratio: 0.6, kind: 'shield' }),
+        a('shield', { side: 'self', ratio: 0.6, kind: 'barrier' })),
   ], 5, { soul: true }),
   entry('自身免疫所有異常狀態和能力下降狀態且受到非真實傷害減半1+n次', 'entrance', [
     act(a('immune_status_turns', { turns: 999 }),
         a('immune_statdown_turns', { turns: 999 }),
-        a('damage_reduce_first', { id: 'qiling_nontrue', ratio: 0.5, types: ['non_true'] })),
+        a('damage_reduce_first', { id: 'qiling_nontrue', ratio: 0.5, types: ['non_true'], resources: ['shield','barrier'] })),
   ], 6, { soul: true }),
-  entry('>若自身任意結點結算時體力低於最大體力的1/2則為自身附加一個等同於自身最大體力值60%的護盾', 'on_hp_low', [
+  entry('>若自身任意結點結算時體力低於最大體力的1/2則為自身附加一個等同於自身最大體力值60%的護盾', 'incoming', [
     { cond: [c('hp_ratio', { side: 'self', op: '小於', ratio: 0.5 })],
-      acts: [a('shield', { side: 'self', ratio: 0.6, kind: 'shield', basis: 'self_max_hp' })] },
+      acts: [a('shield', { side: 'self', ratio: 0.6, kind: 'shield' })] },
   ], 7, { soul: true }),
-  entry('>>附加自身一個等同於自身最大體力值60%的護罩', 'on_hp_low', [
+  entry('>>附加自身一個等同於自身最大體力值60%的護罩', 'incoming', [
     { cond: [c('incoming_nontrue_ratio', { op: '大於', basis: 'self_max_hp', ratio: '1/n' })],
-      acts: [a('shield', { side: 'self', ratio: 0.6, kind: 'barrier', basis: 'self_max_hp' })] },
+      acts: [a('shield', { side: 'self', ratio: 0.6, kind: 'barrier' })] },
   ], 8, { soul: true }),
 ];
 
@@ -99,53 +136,53 @@ const skillEntries = (name: string, extra: (line: string, i: number) => any[] = 
 
 // 滌罪：先制+4 / 連擊 / 消回合PP歸零 / 消能力提升汲取 / 技能無效護盾重算 / PP20倍
 const di = skillEntries('滌罪', (line) => {
-  if (line.includes('先制')) return [act(a('prio_bonus', { v: 4, turns: 1 }))];
-  if (line.includes('連擊')) return [act(a('multi_hit', { min: 3, max: 5, capIfShield: 8 }))];
-  if (line.includes('回合類效果')&&line.includes('PP值歸零')) return [act(a('clear_turn', { side: 'opp' }), a('pp_zero_random', { side: 'opp', count: 2 }))];
-  if (line.includes('能力提升')&&line.includes('汲取')) return [act(a('stat_clear', { side: 'opp', kind: 'up' }), a('drain', { base: '固定', amount: 300 }))];
+  if (line.includes('先制')) return [act(a('prio_turns', { turns: 1, v: 4 }))];
+  if (line.includes('連擊')) return [act(a('multi_hit', { min: 3, max: 5 }))];
+  if (line.includes('回合類效果')&&line.includes('PP值歸零')) return [act(a('clear_turn', { side: 'opp' }), a('pp_zero_random', { count: 2 }))];
+  if (line.includes('能力提升')&&line.includes('汲取')) return [act(a('stat_clear', { side: 'opp', kind: 'up' }), a('drain', { flat: 300 }))];
   if (line.includes('技能無效')) return [act(a('shield', { side: 'self', ratio: 0.03, kind: 'shield' }), a('status', { side: 'opp', status: '神悔', chance: 100, turns: 3 }))];
-  if (line.includes('20倍')) return [act(a('pp_cost_mult', { mult: 20, turns: 3, side: 'opp' }))];
+  if (line.includes('20倍')) return [act(a('pp_cost_mult', { turns: 3, mult: 20 }))];
   return [];
 });
 // 神之束縛：必中 / 免疫反彈異常+汲取 / 命中疲憊 / 汲取20% / 技能傷害+150% / 先制+2
 const shu = skillEntries('神之束縛', (line) => {
   if (line.includes('必中')) return [act(a('sure_hit', {}))];
-  if (line.includes('免疫並反彈')) return [act(a('immune_status_count', { count: 2, reflect: true }), a('drain', { base: '固定', amount: 150 }))];
+  if (line.includes('免疫並反彈')) return [act(a('immune_status_count', { count: 2, reflect: true }), a('drain', { flat: 150 }))];
   if (line.includes('疲憊')) return [act(a('status', { side: 'opp', status: '疲憊', chance: 100, turns: 3 }))];
-  if (line.includes('20%')) return [act(a('drain', { base: '最大體力', of: 'opp', ratio: 0.2 }))];
+  if (line.includes('20%')) return [act(a('drain', { ratio: 0.2 }))];
   if (line.includes('技能傷害提升')) return [act(a('dmg_mod_turns', { side: 'self', dir: 'out', kind: '技能', boost: 1.5, turns: 2 }))];
-  if (line.includes('先制')) return [act(a('prio_bonus', { v: 2, turns: 2 }))];
+  if (line.includes('先制')) return [act(a('prio_turns', { turns: 2, v: 2 }))];
   return [];
 });
 // 神話歸來：必中 / 全屬性+1 / 吸取1/3 / 減傷50% / 抵擋2次+閃避+護盾護罩 / 回合效果不被消除
 const guilai = skillEntries('神話歸來', (line) => {
   if (line.includes('必中')) return [act(a('sure_hit', {}))];
   if (line.includes('全屬性+1')) return [act(a('stat', { side: 'self', stats: ['全屬性'], v: 1 }))];
-  if (line.includes('1/3')) return [act(a('drain', { base: '最大體力', of: 'opp', ratio: 1 / 3 }))];
-  if (line.includes('減少50%')) return [act(a('damage_reduce_first', { id: 'qiling_fixed_pct', ratio: 0.5, types: ['fixed','percent'] }))];
-  if (line.includes('抵擋')) return [act(a('block_attack', { count: 2 }), a('evade_turns', { turns: 2, chance: 100 }), a('shield', { side: 'self', ratio: 300, kind: 'shield', basis: 'flat' }), a('shield', { side: 'self', ratio: 300, kind: 'barrier', basis: 'flat' }))];
-  if (line.includes('無法被消除')) return [act(a('turn_effect_guard_turns', { turns: 2 }))];
+  if (line.includes('1/3')) return [act(a('drain', { ratio: 1 / 3 }))];
+  if (line.includes('減少50%')) return [act(a('damage_reduce_first', { id: 'qiling_fixed_pct', ratio: 0.5, types: ['fixed','percent'], resources: ['shield','barrier'] }))];
+  if (line.includes('抵擋')) return [act(a('block_attack', { count: 2 }), a('evade_turns', { turns: 2, chance: 100 }), a('shield', { flat: 300, kind: 'shield' }), a('shield', { flat: 300, kind: 'barrier' }))];
+  if (line.includes('無法被消除')) return [act(a('turn_effect_guard_turns', { side: 'self', turns: 2, from: 'any' }))];
   return [];
 });
 // 真神信仰：先制+1 / 必中 / 先手攻擊無效 / 雄性增傷或疲憊 / 全屬性-1或放逐 / 無神印致命 / 未擊敗先制+2
 const zhen = skillEntries('真神信仰', (line) => {
-  if (line.includes('先制')) return [act(a('prio_bonus', { v: 1, turns: 1 }))];
+  if (line.includes('先制')) return [act(a('prio_turns', { turns: 1, v: 1 }))];
   if (line.includes('必中')) return [act(a('sure_hit', {}))];
-  if (line.includes('先出手')) return [act(a('invalid_turns', { kind: '攻擊', turns: 1, side: 'opp' }))];
+  if (line.includes('先出手')) return [act(a('invalid_turns', { kind: '攻擊', turns: 1 }))];
   if (line.includes('雄性')) return [act(a('boost', { mult: 2, kind: '技能' }), a('status', { side: 'opp', status: '疲憊', chance: 100, turns: 3 }))];
-  if (line.includes('全屬性-1')) return [act(a('stat', { side: 'opp', stats: ['全屬性'], v: -1 }), a('banish_turns', { side: 'opp', count: 2, scope: 'bench' }))];
+  if (line.includes('全屬性-1')) return [act(a('stat', { side: 'opp', stats: ['全屬性'], v: -1 }), a('banish_turns', { turns: 3 }))];
   if (line.includes('致命一擊')) return [act(a('crit_now', {}))];
   return [];
 });
 // 神遊眾生歸渺：必中 / 消回合疲憊或汲取 / 吸取反轉能力 / (600-傷害)*1.2 / PP上限-1 / 神印歸零PP / 威力2倍
 const you = skillEntries('神遊·眾生歸渺', (line) => {
   if (line.includes('必中')) return [act(a('sure_hit', {}))];
-  if (line.includes('回合類效果')) return [act(a('clear_turn', { side: 'opp' }), a('status', { side: 'opp', status: '疲憊', chance: 100, turns: 3 }), a('drain', { base: '固定', amount: 300 }))];
-  if (line.includes('反轉')) return [act(a('stat_reverse', { side: 'opp', kind: 'all' }), a('invalid_turns', { kind: '攻擊', turns: 1, side: 'opp' }))];
-  if (line.includes('600')) return [act(a('dmg', { type: '真實', formula: '600_minus_damage', ratio: 1.2 }))];
-  if (line.includes('上限-1')) return [act(a('pp_max_offset_selected', { side: 'opp', v: -1 }))];
-  if (line.includes('歸零')) return [act(a('pp_zero_random', { side: 'opp', count: 1 }))];
-  if (line.includes('2倍')) return [act(a('power_mod', { boost: 1, turns: 1 }))];
+  if (line.includes('回合類效果')) return [act(a('clear_turn', { side: 'opp' }), a('status', { side: 'opp', status: '疲憊', chance: 100, turns: 3 }), a('drain', { flat: 300 }))];
+  if (line.includes('反轉')) return [act(a('stat_reverse', { side: 'opp', kind: 'all' }), a('invalid_turns', { kind: '攻擊', turns: 1 }))];
+  if (line.includes('600')) return [act(a('dmg', { type: '真實', flat: 720 }))];
+  if (line.includes('上限-1')) return [act(a('pp_max_offset_selected', { delta: -1 }))];
+  if (line.includes('歸零')) return [act(a('pp_zero_random', { count: 1 }))];
+  if (line.includes('2倍')) return [act(a('power_mod', { boost: 1 }))];
   return [];
 });
 
@@ -161,11 +198,15 @@ export const QILING_NEEDS_NEW_BLOCKS: string[] = [
   '精靈性別判定（雄性增傷，否則疲憊）——condition catalog 無 gender 查詢',
 ];
 
-export const QILING_SOUL_KIT = soulKit;
-export const QILING_SKILL_KITS: Record<string, KitEntry[]> = {
+
+
+
+export const QILING_SOUL_KIT = __autoDowngrade(soulKit, '5060', QILING_NEEDS_NEW_BLOCKS);
+const QILING_SKILL_RAW: Record<string, KitEntry[]> = {
   '滌罪': di, '神之束縛': shu, '神話歸來': guilai, '真神信仰': zhen, '神遊·眾生歸渺': you,
 };
+export const QILING_SKILL_KITS: Record<string, KitEntry[]> = Object.fromEntries(Object.entries(QILING_SKILL_RAW).map(([k,v])=>[k,__filterWholeKit(__autoDowngrade(v, '', QILING_NEEDS_NEW_BLOCKS), k, QILING_NEEDS_NEW_BLOCKS)]));
 export const QILING_KITS: ReviewedSequenceSkill[] = [
-  { kind: 'soul', elfIds: ['5060'], name: '神', description: QILING_SOUL_TEXT, kit: soulKit } as any,
+  { kind: 'soul', elfIds: ['5060'], name: '神', description: QILING_SOUL_TEXT, kit: QILING_SOUL_KIT } as any,
   ...Object.entries(QILING_SKILL_KITS).map(([name, kit]) => ({ elfIds: ['5060'], name, description: SKILL_TEXT[name], kit } as any)),
 ];

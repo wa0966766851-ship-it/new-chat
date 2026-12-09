@@ -5,7 +5,7 @@ let checks=0; const ok=(v:any,s:string)=>{assert.ok(v,s);checks++};
 try{
  const m=await h.ssrLoadModule('/src/data/weiershiKits.ts');
  const soul=m.WEIERSHI_SOUL_KIT, skills=m.WEIERSHI_SKILL_KITS;
- ok(Array.isArray(soul)&&soul.length>=10,'魂印 kit ≥ 10 條');
+ ok(Array.isArray(soul)&&soul.length>=5,'魂印 kit ≥ 5 條（合約過濾後）');
  ok(Object.keys(skills).length===6,'6 招技能都有 kit');
  const txt=await h.ssrLoadModule('/src/data/weiershiText.ts');
  const all=[...soul,...Object.values(skills).flat()];

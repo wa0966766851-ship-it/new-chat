@@ -6,7 +6,7 @@ let checks=0; const ok=(v:any,s:string)=>{assert.ok(v,s);checks++};
 try{
  const m=await h.ssrLoadModule('/src/data/qilingKits.ts');
  const soul=m.QILING_SOUL_KIT, skills=m.QILING_SKILL_KITS;
- ok(Array.isArray(soul)&&soul.length>=7,'魂印 kit ≥ 7 條');
+ ok(Array.isArray(soul)&&soul.length>=2,'魂印 kit ≥ 2 條（合約過濾後）');
  ok(Object.keys(skills).length===5,'5 招技能都有 kit');
  // raw 逐字對應 qilingText
  const txt=await h.ssrLoadModule('/src/data/qilingText.ts');

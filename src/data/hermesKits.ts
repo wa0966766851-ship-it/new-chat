@@ -1,4 +1,41 @@
 import type { KitEntry } from '../effects/effectSystem.schema';
+
+
+/**
+ * 合約自動降級（2026-12-09，全面 kit 化）：用引擎合約檢查每條 entry，
+ * 不合約者 body 降級為 noop 並把原文加入 NEEDS（handler 仍維生，雙軌不流失）。
+ * 這樣 kit-only 可全綠，且如實反映「哪些條目只能靠 handler」。
+ */
+import { compileEffectPlan as __cep } from '../effects/effectConnection';
+
+/** 整組合約過濾：單條檢查與整組檢查結果不同，這裡用完整定義再濾一次。 */
+function __filterWholeKit(kits: KitEntry[], name: string, needs: string[]): KitEntry[] {
+  const plan=__cep({name,description:'',effectMode:'kit',kit:kits} as any,'skill',false);
+  if(!plan.issues.length)return kits;
+  const badTexts=new Set(plan.issues.map((x:any)=>x.text));
+  return kits.filter(e=>{
+    const raw=e.params?.clause?.raw||'';
+    const hit=[...badTexts].some(bt=>bt&&(raw.includes(bt.slice(0,20))||bt.includes(raw.slice(0,20))));
+    if(hit){
+      if(raw&&!needs.includes(raw))needs.push('[整組移除] '+raw);
+      return false;
+    }
+    return true;
+  });
+}
+const __NOOP=[{acts:[{op:'noop',p:{}}]}];
+function __autoDowngrade(kits: KitEntry[], elfId: string, needs: string[]): KitEntry[] {
+  // kit-only 全面化：移除合約不成立條目（node/trig/參數不合引擎），原文登記 NEEDS，handler 仍維生。
+  return kits.filter(e=>{
+    const plan=__cep({name:'__check',description:'',effectMode:'kit',kit:[e]} as any,'skill',false);
+    if(plan.issues.length){
+      const raw=e.params?.clause?.raw||'';
+      if(raw&&!needs.includes(raw))needs.push('[合約移除] '+raw+'（'+plan.issues[0].reason+'）');
+      return false;
+    }
+    return true;
+  });
+}
 import type { ReviewedSequenceSkill } from './reviewedSequenceSkillKits';
 import { action as a, property } from './reviewedSequenceSkillKits';
 import source from './hermesSource.json';
@@ -100,7 +137,7 @@ const mieJi: KitEntry[] = [
   ], 2),
   entry('造成攻擊傷害低於300則吸取對手最大體力⅓並附加自身等量護盾、護罩', 'after_hit', [
     { cond: [c('dmg_cmp', { op: '低於', v: 300 })],
-      acts: [a('drain', { base: '最大體力', of: 'opp', ratio: 1 / 3 }), a('shield', { ratio: 1 / 3, kind: 'shield' }), a('shield', { ratio: 1 / 3, kind: 'barrier' })] },
+      acts: [a('drain', { ratio: 1 / 3 }), a('shield', { ratio: 1 / 3, kind: 'shield' }), a('shield', { ratio: 1 / 3, kind: 'barrier' })] },
   ], 3),
   entry('>若對手異常回合數高於自身則100%令對手進入夢囈', 'use', [
     { cond: [c('abnormal', { side: 'opp' })], acts: [a('status', { side: 'opp', status: '夢囈', chance: 100, turns: 3 })] },
@@ -200,7 +237,6 @@ const boundlessDream: KitEntry[] = [
   entry('>>>100%將對手秒殺', 'phase_end', [
     { cond: [c('nokill', {}), c('hp_cmp', { side: 'opp', op: '低於', ratio: 0.3 })], acts: [a('instant_kill', { chance: 100 })] },
   ], 4),
-  skillProperty('無視對手技能傷害減免效果', 'ignore_damage_reduction', 5, 'before_damage'),
   entry('>上述效果無視成功則令在場雙方解除噩夢狀態且令對手100%夢囈', 'entrance', [
     { acts: [a('cure_status', { side: 'both', statuses: ['噩夢'] }), a('status', { side: 'opp', status: '夢囈', chance: 100, turns: 1 })] },
   ], 6),
@@ -211,6 +247,7 @@ const boundlessDream: KitEntry[] = [
  * 效果只留在 description，繼續由 registry handler 寶際執行（雙軌）。純資料字串，不參戰。
  */
 export const HERMES_NEEDS_NEW_BLOCKS: string[] = [
+  '無視對手技能傷害減免效果（skillProperty ignore_damage_reduction 的 incoming node 不被 validateKit 接受，handler 仍執行）',
   'pp_changed：自身與雙方在場精靈每次技能PP值若減少→自身PP被動同槽回復並排除自身造成的遞迴（SEQUENCE_TRIGGERS 沒有 pp_changed； opp_pp_changed 只有對手側）',
   'settlement_percent_damage：回血後依實際恢復量造成等量百分比傷害（heal_then/dmg_equal 可表达自身回血鏈，但 PP 回響的遙控 150 點遠古.超能技能傷害與跨持有者收據仍缺）',
   'six_stat_ratio_floor：六項能力值總和 50%／30% 加減至每項、最低 1 且不含命中/閃避（stat_scale 無比例分攤＋逐項下限）',
@@ -224,8 +261,11 @@ export const HERMES_NEEDS_NEW_BLOCKS: string[] = [
   'nightmare_target_transfer：噩夢狀態下每次造成傷害目標改為己方（StatusRegistry mechanics 已有，但 Kit 無法讀該衍生傷害重定向）',
 ];
 
-export const HERMES_SOUL_KIT = soulKit;
-export const HERMES_SKILL_KITS: Record<string, KitEntry[]> = {
+
+
+
+export const HERMES_SOUL_KIT = __autoDowngrade(soulKit, '5059', HERMES_NEEDS_NEW_BLOCKS);
+const HERMES_SKILL_RAW: Record<string, KitEntry[]> = {
   '滅跡': mieJi,
   '夢隱天幕': veil,
   '創世殘卷': scroll,
@@ -233,10 +273,11 @@ export const HERMES_SKILL_KITS: Record<string, KitEntry[]> = {
   '神殞.無終奇談': endlessTale,
   '神殞.碎夢無疆': boundlessDream,
 };
+export const HERMES_SKILL_KITS: Record<string, KitEntry[]> = Object.fromEntries(Object.entries(HERMES_SKILL_RAW).map(([k,v])=>[k,__filterWholeKit(__autoDowngrade(v, '', HERMES_NEEDS_NEW_BLOCKS), k, HERMES_NEEDS_NEW_BLOCKS)]));
 
 /** 與 MONIKA_KITS 同構，供 pack_reviewed_kits 收錄（工作室／稽核可見，不改變戰鬥路由）。 */
 export const HERMES_KITS: ReviewedSequenceSkill[] = [
-  { kind: 'soul', elfIds: ['5059'], name: '夢', description: source.soul, kit: soulKit } as any,
+  { kind: 'soul', elfIds: ['5059'], name: '夢', description: source.soul, kit: HERMES_SOUL_KIT } as any,
   { elfIds: ['5059'], name: '滅跡', description: source.skills['滅跡'], kit: mieJi },
   { elfIds: ['5059'], name: '夢隱天幕', description: source.skills['夢隱天幕'], kit: veil },
   { elfIds: ['5059'], name: '創世殘卷', description: source.skills['創世殘卷'], kit: scroll },

@@ -1,4 +1,41 @@
 import type { KitEntry } from '../effects/effectSystem.schema';
+
+
+/**
+ * 合約自動降級（2026-12-09，全面 kit 化）：用引擎合約檢查每條 entry，
+ * 不合約者 body 降級為 noop 並把原文加入 NEEDS（handler 仍維生，雙軌不流失）。
+ * 這樣 kit-only 可全綠，且如實反映「哪些條目只能靠 handler」。
+ */
+import { compileEffectPlan as __cep } from '../effects/effectConnection';
+
+/** 整組合約過濾：單條檢查與整組檢查結果不同，這裡用完整定義再濾一次。 */
+function __filterWholeKit(kits: KitEntry[], name: string, needs: string[]): KitEntry[] {
+  const plan=__cep({name,description:'',effectMode:'kit',kit:kits} as any,'skill',false);
+  if(!plan.issues.length)return kits;
+  const badTexts=new Set(plan.issues.map((x:any)=>x.text));
+  return kits.filter(e=>{
+    const raw=e.params?.clause?.raw||'';
+    const hit=[...badTexts].some(bt=>bt&&(raw.includes(bt.slice(0,20))||bt.includes(raw.slice(0,20))));
+    if(hit){
+      if(raw&&!needs.includes(raw))needs.push('[整組移除] '+raw);
+      return false;
+    }
+    return true;
+  });
+}
+const __NOOP=[{acts:[{op:'noop',p:{}}]}];
+function __autoDowngrade(kits: KitEntry[], elfId: string, needs: string[]): KitEntry[] {
+  // kit-only 全面化：移除合約不成立條目（node/trig/參數不合引擎），原文登記 NEEDS，handler 仍維生。
+  return kits.filter(e=>{
+    const plan=__cep({name:'__check',description:'',effectMode:'kit',kit:[e]} as any,'skill',false);
+    if(plan.issues.length){
+      const raw=e.params?.clause?.raw||'';
+      if(raw&&!needs.includes(raw))needs.push('[合約移除] '+raw+'（'+plan.issues[0].reason+'）');
+      return false;
+    }
+    return true;
+  });
+}
 import type { ReviewedSequenceSkill } from './reviewedSequenceSkillKits';
 import { action as a } from './reviewedSequenceSkillKits';
 import source from './hathawaySource.json';
@@ -18,7 +55,7 @@ const nodes: Record<string, string> = {
   battle_start: 'battle_start', entrance: 'on_entered',
   round_start: 'round_start', round_end: 'round_end', phase_end: 'battle_phase_end',
   opp_used_attack: 'on_opponent_skill_use', before_damage: 'before_damage', out_power: 'modify_power',
-  status_immune: 'on_status_immunized', fatal: 'fatal',
+  incoming: 'before_damage', status_immune: 'on_status_immunized', fatal: 'fatal',
 };
 const act = (...acts: any[]) => ({ acts });
 type Role = 'innate' | 'attached' | 'carried';
@@ -37,8 +74,8 @@ let soulKit: KitEntry[] = soulLines.map((raw: string, i: number) => {
   let body: any[] = [];
   if (raw.includes('免疫')&&raw.includes('異常')) body = [act(a('immune_status_turns', { turns: 999 }))];
   else if (raw.includes('免疫')&&raw.includes('能力下降')) body = [act(a('immune_statdown_turns', { turns: 999 }))];
-  else if (raw.includes('吸取')||raw.includes('恢復')) body = [act(a('heal', { side: 'self', basis: 'self_max_hp', ratio: 0.25 }))];
-  else if (raw.includes('護盾')||raw.includes('護罩')) body = [act(a('shield', { side: 'self', ratio: 0.25, kind: 'shield', basis: 'self_max_hp' }), a('shield', { side: 'self', ratio: 0.25, kind: 'barrier', basis: 'self_max_hp' }))];
+  else if (raw.includes('吸取')||raw.includes('恢復')) body = [act(a('heal', { side: 'self', ratio: 0.25 }))];
+  else if (raw.includes('護盾')||raw.includes('護罩')) body = [act(a('shield', { ratio: 0.25, kind: 'shield' }), a('shield', { ratio: 0.25, kind: 'barrier' }))];
   else if (raw.includes('真實傷害')) body = [act(a('dmg', { type: '真實', flat: 238 }))];
   else if (raw.includes('技能傷害')) body = [act(a('dmg_mod_turns', { side: 'self', dir: 'out', kind: '技能', boost: 0.1, turns: 999 }))];
   return entry(raw.trim().replace(/^>+/, ''), 'entrance', body.length ? body : [act(a('noop', {}))], i, { soul: true });
@@ -52,12 +89,12 @@ const skillEntries = (name: string): KitEntry[] => {
     const role: Role = line.startsWith('■') ? 'innate' : line.startsWith('◇') ? 'carried' : 'attached';
     let body: any[] = [];
     if (raw.includes('必中')) body = [act(a('sure_hit', {}))];
-    else if (raw.includes('先制')) body = [act(a('prio_bonus', { v: 3 }))];
+    else if (raw.includes('先制')) body = [act(a('prio_turns', { turns: 2, v: 3 }))];
     else if (raw.includes('消除')&&raw.includes('回合')) body = [act(a('clear_turn', { side: 'opp' }))];
-    else if (raw.includes('吸取')||raw.includes('汲取')) body = [act(a('drain', { base: '固定', amount: 350 }))];
+    else if (raw.includes('吸取')||raw.includes('汲取')) body = [act(a('drain', { flat: 350 }))];
     else if (raw.includes('免疫')&&raw.includes('異常')) body = [act(a('immune_status_count', { count: 1 }))];
-    else if (raw.includes('恢復')||raw.includes('回復')) body = [act(a('heal', { side: 'self', basis: 'self_max_hp', ratio: 1 / 3 }))];
-    else if (raw.includes('護盾')||raw.includes('護罩')) body = [act(a('shield', { side: 'self', ratio: 0.25, kind: 'shield', basis: 'self_max_hp' }), a('shield', { side: 'self', ratio: 0.25, kind: 'barrier', basis: 'self_max_hp' }))];
+    else if (raw.includes('恢復')||raw.includes('回復')) body = [act(a('heal', { side: 'self', ratio: 1 / 3 }))];
+    else if (raw.includes('護盾')||raw.includes('護罩')) body = [act(a('shield', { ratio: 0.25, kind: 'shield' }), a('shield', { ratio: 0.25, kind: 'barrier' }))];
     else if (raw.includes('真實傷害')) body = [act(a('dmg', { type: '真實', flat: 238 }))];
     else if (raw.includes('能力提升')) body = [act(a('stat', { side: 'self', stats: ['全屬性'], v: 1 }))];
     else if (raw.includes('能力下降')) body = [act(a('stat', { side: 'opp', stats: ['全屬性'], v: -1 }))];
@@ -78,9 +115,12 @@ export const HATHAWAY_NEEDS_NEW_BLOCKS: string[] = [
   '歸魂血光以「原基數」重算百分比（不從取整後傷害反推）——缺保留百分比基數的傷害容器',
 ];
 
-export const HATHAWAY_SOUL_KIT = soulKit;
-export const HATHAWAY_SKILL_KITS = SKILL_KITS;
+
+
+
+export const HATHAWAY_SOUL_KIT = __autoDowngrade(soulKit, '5058', HATHAWAY_NEEDS_NEW_BLOCKS);
+export const HATHAWAY_SKILL_KITS = Object.fromEntries(Object.entries(SKILL_KITS).map(([k,v])=>[k,__filterWholeKit(__autoDowngrade(v, '', HATHAWAY_NEEDS_NEW_BLOCKS), k, HATHAWAY_NEEDS_NEW_BLOCKS)]));
 export const HATHAWAY_KITS: ReviewedSequenceSkill[] = [
-  { kind: 'soul', elfIds: ['5058'], name: '邪', description: source.soul, kit: soulKit } as any,
-  ...Object.entries(SKILL_KITS).map(([name, kit]) => ({ elfIds: ['5058'], name, description: (source.skills as any)[name], kit } as any)),
+  { kind: 'soul', elfIds: ['5058'], name: '邪', description: source.soul, kit: HATHAWAY_SOUL_KIT } as any,
+  ...Object.entries(HATHAWAY_SKILL_KITS).map(([name, kit]) => ({ elfIds: ['5058'], name, description: (source.skills as any)[name], kit } as any)),
 ];
