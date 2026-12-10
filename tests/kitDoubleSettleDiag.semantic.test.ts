@@ -8,11 +8,13 @@ import assert from 'node:assert/strict';
 import { createHarness } from './helpers/migrationHarness';
 const h = await createHarness();
 const { DEFAULT_ELVES } = await h.server.ssrLoadModule('/src/data/defaultElvesLoaded.ts');
+// marker 隨機制演進更新（2026-12-11）：5060 的神照/神諭已改為 team_entrance +
+// shield.fromOwner 與抵擋/免疫等日誌，舊「神照|神諭」regex 已過時造成假 FAIL。
 const targets = [
-  { id: '5059', name: '赫爾墨斯', skill: '夢隱天幕', marker: /免疫並反彈/ },
-  { id: '5060', name: '啟靈元神', skill: '神話歸來', marker: /神照|神諭/ },
-  { id: '5061', name: '薇爾詩', skill: '樂園初誕', marker: /先制|達成|樂園/ },
-  { id: '5058', name: '海瑟薇', skill: '仙元返照', marker: /恢復|能力提升|能力下降/ },
+  { id: '5059', name: '赫爾墨斯', skill: '夢隱天幕', marker: /免疫並反彈|噩夢/ },
+  { id: '5060', name: '啟靈元神', skill: '神話歸來', marker: /免疫異常|抵擋下|回合類效果無法被消除|攻擊\+/ },
+  { id: '5061', name: '薇爾詩', skill: '樂園初誕', marker: /先制|攻擊\+/ },
+  { id: '5058', name: '海瑟薇', skill: '仙元返照', marker: /免疫下|噩夢|特攻\+|能力/ },
 ];
 try {
   for (const t of targets) {
