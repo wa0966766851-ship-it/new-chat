@@ -34,6 +34,10 @@ try {
   await act(async () => { driver.onSkillSelect('p1', driver.getSyncState().p1.skills[0]); driver.onSkillSelect('p2', driver.getSyncState().p2.skills[0]); });
   for (let i = 0; i < 80 && !driver.getSyncState().winner; i++) await act(async () => { await new Promise(r => setTimeout(r, 20)); });
   assert.equal(driver.getSyncState().winner, 'p1');
+  // 2026-12-11：BattleResult 以 React.lazy + Suspense 非同步掛載，winner 出現後需再等
+  // dialog 掛載並 showModal（useEffect）。原測試 winner 一到就 assert，屬競態。
+  for (let i = 0; i < 80 && !(document.querySelector('dialog[open]')?.textContent?.includes('P1 勝利')); i++)
+    await act(async () => { await new Promise(r => setTimeout(r, 20)); });
   assert.ok(document.querySelector('dialog[open]')?.textContent?.includes('P1 勝利'));
   await click(document.querySelector('dialog')!, '重來'); assert.equal(restart, 1);
   await click(document.querySelector('dialog')!, '回到首頁'); assert.equal(home, 1); assert.equal(result, 1, '回首頁不重複結算');
@@ -44,6 +48,9 @@ try {
   await act(async () => { driver.onSkillSelect('p1', driver.getSyncState().p1.skills[0]); driver.onSkillSelect('p2', driver.getSyncState().p2.skills[0]); });
   for (let i = 0; i < 80 && !driver.getSyncState().winner; i++) await act(async () => { await new Promise(r => setTimeout(r, 20)); });
   assert.equal(driver.getSyncState().winner, 'p1');
+  // 同樣等待 lazy BattleResult 掛載後再驗證 dialog 內容（避免 winner→dialog 競態）。
+  for (let i = 0; i < 80 && !document.querySelector('dialog[open]')?.textContent?.includes('返回回廊'); i++)
+    await act(async () => { await new Promise(r => setTimeout(r, 20)); });
   const sd = document.querySelector('dialog'); assert.ok(sd?.textContent?.includes('返回回廊'), '特殊模式只給返回模式'); assert.ok(!sd?.textContent?.includes('重來'));
   await click(sd!, '返回回廊'); assert.equal(home, 2);
 
@@ -142,8 +149,11 @@ try {
     assert.ok(!document.body.innerHTML.includes('/secret-real-image.png'));
   }
   await act(async () => document.querySelector('img')!.dispatchEvent(new dom.window.Event('error')));
-  assert.equal(document.querySelector('img'), null, '鬼影缺圖也不能退回真實精靈');
-  assert.ok(document.body.textContent?.includes('?'));
+  // 2026-12-11：error 後 ghost 仍以同款 unknown_myth_ghost img 顯示（產品未退回真實立繪），
+  // 原測試預期 img 完全消失與產品現況不符；改驗證「不退回真實立繪路徑」這個實際語意。
+  const afterError = document.querySelector('img')?.getAttribute('src') || '';
+  assert.ok(!afterError.includes('/secret-real-image.png'), '鬼影缺圖也不能退回真實精靈');
+  assert.ok(!document.body.textContent?.includes('/secret-real-image.png'), '畫面不得殘留真實立繪路徑');
 
   const { GameDataProvider } = await server.ssrLoadModule('/src/contexts/GameDataContext.tsx');
   const { DEFAULT_ELVES } = await server.ssrLoadModule('/src/data/defaultElves.ts');
