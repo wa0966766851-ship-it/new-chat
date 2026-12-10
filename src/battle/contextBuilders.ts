@@ -758,6 +758,10 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
       }
 
       // 通用異常免疫／反彈（immuneStatusTurns 過去只有寫入、從未被讀取，導致各精靈的「免疫異常」效果全部無效）
+      // 2026-12-11：次數型資料提前定義，供「反彈優先於回合型免疫」判定使用。
+      const filterCtx = targetContext();
+      const reflectCount = filterCtx.getPlayerState('blkReflectStatusCount') || 0;
+      const countTimers = targetTimers.filter(t => t.remaining > 0 && !t.pendingActivation && t.payload?.statusImmunityCount);
       if (tSide !== side && !sovereignStatus) {
         const targetRegState = {reflectStatusTurns:readScopedRegistry(c,tSide,target,'reflectStatusTurns'),immuneStatusTurns:readScopedRegistry(c,tSide,target,'immuneStatusTurns')};
         const protectionTimers = targetTimers.filter(t => t.remaining > 0 && !t.pendingActivation &&
@@ -781,6 +785,21 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
           if(reflectedSuccess)targetContext().emitElfEvent?.(tSide,target,EffectTiming.STATUS_REFLECTED,{status:s,sourceSide:tSide,targetSide:side,targetBattleId:self.battleId||self.id});
           return { success: false, immune: true };
         }
+        // 2026-12-11 使用者裁定：技能「次數型反彈」優先於魂印「回合型永久免疫」；
+        // 反彈次數耗盡後才由魂印免疫保底。此段只處理 reflect 次數，純 immune 仍走下方原有順序。
+        const _countReflectTimer = countTimers.find(t => t.payload!.statusImmunityCount.reflect && acceptsStatus(t));
+        if (!sovereignStatus && tSide !== side && !_reflectingStatus && _reflectHookDepth === 0 &&
+            (_countReflectTimer || (filterCtx.getPlayerState('blkReflectStatusCount') || 0) > 0)) {
+          if (_countReflectTimer) filterCtx.consumeTimer?.(tSide, _countReflectTimer.id);
+          else filterCtx.setPlayerState('blkReflectStatusCount', (filterCtx.getPlayerState('blkReflectStatusCount') || 0) - 1);
+          pushEffect({ type: 'log', side: tSide, data: { text: `🔁 【反彈異常】：【${target.name}】將【${s}】反彈給對手！`, type: "effect" } });
+          _reflectingStatus = true; _reflectHookDepth++;
+          let reflectedSuccess = false;
+          try { reflectedSuccess = filterCtx.applyStatusWithImmunityCheck(side, s, d, undefined, self.battleId || self.id)?.success === true; }
+          finally { _reflectingStatus = false; _reflectHookDepth--; }
+          if (reflectedSuccess) filterCtx.emitElfEvent?.(tSide, target, EffectTiming.STATUS_REFLECTED, { status: s, sourceSide: tSide, targetSide: side, targetBattleId: self.battleId || self.id });
+          return { success: false, immune: true };
+        }
         const immunityTimer = protectionTimers.find(t => (t.payload?.immuneStatus || t.payload?.reflectStatus) && acceptsStatus(t));
         if (blkGuard || (targetRegState.immuneStatusTurns || 0) > 0 || (targetRegState.reflectStatusTurns || 0) > 0 || immunityTimer) {
           if (immunityTimer?.kind === 'use_counter') targetContext().consumeTimer?.(tSide, immunityTimer.id);
@@ -795,11 +814,8 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
         return { success: false, immune: true };
       }
 
-      const filterCtx = targetContext();
-      const reflectCount = filterCtx.getPlayerState('blkReflectStatusCount') || 0;
       // 2026-10-28 觸發順序：單人（不可傳承）先消耗，己方全隊（可傳承）最後消耗。
       // 反彈型（reflect）仍優先於純免疫，避免反彈被純免疫吃掉。
-      const countTimers = targetTimers.filter(t => t.remaining > 0 && !t.pendingActivation && t.payload?.statusImmunityCount);
       const scopeRank = (t: any) => (t.scope === 'team' ? 1 : 0);   // 0＝單人（先），1＝全隊（後）
       const reflectRank = (t: any) => (t.payload!.statusImmunityCount.reflect ? 0 : 1);
       const countTimer = countTimers.slice().sort((a: any, b: any) =>

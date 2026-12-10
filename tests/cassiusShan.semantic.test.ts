@@ -604,10 +604,12 @@ try {
     });
     await check(`${side} 山神守護：技能使用後令對手1回合內技能附加效果失效（11/02：只要持有山神守護即生效；對照無魂印則不失效）`, async () => {
       const foeSk = [h.wait(), petrify(3), buff];
-      const r = await cast(side, { picks: [[5, 0], [5, 1], [5, 2]], soul: true, foeSkills: foeSk, foeSpeed: 5000, selfMod: guardMod });
+      // 2026-12-11：失效是「技能使用後」掛起，故玩家需先手（foeSpeed 低）才能在對手 buff 前生效；
+      // 原 foeSpeed:5000（對手先手）下失效必然晚於對手 buff，屬測試情境與機制時點衝突，非 code bug。
+      const r = await cast(side, { picks: [[5, 0], [5, 1], [5, 2]], soul: true, foeSkills: foeSk, foeSpeed: 100, selfMod: guardMod });
       assert.equal(stage(last(r.hist).opp, '攻擊'), 0, '對手附加效果失效，+1 未生效');
       assert.ok(!h.statuses(last(r.hist).self).includes('石化'), '對手石化咒的附加效果同樣失效（身上無被取消的異常，替代規則仍生效）');
-      const ctrl = await cast(side, { picks: [[5, 0], [5, 0], [5, 2]], soul: false, foeSkills: foeSk, foeSpeed: 5000, selfMod: guardMod });
+      const ctrl = await cast(side, { picks: [[5, 0], [5, 0], [5, 2]], soul: false, foeSkills: foeSk, foeSpeed: 100, selfMod: guardMod });
       assert.equal(stage(last(ctrl.hist).opp, '攻擊'), 1, '對照：無魂印（無山神守護替代規則）時對手附加效果正常');
     });
   }
