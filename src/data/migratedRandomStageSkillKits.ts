@@ -19,7 +19,7 @@ export const MIGRATED_RANDOM_STAGE_SKILL_KITS:ReviewedSequenceSkill[]=[{
       {acts:[a('stat_steal_random',{count:3,v:1})]},
       {live:true,cond:[{c:'stage_all',p:{side:'opp',kind:'down',neg:true},label:'執行後並非全部六項下降'}],acts:[a('switch_lock',{side:'opp',turns:2,next:true})]},
     ]})]}],3),
-    sequence(raw[4],[{acts:[a('dmg_mod_turns',{side:'opp',dir:'taken',kind:'',boost:1.5,turns:2,next:true})]}],4),
+    sequence(raw[4],[{acts:[a('dmg_mod_turns',{side:'opp',dir:'taken',kind:'技能',boost:1.5,turns:2,next:true})]}],4),
     sequence(raw[5],[{acts:[a('prio_turns',{turns:2,v:2})]}],5),
   ],
 }];

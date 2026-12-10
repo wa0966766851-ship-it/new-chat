@@ -1,7 +1,7 @@
-﻿// arena_12 無為龍者：魂印「無為之境」＋五技能 真 Kit
+// arena_12 無為龍者：魂印「無為之境」＋五技能 真 Kit
 // （DSH 20261018 第十六批 legacyWrapped 拆解；同精靈整批轉換＝規則3.4）。
 // 核心機制：
-//   萬相乖離——以 0 PP 使用技能時必定命中、強制執行命中效果，並「依序永久取消下一條尚未取消的觸發條件」
+//   萬相乖離——以 0 PP 使用技能時必定命中、強制執行技能中的固有效果、命中效果，並「依序永久取消下一條尚未取消的觸發條件」
 //     且本技能威力 +50（六項全消後不再增威）。以資源印記 wuweiCancelled（層 0..6，下場清除）記錄已取消數，
 //     無相諦內六條觸發條件各自帶 cond（已取消數 < N）守衛；威力由 modify_power 讀層數。
 //   無為——未使用技能的回合結束時，依技能條件消耗該技能全部 PP 觸發對應效果（各技能 ◇ 句）。
@@ -20,7 +20,7 @@ const notCancelled = (n: number) => c('mark_count', { side: 'self', id: 'wuweiCa
 // 「已取消數 >= N」：該條件已被永久取消，改為無條件執行。
 const cancelled = (n: number) => c('mark_count', { side: 'self', id: 'wuweiCancelled', op: '不低於', amount: n }, '萬相乖離已取消此條（>=' + n + '）');
 
-const SOUL_RAW = '戰鬥開始時，自身所有能力值變為全部能力值之和的一半。使用技能不受 PP 限制；技能使用後，不扣除固定 PP，改為互換該技能的目前 PP 與已損失 PP。以非 0 PP 使用技能時，解除自身異常狀態並免疫下一次異常狀態；以 0 PP 使用時必定命中、強制執行命中效果並觸發【萬相乖離】。未使用技能的回合結束時，依技能條件觸發【無為】效果。';
+const SOUL_RAW = '戰鬥開始時，自身所有能力值變為全部能力值之和的一半。使用技能不受 PP 限制；技能使用後，不扣除固定 PP，改為互換該技能的目前 PP 與已損失 PP。以非 0 PP 使用技能時，解除自身異常狀態並免疫下一次異常狀態；以 0 PP 使用時必定命中、強制執行技能中的固有效果、命中效果並觸發【萬相乖離】。未使用技能的回合結束時，依技能條件觸發【無為】效果。';
 
 export const MIGRATED_ARENA12_WUWEI_SOUL_KIT = {
   kind: 'soul' as const,
@@ -48,7 +48,7 @@ export const MIGRATED_ARENA12_WUWEI_SOUL_KIT = {
       ] },
     ], 3),
     // 以 0 PP 使用技能：必定命中＋強制命中效果＋觸發萬相乖離（累計取消數）
-    entry('before_skill', 'before_skill', '以 0 PP 使用時必定命中、強制執行命中效果並觸發【萬相乖離】', [
+    entry('before_skill', 'before_skill', '以 0 PP 使用時必定命中、強制執行技能中的固有效果、命中效果並觸發【萬相乖離】', [
       { cond: [c('selected_pp', { side: 'self', op: '不高於', amount: 0 }, '以0PP使用技能')], acts: [
         a('sure_hit_force', {}),
         a('resource_mark_add', { id: 'wuweiCancelled', name: '萬相乖離', displayChar: '離', unit: '層', side: 'self', scope: 'elf', persistsOffField: false, amount: 1, maxCount: 6, description: '已取消的觸發條件數（每層使無相諦威力+50）' }),

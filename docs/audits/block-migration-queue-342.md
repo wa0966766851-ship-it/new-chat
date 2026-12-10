@@ -1,7 +1,7 @@
 # 本批342份效果定義追蹤
 
 固定任務開始時的342份來源；新增可轉換候選不移出本表，不將解析率當成實裝率。正常／失敗／P1P2／場下／期限及傷害分類均須有情境證據才可驗收。
-待補定義196，候選待驗79，原文已變16，來源缺失51；本表未授予整份語意通過。
+待補定義192，候選待驗77，原文已變22，來源缺失51；本表未授予整份語意通過。
 
 | # | ID | 精靈 | 效果 | 狀態 | 未解分支數 |
 |---:|---|---|---|---|---:|
@@ -84,7 +84,7 @@
 | 77 | 5009 | 誑獅魔軀.魔獅迪露 | 辟冥·鎮獄斷 | needs-definition | 6 |
 | 78 | 5000 | 聖靈譜尼 | 神 | missing-source | 0 |
 | 79 | 5000 | 聖靈譜尼 | 神靈之觸 | candidate-unverified | 0 |
-| 80 | 5000 | 聖靈譜尼 | 聖光吟誦 | needs-definition | 1 |
+| 80 | 5000 | 聖靈譜尼 | 聖光吟誦 | source-changed | 1 |
 | 81 | 5000 | 聖靈譜尼 | 神聖復甦 | needs-definition | 1 |
 | 82 | 5000 | 聖靈譜尼 | 光榮之夢 | needs-definition | 1 |
 | 83 | 5000 | 聖靈譜尼 | 神靈救世光 | needs-definition | 1 |
@@ -140,14 +140,14 @@
 | 133 | 5011 | 星光·麗莎布布 | 星光·粉末擊打 | needs-definition | 1 |
 | 134 | 5011 | 星光·麗莎布布 | 星光·捨身撞擊 | needs-definition | 1 |
 | 135 | 5012 | 冰魄·柯爾德 | 冰 | missing-source | 0 |
-| 136 | 5012 | 冰魄·柯爾德 | 傲視千川 | candidate-unverified | 0 |
+| 136 | 5012 | 冰魄·柯爾德 | 傲視千川 | source-changed | 0 |
 | 137 | 5012 | 冰魄·柯爾德 | 凝寒止喧 | needs-definition | 2 |
 | 138 | 5012 | 冰魄·柯爾德 | 冰天花葬 | needs-definition | 3 |
 | 139 | 5012 | 冰魄·柯爾德 | 王·蒼銀之棺 | needs-definition | 4 |
 | 140 | 5012 | 冰魄·柯爾德 | 王·霜祲霞罰 | needs-definition | 2 |
 | 141 | 5012 | 冰魄·柯爾德 | 霜凍之錮 | needs-definition | 1 |
 | 142 | 5013 | 柯爾霍德 | 凕 | missing-source | 0 |
-| 143 | 5013 | 柯爾霍德 | 寒淵之殤 | candidate-unverified | 0 |
+| 143 | 5013 | 柯爾霍德 | 寒淵之殤 | source-changed | 0 |
 | 144 | 5013 | 柯爾霍德 | 蒼白冥步 | needs-definition | 1 |
 | 145 | 5013 | 柯爾霍德 | 寒夜未央 | needs-definition | 1 |
 | 146 | 5013 | 柯爾霍德 | 王·夜予寒吟 | needs-definition | 4 |
@@ -179,7 +179,7 @@
 | 172 | 5017 | 人皇·帝辛 | 九鼎震八荒 | needs-definition | 4 |
 | 173 | 5018 | 蟲后·奧佩婭 | 后 | missing-source | 0 |
 | 174 | 5018 | 蟲后·奧佩婭 | 毒噬魂絲 | needs-definition | 2 |
-| 175 | 5018 | 蟲后·奧佩婭 | 蟲群庇護 | needs-definition | 1 |
+| 175 | 5018 | 蟲后·奧佩婭 | 蟲群庇護 | source-changed | 1 |
 | 176 | 5018 | 蟲后·奧佩婭 | 蟲后之冠 | needs-definition | 4 |
 | 177 | 5018 | 蟲后·奧佩婭 | 王.噬心毒蝕 | needs-definition | 2 |
 | 178 | 5018 | 蟲后·奧佩婭 | 王·鏽腑喰心 | needs-definition | 4 |
@@ -250,7 +250,7 @@
 | 243 | 5026 | 無序.墜星 | 豪邁 / 投石者 | missing-source | 0 |
 | 244 | 5026 | 無序.墜星 | 無序星魂使徒 | missing-source | 0 |
 | 245 | 5026 | 無序.墜星 | 自然石之力-S | needs-definition | 1 |
-| 246 | 5026 | 無序.墜星 | 四象崩壞砲 | needs-definition | 3 |
+| 246 | 5026 | 無序.墜星 | 四象崩壞砲 | source-changed | 1 |
 | 247 | 5026 | 無序.墜星 | 飛行石之力-S | candidate-unverified | 0 |
 | 248 | 5026 | 無序.墜星 | 機械石之力-S | candidate-unverified | 0 |
 | 249 | 5026 | 無序.墜星 | 地面石之力-S | candidate-unverified | 0 |
@@ -322,7 +322,7 @@
 | 315 | arena_12 | 無為龍者 | 百法拜 | needs-definition | 3 |
 | 316 | arena_12 | 無為龍者 | 十玄釋 | needs-definition | 3 |
 | 317 | arena_12 | 無為龍者 | 孑身誡 | needs-definition | 4 |
-| 318 | arena_12 | 無為龍者 | 無相諦 | needs-definition | 6 |
+| 318 | arena_12 | 無為龍者 | 無相諦 | source-changed | 5 |
 | 319 | arena_13 | 龍錄天鋒 | 專屬特性 | missing-source | 0 |
 | 320 | arena_13 | 龍錄天鋒 | 鋒毫浸血雨 | needs-definition | 6 |
 | 321 | arena_13 | 龍錄天鋒 | 艷羅劍典 | needs-definition | 3 |

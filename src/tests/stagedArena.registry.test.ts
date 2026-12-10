@@ -77,8 +77,16 @@ for (const e of STAGED_ARENA_ELVES) {
   const { MIGRATED_ARENA16_MONSTER_SKILL_KIT } = await import('../data/migratedArena16MonsterKit');
   const migrated = [...MIGRATED_ARENA16_SKILL_KITS, ...MIGRATED_ARENA13_SKILL_KITS, ...MIGRATED_POWER_TIMING_SKILL_KITS,
     ...MIGRATED_ARENA12_SKILL_KITS, ...MIGRATED_ARENA13_FENGHAO_SKILL_KIT, ...MIGRATED_ARENA16_YOUMO_SKILL_KIT, ...MIGRATED_ARENA16_AIDA_SKILL_KIT, ...MIGRATED_ARENA16_YARAN_SKILL_KIT, ...MIGRATED_ARENA16_MONSTER_SKILL_KIT].filter(k => k.elfIds.includes(e.id));
-  for (const s of e.skills) assert.ok(STAGED_ARENA_SKILLS[s.name]
-    || migrated.some(k => k.name === s.name && k.description === s.description), s.name);
+  for (const s of e.skills) {
+    // 原始資料保留欄位行；Kit 描述不再重複顯示威力／PP，先驗證該行的數字確實來自技能欄位。
+    const description = s.description.split('\n').filter(line => {
+      const m = line.match(/^■ 威力 (\d+)、PP (\d+)$/);
+      if (!m) return true;
+      assert.equal(Number(m[1]), s.power); assert.equal(Number(m[2]), s.maxPp);
+      return false;
+    }).join('\n');
+    assert.ok(STAGED_ARENA_SKILLS[s.name] || migrated.some(k => k.name === s.name && k.description === description), s.name);
+  }
 }
 assert.equal(invertPP(1, 8), 7);
 assert.equal(wuweiPower(0, 6, false), 470);

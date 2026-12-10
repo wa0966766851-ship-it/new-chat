@@ -2987,7 +2987,7 @@ case 'switch': {
         blkIgnoreLimit: false, blkIgnoreBlock: false, blkIgnoreShield: false, ignoreDamageLimitThisAction: false, fixedTypeMultThisAction: 0,
         ignoreAttackImmunityThisAction: false, ignoreShieldThisAction: false, ignoreOppBuffThisAction: false, oppBoostAsDropThisAction: false, oppPriorityCeiling: null, selfDropIgnoredThisAction: false,
         selfDropAsOppDropThisAction: false, selfDownAsUpThisAction: false, noResistedThisAction: false, mercyThisAction: false, blkAtkSpatkSum: false, blkAtkSpAtkSum: false,ignoreDamageConversionThisAction:false,ignoreDamageReductionThisAction:false,
-        grantStabThisAction: false, minimumTypeMultiplierThisAction: undefined, skillRecalculationUsedThisAction: false, skillRecalculationRequest: undefined, forceHitEffectsThisAction: false, forcedHitThisAction: false,
+        grantStabThisAction: false, minimumTypeMultiplierThisAction: undefined, skillPowerChangedThisAction: false, forceHitReplayDoneThisAction: false, skillRecalculationUsedThisAction: false, skillRecalculationRequest: undefined, forceHitEffectsThisAction: false, forcedHitThisAction: false,
         blkStageAsBoost: 0, blkTypeOverrideCurrentAction: false, critAsHitForcedThisAction: false, forcedCritOverrideThisAction: false };
       const changed = Object.keys(clean).filter(k => k in rg && JSON.stringify(rg[k]) !== JSON.stringify(clean[k]));
       if (!changed.length) return;
@@ -3003,7 +3003,7 @@ case 'switch': {
       }
       if (forced) {
         const c = getBattleEventContext(side, true, idx); c.skill = usedSkill;
-        runForcedHitEffects(c,usedSkill);
+        runForcedHitEffects(c,usedSkill,kind);
       }
       const retry = takeSkillRecalculation(getBattleEventContext(side, true, idx));
       if (retry) return retry; // 共用主傷害流程接手；PP、使用技能效果與無效鉤子不重跑。
@@ -3698,8 +3698,10 @@ case 'switch': {
       let mainIsCrit = false;
       let traced37 = false;
       const minimumAttackDamage = Number(ctx.getPlayerState('minimumAttackDamageThisAction')) || 0;
+      // 強制重算是候選；公式結算後若技能來源沒有實際變威，仍保留原失敗結果，不因外部增威穿透。
+      const mainAttackAllowed = !retryFailureKind || !retryForced || !!damageCtx.getPlayerState('skillPowerChangedThisAction');
       const transferred=activeSkill.category!=='屬性'?transferredDamageTargets(syncStateRef.current[s],s,oppSide,syncStateRef.current[`${s}Team`],1,rng):null;
-      if(transferred?.length&&(activeSkill.power||minimumAttackDamage>0)){
+      if(mainAttackAllowed&&transferred?.length&&(activeSkill.power||minimumAttackDamage>0)){
         const recipient=transferred[0],source=syncStateRef.current[s];
         const formula=calculateDamage(source,recipient,activeSkill,s,p1Suit,p2Suit,(217+rng()*38)/255,undefined,mid.p1Team,mid.p2Team,{actionId:actionSerialRef.current,bestTargetOppAndPrev:!!findBlockTimer((syncStateRef.current as any)[`${s}Timers`],b=>b.bestTargetOppAndPrev)},p1Title,p2Title,syncStateRef.current.p1RegistryState,syncStateRef.current.p2RegistryState,syncStateRef.current.p1Marks,syncStateRef.current.p2Marks);
         mainIsCrit=!!formula.isCrit;
@@ -3709,7 +3711,7 @@ case 'switch': {
         node('3.7',{side:s,order:mIdx});
         SoulMarkRegistry[source.name]?.(getBattleEventContext(s,true,mIdx),EffectTiming.ON_SKILL_HIT,{skill:activeSkill,damage:mainDamageDealt,finalDamage:mainSettledDamageForAction,killed:checkElfDead(syncStateRef.current[`${s}Team`].find(e=>(e.battleId||e.id)===(recipient.battleId||recipient.id))||recipient),targetSide:s,attackerSide:s});
       }
-      if (!transferred && activeSkill.category !== "屬性" && (activeSkill.power || minimumAttackDamage > 0 || Number(syncStateRef.current[actorRegKey]?.powerAddThisAction) > 0)) {
+      if (mainAttackAllowed && !transferred && activeSkill.category !== "屬性" && (activeSkill.power || minimumAttackDamage > 0 || Number(syncStateRef.current[actorRegKey]?.powerAddThisAction) > 0)) {
         const hitCount = Math.max(1, Math.floor(syncStateRef.current[actorRegKey]?.attackHitCountThisAction || 1)) +
           Math.max(0, Math.floor(syncStateRef.current[actorRegKey]?.attackBonusHitCountThisAction || 0));
         syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...syncStateRef.current[actorRegKey], attackHitCountThisAction: 0, attackBonusHitCountThisAction: 0 } };

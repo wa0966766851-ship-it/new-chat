@@ -10,6 +10,7 @@ import { runNode } from './effectRunner';
 import { eventEffectNode } from './effectNodes';
 import { checkElfDead } from '../battle/elfAlive';
 import { innateAllowed } from './additionalGate';
+import {hasForcedHitEffects} from '../battle/forcedHitRules';
 import { isPpConsumption, claimPpCarriedSlot } from './ppConsumptionChain';
 import { TEAM_KIT_TRIGGERS } from './teamKitContract';
 import { soulDefinition } from './soulDefinitionSource';
@@ -32,9 +33,10 @@ export function runConnectedKit(node: Node, definition: EffectDefinition, ctx: B
     if((ctx as any).failedUseOnly&&(entry.codeId!=='effect_sequence'||entry.params?.clause?.trig!=='self_after_use'))continue;
     if (!!TEAM_KIT_TRIGGERS[entry.params?.clause?.trig] !== !!(ctx as any).teamKitObserver) continue;
     if (entry.source === 'skill') {
-      if (entry.role === 'innate' && !innateAllowed(ctx)) continue;
+      const forcedOwn = entry.role!=='carried'&&((ctx as any).forcedHitEffects||(['before_skill','modify_power','on_skill_use','on_hit'].includes(node)&&hasForcedHitEffects(ctx)));
+      if (entry.role === 'innate' && !forcedOwn && !innateAllowed(ctx)) continue;
       // 技能無效時的附加效果：技能本身無效不等於附加效果失效（仍受附加效果失效／封印限制）。
-      if ((entry.role || 'attached') === 'attached' && !(ctx as any).forcedHitEffects && (((ctx as any).additionalEffectsEnabled === false && entry.node !== 'on_invalid') || ctx.self.isAdditionalInvalid || ctx.getPlayerState?.('additionalEffectsSealed') || ctx.getPlayerState?.(`${ctx.actor}_sealSkillAdditionalEffects`))) continue;
+      if ((entry.role || 'attached') === 'attached' && !forcedOwn && (((ctx as any).additionalEffectsEnabled === false && entry.node !== 'on_invalid') || ctx.self.isAdditionalInvalid || ctx.getPlayerState?.('additionalEffectsSealed') || ctx.getPlayerState?.(`${ctx.actor}_sealSkillAdditionalEffects`))) continue;
     }
     const issue = kitEntryIssue(entry);
     if (issue) ctx.addLog(`【效果待接通】${definition.name}：${entry.customText || entry.codeId}；${issue}`, 'effect');

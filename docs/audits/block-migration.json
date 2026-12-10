@@ -3,13 +3,13 @@
   "summary": {
     "elves": 72,
     "effectDefinitions": 599,
-    "activeAuthoredKitDefinitions": 593,
+    "activeAuthoredKitDefinitions": 599,
     "legacyWrapped": 0,
     "conversionCandidates": 146,
     "blockedDefinitions": 453,
-    "unconnectedDefinitions": 6,
-    "unconnectedCandidates": 2,
-    "unconnectedBlockedDefinitions": 4,
+    "unconnectedDefinitions": 0,
+    "unconnectedCandidates": 0,
+    "unconnectedBlockedDefinitions": 0,
     "semanticallyAccepted": 0
   },
   "blockers": [
@@ -22,12 +22,12 @@
       "definitions": 10
     },
     {
-      "reason": "動作note尚無已核對的可編輯合約",
+      "reason": "連鎖觸發尚無等價事件或與節點不符",
       "definitions": 8
     },
     {
-      "reason": "連鎖觸發尚無等價事件或與節點不符",
-      "definitions": 8
+      "reason": "動作note尚無已核對的可編輯合約",
+      "definitions": 7
     },
     {
       "reason": "常駐動作需查詢入口，不能每次傷害重播",
@@ -158,6 +158,10 @@
       "definitions": 2
     },
     {
+      "reason": "2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
+      "definitions": 2
+    },
+    {
       "reason": "2回合內攻擊技能無法造成技能傷害；附加效果失效",
       "definitions": 2
     },
@@ -191,10 +195,6 @@
     },
     {
       "reason": "下2回合對手正先制效果失效",
-      "definitions": 2
-    },
-    {
-      "reason": "下2回合對手受到的技能傷害提高150%；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
       "definitions": 2
     },
     {
@@ -695,10 +695,6 @@
     },
     {
       "reason": "【觸發效果】",
-      "definitions": 1
-    },
-    {
-      "reason": "【S級技能石】；括號內機制尚未結構化：PP 2/2",
       "definitions": 1
     },
     {
@@ -1750,14 +1746,6 @@
       "definitions": 1
     },
     {
-      "reason": "下2回合對手受到的技能傷害提高130%",
-      "definitions": 1
-    },
-    {
-      "reason": "下2回合對手受到的技能傷害提高150%",
-      "definitions": 1
-    },
-    {
       "reason": "下2回合屬性技能附加效果失效",
       "definitions": 1
     },
@@ -1823,10 +1811,6 @@
     },
     {
       "reason": "下3次若打出致命一擊則造成的攻擊傷害提升150%",
-      "definitions": 1
-    },
-    {
-      "reason": "下7回合對手受到非真實傷害提升170%",
       "definitions": 1
     },
     {
@@ -3534,7 +3518,7 @@
       "definitions": 1
     },
     {
-      "reason": "自身所有能力值變為全部能力值之和的一半。使用技能不受 PP 限制；技能使用後；不扣除固定 PP；改為互換該技能的目前 PP 與已損失 PP。以非 0 PP 使用技能時；以 0 PP 使用時必定命中、強制執行命中效果並觸發【萬相乖離】。未使用技能的回合結束時；依技能條件觸發【無為】效果。",
+      "reason": "自身所有能力值變為全部能力值之和的一半。使用技能不受 PP 限制；技能使用後；不扣除固定 PP；改為互換該技能的目前 PP 與已損失 PP。以非 0 PP 使用技能時；以 0 PP 使用時必定命中、強制執行技能中的固有效果、命中效果並觸發【萬相乖離】。未使用技能的回合結束時；依技能條件觸發【無為】效果。",
       "definitions": 1
     },
     {
@@ -5087,10 +5071,6 @@
     },
     {
       "reason": "前n次自身攻擊技能連擊次數+1",
-      "definitions": 1
-    },
-    {
-      "reason": "威力 0、PP 0",
       "definitions": 1
     },
     {
@@ -18702,10 +18682,10 @@
         {
           "name": "聖光吟誦",
           "category": "技能",
-          "original": "■ 必中\n🎯 命中後100%令對手疲憊，未觸發則對手2回合內屬性技能無效\n🎯 4回合內，受到攻擊則減少對手最大體力的1/3\n🎯 下2回合對手受到的傷害提高150%",
-          "sourceSha256": "3e7de979b768b7b671d2c43396c869c4e934f269d0779f2a6e2bd45ef7f7fe08",
-          "currentSource": "專屬程式（積木僅供語意對照）",
-          "currentRoute": "handler",
+          "original": "■ 必中\n🎯 命中後100%令對手疲憊，未觸發則對手2回合內屬性技能無效\n🎯 4回合內，受到攻擊則減少對手最大體力的1/3\n🎯 下2回合對手受到的技能傷害提高150%",
+          "sourceSha256": "d978eba09dc8a49659329dc50278999afeed45da97215c0847747c94b1fe3182",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -18772,7 +18752,7 @@
               "codeId": "effect_sequence",
               "params": {
                 "clause": {
-                  "raw": "🎯 下2回合對手受到的傷害提高150%",
+                  "raw": "🎯 下2回合對手受到的技能傷害提高150%",
                   "marker": "🎯",
                   "trig": "use",
                   "body": [
@@ -18782,13 +18762,13 @@
                           "op": "dmg_mod_turns",
                           "p": {
                             "turns": 2,
-                            "kind": "攻擊",
+                            "kind": "技能",
                             "boost": 1.5,
                             "dir": "taken",
                             "next": true,
                             "side": "opp"
                           },
-                          "label": "下2回合 對手受到【攻擊傷害】+150%"
+                          "label": "下2回合 對手受到【技能傷害】+150%"
                         }
                       ]
                     }
@@ -18799,7 +18779,7 @@
               "node": "on_skill_use",
               "source": "skill",
               "order": 2,
-              "customText": "🎯 下2回合對手受到的傷害提高150%",
+              "customText": "🎯 下2回合對手受到的技能傷害提高150%",
               "role": "attached"
             }
           ],
@@ -23896,10 +23876,10 @@
         {
           "name": "傲視千川",
           "category": "技能",
-          "original": "■ 必中\n🎯 全屬性+1，對手處於冰封狀態時強化效果翻倍\n🎯 下2回合對手受到的傷害提高100%\n🎯 下2回合自身所有技能先制+2\n🎯 下2回合對手無法主動切換精靈",
-          "sourceSha256": "267155cb2405e151f47c5b4149980554db57fad775296de134f689142f7d5cbd",
-          "currentSource": "積木＋未解析文字 fallback（未保證完整）",
-          "currentRoute": "blocks",
+          "original": "■ 必中\n🎯 全屬性+1，對手處於冰封狀態時強化效果翻倍\n🎯 下2回合對手受到的技能傷害提高100%\n🎯 下2回合自身所有技能先制+2\n🎯 下2回合對手無法主動切換精靈",
+          "sourceSha256": "7b07ee88bf2acc47f716975af9934a1a4cd7fa7daf36cff59972cbd57e3322c9",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": true,
@@ -23963,7 +23943,7 @@
               "codeId": "effect_sequence",
               "params": {
                 "clause": {
-                  "raw": "🎯 下2回合對手受到的傷害提高100%",
+                  "raw": "🎯 下2回合對手受到的技能傷害提高100%",
                   "marker": "🎯",
                   "trig": "use",
                   "body": [
@@ -23973,13 +23953,13 @@
                           "op": "dmg_mod_turns",
                           "p": {
                             "turns": 2,
-                            "kind": "攻擊",
+                            "kind": "技能",
                             "boost": 1,
                             "dir": "taken",
                             "next": true,
                             "side": "opp"
                           },
-                          "label": "下2回合 對手受到【攻擊傷害】+100%"
+                          "label": "下2回合 對手受到【技能傷害】+100%"
                         }
                       ]
                     }
@@ -23990,7 +23970,7 @@
               "node": "on_skill_use",
               "source": "skill",
               "order": 2,
-              "customText": "🎯 下2回合對手受到的傷害提高100%",
+              "customText": "🎯 下2回合對手受到的技能傷害提高100%",
               "role": "attached"
             },
             {
@@ -24689,10 +24669,10 @@
         {
           "name": "寒淵之殤",
           "category": "技能",
-          "original": "■ 必中\n🎯 4回合免疫並反彈所有異常\n🎯 命中後100%令對手害怕，若未觸發則減少對手最大體力1/3\n🎯 下2回合對手受到傷害提升100%",
-          "sourceSha256": "1d8ca133cb3e22be21d31963d61c003f9347d0dae6aea0de2984d3d102285593",
-          "currentSource": "積木＋未解析文字 fallback（未保證完整）",
-          "currentRoute": "blocks",
+          "original": "■ 必中\n🎯 4回合免疫並反彈所有異常\n🎯 命中後100%令對手害怕，若未觸發則減少對手最大體力1/3\n🎯 下2回合對手受到技能傷害提升100%",
+          "sourceSha256": "568e1f06408625b8d9b6aee188c39355bb1784651e0964c9b6bde80e62d5390c",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": true,
@@ -24791,7 +24771,7 @@
               "codeId": "effect_sequence",
               "params": {
                 "clause": {
-                  "raw": "🎯 下2回合對手受到傷害提升100%",
+                  "raw": "🎯 下2回合對手受到技能傷害提升100%",
                   "marker": "🎯",
                   "trig": "use",
                   "body": [
@@ -24801,13 +24781,13 @@
                           "op": "dmg_mod_turns",
                           "p": {
                             "turns": 2,
-                            "kind": "攻擊",
+                            "kind": "技能",
                             "boost": 1,
                             "dir": "taken",
                             "next": true,
                             "side": "opp"
                           },
-                          "label": "下2回合 對手受到【攻擊傷害】+100%"
+                          "label": "下2回合 對手受到【技能傷害】+100%"
                         }
                       ]
                     }
@@ -24818,7 +24798,7 @@
               "node": "on_skill_use",
               "source": "skill",
               "order": 3,
-              "customText": "🎯 下2回合對手受到傷害提升100%",
+              "customText": "🎯 下2回合對手受到技能傷害提升100%",
               "role": "attached"
             }
           ],
@@ -28553,10 +28533,10 @@
         {
           "name": "蟲群庇護",
           "category": "技能",
-          "original": "■ 必中\n🎯 5回合免疫並反彈所有異常狀態\n🎯 3回合內，對手使用攻擊技能則令對手繳械\n🎯 3回合內，每回合開始時使對手3項能力值-1並附加給自身，執行後若對手不處於全屬性能力下降狀態則下2回合內無法主動切換精靈\n🎯 下2回合對手受到的傷害提升150%\n🎯 下2回合先制+2",
-          "sourceSha256": "572d59c8dfb5f722bc495c46afa0a24a9760150a3562bdd7ccef6be07e254356",
-          "currentSource": "專屬程式（積木僅供語意對照）",
-          "currentRoute": "handler",
+          "original": "■ 必中\n🎯 5回合免疫並反彈所有異常狀態\n🎯 3回合內，對手使用攻擊技能則令對手繳械\n🎯 3回合內，每回合開始時使對手3項能力值-1並附加給自身，執行後若對手不處於全屬性能力下降狀態則下2回合內無法主動切換精靈\n🎯 下2回合對手受到的技能傷害提升150%\n🎯 下2回合先制+2",
+          "sourceSha256": "3e02703a2ce7800376bed951c2a8b2c6735b49503bd0fc2cda1def37b31c317a",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -28656,7 +28636,7 @@
               "codeId": "effect_sequence",
               "params": {
                 "clause": {
-                  "raw": "🎯 下2回合對手受到的傷害提升150%",
+                  "raw": "🎯 下2回合對手受到的技能傷害提升150%",
                   "marker": "🎯",
                   "trig": "use",
                   "body": [
@@ -28666,13 +28646,13 @@
                           "op": "dmg_mod_turns",
                           "p": {
                             "turns": 2,
-                            "kind": "攻擊",
+                            "kind": "技能",
                             "boost": 1.5,
                             "dir": "taken",
                             "next": true,
                             "side": "opp"
                           },
-                          "label": "下2回合 對手受到【攻擊傷害】+150%"
+                          "label": "下2回合 對手受到【技能傷害】+150%"
                         }
                       ]
                     }
@@ -28683,7 +28663,7 @@
               "node": "on_skill_use",
               "source": "skill",
               "order": 3,
-              "customText": "🎯 下2回合對手受到的傷害提升150%",
+              "customText": "🎯 下2回合對手受到的技能傷害提升150%",
               "role": "attached"
             },
             {
@@ -33348,7 +33328,7 @@
             {
               "index": 0,
               "text": "下2回合對手受到的技能傷害提高150%；5回合內免疫並反彈異常狀態；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
-              "reason": "下2回合對手受到的技能傷害提高150%；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260"
+              "reason": "2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260"
             }
           ],
           "requiredCases": [
@@ -34270,7 +34250,7 @@
             {
               "index": 0,
               "text": "下2回合對手受到的技能傷害提高150%；5回合內免疫並反彈異常狀態；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
-              "reason": "下2回合對手受到的技能傷害提高150%；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260"
+              "reason": "2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260"
             }
           ],
           "requiredCases": [
@@ -34848,10 +34828,10 @@
         {
           "name": "四象崩壞砲",
           "category": "技能",
-          "original": "■ 必中\n🎯 使自身全屬性+1\n🎯 消除對手回合類效果，消除成功則雙方命中+1\n🎯 消除對手能力提升狀態，消除成功則自身3回合內受到攻擊傷害不超過3\n🎯 2回合內對手攻擊技能無效\n---\n【S級技能石】（PP 2/2）",
-          "sourceSha256": "ddddbf84238bdb8c83b079757eb92da0ff1c3d3b94af5f1002d5fbd526089017",
-          "currentSource": "積木＋未解析文字 fallback（未保證完整）",
-          "currentRoute": "blocks",
+          "original": "■ 必中\n🎯 使自身全屬性+1\n🎯 消除對手回合類效果，消除成功則雙方命中+1\n🎯 消除對手能力提升狀態，消除成功則自身3回合內受到攻擊傷害不超過3\n🎯 2回合內對手攻擊技能無效",
+          "sourceSha256": "5b41f1f4f1bb90584348cb60ec499edbefb369d8b5d62916291b728622f3ed13",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -34987,16 +34967,6 @@
               "index": 3,
               "text": "🎯 消除對手能力提升狀態，消除成功則自身3回合內受到攻擊傷害不超過3",
               "reason": "自身3回合內受到攻擊傷害不超過3"
-            },
-            {
-              "index": 6,
-              "text": "【S級技能石】（PP 2/2）",
-              "reason": "【S級技能石】；括號內機制尚未結構化：PP 2/2"
-            },
-            {
-              "index": 5,
-              "text": "---",
-              "reason": "動作note尚無已核對的可編輯合約"
             }
           ],
           "requiredCases": [
@@ -44024,9 +43994,43 @@
               "order": 2,
               "customText": "🎯 解除自身所有異常狀態，解除成功則7回合內對手技能附加效果失效",
               "role": "attached"
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "🎯 下7回合對手受到非真實傷害提升170%",
+                  "marker": "🎯",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "dmg_mod_turns",
+                          "p": {
+                            "turns": 7,
+                            "kind": "非真實",
+                            "boost": 1.7,
+                            "dir": "taken",
+                            "next": true,
+                            "side": "opp"
+                          },
+                          "label": "下7回合 對手受到【非真實傷害】+170%"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 3,
+              "customText": "🎯 下7回合對手受到非真實傷害提升170%",
+              "role": "attached"
             }
           ],
-          "convertedClauses": 3,
+          "convertedClauses": 4,
           "unresolved": [
             {
               "index": 3,
@@ -44037,11 +44041,6 @@
               "index": 4,
               "text": "🎯 7回合內，對手若使用屬性技能則下7回合造成非真實傷害不超過70",
               "reason": "7回合內；對手若使用屬性技能則下7回合造成非真實傷害不超過70"
-            },
-            {
-              "index": 5,
-              "text": "🎯 下7回合對手受到非真實傷害提升170%",
-              "reason": "下7回合對手受到非真實傷害提升170%"
             }
           ],
           "requiredCases": [
@@ -56735,6 +56734,39 @@
               "codeId": "effect_sequence",
               "params": {
                 "clause": {
+                  "raw": "下2回合對手受到的技能傷害提高150%",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "dmg_mod_turns",
+                          "p": {
+                            "turns": 2,
+                            "kind": "技能",
+                            "boost": 1.5,
+                            "dir": "taken",
+                            "next": true,
+                            "side": "opp"
+                          },
+                          "label": "下2回合 對手受到【技能傷害】+150%"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 2,
+              "customText": "下2回合對手受到的技能傷害提高150%",
+              "role": "attached"
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
                   "raw": "下2回合自身所有技能先制+2",
                   "trig": "use",
                   "body": [
@@ -56757,12 +56789,12 @@
               },
               "node": "on_skill_use",
               "source": "skill",
-              "order": 2,
+              "order": 3,
               "customText": "下2回合自身所有技能先制+2",
               "role": "attached"
             }
           ],
-          "convertedClauses": 3,
+          "convertedClauses": 4,
           "unresolved": [
             {
               "index": 1,
@@ -56778,11 +56810,6 @@
               "index": 4,
               "text": "命中後100%令對手進入魘昧，未觸發則下2回合對手正先制效果失效",
               "reason": "下2回合對手正先制效果失效"
-            },
-            {
-              "index": 5,
-              "text": "下2回合對手受到的技能傷害提高150%",
-              "reason": "下2回合對手受到的技能傷害提高150%"
             }
           ],
           "requiredCases": [
@@ -57391,6 +57418,40 @@
               "codeId": "effect_sequence",
               "params": {
                 "clause": {
+                  "raw": "🎯 下2回合對手受到的技能傷害提高130%；",
+                  "marker": "🎯",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "dmg_mod_turns",
+                          "p": {
+                            "turns": 2,
+                            "kind": "技能",
+                            "boost": 1.3,
+                            "dir": "taken",
+                            "next": true,
+                            "side": "opp"
+                          },
+                          "label": "下2回合 對手受到【技能傷害】+130%"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 3,
+              "customText": "🎯 下2回合對手受到的技能傷害提高130%；",
+              "role": "attached"
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
                   "raw": "🎯 下2回合自身所有技能先制+2",
                   "marker": "🎯",
                   "trig": "use",
@@ -57414,22 +57475,17 @@
               },
               "node": "on_skill_use",
               "source": "skill",
-              "order": 3,
+              "order": 4,
               "customText": "🎯 下2回合自身所有技能先制+2",
               "role": "attached"
             }
           ],
-          "convertedClauses": 4,
+          "convertedClauses": 5,
           "unresolved": [
             {
               "index": 2,
               "text": "> 自身體力高於1/2時強化效果翻倍；",
               "reason": "自身體力高於1/2時強化效果翻倍"
-            },
-            {
-              "index": 4,
-              "text": "🎯 下2回合對手受到的技能傷害提高130%；",
-              "reason": "下2回合對手受到的技能傷害提高130%"
             }
           ],
           "requiredCases": [
@@ -64389,8 +64445,8 @@
         {
           "name": "無為之境",
           "category": "專屬特性",
-          "original": "戰鬥開始時，自身所有能力值變為全部能力值之和的一半。使用技能不受 PP 限制；技能使用後，不扣除固定 PP，改為互換該技能的目前 PP 與已損失 PP。以非 0 PP 使用技能時，解除自身異常狀態並免疫下一次異常狀態；以 0 PP 使用時必定命中、強制執行命中效果並觸發【萬相乖離】。未使用技能的回合結束時，依技能條件觸發【無為】效果。",
-          "sourceSha256": "26e3eaeaf66f3e85c73527a90707008c922c874b3f7f11c0a00e5cc322946718",
+          "original": "戰鬥開始時，自身所有能力值變為全部能力值之和的一半。使用技能不受 PP 限制；技能使用後，不扣除固定 PP，改為互換該技能的目前 PP 與已損失 PP。以非 0 PP 使用技能時，解除自身異常狀態並免疫下一次異常狀態；以 0 PP 使用時必定命中、強制執行技能中的固有效果、命中效果並觸發【萬相乖離】。未使用技能的回合結束時，依技能條件觸發【無為】效果。",
+          "sourceSha256": "6dcbe4818813d1c848929eea64c0cf6f6107d3a4266da9b794fc204f9e41d507",
           "currentSource": "統一魂印來源：kit；未接通 0 項",
           "currentRoute": "kit",
           "legacyWrapped": false,
@@ -64402,8 +64458,8 @@
           "unresolved": [
             {
               "index": 0,
-              "text": "自身所有能力值變為全部能力值之和的一半。使用技能不受 PP 限制；技能使用後，不扣除固定 PP，改為互換該技能的目前 PP 與已損失 PP。以非 0 PP 使用技能時，解除自身異常狀態並免疫下一次異常狀態；以 0 PP 使用時必定命中、強制執行命中效果並觸發【萬相乖離】。未使用技能的回合結束時，依技能條件觸發【無為】效果。",
-              "reason": "自身所有能力值變為全部能力值之和的一半。使用技能不受 PP 限制；技能使用後；不扣除固定 PP；改為互換該技能的目前 PP 與已損失 PP。以非 0 PP 使用技能時；以 0 PP 使用時必定命中、強制執行命中效果並觸發【萬相乖離】。未使用技能的回合結束時；依技能條件觸發【無為】效果。"
+              "text": "自身所有能力值變為全部能力值之和的一半。使用技能不受 PP 限制；技能使用後，不扣除固定 PP，改為互換該技能的目前 PP 與已損失 PP。以非 0 PP 使用技能時，解除自身異常狀態並免疫下一次異常狀態；以 0 PP 使用時必定命中、強制執行技能中的固有效果、命中效果並觸發【萬相乖離】。未使用技能的回合結束時，依技能條件觸發【無為】效果。",
+              "reason": "自身所有能力值變為全部能力值之和的一半。使用技能不受 PP 限制；技能使用後；不扣除固定 PP；改為互換該技能的目前 PP 與已損失 PP。以非 0 PP 使用技能時；以 0 PP 使用時必定命中、強制執行技能中的固有效果、命中效果並觸發【萬相乖離】。未使用技能的回合結束時；依技能條件觸發【無為】效果。"
             }
           ],
           "requiredCases": [
@@ -64771,10 +64827,10 @@
         {
           "name": "無相諦",
           "category": "技能",
-          "original": "■ 必中\n■ 威力 0、PP 0\n■ 自身與技能同屬性時威力 +170\n🎯 先出手時令對手所有技能 PP −1，後出手時消除對手回合類效果\n🎯 對手無異常時吸取其最大體力 1/3，有異常時令其【臣服】\n🎯 對手體力不足 300 時直接秒殺\n> 萬相乖離會依此順序永久取消下一條尚未取消的觸發條件，並使本技能威力 +50；六項條件全部取消後不再增加威力；自身擊敗對手後，令對方全部陣亡精靈消逝",
-          "sourceSha256": "b78df7e845d0865eeb38c14fb4e549c4a82fda8b3fe6958236ec9caa81a9ad32",
-          "currentSource": "積木＋未解析文字 fallback（未保證完整）",
-          "currentRoute": "blocks",
+          "original": "■ 必中\n■ 自身與技能同屬性時威力 +170\n🎯 先出手時令對手所有技能 PP −1，後出手時消除對手回合類效果\n🎯 對手無異常時吸取其最大體力 1/3，有異常時令其【臣服】\n🎯 對手體力不足 300 時直接秒殺\n> 萬相乖離會依此順序永久取消下一條尚未取消的觸發條件，並使本技能威力 +50；六項條件全部取消後不再增加威力；自身擊敗對手後，令對方全部陣亡精靈消逝",
+          "sourceSha256": "1c6cf87c3876ba8dbe95904970dee358f3549574b6988e54698012533a74865a",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -64798,31 +64854,26 @@
           "unresolved": [
             {
               "index": 1,
-              "text": "■ 威力 0、PP 0",
-              "reason": "威力 0、PP 0"
-            },
-            {
-              "index": 2,
               "text": "■ 自身與技能同屬性時威力 +170",
               "reason": "自身與技能同屬性時威力 +170"
             },
             {
-              "index": 3,
+              "index": 2,
               "text": "🎯 先出手時令對手所有技能 PP −1，後出手時消除對手回合類效果",
               "reason": "先出手時令對手所有技能 PP −1"
             },
             {
-              "index": 4,
+              "index": 3,
               "text": "🎯 對手無異常時吸取其最大體力 1/3，有異常時令其【臣服】",
               "reason": "對手無異常時吸取其最大體力 1/3；有異常時令其【臣服】"
             },
             {
-              "index": 5,
+              "index": 4,
               "text": "🎯 對手體力不足 300 時直接秒殺",
               "reason": "對手體力不足 300 時直接秒殺"
             },
             {
-              "index": 6,
+              "index": 5,
               "text": "> 萬相乖離會依此順序永久取消下一條尚未取消的觸發條件，並使本技能威力 +50；六項條件全部取消後不再增加威力；自身擊敗對手後，令對方全部陣亡精靈消逝",
               "reason": "萬相乖離會依此順序永久取消下一條尚未取消的觸發條件；並使本技能威力 +50；六項條件全部取消後不再增加威力；自身擊敗對手後；令對方全部陣亡精靈消逝"
             }

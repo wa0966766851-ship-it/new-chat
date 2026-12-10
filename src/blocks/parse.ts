@@ -204,7 +204,7 @@ export const ACTS: ActDef[] = [
   A("dmg_mod_turns", new RegExp(`^下\\s*(\\d+)\\s*回合(?:自身)?(?:造成的)?(攻擊|技能|非真實)?(?:技能)?(?:造成)?(?:的)?傷害(?:額外)?(?:提升|提高)\\s*${NUM}%$`), (m) => ({ turns: n(m[1]), kind: m[2] || "", boost: n(m[3]) / 100, dir: "out", next: true }), (p) => `下${p.turns}回合 造成【${KIND[p.kind]}】+${p.boost * 100}%`),
   // 全域規則（使用者 2026-10-12）：描述只寫「傷害」而未特別指明類型時，只算攻擊傷害（不含真實／百分比／固定等非攻擊傷害）。
   A("dmg_mod_turns", /^下\s*(\d+)\s*回合對[手方]受到(?:的)?(?:攻擊)?傷害翻倍$/, (m) => ({ turns: n(m[1]), kind: "攻擊", boost: 1, dir: "taken", next: true, side: "opp" }), (p) => `下${p.turns}回合 對手受到【${KIND[p.kind]}】+${p.boost * 100}%`),
-  A("dmg_mod_turns", new RegExp(`^下\\s*(\\d+)\\s*回合對[手方]受到(?:的)?(攻擊)?傷害(?:提高|提升)\\s*${NUM}%$`), (m) => ({ turns: n(m[1]), kind: m[2] || "攻擊", boost: n(m[3]) / 100, dir: "taken", next: true, side: "opp" }), (p) => `下${p.turns}回合 對手受到【${KIND[p.kind]}】+${p.boost * 100}%`),
+  A("dmg_mod_turns", new RegExp(`^下\\s*(\\d+)\\s*回合對[手方]受到(?:的)?(攻擊|技能|非真實)?傷害(?:提高|提升)\\s*${NUM}%$`), (m) => ({ turns: n(m[1]), kind: m[2] || "攻擊", boost: n(m[3]) / 100, dir: "taken", next: true, side: "opp" }), (p) => `下${p.turns}回合 對手受到【${KIND[p.kind]}】+${p.boost * 100}%`),
   A("ignore_def_turns", new RegExp(`^下\\s*(\\d+)\\s*回合(?:攻擊)?忽略對[手方]\\s*${NUM}%(?:的)?(雙防|防禦|特防)(?:值)?$`), (m) => ({ turns: n(m[1]), ratio: n(m[2]) / 100, stat: m[3] }), (p) => `下${p.turns}回合 忽略對手${p.stat} ${p.ratio * 100}%`),
   A("ignore", /^無視對[手方](?:的)?(傷害限制|抵擋傷害|護盾|正先制|攻擊免疫|免疫攻擊|能力提升|免疫)(?:效果)?$/, (m) => ({ what: m[1] }), (p) => `無視對手${p.what}`),
   A("consume_hp_all", /^消耗自身全部體力$/, () => ({}), () => `消耗自身全部體力`),

@@ -611,6 +611,9 @@ try {
       assert.ok(!h.statuses(last(r.hist).self).includes('石化'), '對手石化咒的附加效果同樣失效（身上無被取消的異常，替代規則仍生效）');
       const ctrl = await cast(side, { picks: [[5, 0], [5, 0], [5, 2]], soul: false, foeSkills: foeSk, foeSpeed: 100, selfMod: guardMod });
       assert.equal(stage(last(ctrl.hist).opp, '攻擊'), 1, '對照：無魂印（無山神守護替代規則）時對手附加效果正常');
+      // 魂印的一回合計數不是技能回合類效果，不享有後手補償；不能回溯已經使用的 buff。
+      const late = await cast(side, { picks: [[5, 0], [5, 0], [5, 2]], soul: true, foeSkills: foeSk, foeSpeed: 5000, selfMod: guardMod });
+      assert.equal(stage(last(late.hist).opp, '攻擊'), 1, '守護持有者後手，對手先行的附加效果不能被回溯封印');
     });
   }
 

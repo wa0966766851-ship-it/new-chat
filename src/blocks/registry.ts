@@ -41,6 +41,7 @@ export function runSkillBlocks(ctx: BattleEventContext, phase: "use" | "after_hi
   // failed：本次出手屬於「技能無效時」場景（技能無效／未命中／閃避／攻擊免疫／BOSS 技能無效），供「技能無效」條件統一判定。
   if (phase === 'on_invalid') ctx = Object.assign(Object.create(ctx), { invalid, failed: true });
   else if (hasForcedHitEffects(ctx)) ctx = Object.assign(Object.create(ctx), { forcedHitEffects: true });
+  if(phase!=='on_invalid'&&ctx.getPlayerState?.('forceHitReplayDoneThisAction'))return {unparsedLines:[]};
   const sk = ctx.skill;
   const useRole = role ?? (ctx.innateSkillUseHandled ? 'attached' : undefined);
   if (!sk) return { unparsedLines: [] };

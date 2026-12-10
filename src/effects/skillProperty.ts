@@ -6,6 +6,8 @@ import { fifthPpDiff } from '../blocks/ops/arenaShared';
 import { evalCond } from '../blocks/runtime';
 import { skillPropertyIssue } from './sequenceContract';
 import { additionalAllowed,innateAllowed } from './additionalGate';
+import {hasForcedHitEffects} from '../battle/forcedHitRules';
+const skillInnateAllowed=(ctx:any)=>innateAllowed(ctx)||(!!ctx.getPlayerState&&hasForcedHitEffects(ctx));
 import { prdPercent } from '../utils/prd';
 import { readMarkStacks } from './markQueries';
 import {readStageLevels} from './stageQueries';
@@ -28,13 +30,14 @@ export function readAttachedSureHit(skill:any,ctx:any):boolean {
 /** 使用前固有查詢：本次連擊次數寫入既有行動計數，其餘只改公式視圖，不改技能原件或能力等級。 */
 export function applyFormulaProperties(skill:any,ctx:any) {
   const hits=readSkillProperty(skill,'attack_hits',ctx);
-  if(hits){const r=hits.min===hits.max?0:(ctx.rng||Math.random)();ctx.setPlayerState('attackHitCountThisAction',hits.min+Math.min(hits.max-hits.min,Math.max(0,Math.floor(r*(hits.max-hits.min+1)))));}
+  if(hits){const r=hits.min===hits.max?0:(ctx.rng||Math.random)();const n=hits.min+Math.min(hits.max-hits.min,Math.max(0,Math.floor(r*(hits.max-hits.min+1))));ctx.setPlayerState('attackHitCountThisAction',n);if(n!==1)ctx.setPlayerState('skillPowerChangedThisAction',true);}
   const extrema=readSkillProperty(skill,'combat_stat_extrema',ctx);
   const values=extrema?[ctx.self,ctx.target].flatMap(e=>['atk','def','spatk','spdef','speed'].map(k=>Number(e.calculatedStats[k]))):[];
   const resolvedCombatStats=extrema?{attack:Math.max(...values)*extrema.attackScale,defense:Math.min(...values)*extrema.defenseScale}:undefined;
   const resolvedTypeMultiplier=readSkillProperty(skill,'fixed_type_multiplier',ctx);
   const accuracy=readSkillProperty(skill,'base_accuracy',ctx);
   const power=readSkillProperty(skill,'base_power',ctx);
+  if(power!==undefined&&power!==skill.power)ctx.setPlayerState('skillPowerChangedThisAction',true);
   const resolvedBaseCritChance=readSkillProperty(skill,'base_crit_chance',ctx);
   const resolvedAttackStats=readSkillProperty(skill,'attack_stat_sum',ctx);
   const timers=ctx.actor==='p1'?ctx.p1Timers:ctx.p2Timers;
@@ -43,7 +46,7 @@ export function applyFormulaProperties(skill:any,ctx:any) {
   const resolvedNeutralStab=readSkillProperty(skill,'force_stab',ctx)==='neutral';
   const preferred=(readSkillProperty(skill,'preferred_type_history',ctx)?ctx.self.typeHistory:readSkillProperty(skill,'preferred_types',ctx)) as string[]|undefined;
   const type=preferred?.reduce((best,next)=>getTypeMatchup(next,ctx.target.type)>getTypeMatchup(best,ctx.target.type)?next:best);
-  const resolvedStageViews=!innateAllowed(ctx)?[]:(skill.kit||[]).filter((e:KitEntry)=>e.codeId==='skill_property'&&e.params.property==='stage_view'&&!skillPropertyIssue(e)&&e.params.conditions.every((c:any)=>evalCond(ctx,c,{last:null,lastAmount:0})===true)).map((e:KitEntry)=>e.params.value);
+  const resolvedStageViews=!skillInnateAllowed(ctx)?[]:(skill.kit||[]).filter((e:KitEntry)=>e.codeId==='skill_property'&&e.params.property==='stage_view'&&!skillPropertyIssue(e)&&e.params.conditions.every((c:any)=>evalCond(ctx,c,{last:null,lastAmount:0})===true)).map((e:KitEntry)=>e.params.value);
   if(resolvedStageViews.includes('opp_up_as_down'))ctx.setPlayerState('oppBoostAsDropThisAction',true);
   if(resolvedStageViews.includes('self_down_as_opp_down'))ctx.setPlayerState('selfDropAsOppDropThisAction',true);
   return {...skill,resolvedBaseCritChance,resolvedCombatStats,resolvedTypeMultiplier,resolvedStageViews,resolvedAttackStats,resolvedForceStab,resolvedNeutralStab,...(type?{type}:{}),...(accuracy===undefined?{}:{accuracy}),...(power===undefined?{}:{power}),...(skillTransformPatch(skill,ctx,evalCond)||{})};
@@ -51,14 +54,14 @@ export function applyFormulaProperties(skill:any,ctx:any) {
 
 /** 「只有…才能命中」先於必中判定；條件不符時不能被必中繞過。 */
 export function skillHitRequirementsMet(skill:any,ctx:any):boolean {
-  if(skill?.effectMode!=='kit'||!innateAllowed(ctx))return true;
+  if(skill?.effectMode!=='kit'||!skillInnateAllowed(ctx))return true;
   return (skill.kit || []).filter((e:KitEntry)=>e.codeId==='skill_property'&&e.params.property==='hit_requirement'&&!skillPropertyIssue(e))
     .every((e:KitEntry)=>e.params.conditions.every((c:any)=>evalCond(ctx,c,{last:null,lastAmount:0})===true));
 }
 
 /** 固有查詢不靠原文再次猜測；來源切成Kit後仍必須在先制／命中判定前讀取。 */
 export function readSkillProperty(skill:any,property:string,ctx:any) {
-  if(skill?.effectMode!=='kit'||!innateAllowed(ctx))return undefined;
+  if(skill?.effectMode!=='kit'||!skillInnateAllowed(ctx))return undefined;
   const entries:KitEntry[]=skill.kit || [];
   const found=entries.filter(e=>e.codeId==='skill_property'&&e.params.property===property&&!skillPropertyIssue(e))
     .sort((a,b)=>a.order-b.order).find(e=>(e.params.conditions || []).every((c:any)=>evalCond(ctx,c,{last:null,lastAmount:0})===true));
@@ -96,9 +99,10 @@ export function readOnceDegraded(skill:any,ctx:any):{v:number}|null {
 
 /** 在真正傷害公式前讀原始能力等級；不借描述、附加動作或上次行動旗標。 */
 export function applyPowerProperties(skill:any,ctx:any){
-  if(skill.effectMode!=='kit'||!innateAllowed(ctx))return skill;
+  if(skill.effectMode!=='kit'||!skillInnateAllowed(ctx))return skill;
   const bonus=(skill.kit||[]).filter((e:KitEntry)=>e.codeId==='skill_property'&&e.params.property==='stage_power'&&!skillPropertyIssue(e))
     .reduce((sum:number,e:KitEntry)=>sum+e.params.value*readStageLevels(ctx,e.params.perStage),0);
+  if(bonus)ctx.setPlayerState('skillPowerChangedThisAction',true);
   return bonus?{...skill,power:(skill.power||0)+bonus}:skill;
 }
 

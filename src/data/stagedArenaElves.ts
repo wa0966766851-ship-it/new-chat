@@ -1,12 +1,13 @@
 import type { Elf, Skill } from '../types';
 import source from '../../docs/spirit-arena/heavyweights.json';
+import { normalizeSkillText } from './skillTextNormalize';
 
 type Seed = Omit<Elf, 'calculatedStats' | 'currentHp' | 'maxHp'>;
 const art: Record<number, number | undefined> = { 12: 4661, 13: 4903, 14: 4800, 15: 4275 };
 
 /** Prepared roster. Intentionally not imported by defaultElves until all five registries are verified. */
 export const STAGED_ARENA_ELVES: Seed[] = source.filter(e => e.sourceId !== 17).map(e => {
-  const skills: Skill[] = e.skills.map((s, index) => ({
+  const skills: Skill[] = e.skills.map((s, index) => normalizeSkillText<Skill>({
     name: s.name,
     // 屬性技能與既有精靈一致顯示「無屬性」圖示；攻擊技能保留技能本身屬性
     type: s.kind === '屬性' ? '無屬性' : s.type.join('.'),

@@ -4,6 +4,10 @@
  * 稽核：tests/effectLabels.semantic.test.ts 以 OPS 全部 key 檢查本表無缺漏。
  */
 export const OP_DISPLAY_NAMES: Record<string, string> = {
+  stat_ratio_share: '依能力總和各項增減',
+  typed_skill_invalid_passive: '指定技能類型無效',
+  pp_restore_previous_ally: '恢復上一位己方精靈PP',
+  mark_add_to_previous_ally: '為上一位己方精靈附加印記',
   mark_program_team: '全隊逐隻印記',
   status_entry_block_turns: '無法進入異常',
   dmg_per_stage_items: '每項能力提升附加傷害',
@@ -166,7 +170,7 @@ export const OP_DISPLAY_NAMES: Record<string, string> = {
   crit_block_turns: '免疫致命', entrance_effect_stage: '登場能力調整', attack_received_true_turns: '受攻擊真實傷害', stage_sum_damage: '能力等級加總傷害', pp_cap_floor_bench: '背包PP上下限',
   incoming_reduction_branch: '受傷減免分支', damage_cap_by_mark: '印記傷害上限', backlash_percent: '反噬傷害', opp_priority_ceiling: '對手先制上限', status_immunity_bypass: '無視異常免疫',
   status_conversion_ban: '禁止異常轉化', prio_bonus: '先制加成', hp_steps: '體力階段', pp_swap_selected: '交換PP', stat_set_sum_half: '能力值設為一半', stat_points_add_gap: '能力點補差',
-  sure_hit_force: '強制命中', action_prevent_on_empty: '禁止行動', stat_drop_immune_turns: '免疫能力下降', turn_key_clear: '清除回合旗標', random_branch: '隨機分支',
+  sure_hit_force: '必中及強制執行固有與命中效果', action_prevent_on_empty: '禁止行動', stat_drop_immune_turns: '免疫能力下降', turn_key_clear: '清除回合旗標', random_branch: '隨機分支',
   damage_multiplier_steps: '階梯傷害倍率', entry_state_snapshot: '登場狀態快照', entry_state_restore: '登場狀態還原', incoming_halve_per_mark: '印記減半受傷', resource_mark_set: '資源印記設定',
   damage_floor_steps: '階梯傷害保底', repeat_body: '重複執行', immune_success_bonus: '免疫成功加成', attack_absorb_store: '儲存吸收傷害', stored_damage_reset: '重置儲存傷害',
   stored_damage_convert_next: '轉化儲存傷害', stored_damage_release: '釋放儲存傷害', extra_use_times: '額外使用次數', pp_unlimited_until_switch: '不受PP限制', priority_tie_role: '同先制決勝',
