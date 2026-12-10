@@ -4,7 +4,7 @@ export type Side = "self" | "opp" | "both";
 
 /** 觸發時點（魂印標頭、N回合內的持續效果） */
 export type Trigger =
-  | 'active_hp_changed'
+  | 'active_hp_changed' | 'recovery_resolved'
   | "stat_changed" | "team_stat_changed"
   | "battle_node"
   | "before_round_start"
@@ -14,7 +14,7 @@ export type Trigger =
   | "team_before_status" | "team_status_received" | "team_opponent_status_received" | "team_defeated"
   | "team_phase_end" | "team_opponent_skill"
   | "team_action_end"
-  | "team_before_damage" | "team_action_failed"
+  | "team_before_damage" | "team_action_failed" | "team_before_skill"
   | "opp_damaged_skill"
   | "opp_damaged_true" // 對手受到真實傷害後（在場觀察者）
   | "opp_damage_settled"

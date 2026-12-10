@@ -15,6 +15,11 @@ export const POWER_STAT_CONDITION_FIELDS: Record<string, readonly string[]> = {
   stat_cmp: ['side', 'statA', 'statB', 'op'],
 };
 
+/** 指定能力每達一步翻倍一次；限制為有限 JS 數值，不使用整數位元運算。 */
+export function statStepMultiplier(elf:any, stat:'atk'|'spatk', step:number):number {
+  const count=Math.max(0,Math.floor((Number(elf?.calculatedStats?.[stat])||0)/step));
+  return 2**Math.min(1000,count);
+}
 const statOf = (elf: any, key: string) => Number((elf?.calculatedStats || {})[key]) || 0;
 
 /** 契約補充檢查；回傳 null 代表通過。 */

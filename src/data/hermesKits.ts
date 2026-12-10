@@ -3,8 +3,8 @@ import type { KitEntry } from '../effects/effectSystem.schema';
 
 /**
  * 合約自動降級（2026-12-09，全面 kit 化）：用引擎合約檢查每條 entry，
- * 不合約者 body 降級為 noop 並把原文加入 NEEDS（handler 已停用，純 kit；2026-12-10）。
- * 這樣 kit-only 可全綠，且如實反映「哪些條目只能靠 handler」。
+ * 不合約者從執行 Kit 移除並把原文加入 NEEDS（handler 已停用；缺口不得視為已實作）。
+ * 合約全綠不代表原文完整；被移除的條目必須補足通用 op 並做語義驗收。
  */
 import { compileEffectPlan as __cep } from '../effects/effectConnection';
 
@@ -47,11 +47,7 @@ import source from './hermesSource.json';
  * 本檔把原文中**現有 op 可等價表達**的條款寫成 KitEntry，供積木工作室顯示與 AI 讀取。
  * 不可表達的條款不做近似：留在 description，並登記在 HERMES_NEEDS_NEW_BLOCKS（純資料，不參戰）。
  *
- * 為什麼不把 effectMode 改成 'kit'（見 docs/開發文檔治理_20261209.md §3.4 與 effectRoute）：
- * - PP 被動同技能槽回復需要 `pp_changed` 事件（SEQUENCE_TRIGGERS 沒有）；
- * - 界主餘暉按 (精靈,異常) 二維計數、六項總和比例分攤＋逐項下限、回血收據為基數的百分比傷害、
- *   第五技能重生／驅逐／秒殺／PP 鎖等皆無通用 op；
- * - handler 已停用；上述效果如無通用 op 會登记 NEEDS。
+ * 現行 effectMode 已為 kit；剩餘缺口以本檔 NEEDS 與 docs/現行工作清單.md 跟進。
  *
  * 原文逐字取自 `hermesSource.json`（sourceSha256 等於 elf_source_files 原文）；clause.raw 只放單行原文，
  * 階層前綴（> / >>）照原文保留，角色另寫在 role／marker 欄位。狀態名均為 StatusRegistry 已登記名稱。
@@ -119,9 +115,9 @@ const soulKit: KitEntry[] = [
     act(a('tagged_count_snapshot', { side: 'self', source: 'status', tag: '驚醒', setKey: 'hermes_aura_count' })),
   ], 1, { soul: true }),
   // H2： PP 被動同槽回響 — 自身與雙方在場精靈 PP 減少（removed>0）時回復自身被耗槽。
-  // 註：精確「上限 1/3 向上取整」需依技能上限計，此處以事件 removed 等量回復；上限比例部分仍列 NEEDS。
+  // 每個被消耗槽按己方在場精靈該槽 PP 上限的 1/3 向上取整。
   entry('>自身與雙方任一方在場精靈每次技能PP值若減少', 'pp_changed', [
-    { cond: [c('pp_changed', { side: 'both' })], acts: [a('pp_restore_from_event', { side: 'self', fromSlots: true })] },
+    { cond: [c('pp_changed', { side: 'both' })], acts: [a('pp_restore_from_event', { side: 'self', fromSlots: true, maxPpRatio: 1 / 3 })] },
   ], 1, { soul: true }),
   // 回合開始「本次在場回合數總和=2」：field_rounds 有等價查詢；未觸發→沉睡＋下次受擊致命（後者靠 registry state，见 NEEDS）。
   entry('>每回合開始時若雙方場上精靈本次在場回合數總和=2', 'round_start', [
@@ -273,7 +269,7 @@ const boundlessDream: KitEntry[] = [
  * 效果只留在 description，由 Kit 處理（handler 已停用）。純資料字串，不參戰。
  */
 export const HERMES_NEEDS_NEW_BLOCKS: string[] = [
-  'pp_changed（部分解決）：已新增通用 pp_changed node/condition 與 pp_restore_from_event(X-176)，H2 魂印條目已接入「PP 減少→被耗槽等量回復」；原文「上限 1/3 向上取整」仍需讓 op 讀技能上限按比例計，列為 op 微調',
+  'pp_changed：上限 1/3 向上取整的同槽恢復已接 maxPpRatio；仍須驗證場下持有者、雙方事件派發與其餘回血／傷害鏈',
   'settlement_percent_damage：回血後依實際恢復量造成等量百分比傷害（heal_then/dmg_equal 可表达自身回血鏈，但 PP 回響的遙控 150 點遠古.超能技能傷害與跨持有者收據仍缺）',
   '（已解決）six_stat_ratio_floor：六項能力值總和 50%/30% 分攤、逐項下限 1、排除命中/閃避——已用通用 op stat_ratio_share（A-059）接入 soulKit 兩條',
   '（已解決）two_dimensional_status_count：界主餘暉按（精靈,異常）二維分別紀錄計數——已在 soulKit 的 before_status 條目接 tagged_count_snapshot（S-073），寫 hermes_aura_count:<battleId>|驚醒',

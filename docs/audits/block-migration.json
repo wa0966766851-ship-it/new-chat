@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "summary": {
-    "elves": 69,
-    "effectDefinitions": 580,
-    "activeAuthoredKitDefinitions": 567,
+    "elves": 72,
+    "effectDefinitions": 599,
+    "activeAuthoredKitDefinitions": 593,
     "legacyWrapped": 0,
     "conversionCandidates": 146,
-    "blockedDefinitions": 434,
-    "unconnectedDefinitions": 13,
-    "unconnectedCandidates": 0,
-    "unconnectedBlockedDefinitions": 13,
+    "blockedDefinitions": 453,
+    "unconnectedDefinitions": 6,
+    "unconnectedCandidates": 2,
+    "unconnectedBlockedDefinitions": 4,
     "semanticallyAccepted": 0
   },
   "blockers": [
@@ -30,6 +30,10 @@
       "definitions": 8
     },
     {
+      "reason": "常駐動作需查詢入口，不能每次傷害重播",
+      "definitions": 6
+    },
+    {
       "reason": "先出手令對手當回合攻擊技能無效",
       "definitions": 5
     },
@@ -39,10 +43,6 @@
     },
     {
       "reason": "若自身PP值不為滿則先制+1且選擇該技能不受PP值限制",
-      "definitions": 5
-    },
-    {
-      "reason": "常駐動作需查詢入口，不能每次傷害重播",
       "definitions": 5
     },
     {
@@ -158,10 +158,6 @@
       "definitions": 2
     },
     {
-      "reason": "2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
-      "definitions": 2
-    },
-    {
       "reason": "2回合內攻擊技能無法造成技能傷害；附加效果失效",
       "definitions": 2
     },
@@ -182,10 +178,6 @@
       "definitions": 2
     },
     {
-      "reason": "5 -- 必中",
-      "definitions": 2
-    },
-    {
       "reason": "5回合內屬性技能對自身必定MISS",
       "definitions": 2
     },
@@ -202,7 +194,15 @@
       "definitions": 2
     },
     {
+      "reason": "下2回合對手受到的技能傷害提高150%；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
+      "definitions": 2
+    },
+    {
       "reason": "下2次攻擊技能無視對手攻擊免疫效果",
+      "definitions": 2
+    },
+    {
+      "reason": "下場後保留",
       "definitions": 2
     },
     {
@@ -211,6 +211,10 @@
     },
     {
       "reason": "己方道具欄為獲得1種名為”共生循環”的藥劑",
+      "definitions": 2
+    },
+    {
+      "reason": "反轉失敗則消除對手能力提升狀態",
       "definitions": 2
     },
     {
@@ -263,6 +267,10 @@
     },
     {
       "reason": "自身免疫下次受到的攻擊",
+      "definitions": 2
+    },
+    {
+      "reason": "免疫下2次自身受到的異常狀態",
       "definitions": 2
     },
     {
@@ -954,6 +962,14 @@
       "definitions": 1
     },
     {
+      "reason": ">>若未觸發上述沉默效果則2回合內自身將對手及對方上隻在場精靈中對自身最有利的一種最優系別作為對手系別計算克制係數",
+      "definitions": 1
+    },
+    {
+      "reason": ">>若自然祝福為5層則取消需消耗自然祝福的觸發條件",
+      "definitions": 1
+    },
+    {
       "reason": ">100%將對手秒殺",
       "definitions": 1
     },
@@ -982,6 +998,10 @@
       "definitions": 1
     },
     {
+      "reason": ">回合結束時若對手當回合未選擇技能則消耗1層自然祝福",
+      "definitions": 1
+    },
+    {
       "reason": ">死亡強制存活效果觸發後自身死亡且上述效果改為僅對喬列尼德、列奧尼達、喬特魯德任意型態生效",
       "definitions": 1
     },
@@ -998,6 +1018,10 @@
       "definitions": 1
     },
     {
+      "reason": ">並將對方的屬性技能無效效果整合至該回合類效果變為回合數+1",
+      "definitions": 1
+    },
+    {
       "reason": ">依序附加對手沉睡、睡眠3回合",
       "definitions": 1
     },
@@ -1007,6 +1031,10 @@
     },
     {
       "reason": ">若技能中均擁有1件幻世套裝則改為激活首位尚未激活的幻世套裝",
+      "definitions": 1
+    },
+    {
+      "reason": ">消除成功則3回合內令對手使用的屬性技能無效",
       "definitions": 1
     },
     {
@@ -1027,6 +1055,10 @@
     },
     {
       "reason": ">對手1回合內所有非同系技能無效且使用後該技能PP值歸0；括號內機制尚未結構化：交換的屬性下場後恢復",
+      "definitions": 1
+    },
+    {
+      "reason": ">選擇使用技能不受PP值限制且觸發成功後當回合結束時消耗1層自然祝福",
       "definitions": 1
     },
     {
@@ -1094,6 +1126,10 @@
       "definitions": 1
     },
     {
+      "reason": "100%令對手隨機1個被放逐的精靈所有技能PP值與其上限-1；若對手不存在被放逐的精靈則令對手當前精靈所有技能PP值與其上限-1",
+      "definitions": 1
+    },
+    {
       "reason": "100%令對手隨機2個技能PP值不為0的技能歸0並將降低的PP值總和轉變為自身技能補充等量充能",
       "definitions": 1
     },
@@ -1158,6 +1194,10 @@
       "definitions": 1
     },
     {
+      "reason": "1回合內將首次受到的非真實傷害35%轉化為等量護盾、護罩",
+      "definitions": 1
+    },
+    {
       "reason": "1回合內對手受到技能傷害不小於300×電系/神秘系/電神秘系中克制倍數最高的值",
       "definitions": 1
     },
@@ -1167,6 +1207,10 @@
     },
     {
       "reason": "1道：持有者體力恢復量下降25%；每有1道則額外體力恢復量下降25%",
+      "definitions": 1
+    },
+    {
+      "reason": "1層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/8；吸取持有者所有技能1點PP值",
       "definitions": 1
     },
     {
@@ -1226,10 +1270,6 @@
       "definitions": 1
     },
     {
-      "reason": "2回合內將每次受到的非真實傷害50%轉化為等量護盾、護罩",
-      "definitions": 1
-    },
-    {
       "reason": "2回合內無效對手攻擊技能",
       "definitions": 1
     },
@@ -1258,6 +1298,10 @@
       "definitions": 1
     },
     {
+      "reason": "2回合內對手造成的固定傷害和百分比傷害減少90%",
+      "definitions": 1
+    },
+    {
       "reason": "2回合內對手造成傷害無法超過280",
       "definitions": 1
     },
@@ -1283,6 +1327,10 @@
     },
     {
       "reason": "2道：持有者減少、降低技能傷害效果比例衰減50%；每有2道則減少、降低技能傷害效果比例衰減50%",
+      "definitions": 1
+    },
+    {
+      "reason": "2層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/6；吸取持有者所有技能2點PP值",
       "definitions": 1
     },
     {
@@ -1354,6 +1402,10 @@
       "definitions": 1
     },
     {
+      "reason": "3回合內自身受到的固定傷害和百分比傷害減少50%",
+      "definitions": 1
+    },
+    {
       "reason": "3回合內受到的技能傷害等量轉化為自身的體力",
       "definitions": 1
     },
@@ -1402,6 +1454,10 @@
       "definitions": 1
     },
     {
+      "reason": "3層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/4；吸取持有者所有技能3點PP值",
+      "definitions": 1
+    },
+    {
       "reason": "4 回合內；每次使用技能吸取對手最大體力的 1/3；自身低於一半體力時吸取翻倍",
       "definitions": 1
     },
@@ -1434,6 +1490,10 @@
       "definitions": 1
     },
     {
+      "reason": "4層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/3；吸取持有者所有技能4點PP值",
+      "definitions": 1
+    },
+    {
       "reason": "⑤ 本次攻擊成功無視攻擊技能免疫時；為對手附加 3 回合威怯。",
       "definitions": 1
     },
@@ -1451,6 +1511,10 @@
     },
     {
       "reason": "5.自身處於異常則吸取對手最大體力的3/1",
+      "definitions": 1
+    },
+    {
+      "reason": "50%機率技能威力為2倍；自身處於能力提升狀態時機率翻倍",
       "definitions": 1
     },
     {
@@ -1702,6 +1766,10 @@
       "definitions": 1
     },
     {
+      "reason": "下2次自身攻擊技能必定打出致命一擊",
+      "definitions": 1
+    },
+    {
       "reason": "下2次自身攻擊技能先制+2",
       "definitions": 1
     },
@@ -1751,6 +1819,10 @@
     },
     {
       "reason": "下3次自身使用特殊攻擊技能忽略對手特防值60%",
+      "definitions": 1
+    },
+    {
+      "reason": "下3次若打出致命一擊則造成的攻擊傷害提升150%",
       "definitions": 1
     },
     {
@@ -1862,11 +1934,11 @@
       "definitions": 1
     },
     {
-      "reason": "下場後保留",
+      "reason": "下場後保留；上限1道",
       "definitions": 1
     },
     {
-      "reason": "下場後保留；上限1道",
+      "reason": "下場後若不為5層則消失",
       "definitions": 1
     },
     {
@@ -1974,11 +2046,27 @@
       "definitions": 1
     },
     {
+      "reason": "己方所有不在場精靈若體力小於等於最大體力的½且不為0",
+      "definitions": 1
+    },
+    {
+      "reason": "己方所有精靈每損失1點的體力；自身造成的攻擊傷害提升1%",
+      "definitions": 1
+    },
+    {
+      "reason": "己方所有精靈每損失1點的體力；自身造成的攻擊傷害提升13%",
+      "definitions": 1
+    },
+    {
       "reason": "己方所有精靈登場時附加3回合的山神守護",
       "definitions": 1
     },
     {
       "reason": "己方所有精靈進入上述記錄的異常狀態時轉化為3回合星賜但失去全免抗性",
+      "definitions": 1
+    },
+    {
+      "reason": "己方的薇爾詩在背包內重新加入背包末位並以黃金萬象所紀錄的能力值重生",
       "definitions": 1
     },
     {
@@ -2142,10 +2230,6 @@
       "definitions": 1
     },
     {
-      "reason": "反轉失敗則消除對手能力提升狀態",
-      "definitions": 1
-    },
-    {
       "reason": "反轉自身所有能力下降狀態",
       "definitions": 1
     },
@@ -2163,6 +2247,10 @@
     },
     {
       "reason": "反饋失敗則解除自身能力下降狀態",
+      "definitions": 1
+    },
+    {
+      "reason": "反饋成功則恢復自身全部體力；反饋失敗則解除自身能力下降狀態",
       "definitions": 1
     },
     {
@@ -2230,7 +2318,7 @@
       "definitions": 1
     },
     {
-      "reason": "令自身3回合內每次造成的技能傷害翻倍3次",
+      "reason": "令自身3回合內每次造成的技能傷害提升6%",
       "definitions": 1
     },
     {
@@ -2298,6 +2386,10 @@
       "definitions": 1
     },
     {
+      "reason": "令自身體力恢復至最大體力的100%",
+      "definitions": 1
+    },
+    {
       "reason": "令自身體力值與其上限調整為3000000",
       "definitions": 1
     },
@@ -2342,6 +2434,10 @@
       "definitions": 1
     },
     {
+      "reason": "令對手1回合內屬性技能附加效果失效",
+      "definitions": 1
+    },
+    {
       "reason": "令對手2回合內所有攻擊技能正先制效果失效",
       "definitions": 1
     },
@@ -2375,6 +2471,10 @@
     },
     {
       "reason": "令對手攻擊、特攻、速度各 −1",
+      "definitions": 1
+    },
+    {
+      "reason": "令對手每次使用的所有非同系攻擊技能無效",
       "definitions": 1
     },
     {
@@ -2426,6 +2526,10 @@
       "definitions": 1
     },
     {
+      "reason": "令雙方在場精靈5項技能PP值歸零",
+      "definitions": 1
+    },
+    {
       "reason": "令雙方所有技能PP值等同於此技能當前PP值",
       "definitions": 1
     },
@@ -2471,6 +2575,10 @@
     },
     {
       "reason": "出戰時若己方不存在魂珠則獲得魂珠",
+      "definitions": 1
+    },
+    {
+      "reason": "出戰時對方當前在場精靈額外有1回合內無法造成雙方非真實傷害及附加雙方異常狀態",
       "definitions": 1
     },
     {
@@ -2566,6 +2674,10 @@
       "definitions": 1
     },
     {
+      "reason": "未擊敗對手則對手下3回合無法解除、反轉自身能力下降狀態",
+      "definitions": 1
+    },
+    {
       "reason": "未擊敗對手時；平均自身九劫之痕、百煉之炎的層數；然後若自身每有1層九劫之痕則下2次技能先制+1；每有1層百煉之炎下2次攻擊技能連擊次數+1",
       "definitions": 1
     },
@@ -2583,6 +2695,14 @@
     },
     {
       "reason": "末位精靈已擁有ᛏ符文時順延附加至前一順位",
+      "definitions": 1
+    },
+    {
+      "reason": "本次在場每造成1次攻擊傷害",
+      "definitions": 1
+    },
+    {
+      "reason": "本次技能未造成攻擊傷害時",
       "definitions": 1
     },
     {
@@ -2607,6 +2727,22 @@
     },
     {
       "reason": "本技能攻擊傷害每被減少 10 點；自身獲得 1 層【龍魂印記】；且自身所有能力值提升 10%",
+      "definitions": 1
+    },
+    {
+      "reason": "本場戰鬥自身免疫受到的百分比傷害",
+      "definitions": 1
+    },
+    {
+      "reason": "本場戰鬥自身免疫受到的固定傷害",
+      "definitions": 1
+    },
+    {
+      "reason": "本場戰鬥自身免疫受到的能力下降狀態",
+      "definitions": 1
+    },
+    {
+      "reason": "本場戰鬥自身免疫受到的異常狀態",
       "definitions": 1
     },
     {
@@ -2686,11 +2822,19 @@
       "definitions": 1
     },
     {
+      "reason": "先出手則100%閃避對手當回合的攻擊技能",
+      "definitions": 1
+    },
+    {
       "reason": "先出手則自身下次死亡時重生；重生時重置自身體力值與所有技能PP值為100%",
       "definitions": 1
     },
     {
       "reason": "先出手則效果翻倍",
+      "definitions": 1
+    },
+    {
+      "reason": "先出手則當回合對手攻擊技能無效",
       "definitions": 1
     },
     {
@@ -2754,6 +2898,10 @@
       "definitions": 1
     },
     {
+      "reason": "回合結束後額外觸發一次該效果",
+      "definitions": 1
+    },
+    {
       "reason": "回合結束時受到最大體力1%的真實傷害並恢復自身所有技能一定PP值",
       "definitions": 1
     },
@@ -2766,7 +2914,15 @@
       "definitions": 1
     },
     {
+      "reason": "回合結束時恢復持有者最大體力4%",
+      "definitions": 1
+    },
+    {
       "reason": "回合結束時若自身不因轉化技能傷害為體力效果觸發而未受到技能傷害",
+      "definitions": 1
+    },
+    {
+      "reason": "回合結束時若自身當回合未使用技能且雙方在場精靈PP值均為滿則附加自身1層自然祝福",
       "definitions": 1
     },
     {
@@ -2783,6 +2939,10 @@
     },
     {
       "reason": "回合開始時若自身當前體力同時低於對手且低於自身最大體力½時此效果失效",
+      "definitions": 1
+    },
+    {
+      "reason": "因神秘結界被放逐的精靈附加1層神印",
       "definitions": 1
     },
     {
@@ -2807,6 +2967,10 @@
     },
     {
       "reason": "在場雙方每存在一個無法主動切換精靈效果則額外提升50%",
+      "definitions": 1
+    },
+    {
+      "reason": "在場雙方每有1個技能PP值不為滿或為0則效果則技能威力額外提升160點",
       "definitions": 1
     },
     {
@@ -2847,6 +3011,10 @@
     },
     {
       "reason": "成功命中則恢復自身全部體力",
+      "definitions": 1
+    },
+    {
+      "reason": "成功命中後100%令對手疲憊",
       "definitions": 1
     },
     {
@@ -2891,6 +3059,10 @@
     },
     {
       "reason": "此技能以自身紀錄屬性中的最優系別計算克制倍數",
+      "definitions": 1
+    },
+    {
+      "reason": "此技能以自然、光、冰、超能、輪迴系中的最優系別計算克制倍數",
       "definitions": 1
     },
     {
@@ -2986,11 +3158,19 @@
       "definitions": 1
     },
     {
+      "reason": "自身下3次致命一擊視為命中並強制執行技能附加效果中的命中後/使用成功後效果",
+      "definitions": 1
+    },
+    {
       "reason": "自身下一隻出場精靈2回合內免疫所有異常狀態",
       "definitions": 1
     },
     {
       "reason": "自身下一隻出場精靈附加等同於自身最大體力80%的精靈護罩",
+      "definitions": 1
+    },
+    {
+      "reason": "自身下一隻出戰精靈隨機恢復1點PP值",
       "definitions": 1
     },
     {
@@ -3098,6 +3278,10 @@
       "definitions": 1
     },
     {
+      "reason": "自身在出戰背包時",
+      "definitions": 1
+    },
+    {
       "reason": "自身在場期間該專屬特性下場後保留且效果不因死亡後失效",
       "definitions": 1
     },
@@ -3130,11 +3314,23 @@
       "definitions": 1
     },
     {
+      "reason": "自身自然祝福層數達到5時上述所有回合數相關效果回合數+5",
+      "definitions": 1
+    },
+    {
       "reason": "自身位於出戰背包內；敵我雙方所有精靈所有回合開始效果時額外所有精靈附加1篇詩章",
       "definitions": 1
     },
     {
       "reason": "自身位於出戰背包時；任意一方精靈登場；僅令該次登場的精靈受到 1 回合附屬類異常狀態【砥礪】。砥礪判定成功時；由本專屬特性賦予該精靈 3 回合【亮節】；判定未成功時；由本專屬特性為其附加 3 回合【威怯】。",
+      "definitions": 1
+    },
+    {
+      "reason": "自身免疫並反彈下2次自身受到的異常狀態；自身汲取對手150點體力",
+      "definitions": 1
+    },
+    {
+      "reason": "自身免疫所有異常狀態和能力下降狀態且受到非真實傷害減半1+n次",
       "definitions": 1
     },
     {
@@ -3246,6 +3442,10 @@
       "definitions": 1
     },
     {
+      "reason": "自身每次登場時雙方在場精靈免疫下1次受到的異常狀態(下場後保留)；括號內機制尚未結構化：下場後保留",
+      "definitions": 1
+    },
+    {
       "reason": "自身每次體力低於等於對手時",
       "definitions": 1
     },
@@ -3255,6 +3455,10 @@
     },
     {
       "reason": "自身每處於1項星附屬異常則額外附加1次對方在場精靈等同於雙方所有場下精靈已損失PP值總和×10的真實傷害",
+      "definitions": 1
+    },
+    {
+      "reason": "自身每剩餘1道自然祝福",
       "definitions": 1
     },
     {
@@ -3287,6 +3491,14 @@
     },
     {
       "reason": "自身受到技能傷害且自身體力不為0時；恢復自身雙防值50%的體力",
+      "definitions": 1
+    },
+    {
+      "reason": "自身受到技能傷害後恢復最大體力的1/3；附加等量真實傷害",
+      "definitions": 1
+    },
+    {
+      "reason": "自身受到技能傷害後恢復最大體力的1/3；附加溢出量26%的真實傷害",
       "definitions": 1
     },
     {
@@ -3330,6 +3542,10 @@
       "definitions": 1
     },
     {
+      "reason": "自身所持有的自然祝福低於己方所有精靈持有瓊華之庇總和時獲得等量的自然祝福",
+      "definitions": 1
+    },
+    {
       "reason": "自身所處的所有異常狀態無法被轉化為控制類異常、弱化類異常",
       "definitions": 1
     },
@@ -3339,6 +3555,10 @@
     },
     {
       "reason": "自身抵擋下2次攻擊傷害",
+      "definitions": 1
+    },
+    {
+      "reason": "自身抵擋對手下2次技能傷害；該效果存在期間自身100%閃避對手所有技能；抵擋成功則為自身附加300點護盾、護罩",
       "definitions": 1
     },
     {
@@ -3382,6 +3602,10 @@
       "definitions": 1
     },
     {
+      "reason": "自身首次死亡時",
+      "definitions": 1
+    },
+    {
       "reason": "自身凍傷狀態解除或是結束時則恢復自身所有技能PP值",
       "definitions": 1
     },
@@ -3391,6 +3615,10 @@
     },
     {
       "reason": "自身根據持有詩章數量獲得以下效果：",
+      "definitions": 1
+    },
+    {
+      "reason": "自身消耗對應位置技能的全部PP值",
       "definitions": 1
     },
     {
@@ -3494,6 +3722,10 @@
       "definitions": 1
     },
     {
+      "reason": "自身與己方其他精靈登場後",
+      "definitions": 1
+    },
+    {
       "reason": "自身與己方其他精靈擁有護盾時若因受到攻擊傷害而扣減時減少量減半",
       "definitions": 1
     },
@@ -3510,7 +3742,7 @@
       "definitions": 1
     },
     {
-      "reason": "自身與雙方任一方在場精靈每次技能PP值若發生變化",
+      "reason": "自身與雙方任一方在場精靈每次技能PP值若減少",
       "definitions": 1
     },
     {
@@ -3519,6 +3751,10 @@
     },
     {
       "reason": "自身擁有山神守護時改為山神守護異常回合結束時將其他異常狀態同時解除",
+      "definitions": 1
+    },
+    {
+      "reason": "自身擁有自然祝福時",
       "definitions": 1
     },
     {
@@ -3539,6 +3775,10 @@
     },
     {
       "reason": "自身獲得2層八荒",
+      "definitions": 1
+    },
+    {
+      "reason": "自身獲得4層自然祝福",
       "definitions": 1
     },
     {
@@ -3666,15 +3906,23 @@
       "definitions": 1
     },
     {
-      "reason": "免疫下2次自身受到的異常狀態",
-      "definitions": 1
-    },
-    {
       "reason": "免疫成功則吸取對手300點體力；括號內機制尚未結構化：下場後消失",
       "definitions": 1
     },
     {
+      "reason": "免疫成功則該精靈所有技能PP值歸1",
+      "definitions": 1
+    },
+    {
+      "reason": "免疫並反彈每次受到的異常狀態",
+      "definitions": 1
+    },
+    {
       "reason": "初始紀錄異常狀態沉睡、睡眠、噩夢、夢囈",
+      "definitions": 1
+    },
+    {
+      "reason": "吸取、反轉任一項成功則令對手下1次使用的攻擊技能無效",
       "definitions": 1
     },
     {
@@ -3794,6 +4042,14 @@
       "definitions": 1
     },
     {
+      "reason": "吸取體力時若自身體力低於最大體力的1/2則吸取效果翻倍；若附加後對手未受到百分比傷害則附加對手300點真實傷害",
+      "definitions": 1
+    },
+    {
+      "reason": "吸取體力時若自身體力低於最大體力的1/2則吸取效果翻倍；若對手未受到固定傷害則額外附加260點真實傷害",
+      "definitions": 1
+    },
+    {
       "reason": "吸取體力時若自身體力低於最大體力的1/2則吸取效果翻倍；對手免疫百分比傷害時額外附加250點真實傷害",
       "definitions": 1
     },
@@ -3842,6 +4098,10 @@
       "definitions": 1
     },
     {
+      "reason": "技能PP值被清除時至少保留1點PP值",
+      "definitions": 1
+    },
+    {
       "reason": "改為自身1回合內選擇使用技能不受當前PP值限制",
       "definitions": 1
     },
@@ -3882,6 +4142,18 @@
       "definitions": 1
     },
     {
+      "reason": "攻擊時將對手的能力提升狀態視為相應的能力下降狀態",
+      "definitions": 1
+    },
+    {
+      "reason": "每未觸發1種當次攻擊造成的技能傷害翻倍1次",
+      "definitions": 1
+    },
+    {
+      "reason": "每合計變化666點則每次造成的技能傷害提升6%次數+1(若擁有更高的翻倍次數紀錄則重置回合數並以更高的翻倍次數造成技能傷害)；括號內機制尚未結構化：若擁有更高的翻倍次數紀錄則重置回合數並以更高的翻倍次數造成技能傷害",
+      "definitions": 1
+    },
+    {
       "reason": "每回合吸取敵我雙方所有精靈20點體力上限附加給自身；最多吸取至該精靈體力上限為1",
       "definitions": 1
     },
@@ -3902,6 +4174,10 @@
       "definitions": 1
     },
     {
+      "reason": "每回合結束時恢復己方在場精靈等同於雙方出手時雙方所擁有護盾、護罩總和2倍的體力",
+      "definitions": 1
+    },
+    {
       "reason": "每回合結束時恢復最大體力25%與所有技能1點PP值",
       "definitions": 1
     },
@@ -3918,6 +4194,10 @@
       "definitions": 1
     },
     {
+      "reason": "每回合開始時創造出一個神秘結界",
+      "definitions": 1
+    },
+    {
       "reason": "每存在2道時若對方存在1道千秋一淚則死亡時消耗對應的道數令自身重生並解除所有異常狀態",
       "definitions": 1
     },
@@ -3930,11 +4210,19 @@
       "definitions": 1
     },
     {
+      "reason": "每有1個技能PP值不為滿",
+      "definitions": 1
+    },
+    {
       "reason": "每有1道則受到攻擊傷害與重量提升10%",
       "definitions": 1
     },
     {
       "reason": "每有1道則造成攻擊傷害提升40%",
+      "definitions": 1
+    },
+    {
+      "reason": "每有1道瓊華之庇",
       "definitions": 1
     },
     {
@@ -3947,6 +4235,10 @@
     },
     {
       "reason": "每有1層則上述機率提高2%",
+      "definitions": 1
+    },
+    {
+      "reason": "每有1層效果則觸發上述效果時觸發的數值倍率逐層乘以當前層數並保留結果；括號內機制尚未結構化：結算倍率n=m!，m=當前層數",
       "definitions": 1
     },
     {
@@ -4046,6 +4338,10 @@
       "definitions": 1
     },
     {
+      "reason": "每次受到攻擊技能傷害減少4%",
+      "definitions": 1
+    },
+    {
       "reason": "每次受到真實傷害時轉移1道魔軀枷鎖給對手",
       "definitions": 1
     },
@@ -4110,11 +4406,19 @@
       "definitions": 1
     },
     {
+      "reason": "每次黃金萬象消耗成功且己方的薇爾詩為陣亡、無法確認其存在時",
+      "definitions": 1
+    },
+    {
       "reason": "每次選擇使用攻擊技能時",
       "definitions": 1
     },
     {
       "reason": "每次觸發前述效果時",
+      "definitions": 1
+    },
+    {
+      "reason": "每恢復1點汲取對手17點體力；在場雙方每有1級先制等級則附加的傷害翻倍1次",
       "definitions": 1
     },
     {
@@ -4131,6 +4435,10 @@
     },
     {
       "reason": "每消除 1 級附加 40 點固定傷害",
+      "definitions": 1
+    },
+    {
+      "reason": "每隻精靈最多持有3層",
       "definitions": 1
     },
     {
@@ -4158,11 +4466,15 @@
       "definitions": 1
     },
     {
-      "reason": "每變化10點則翻倍次數+3(若擁有更高的翻倍次數紀錄則重置回合數並以更高的翻倍次數造成技能傷害)；括號內機制尚未結構化：若擁有更高的翻倍次數紀錄則重置回合數並以更高的翻倍次數造成技能傷害",
+      "reason": "每變化n回合",
       "definitions": 1
     },
     {
-      "reason": "每變化n回合",
+      "reason": "汲取等同於對手最大體力20%的體力值",
+      "definitions": 1
+    },
+    {
+      "reason": "汲取對手大量體力×1.2）；括號內機制尚未結構化：內建公式：真實傷害=（600-造成傷害",
       "definitions": 1
     },
     {
@@ -4386,6 +4698,18 @@
       "definitions": 1
     },
     {
+      "reason": "受到的技能傷害不超過250；並將原始技能傷害超出上限的差值以真實傷害反彈給對手",
+      "definitions": 1
+    },
+    {
+      "reason": "受到的技能傷害不超過260；並將原始技能傷害超出上限的差值以真實傷害反彈給對手",
+      "definitions": 1
+    },
+    {
+      "reason": "受到的攻擊傷害額外減少4%",
+      "definitions": 1
+    },
+    {
       "reason": "受到前述傷害時額外提高150點傷害",
       "definitions": 1
     },
@@ -4447,6 +4771,10 @@
     },
     {
       "reason": "或對手已處於燒傷狀態則消除對手回合類效果",
+      "definitions": 1
+    },
+    {
+      "reason": "或對手不處於回合類效果則額外汲取對手160點體力",
       "definitions": 1
     },
     {
@@ -4546,6 +4874,10 @@
       "definitions": 1
     },
     {
+      "reason": "附加自身一個等同於自身最大體力值60%的護罩",
+      "definitions": 1
+    },
+    {
       "reason": "附加自身目前所有異常狀態",
       "definitions": 1
     },
@@ -4619,6 +4951,10 @@
     },
     {
       "reason": "附加順序為仙冠、仙衣、仙履、仙仗",
+      "definitions": 1
+    },
+    {
+      "reason": "附加該精靈1層神印",
       "definitions": 1
     },
     {
@@ -4702,6 +5038,10 @@
       "definitions": 1
     },
     {
+      "reason": "則依序令對手100%空定、睡眠",
+      "definitions": 1
+    },
+    {
       "reason": "則取消上述效果中對手體力不高於自身條件必定觸發且直到下回合回合結束時自身免疫所有控制類異常",
       "definitions": 1
     },
@@ -4738,7 +5078,7 @@
       "definitions": 1
     },
     {
-      "reason": "削減對方所有不在場精靈、額外精靈自身當前體力上限5%",
+      "reason": "削減對方所有不在場精靈、額外精靈自身當前體力上限1%",
       "definitions": 1
     },
     {
@@ -4802,11 +5142,27 @@
       "definitions": 1
     },
     {
-      "reason": "恢復己方在場精靈最大體力½；附加對手等量百分比傷害",
+      "reason": "後出手時回合數+1",
       "definitions": 1
     },
     {
-      "reason": "恢復己方在場精靈該技能PP值上限½的技能PP值(向上取整)",
+      "reason": "恢復己方上隻在場精靈PP值不為滿的技能全部PP值",
+      "definitions": 1
+    },
+    {
+      "reason": "恢復己方在場精靈最大體力1/3；附加對手在場精靈等量百分比傷害",
+      "definitions": 1
+    },
+    {
+      "reason": "恢復己方在場精靈該技能PP值上限1/3的技能PP值(向上取整)",
+      "definitions": 1
+    },
+    {
+      "reason": "恢復己方所有不在場精靈250點體力與1點PP值",
+      "definitions": 1
+    },
+    {
+      "reason": "恢復己方所有額外精靈500點體力",
       "definitions": 1
     },
     {
@@ -4890,11 +5246,19 @@
       "definitions": 1
     },
     {
+      "reason": "括號內機制尚未結構化：上述效果中PP值歸零效果觸發時若自身體力為0也可觸發且會重複作用於PP值已經為0的技能",
+      "definitions": 1
+    },
+    {
       "reason": "括號內機制尚未結構化：下場後保留",
       "definitions": 1
     },
     {
       "reason": "括號內機制尚未結構化：每場戰鬥最多觸發1次",
+      "definitions": 1
+    },
+    {
+      "reason": "括號內機制尚未結構化：神印最多附加4層，啟靈元神在場期間通過神印汲取的體力與吸取的技能PP值會恢復至啟靈元神對應的體力與相同位置的技能PP值",
       "definitions": 1
     },
     {
@@ -5006,6 +5370,10 @@
       "definitions": 1
     },
     {
+      "reason": "為己方存活精靈附加黃金萬象",
+      "definitions": 1
+    },
+    {
       "reason": "為己方背包中末位精靈附加ᛏ符文",
       "definitions": 1
     },
@@ -5090,6 +5458,10 @@
       "definitions": 1
     },
     {
+      "reason": "紀錄薇爾詩所有能力值與存在",
+      "definitions": 1
+    },
+    {
       "reason": "若己方在場精靈受到技能傷害大於150、釋放技能無效時或回合開始時對手識別屬性中帶有龍系",
       "definitions": 1
     },
@@ -5107,6 +5479,10 @@
     },
     {
       "reason": "若不低於200點且自身擁有寂殺之魄則令對手凍傷3回合",
+      "definitions": 1
+    },
+    {
+      "reason": "若反轉失敗則消除回合類效果及對手能力提升狀態",
       "definitions": 1
     },
     {
@@ -5147,6 +5523,10 @@
     },
     {
       "reason": "若先出手；必定造成致命一擊",
+      "definitions": 1
+    },
+    {
+      "reason": "若先出手則強化效果翻倍",
       "definitions": 1
     },
     {
@@ -5242,11 +5622,19 @@
       "definitions": 1
     },
     {
+      "reason": "若自身未於上回合受到攻擊傷害則獲得自身最大體力的26%的護盾、護罩",
+      "definitions": 1
+    },
+    {
       "reason": "若自身本回合未選擇第五技能或第五技能無效",
       "definitions": 1
     },
     {
       "reason": "若自身本次在場累計回合數不高於1回合",
+      "definitions": 1
+    },
+    {
+      "reason": "若自身任意結點結算時體力低於最大體力的1/2則為自身附加一個等同於自身最大體力值60%的護盾",
       "definitions": 1
     },
     {
@@ -5267,6 +5655,14 @@
     },
     {
       "reason": "若自身每存在1個技能PP值不為滿則上述真實傷害附加比例其中10%取消附加條件",
+      "definitions": 1
+    },
+    {
+      "reason": "若自身受到高於自身最大體力1/n的非真實傷害時",
+      "definitions": 1
+    },
+    {
+      "reason": "若自身於上回合受到了攻擊傷害則附加170點冰系傷害；此攻擊傷害對應的攻擊值每有260點效果翻倍1次",
       "definitions": 1
     },
     {
@@ -5310,6 +5706,10 @@
       "definitions": 1
     },
     {
+      "reason": "若自身處於能力下降狀態則技能先制+3",
+      "definitions": 1
+    },
+    {
       "reason": "若自身處於能力提升狀態則當回合免疫異常狀態且攻擊技能造成的傷害提升50%",
       "definitions": 1
     },
@@ -5334,6 +5734,10 @@
       "definitions": 1
     },
     {
+      "reason": "若自身當前體力高於最大體力的50%",
+      "definitions": 1
+    },
+    {
       "reason": "若自身戰鬥階段結束時未選擇使用技能則為自身增加100重量；若亙古遺獸存活時會進行一次額外行動以詠唱1次亙古之歌；額外增加對手300點重量",
       "definitions": 1
     },
@@ -5342,11 +5746,19 @@
       "definitions": 1
     },
     {
+      "reason": "若自身體力小於最大體力的1/2則每次攻擊不消耗PP值",
+      "definitions": 1
+    },
+    {
       "reason": "若自身體力不低於對手",
       "definitions": 1
     },
     {
       "reason": "若自身體力低於¼時",
+      "definitions": 1
+    },
+    {
+      "reason": "若自身體力低於最大體力的1/2則吸取效果翻倍",
       "definitions": 1
     },
     {
@@ -5482,7 +5894,15 @@
       "definitions": 1
     },
     {
+      "reason": "若微弱的克制關係轉為普通",
+      "definitions": 1
+    },
+    {
       "reason": "若當回合未受到非真實傷害則增加自身最大體力7%的體力值。",
+      "definitions": 1
+    },
+    {
+      "reason": "若當回合自身未受到攻擊傷害",
       "definitions": 1
     },
     {
@@ -5519,6 +5939,14 @@
     },
     {
       "reason": "若當前HP低於對手則造成攻擊傷害翻倍",
+      "definitions": 1
+    },
+    {
+      "reason": "若睡眠效果未觸發則附加對手最大體力1/3的百分比傷害",
+      "definitions": 1
+    },
+    {
+      "reason": "若解除的異常狀態中存在自身上次登場效果所免疫的異常狀態則本場戰鬥己方免疫此異常狀態",
       "definitions": 1
     },
     {
@@ -5634,6 +6062,10 @@
       "definitions": 1
     },
     {
+      "reason": "若對手是雄性則造成技能傷害提升100%；若對手不是雄性則100%機率使對手疲憊",
+      "definitions": 1
+    },
+    {
       "reason": "若對手異常回合數高於自身則100%令對手進入夢囈",
       "definitions": 1
     },
@@ -5642,7 +6074,19 @@
       "definitions": 1
     },
     {
+      "reason": "若對手處於回合類效果時",
+      "definitions": 1
+    },
+    {
+      "reason": "若對手處於沉默狀態則額外將其沉默轉化為3+自然祝福層數2倍回合的空定",
+      "definitions": 1
+    },
+    {
       "reason": "若對手處於凍傷狀態則1回合內100%令對手使用的技能附加效果失效",
+      "definitions": 1
+    },
+    {
+      "reason": "若對手處於能力提升狀態",
       "definitions": 1
     },
     {
@@ -5758,6 +6202,10 @@
       "definitions": 1
     },
     {
+      "reason": "若雙方在場精靈任一方當回合PP值發生未發生變化",
+      "definitions": 1
+    },
+    {
       "reason": "若雙方均識別為存在龍系則判斷回合數前清除雙方在場回合數紀錄與回合類效果",
       "definitions": 1
     },
@@ -5799,6 +6247,14 @@
     },
     {
       "reason": "計算傷害以對手當前雙防值中較低者的60%作為對手的防禦值或特防值計算",
+      "definitions": 1
+    },
+    {
+      "reason": "重新進行傷害結算且自身每有260點特攻值威力翻倍1次",
+      "definitions": 1
+    },
+    {
+      "reason": "重置該精靈當前體力至最大體力60%",
       "definitions": 1
     },
     {
@@ -5894,11 +6350,23 @@
       "definitions": 1
     },
     {
+      "reason": "消耗自身一半的自然祝福",
+      "definitions": 1
+    },
+    {
+      "reason": "消耗黃金萬象並消除對手的回合類效果與能力提升狀態；消除成功則1回合內免疫受到的異常狀態",
+      "definitions": 1
+    },
+    {
       "reason": "消耗敵我雙方全部護盾與護罩以令對手下次技能無效；每消耗1點則本次技能威力提升1點；並附加對手等同於雙方消耗量70%的百分比傷害",
       "definitions": 1
     },
     {
       "reason": "消除己方在場精靈回合類效果並為該精靈增加護盾與護罩總和100%的體力值",
+      "definitions": 1
+    },
+    {
+      "reason": "消除任意一方成功則令對手下1次施放的技能無效",
       "definitions": 1
     },
     {
@@ -5990,6 +6458,10 @@
       "definitions": 1
     },
     {
+      "reason": "消除雙方能力提升、下降狀態與回合類效果",
+      "definitions": 1
+    },
+    {
       "reason": "特攻+2、雙防+1、特防+1、速度+1、命中+1；每擁有1件幻世套裝處於激活狀態時強化效果翻倍",
       "definitions": 1
     },
@@ -6015,6 +6487,10 @@
     },
     {
       "reason": "神悔:控制類異常；衍化類異常；處於該異常狀態則每回合無法行動；異常結束後轉化為3回合失明",
+      "definitions": 1
+    },
+    {
+      "reason": "神秘結界：隨機放逐對手x-y個不在場精靈；使其不能主動切換上場進行戰鬥；括號內機制尚未結構化：x和y隨著對手當前存活精靈的個數進行計算，對手存活精靈≥5個則隨機放逐1-3個，存活精靈＜5個則隨機封印1-2個；已經死亡的精靈無法被放逐，放逐的精靈個數最高為當前存活精靈個數-1",
       "definitions": 1
     },
     {
@@ -6055,6 +6531,10 @@
     },
     {
       "reason": "執行後任一項未觸發或均觸發則吸取對手最大體力20%",
+      "definitions": 1
+    },
+    {
+      "reason": "執行後自身每剩餘1道自然祝福",
       "definitions": 1
     },
     {
@@ -6294,6 +6774,10 @@
       "definitions": 1
     },
     {
+      "reason": "造成的攻擊傷害額外提升8%",
+      "definitions": 1
+    },
+    {
       "reason": "造成致死傷害時保留1點體力但PP值上限最高的技能PP值上限歸0",
       "definitions": 1
     },
@@ -6335,6 +6819,10 @@
     },
     {
       "reason": "最多5道；括號內機制尚未結構化：下場後保留",
+      "definitions": 1
+    },
+    {
+      "reason": "最多5層",
       "definitions": 1
     },
     {
@@ -6402,11 +6890,23 @@
       "definitions": 1
     },
     {
+      "reason": "減少雙方在場精靈所有技能2點PP值",
+      "definitions": 1
+    },
+    {
       "reason": "減少雙方異常狀態回合數2回合；括號內機制尚未結構化：至多降低至1回合",
       "definitions": 1
     },
     {
       "reason": "無法附加自身異常狀態",
+      "definitions": 1
+    },
+    {
+      "reason": "無法指定場上的精靈為附加效果的對象",
+      "definitions": 1
+    },
+    {
+      "reason": "無法指定場下的精靈為附加效果的對象",
       "definitions": 1
     },
     {
@@ -6434,6 +6934,10 @@
       "definitions": 1
     },
     {
+      "reason": "無效成功則減少1道瓊華之庇",
+      "definitions": 1
+    },
+    {
       "reason": "無特殊魂印",
       "definitions": 1
     },
@@ -6443,6 +6947,10 @@
     },
     {
       "reason": "無視免疫受到的攻擊效果",
+      "definitions": 1
+    },
+    {
+      "reason": "無視技能傷害限制效果",
       "definitions": 1
     },
     {
@@ -6498,11 +7006,19 @@
       "definitions": 1
     },
     {
+      "reason": "登場時",
+      "definitions": 1
+    },
+    {
       "reason": "登場時令己方所有能力值總和低於自身且每項能力值均不大於自身的額外精靈消逝；每消逝一隻額外精靈自身雙防值提升20%；括號內機制尚未結構化：每次最多消逝3個",
       "definitions": 1
     },
     {
       "reason": "登場異能值消耗降低70%。",
+      "definitions": 1
+    },
+    {
+      "reason": "發動3-5次連擊；自身處於護盾狀態下連擊上限為8",
       "definitions": 1
     },
     {
@@ -6758,6 +7274,10 @@
       "definitions": 1
     },
     {
+      "reason": "達到5層時自然祝福層數不再變化",
+      "definitions": 1
+    },
+    {
       "reason": "圖紙格式錯誤：kit[0].params 異常神遊尚未登記",
       "definitions": 1
     },
@@ -6767,6 +7287,10 @@
     },
     {
       "reason": "對手100%冰封",
+      "definitions": 1
+    },
+    {
+      "reason": "對手100%疲憊",
       "definitions": 1
     },
     {
@@ -6838,6 +7362,10 @@
       "definitions": 1
     },
     {
+      "reason": "對手不存在神印則攻擊必定打出致命一擊",
+      "definitions": 1
+    },
+    {
       "reason": "對手不為神靈系時強化效果翻倍",
       "definitions": 1
     },
@@ -6890,6 +7418,10 @@
       "definitions": 1
     },
     {
+      "reason": "對手存在神印時強化效果翻倍",
+      "definitions": 1
+    },
+    {
       "reason": "對手存在秩序之火效果翻倍",
       "definitions": 1
     },
@@ -6907,6 +7439,10 @@
     },
     {
       "reason": "對手每回合速度-2、命中-2",
+      "definitions": 1
+    },
+    {
+      "reason": "對手每存在1層神印則100%使對手隨機1項技能PP值歸零",
       "definitions": 1
     },
     {
@@ -6959,6 +7495,10 @@
     },
     {
       "reason": "對手每剩 1 回合【威怯】；便令其所有技能無效 1 回合",
+      "definitions": 1
+    },
+    {
+      "reason": "對手使用技能後自身恢復所有技能1點PP值",
       "definitions": 1
     },
     {
@@ -7030,6 +7570,14 @@
       "definitions": 1
     },
     {
+      "reason": "對手無視技能傷害限制效果時則本次技能傷害減半1次",
+      "definitions": 1
+    },
+    {
+      "reason": "對手無視技能傷害限制效果時則本次技能傷害減半2次",
+      "definitions": 1
+    },
+    {
       "reason": "對手當回合每受到1次或處於1項異常狀態時造成的攻擊傷害額外提升100%",
       "definitions": 1
     },
@@ -7082,11 +7630,19 @@
       "definitions": 1
     },
     {
-      "reason": "對方在場精靈下次使用技能時直接附加該精靈350點遠古.超能技能傷害",
+      "reason": "對方下2回合內場下精靈均被放逐且無法支援對方在場精靈；括號內機制尚未結構化：可超過原始放逐上限",
+      "definitions": 1
+    },
+    {
+      "reason": "對方在場精靈下次使用技能時直接附加該精靈150點遠古.超能技能傷害",
       "definitions": 1
     },
     {
       "reason": "對方在場精靈為混沌系、神靈系時本次效果執行時該效果失效",
+      "definitions": 1
+    },
+    {
+      "reason": "對方每次回合開始時效果結算時若對方所有精靈本次在場累計回合數小於2",
       "definitions": 1
     },
     {
@@ -7330,6 +7886,10 @@
       "definitions": 1
     },
     {
+      "reason": "選擇攻擊技能時先制額外+1",
+      "definitions": 1
+    },
+    {
       "reason": "選擇使用技能不受PP值限制",
       "definitions": 1
     },
@@ -7343,6 +7903,10 @@
     },
     {
       "reason": "隨機令對手3種屬性-3",
+      "definitions": 1
+    },
+    {
+      "reason": "隨機令雙方2項能力等級變化為+3、-3並將該屬性增加附加給自身",
       "definitions": 1
     },
     {
@@ -7494,6 +8058,18 @@
       "definitions": 1
     },
     {
+      "reason": "擊敗對手時若自然祝福不為5層消耗自身一半的自然祝福",
+      "definitions": 1
+    },
+    {
+      "reason": "獲得150點護盾以8次連擊重新計算攻擊傷害；消除對手回合類效果、能力提升狀態；100%令對手神悔",
+      "definitions": 1
+    },
+    {
+      "reason": "獲得一個等同於啟靈元神最大體力值60%的護盾、護罩",
+      "definitions": 1
+    },
+    {
       "reason": "賽博怨靈存在時自身詛咒類異常回合數不會減少",
       "definitions": 1
     },
@@ -7626,6 +8202,14 @@
       "definitions": 1
     },
     {
+      "reason": "雙方場上的精靈均無法指定場下的精靈為附加效果的對象(孤立標記)",
+      "definitions": 1
+    },
+    {
+      "reason": "雙方場下的精靈均無法指定場上的精靈為附加效果的對象(孤立標記)",
+      "definitions": 1
+    },
+    {
       "reason": "雙方等級差值高於12時2回合內對手技能附加效果失效",
       "definitions": 1
     },
@@ -7658,7 +8242,15 @@
       "definitions": 1
     },
     {
+      "reason": "觸發成功則為目標精靈附加1道瓊華之庇",
+      "definitions": 1
+    },
+    {
       "reason": "觸發成功則當回合無法恢復體力並受到等同於己方體力上限的真實傷害",
+      "definitions": 1
+    },
+    {
+      "reason": "觸發成功後；對手下回合與被清除技能PP值相同的對應類型的技能無效且PP消耗翻倍",
       "definitions": 1
     },
     {
@@ -7682,6 +8274,18 @@
       "definitions": 1
     },
     {
+      "reason": "攜帶此技能則上回合任意一方受到過真實傷害時此技能額外先制+3、獲得本系屬性加成並以輪迴系進行技能傷害結算",
+      "definitions": 1
+    },
+    {
+      "reason": "攜帶此技能則任意一方處於異常狀態時此技能先制+3、獲得本系屬性加成並以輪迴系進行技能傷害結算",
+      "definitions": 1
+    },
+    {
+      "reason": "攜帶此技能則此技能微弱對手時技能先制+3、獲得本系屬性加成並以輪迴系進行技能傷害結算",
+      "definitions": 1
+    },
+    {
       "reason": "攜帶此技能則自身死亡時；消耗對方額外精靈克塔亞特最大體力40%以令自身重生並解除所處異常狀態；若對手額外精靈克塔亞特體力不足則改為令其死亡以令自身重生",
       "definitions": 1
     },
@@ -7691,6 +8295,10 @@
     },
     {
       "reason": "攜帶此技能則自身受到控制類異常狀態時若對手重量不高於自身；則解除所有異常狀態",
+      "definitions": 1
+    },
+    {
+      "reason": "攜帶此技能則自身於上回合被清除了PP值時此技能先制+3、獲得本系屬性加成並以輪迴系進行技能傷害結算",
       "definitions": 1
     },
     {
@@ -7711,6 +8319,10 @@
     },
     {
       "reason": "變思遷憶：行動階段結束時進行一次額外行動附加對方末位精靈50點超能系技能傷害並分別使自身受到1點超能系技能傷害、固定傷害、百分比傷害、真實傷害；自身本場戰鬥均受到次數達到5次時額外附加5次目標精靈50點超能系技能傷害；自身處於異常狀態則清除自身本場戰鬥登場次數紀錄；令自身下5次觸發變思遷憶時則取消觸發條件",
+      "definitions": 1
+    },
+    {
+      "reason": "變為己方所有在場精靈均可享受且按照最優系別計算克制係數",
       "definitions": 1
     },
     {
@@ -18092,8 +18704,8 @@
           "category": "技能",
           "original": "■ 必中\n🎯 命中後100%令對手疲憊，未觸發則對手2回合內屬性技能無效\n🎯 4回合內，受到攻擊則減少對手最大體力的1/3\n🎯 下2回合對手受到的傷害提高150%",
           "sourceSha256": "3e7de979b768b7b671d2c43396c869c4e934f269d0779f2a6e2bd45ef7f7fe08",
-          "currentSource": "統一效果來源：kit；未接通 0 項",
-          "currentRoute": "kit",
+          "currentSource": "專屬程式（積木僅供語意對照）",
+          "currentRoute": "handler",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -23286,8 +23898,8 @@
           "category": "技能",
           "original": "■ 必中\n🎯 全屬性+1，對手處於冰封狀態時強化效果翻倍\n🎯 下2回合對手受到的傷害提高100%\n🎯 下2回合自身所有技能先制+2\n🎯 下2回合對手無法主動切換精靈",
           "sourceSha256": "267155cb2405e151f47c5b4149980554db57fad775296de134f689142f7d5cbd",
-          "currentSource": "統一效果來源：kit；未接通 0 項",
-          "currentRoute": "kit",
+          "currentSource": "積木＋未解析文字 fallback（未保證完整）",
+          "currentRoute": "blocks",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": true,
@@ -24079,8 +24691,8 @@
           "category": "技能",
           "original": "■ 必中\n🎯 4回合免疫並反彈所有異常\n🎯 命中後100%令對手害怕，若未觸發則減少對手最大體力1/3\n🎯 下2回合對手受到傷害提升100%",
           "sourceSha256": "1d8ca133cb3e22be21d31963d61c003f9347d0dae6aea0de2984d3d102285593",
-          "currentSource": "統一效果來源：kit；未接通 0 項",
-          "currentRoute": "kit",
+          "currentSource": "積木＋未解析文字 fallback（未保證完整）",
+          "currentRoute": "blocks",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": true,
@@ -27943,8 +28555,8 @@
           "category": "技能",
           "original": "■ 必中\n🎯 5回合免疫並反彈所有異常狀態\n🎯 3回合內，對手使用攻擊技能則令對手繳械\n🎯 3回合內，每回合開始時使對手3項能力值-1並附加給自身，執行後若對手不處於全屬性能力下降狀態則下2回合內無法主動切換精靈\n🎯 下2回合對手受到的傷害提升150%\n🎯 下2回合先制+2",
           "sourceSha256": "572d59c8dfb5f722bc495c46afa0a24a9760150a3562bdd7ccef6be07e254356",
-          "currentSource": "統一效果來源：kit；未接通 0 項",
-          "currentRoute": "kit",
+          "currentSource": "專屬程式（積木僅供語意對照）",
+          "currentRoute": "handler",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -32722,8 +33334,8 @@
         {
           "name": "無盡入侵",
           "category": "技能",
-          "original": "下2回合對手受到的傷害提高150%；5回合內免疫並反彈異常狀態；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
-          "sourceSha256": "b3c328c199e0454bbbcfd4f29d07d616412f8f1819bacbf01cfed8a665e014af",
+          "original": "下2回合對手受到的技能傷害提高150%；5回合內免疫並反彈異常狀態；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
+          "sourceSha256": "5f07bc93a4c4066271e4b02ef2af7115b03dd02017df2dc9a113f5db135cfa20",
           "currentSource": "統一效果來源：kit；未接通 0 項",
           "currentRoute": "kit",
           "legacyWrapped": false,
@@ -32735,8 +33347,8 @@
           "unresolved": [
             {
               "index": 0,
-              "text": "下2回合對手受到的傷害提高150%；5回合內免疫並反彈異常狀態；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
-              "reason": "2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260"
+              "text": "下2回合對手受到的技能傷害提高150%；5回合內免疫並反彈異常狀態；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
+              "reason": "下2回合對手受到的技能傷害提高150%；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260"
             }
           ],
           "requiredCases": [
@@ -33644,8 +34256,8 @@
         {
           "name": "無盡入侵",
           "category": "技能",
-          "original": "下2回合對手受到的傷害提高150%；5回合內免疫並反彈異常狀態；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
-          "sourceSha256": "b3c328c199e0454bbbcfd4f29d07d616412f8f1819bacbf01cfed8a665e014af",
+          "original": "下2回合對手受到的技能傷害提高150%；5回合內免疫並反彈異常狀態；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
+          "sourceSha256": "5f07bc93a4c4066271e4b02ef2af7115b03dd02017df2dc9a113f5db135cfa20",
           "currentSource": "統一效果來源：kit；未接通 0 項",
           "currentRoute": "kit",
           "legacyWrapped": false,
@@ -33657,8 +34269,8 @@
           "unresolved": [
             {
               "index": 0,
-              "text": "下2回合對手受到的傷害提高150%；5回合內免疫並反彈異常狀態；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
-              "reason": "2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260"
+              "text": "下2回合對手受到的技能傷害提高150%；5回合內免疫並反彈異常狀態；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
+              "reason": "下2回合對手受到的技能傷害提高150%；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260"
             }
           ],
           "requiredCases": [
@@ -34238,8 +34850,8 @@
           "category": "技能",
           "original": "■ 必中\n🎯 使自身全屬性+1\n🎯 消除對手回合類效果，消除成功則雙方命中+1\n🎯 消除對手能力提升狀態，消除成功則自身3回合內受到攻擊傷害不超過3\n🎯 2回合內對手攻擊技能無效\n---\n【S級技能石】（PP 2/2）",
           "sourceSha256": "ddddbf84238bdb8c83b079757eb92da0ff1c3d3b94af5f1002d5fbd526089017",
-          "currentSource": "統一效果來源：kit；未接通 0 項",
-          "currentRoute": "kit",
+          "currentSource": "積木＋未解析文字 fallback（未保證完整）",
+          "currentRoute": "blocks",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -56537,8 +57149,8 @@
         {
           "name": "靈籟之願",
           "category": "技能",
-          "original": "🎯 5 -- 必中；\n🎯 5回合內免疫並反彈所有受到的異常狀態；\n🎯 4回合內，每回合恢復自身最大體力的1/3並造成等量百分比傷害，\n> 自體力低於1/2時效果翻倍；\n🎯 命中後100%令對手冰封，\n> 未觸發則解除自身異常狀態且令自身免疫下次受到的異常狀態；\n🎯 3回合內，自身每回合被攻擊所受到的技能傷害無法超過250",
-          "sourceSha256": "4e53fe5f638915466a03dc6786abe3f35f1c22c62b1f05645ca036ff1c7f3426",
+          "original": "■ 必中；\n🎯 5回合內免疫並反彈所有受到的異常狀態；\n🎯 4回合內，每回合恢復自身最大體力的1/3並造成等量百分比傷害，\n> 自體力低於1/2時效果翻倍；\n🎯 命中後100%令對手冰封，\n> 未觸發則解除自身異常狀態且令自身免疫下次受到的異常狀態；\n🎯 3回合內，自身每回合被攻擊所受到的技能傷害無法超過250",
+          "sourceSha256": "c02d4b08bd2bc9cd73224b02100e24bf75caef93108f12f98e852604133ba3c9",
           "currentSource": "統一效果來源：kit；未接通 0 項",
           "currentRoute": "kit",
           "legacyWrapped": false,
@@ -56546,6 +57158,19 @@
           "conversionCandidate": false,
           "candidateKit": [],
           "partialDraftKit": [
+            {
+              "codeId": "skill_property",
+              "node": "before_skill",
+              "source": "skill",
+              "role": "innate",
+              "order": 0,
+              "customText": "■ 必中；",
+              "params": {
+                "property": "sure_hit",
+                "value": true,
+                "conditions": []
+              }
+            },
             {
               "codeId": "effect_sequence",
               "params": {
@@ -56573,7 +57198,7 @@
               },
               "node": "on_skill_use",
               "source": "skill",
-              "order": 0,
+              "order": 1,
               "customText": "🎯 5回合內免疫並反彈所有受到的異常狀態；",
               "role": "attached"
             },
@@ -56626,18 +57251,13 @@
               },
               "node": "on_skill_use",
               "source": "skill",
-              "order": 1,
+              "order": 2,
               "customText": "🎯 4回合內，每回合恢復自身最大體力的1/3並造成等量百分比傷害，",
               "role": "attached"
             }
           ],
-          "convertedClauses": 2,
+          "convertedClauses": 3,
           "unresolved": [
-            {
-              "index": 0,
-              "text": "🎯 5 -- 必中；",
-              "reason": "5 -- 必中"
-            },
             {
               "index": 3,
               "text": "> 自體力低於1/2時效果翻倍；",
@@ -56665,8 +57285,8 @@
         {
           "name": "星璨之望",
           "category": "技能",
-          "original": "🎯 5 -- 必中；\n🎯 全屬性+1，\n> 自身體力高於1/2時強化效果翻倍；\n🎯 3回合內使用技能後附加對手300點真實傷害；\n🎯 下2回合對手受到的技能傷害提高130%；\n🎯 下2回合自身所有技能先制+2",
-          "sourceSha256": "79bb0fc2f52731b701d8d88f4d78254576e645dac5f4ac1453d50d3d8098234a",
+          "original": "■ 必中；\n🎯 全屬性+1，\n> 自身體力高於1/2時強化效果翻倍；\n🎯 3回合內使用技能後附加對手300點真實傷害；\n🎯 下2回合對手受到的技能傷害提高130%；\n🎯 下2回合自身所有技能先制+2",
+          "sourceSha256": "d35b36183b0a51c58c39cf2717ae02b987a73e6576005629dcaa293499a09b1d",
           "currentSource": "統一效果來源：kit；未接通 0 項",
           "currentRoute": "kit",
           "legacyWrapped": false,
@@ -56674,6 +57294,19 @@
           "conversionCandidate": false,
           "candidateKit": [],
           "partialDraftKit": [
+            {
+              "codeId": "skill_property",
+              "node": "before_skill",
+              "source": "skill",
+              "role": "innate",
+              "order": 0,
+              "customText": "■ 必中；",
+              "params": {
+                "property": "sure_hit",
+                "value": true,
+                "conditions": []
+              }
+            },
             {
               "codeId": "effect_sequence",
               "params": {
@@ -56704,7 +57337,7 @@
               },
               "node": "on_skill_use",
               "source": "skill",
-              "order": 0,
+              "order": 1,
               "customText": "🎯 全屬性+1，",
               "role": "attached"
             },
@@ -56750,7 +57383,7 @@
               },
               "node": "on_skill_use",
               "source": "skill",
-              "order": 1,
+              "order": 2,
               "customText": "🎯 3回合內使用技能後附加對手300點真實傷害；",
               "role": "attached"
             },
@@ -56781,18 +57414,13 @@
               },
               "node": "on_skill_use",
               "source": "skill",
-              "order": 2,
+              "order": 3,
               "customText": "🎯 下2回合自身所有技能先制+2",
               "role": "attached"
             }
           ],
-          "convertedClauses": 3,
+          "convertedClauses": 4,
           "unresolved": [
-            {
-              "index": 0,
-              "text": "🎯 5 -- 必中；",
-              "reason": "5 -- 必中"
-            },
             {
               "index": 2,
               "text": "> 自身體力高於1/2時強化效果翻倍；",
@@ -58434,8 +59062,8 @@
           "category": "專屬特性",
           "original": "常駐效果:\r\n\r\n>自身受到的非真實傷害減半\r\n\r\n>>若回合開始時自身當前體力每有最大體力的20%\r\n\r\n>>>當回合自身受到的非真實傷害減半次數+1且選擇屬性技能時先制等級額外+1\r\n\r\n>>若自身當前體力低於體力上限的½\r\n\r\n>>使用技能後汲取對手最大體力⅓\r\n>>>上述”選擇屬性技能時先制等級額外+1”變為”選擇所有技能時先制等級額外+1”\r\n\r\n>每次受到任意非致死傷害時若自身體力不為0則恢復自身等同於自身減少傷害量50%的體力\r\n\r\n>在場敵我雙方每次執行恢復體力效果後\r\n\r\n>>若體力為滿則恢復自身所有技能2點PP值\r\n>>若體力為滿則依序為自身附加不存在幻世套裝的首位技能幻世套裝\r\n\r\n>>>若技能中均擁有1件幻世套裝則改為激活首位尚未激活的幻世套裝\r\n\r\n\r\n回合結束時:\r\n\r\n>若自身體力低於對手且體力不小於350\r\n\r\n>>將對手體力調整為350\r\n\r\n>>將對手體力上限扣除為350\r\n>>附加對手等同於扣除體力上限量的歸魂血光\r\n\r\n\r\n歸魂血光:\r\n>持有者每次執行附加異常狀態效果時\r\n>>受到50點真實傷害並將其附加異常效果與目標改為附加持有者沉睡3回合；\r\n>敵方使用攻擊技能時\r\n>>若在場雙方存在體力低於300的精靈時\r\n>>>則於本次技能使用後則持有者受到250+歸魂血光值的真實傷害且當回合無法恢復體力；\r\n>每次受到百分比傷害時\r\n>將其加入歸魂血光值加入該次傷害的計算基數中重新計算傷害\r\n>>觸發成功後當回合戰鬥階段結束時消失並轉化給持有者等量體力上限\r\n>若被敵方在場精靈附加百分比傷害時體力若未減少\r\n>>則減少300點歸魂血光並被歸魂血光汲取150點體力\r\n>>>海瑟薇在場時將其恢復給海瑟薇\r\n\r\n(下場後保留)\r\n\r\n幻世套裝:\r\n>仙冠、仙衣、仙履、仙仗的總稱\r\n>附加順序為仙冠、仙衣、仙履、仙仗\r\n\r\n>若均激活則使用第五技能時不受PP值限制且自身造成非真實傷害提升150%\r\n>下場後不保留\r\n\r\n>被附加後使用技能後額外執行激活前後的技能固有效果\r\n\r\n\r\n仙冠:未激活時使用該技能不消耗PP值且技能命中後附加對手2回合噩夢，激活後使用技能不受PP值限制且技能命中後附加對手1回合噩夢\r\n\r\n仙衣:未激活時使用該技能後減少對手30點歸魂血光，激活後對手直到本場戰鬥階段結束時其受到百分比傷害額外附加該百分比傷害1%的百分比傷害1次\r\n\r\n仙履:未激活時，若對手處於回合類效果則對手下回合無法主動切換精靈；激活時使用該技能後進行一次額外行動附加雙方體力差值50%的超能系傷害\r\n\r\n仙仗:未激活則對手下次使用藥劑時受到藥劑反噬；激活時每次受到異常狀態則解除並使對方所有精靈下次受到藥劑傷害時則固定提高350點\r\n\r\n沉睡:控制類異常，無法行動，受到爆擊傷害時轉化為睡眠，異常結束後隨機轉化為睡眠1-3回合\r\n\r\n睡眠:控制類異常，無法行動，受到攻擊後解除\r\n\r\n噩夢：弱化類異常；衍化類異常；處於該異常狀態的精靈則每次造成傷害目標由對方改為包含自身在內的己方精靈；異常結束後50%轉化為沉睡3回合，轉化失敗則改為轉化為睡眠3回合",
           "sourceSha256": "e7dcb9ccbe22e85dc8c3a615246705e4b0d6383205b84cdc8298aaa4b81e7998",
-          "currentSource": "統一魂印來源：registry；未接通 0 項",
-          "currentRoute": "registry",
+          "currentSource": "統一魂印來源：kit；未接通 0 項",
+          "currentRoute": "kit",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -58652,8 +59280,8 @@
           "category": "技能",
           "original": "消除對手回合類效果，消除成功則吸取對手最大體力的1/3 \r\n\r\n2回合內對手恢復體力體力量降低100%\r\n\r\n自身體力高於對手時，每有350點歸魂血光則技能威力提升150%",
           "sourceSha256": "e1ee5fdcf5145992b52ce33e2cad83714a1b7e026bc715af1cdfc3ee0e6ee5e7",
-          "currentSource": "統一效果來源：registry；未接通 0 項",
-          "currentRoute": "registry",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -58727,8 +59355,8 @@
           "category": "技能",
           "original": "消除對手能力提升，消除成功2回合內對手無法造成攻擊傷害且攻擊技能PP值消耗提升20倍\r\n\r\n吸取對手最大體力的25%，每次使用增加10%，最高60%\r\n\r\n技能無效時，消除對手回合類效果、能力提升狀態，100%令對手沉睡",
           "sourceSha256": "76ad5476b0ddf208a0d471feff0f1a66432576f6cf69813c1ea12ffd78d99e59",
-          "currentSource": "統一效果來源：registry；未接通 0 項",
-          "currentRoute": "registry",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -58793,8 +59421,8 @@
           "category": "技能",
           "original": "必中\r\n\r\n特攻+2、雙防+1、特防+1、速度+1、命中+1，每擁有1件幻世套裝處於激活狀態時強化效果翻倍\r\n\r\n 5回合內，每回合使用技能後恢復自身最大體力的1/2並造成等量固定傷害，自身體力低於1/2時恢復效果及百分比傷害翻倍\r\n\r\n下次能力提升狀態、回合類效果被消除時100%令對手進入噩夢\r\n\r\n 免疫下1次受到的攻擊",
           "sourceSha256": "7931ac8ba83368d0cba4669c6e194c37b529d5757d92e8b99045164caa36dcc9",
-          "currentSource": "統一效果來源：registry；未接通 0 項",
-          "currentRoute": "registry",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -58873,8 +59501,8 @@
           "category": "技能",
           "original": "必中\r\n\r\n 5回合內免疫並反彈所有受到的異常狀態\r\n\r\n4回合內對手若使用攻擊技能則依序令對手100%噩夢、沉睡、睡眠\r\n\r\n若使用屬性技能則全屬性-1 \r\n\r\n下2回合自身所有技能先制+3\r\n\r\n 下2回合對手受到的攻擊傷害提高150%",
           "sourceSha256": "ad71f7b803a9eb323472c15a5e9c45523b805887f4c8739e88495ab0254d724d",
-          "currentSource": "統一效果來源：registry；未接通 0 項",
-          "currentRoute": "registry",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -59013,8 +59641,8 @@
           "category": "技能",
           "original": "必中 \r\n\r\n攻擊時造成的傷害不會出現微弱（克制關係為微弱時都變成普通） \r\n\r\n消除對手回合類效果，消除成功則己方免疫下1次所受到的異常狀態\r\n\r\n附加對手最大體力1/3的百分比傷害，未擊敗對手則恢復自身等量體力值\r\n\r\n擊敗對手則對方下隻精靈出戰時己方在場精靈吸取其最大體力的1/2",
           "sourceSha256": "de931ec301823f601b00a409c76d08ca1304c908ab300f51d4d8d7d29e99ac9c",
-          "currentSource": "統一效果來源：registry；未接通 0 項",
-          "currentRoute": "registry",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -59095,10 +59723,10 @@
         {
           "name": "夢",
           "category": "專屬特性",
-          "original": "戰鬥開始時：\r\n>己方獲得界主餘暉\r\n\r\n自身位於出戰背包內時:\r\n>自身與雙方任一方在場精靈每次技能PP值若發生變化\r\n>>恢復己方在場精靈最大體力½並附加對手等量百分比傷害\r\n>>恢復己方在場精靈該技能PP值上限½的技能PP值(向上取整)\r\n>>對方在場精靈下次使用技能時直接附加該精靈350點遠古.超能技能傷害\r\n\r\n\r\n\r\n自身在場時:\r\n>每回合開始時若雙方場上精靈本次在場回合數總和=2\r\n>>則100%令對手進入噩夢\r\n>>>未觸發則對手100%沉睡且下次受到的攻擊必定為致命一擊\r\n>場上任一方雙方精靈每次擊敗對手時\r\n>>清除在場雙方本次在場回合數累計以恢復界主餘暉異常紀錄中沉睡、睡眠、噩夢被清除的異常\r\n>雙方在場精靈若存在護盾\r\n>>立即將其消除並附加對手沉睡\r\n>雙方在場精靈若存在護罩\r\n>>立即將其消除並附加對手夢囈1回合\r\n>雙方在場精靈若能力等級發生變化\r\n>>立即將其消除並附加對手魘味\r\n>雙方在場精靈若基礎能力值發生變化\r\n>>令自身3回合內每次造成的技能傷害翻倍3次\r\n>>>每變化10點則翻倍次數+3(若擁有更高的翻倍次數紀錄則重置回合數並以更高的翻倍次數造成技能傷害)\r\n>雙方在場精靈若異常回合數發生變化\r\n>>削減對方所有不在場精靈、額外精靈自身當前體力上限5%\r\n>>>若其中的額外精靈體力上限小於等於1時令其消逝\r\n>自身每次附加異常狀態失敗\r\n>>2回合內將每次受到的非真實傷害50%轉化為等量護盾、護罩\r\n\r\n界主餘暉:\r\n>初始紀錄異常狀態沉睡、睡眠、噩夢、夢囈\r\n>己方精靈每次受到被界主餘暉紀錄的異常狀態後立即將所處的控制類、弱化類、限制類異常狀態轉化為驚醒\r\n>己方精靈首次附加被界主餘暉紀錄的異常狀態後提升該精靈所有能力值均提升當前總和的50%(附加的精靈被界主標記)\r\n>己方被界主標記精靈本次戰鬥累計附加對手3次被界主餘暉紀錄的異常狀態後界主餘清除該項異常紀錄且該被標記精靈所有能力值精靈下降當前總和的30%\r\n\r\n\r\n噩夢：弱化類異常；衍化類異常；處於該異常狀態的精靈則每次造成傷害目標由對方改為包含自身在內的己方精靈；異常結束後50%轉化為沉睡3回合，轉化失敗則改為轉化為睡眠3回合\r\n\r\n驚醒:附屬類異常；衍化類異常；使用攻擊技能改為當回合結束後消耗該技能所有PP值，若預計算結果中當回合結束後每損失1點PP值令本次攻擊技能威力提升25點；異常結束後轉化為疲憊3回合，異常期間若均未使用攻擊技能則改為轉化為臣服、害怕各3回合\r\n夢囈:附屬類異常，處於該異常狀態時受到非真實傷害時則將所處異常轉化為睡眠，異常結束時若異常持續時間內均未受到非真實傷害時則將所處異常轉化為沉睡",
-          "sourceSha256": "8265729346167015f20ba7557f428244b252f73b707c84b6d54d6a6769c3df96",
-          "currentSource": "統一魂印來源：registry；未接通 0 項",
-          "currentRoute": "registry",
+          "original": "戰鬥開始時：\r\n>己方獲得界主餘暉\r\n\r\n自身位於出戰背包內時:\r\n>自身與雙方任一方在場精靈每次技能PP值若減少\r\n>>恢復己方在場精靈最大體力1/3並附加對手在場精靈等量百分比傷害\r\n>>恢復己方在場精靈該技能PP值上限1/3的技能PP值(向上取整)\r\n>>對方在場精靈下次使用技能時直接附加該精靈150點遠古.超能技能傷害\r\n\r\n\r\n\r\n自身在場時:\r\n>每回合開始時若雙方場上精靈本次在場回合數總和=2\r\n>>則100%令對手進入噩夢\r\n>>>未觸發則對手100%沉睡且下次受到的攻擊必定為致命一擊\r\n>場上任一方雙方精靈每次擊敗對手時\r\n>>清除在場雙方本次在場回合數累計以恢復界主餘暉異常紀錄中沉睡、睡眠、噩夢被清除的異常\r\n>雙方在場精靈若存在護盾\r\n>>立即將其消除並附加對手沉睡\r\n>雙方在場精靈若存在護罩\r\n>>立即將其消除並附加對手夢囈1回合\r\n>雙方在場精靈若能力等級發生變化\r\n>>立即將其消除並附加對手魘味\r\n>雙方在場精靈若基礎能力值發生變化\r\n>>令自身3回合內每次造成的技能傷害提升6%\r\n>>>每合計變化666點則每次造成的技能傷害提升6%次數+1(若擁有更高的翻倍次數紀錄則重置回合數並以更高的翻倍次數造成技能傷害)\r\n>雙方在場精靈若異常回合數發生變化\r\n>>削減對方所有不在場精靈、額外精靈自身當前體力上限1%\r\n>>>若其中的額外精靈體力上限小於等於1時令其消逝\r\n>自身每次附加異常狀態失敗\r\n>>1回合內將首次受到的非真實傷害35%轉化為等量護盾、護罩\r\n\r\n界主餘暉:\r\n>初始紀錄異常狀態沉睡、睡眠、噩夢、夢囈\r\n>己方精靈每次受到被界主餘暉紀錄的異常狀態後立即將所處的控制類、弱化類、限制類異常狀態轉化為驚醒\r\n>己方精靈首次附加被界主餘暉紀錄的異常狀態後提升該精靈所有能力值均提升當前總和的50%(附加的精靈被界主標記)\r\n>己方被界主標記精靈本次戰鬥累計附加對手3次被界主餘暉紀錄的異常狀態後界主餘清除該項異常紀錄且該被標記精靈所有能力值精靈下降當前總和的30%\r\n\r\n\r\n噩夢：弱化類異常；衍化類異常；處於該異常狀態的精靈則每次造成傷害目標由對方改為包含自身在內的己方精靈；異常結束後50%轉化為沉睡3回合，轉化失敗則改為轉化為睡眠3回合\r\n\r\n驚醒:附屬類異常；衍化類異常；使用攻擊技能改為當回合結束後消耗該技能所有PP值，若預計算結果中當回合結束後每損失1點PP值令本次攻擊技能威力提升25點；異常結束後轉化為疲憊3回合，異常期間若均未使用攻擊技能則改為轉化為臣服、害怕各3回合\r\n夢囈:附屬類異常，處於該異常狀態時受到非真實傷害時則將所處異常轉化為睡眠，異常結束時若異常持續時間內均未受到非真實傷害時則將所處異常轉化為沉睡",
+          "sourceSha256": "c3d2761cce80401938b33305fb2078aea41d1a2381d625e844cd7f8147e1ad58",
+          "currentSource": "統一魂印來源：kit；未接通 0 項",
+          "currentRoute": "kit",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -59113,23 +59741,23 @@
             },
             {
               "index": 2,
-              "text": ">自身與雙方任一方在場精靈每次技能PP值若發生變化",
-              "reason": "自身與雙方任一方在場精靈每次技能PP值若發生變化"
+              "text": ">自身與雙方任一方在場精靈每次技能PP值若減少",
+              "reason": "自身與雙方任一方在場精靈每次技能PP值若減少"
             },
             {
               "index": 3,
-              "text": ">>恢復己方在場精靈最大體力½並附加對手等量百分比傷害",
-              "reason": "恢復己方在場精靈最大體力½；附加對手等量百分比傷害"
+              "text": ">>恢復己方在場精靈最大體力1/3並附加對手在場精靈等量百分比傷害",
+              "reason": "恢復己方在場精靈最大體力1/3；附加對手在場精靈等量百分比傷害"
             },
             {
               "index": 4,
-              "text": ">>恢復己方在場精靈該技能PP值上限½的技能PP值(向上取整)",
-              "reason": "恢復己方在場精靈該技能PP值上限½的技能PP值(向上取整)"
+              "text": ">>恢復己方在場精靈該技能PP值上限1/3的技能PP值(向上取整)",
+              "reason": "恢復己方在場精靈該技能PP值上限1/3的技能PP值(向上取整)"
             },
             {
               "index": 5,
-              "text": ">>對方在場精靈下次使用技能時直接附加該精靈350點遠古.超能技能傷害",
-              "reason": "對方在場精靈下次使用技能時直接附加該精靈350點遠古.超能技能傷害"
+              "text": ">>對方在場精靈下次使用技能時直接附加該精靈150點遠古.超能技能傷害",
+              "reason": "對方在場精靈下次使用技能時直接附加該精靈150點遠古.超能技能傷害"
             },
             {
               "index": 7,
@@ -59193,13 +59821,13 @@
             },
             {
               "index": 19,
-              "text": ">>令自身3回合內每次造成的技能傷害翻倍3次",
-              "reason": "令自身3回合內每次造成的技能傷害翻倍3次"
+              "text": ">>令自身3回合內每次造成的技能傷害提升6%",
+              "reason": "令自身3回合內每次造成的技能傷害提升6%"
             },
             {
               "index": 20,
-              "text": ">>>每變化10點則翻倍次數+3(若擁有更高的翻倍次數紀錄則重置回合數並以更高的翻倍次數造成技能傷害)",
-              "reason": "每變化10點則翻倍次數+3(若擁有更高的翻倍次數紀錄則重置回合數並以更高的翻倍次數造成技能傷害)；括號內機制尚未結構化：若擁有更高的翻倍次數紀錄則重置回合數並以更高的翻倍次數造成技能傷害"
+              "text": ">>>每合計變化666點則每次造成的技能傷害提升6%次數+1(若擁有更高的翻倍次數紀錄則重置回合數並以更高的翻倍次數造成技能傷害)",
+              "reason": "每合計變化666點則每次造成的技能傷害提升6%次數+1(若擁有更高的翻倍次數紀錄則重置回合數並以更高的翻倍次數造成技能傷害)；括號內機制尚未結構化：若擁有更高的翻倍次數紀錄則重置回合數並以更高的翻倍次數造成技能傷害"
             },
             {
               "index": 21,
@@ -59208,8 +59836,8 @@
             },
             {
               "index": 22,
-              "text": ">>削減對方所有不在場精靈、額外精靈自身當前體力上限5%",
-              "reason": "削減對方所有不在場精靈、額外精靈自身當前體力上限5%"
+              "text": ">>削減對方所有不在場精靈、額外精靈自身當前體力上限1%",
+              "reason": "削減對方所有不在場精靈、額外精靈自身當前體力上限1%"
             },
             {
               "index": 23,
@@ -59223,8 +59851,8 @@
             },
             {
               "index": 25,
-              "text": ">>2回合內將每次受到的非真實傷害50%轉化為等量護盾、護罩",
-              "reason": "2回合內將每次受到的非真實傷害50%轉化為等量護盾、護罩"
+              "text": ">>1回合內將首次受到的非真實傷害35%轉化為等量護盾、護罩",
+              "reason": "1回合內將首次受到的非真實傷害35%轉化為等量護盾、護罩"
             },
             {
               "index": 27,
@@ -59275,8 +59903,8 @@
           "category": "技能",
           "original": "先制+3；\r\n消除對手能力提升狀態；\r\n對手不處於能力提升狀態則清除雙方在場回合數紀錄且100%令對手疲憊；\r\n造成攻擊傷害低於300則吸取對手最大體力⅓並附加自身等量護盾、護罩\r\n減少雙方異常狀態回合數2回合(至多降低至1回合)\r\n>若對手異常回合數高於自身則100%令對手進入夢囈\r\n>若自身異常回合數高於對手則令對手則100%進入噩夢",
           "sourceSha256": "da45cde385c291a028920c4e933992c89373062644f14ec17ec0d49f8d1243f4",
-          "currentSource": "統一效果來源：registry；未接通 0 項",
-          "currentRoute": "registry",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -59366,8 +59994,8 @@
           "category": "技能",
           "original": "必中；\r\n5回合內免疫並反彈所有異常狀態；\r\n5回合100%機率閃避對手技能，此效果結束或被消除時立刻重置自身體力與技能PP值為100%；\r\n3回合內，對手使用攻擊技能則有100%機率令對手進入噩夢；\r\n5回合內，自身使用技能時\r\n>吸取對手350點固定體力\r\n>直接額外附加對手280點遠古.超能系技能傷害\r\n>>自身體力低於最大體力½時上述恢復效果與造成技能傷害翻倍",
           "sourceSha256": "f7469699b0125d802b10696c5e864407c6972e01422f2a725fd50706d9fcf850",
-          "currentSource": "統一效果來源：registry；未接通 0 項",
-          "currentRoute": "registry",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -59488,8 +60116,8 @@
           "category": "技能",
           "original": "攜帶此技能則每次該技能PP值被消耗時:\r\n全屬性+1\r\n>在場精靈任一方處於異常狀態時強化效果翻倍；\r\n5回合內每回合使用技能後恢復自身最大體力的1/2並附加對手等量百分比傷害；\r\n下2次攻擊技能威力翻倍\r\n下2回合自身所有技能先制+3\r\n技能無效時，以此技能威力3倍、相同的技能屬性重新計算攻擊傷害",
           "sourceSha256": "5beac55ed27dc713794d5a3c883d671fdc6b314c0919c3903d328bed2a2dc90e",
-          "currentSource": "統一效果來源：registry；未接通 0 項",
-          "currentRoute": "registry",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -59646,8 +60274,8 @@
           "category": "技能",
           "original": "必中；\r\n消除對手回合類效果，消除成功則依序令對手沉睡、睡眠、噩夢；\r\n自身本回合打出致命一擊時造成技能傷害提升150%；\r\n令對手100%沉默\r\n>未觸發則削減對手50點體力上限；\r\n解除自身異常狀態且100%令自身驚醒\r\n>觸發成功則下次自身任一一種異常狀態結束時下回合解除所處的異常狀態",
           "sourceSha256": "670ba5dfd918a635469a6895e25848e303e9b231f92df0ad157f71a5f09e9982",
-          "currentSource": "統一效果來源：registry；未接通 0 項",
-          "currentRoute": "registry",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -59708,8 +60336,8 @@
           "category": "技能",
           "original": "必中\r\n攜帶此技能時\r\n>每次出戰時恢復在場雙方第五技能PP值\r\n>>恢復成功則雙方100%沉默\r\n>此技能PP值為滿時\r\n>>若受到致死傷害則消耗在場雙方第五技能PP值以令自身100%重生並重置體力、技能PP值為100%\r\n>>將雙方在場精靈均驅逐\r\n無視對手正先制效果、自身負先制效果\r\n>上述效果無視成功則令在場雙方解除噩夢狀態且100%驚醒",
           "sourceSha256": "9eacd13dece6cc5536a19e32d61cdb135d5df36201c12f93b029d794b79c249a",
-          "currentSource": "統一效果來源：registry；未接通 0 項",
-          "currentRoute": "registry",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -59785,8 +60413,8 @@
           "category": "技能",
           "original": "必中\r\n攜帶此技能時\r\n>每次出戰時清除在場雙方第五技能PP值\r\n>>若當回合對手選擇第五技能則當回合無法行動\r\n>>直到下場前該技能PP值無法被恢復\r\n>此技能PP值為0時\r\n>>使用所有技能均不受PP值限制\r\n>>若回合結束時未擊敗對手且對手當前體力低於自身最大體力30%\r\n>>>100%將對手秒殺\r\n>>若回合結束時未擊敗對手且對手當前體力不低於自身最大體力30%\r\n>>>附加對手1道幻滅\r\n無視對手技能傷害減免效果\r\n>上述效果無視成功則令在場雙方解除噩夢狀態且令對手100%夢囈",
           "sourceSha256": "fc0d18d00b6236e80d7d8141cb752dae8dd631aede73a1765effef86a27842e4",
-          "currentSource": "統一效果來源：registry；未接通 0 項",
-          "currentRoute": "registry",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,
@@ -59867,6 +60495,2410 @@
               "index": 12,
               "text": ">上述效果無視成功則令在場雙方解除噩夢狀態且令對手100%夢囈",
               "reason": "上述效果無視成功則令在場雙方解除噩夢狀態且令對手100%夢囈"
+            }
+          ],
+          "requiredCases": [
+            "觸發及精確數值",
+            "條件／成功與失敗分支",
+            "雙側／持有者／場下",
+            "期限／清除／BOSS",
+            "傷害分類／免疫／護盾"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5060",
+      "name": "啟靈元神",
+      "entries": [
+        {
+          "name": "神",
+          "category": "專屬特性",
+          "original": "神殤：\n>每回合開始時創造出一個神秘結界\n>>因神秘結界被放逐的精靈附加1層神印\n\n神印：\n自身在出戰背包時\n>對方每次回合開始時效果結算時若對方所有精靈本次在場累計回合數小於2\n>>附加該精靈1層神印\n\n神諭：\n自身在出戰背包時\n>己方所有不在場精靈若體力小於等於最大體力的½且不為0\n>>重置該精靈當前體力至最大體力60%\n>每回合結束時恢復己方在場精靈等同於雙方出手時雙方所擁有護盾、護罩總和2倍的體力\n\n神照：\n自身在出戰背包時\n>自身與己方其他精靈登場後\n>>獲得一個等同於啟靈元神最大體力值60%的護盾、護罩\n\n神啟：\n自身免疫所有異常狀態和能力下降狀態且受到非真實傷害減半1+n次\n>若自身任意結點結算時體力低於最大體力的1/2則為自身附加一個等同於自身最大體力值60%的護盾\n>若自身受到高於自身最大體力1/n的非真實傷害時\n>>附加自身一個等同於自身最大體力值60%的護罩\n(n=在場精靈持有神印數)\n\n神秘結界：隨機放逐對手x-y個不在場精靈，使其不能主動切換上場進行戰鬥（x和y隨著對手當前存活精靈的個數進行計算，對手存活精靈≥5個則隨機放逐1-3個，存活精靈＜5個則隨機封印1-2個；已經死亡的精靈無法被放逐，放逐的精靈個數最高為當前存活精靈個數-1）\n\n神印：\n1層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/8；吸取持有者所有技能1點PP值\n2層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/6；吸取持有者所有技能2點PP值\n3層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/4；吸取持有者所有技能3點PP值\n4層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/3；吸取持有者所有技能4點PP值\n（神印最多附加4層，啟靈元神在場期間通過神印汲取的體力與吸取的技能PP值會恢復至啟靈元神對應的體力與相同位置的技能PP值）",
+          "sourceSha256": "1e73982a578c0890d7edccc004e088ecb35fcf675e92640eda523b84ec28ec55",
+          "currentSource": "統一魂印來源：kit；未接通 0 項",
+          "currentRoute": "kit",
+          "legacyWrapped": false,
+          "semanticVerification": "pending",
+          "conversionCandidate": false,
+          "candidateKit": [],
+          "partialDraftKit": [],
+          "convertedClauses": 0,
+          "unresolved": [
+            {
+              "index": 1,
+              "text": ">每回合開始時創造出一個神秘結界",
+              "reason": "每回合開始時創造出一個神秘結界"
+            },
+            {
+              "index": 2,
+              "text": ">>因神秘結界被放逐的精靈附加1層神印",
+              "reason": "因神秘結界被放逐的精靈附加1層神印"
+            },
+            {
+              "index": 4,
+              "text": "自身在出戰背包時",
+              "reason": "自身在出戰背包時"
+            },
+            {
+              "index": 5,
+              "text": ">對方每次回合開始時效果結算時若對方所有精靈本次在場累計回合數小於2",
+              "reason": "對方每次回合開始時效果結算時若對方所有精靈本次在場累計回合數小於2"
+            },
+            {
+              "index": 6,
+              "text": ">>附加該精靈1層神印",
+              "reason": "附加該精靈1層神印"
+            },
+            {
+              "index": 8,
+              "text": "自身在出戰背包時",
+              "reason": "自身在出戰背包時"
+            },
+            {
+              "index": 9,
+              "text": ">己方所有不在場精靈若體力小於等於最大體力的½且不為0",
+              "reason": "己方所有不在場精靈若體力小於等於最大體力的½且不為0"
+            },
+            {
+              "index": 10,
+              "text": ">>重置該精靈當前體力至最大體力60%",
+              "reason": "重置該精靈當前體力至最大體力60%"
+            },
+            {
+              "index": 11,
+              "text": ">每回合結束時恢復己方在場精靈等同於雙方出手時雙方所擁有護盾、護罩總和2倍的體力",
+              "reason": "每回合結束時恢復己方在場精靈等同於雙方出手時雙方所擁有護盾、護罩總和2倍的體力"
+            },
+            {
+              "index": 13,
+              "text": "自身在出戰背包時",
+              "reason": "自身在出戰背包時"
+            },
+            {
+              "index": 14,
+              "text": ">自身與己方其他精靈登場後",
+              "reason": "自身與己方其他精靈登場後"
+            },
+            {
+              "index": 15,
+              "text": ">>獲得一個等同於啟靈元神最大體力值60%的護盾、護罩",
+              "reason": "獲得一個等同於啟靈元神最大體力值60%的護盾、護罩"
+            },
+            {
+              "index": 17,
+              "text": "自身免疫所有異常狀態和能力下降狀態且受到非真實傷害減半1+n次",
+              "reason": "自身免疫所有異常狀態和能力下降狀態且受到非真實傷害減半1+n次"
+            },
+            {
+              "index": 18,
+              "text": ">若自身任意結點結算時體力低於最大體力的1/2則為自身附加一個等同於自身最大體力值60%的護盾",
+              "reason": "若自身任意結點結算時體力低於最大體力的1/2則為自身附加一個等同於自身最大體力值60%的護盾"
+            },
+            {
+              "index": 19,
+              "text": ">若自身受到高於自身最大體力1/n的非真實傷害時",
+              "reason": "若自身受到高於自身最大體力1/n的非真實傷害時"
+            },
+            {
+              "index": 20,
+              "text": ">>附加自身一個等同於自身最大體力值60%的護罩",
+              "reason": "附加自身一個等同於自身最大體力值60%的護罩"
+            },
+            {
+              "index": 22,
+              "text": "神秘結界：隨機放逐對手x-y個不在場精靈，使其不能主動切換上場進行戰鬥（x和y隨著對手當前存活精靈的個數進行計算，對手存活精靈≥5個則隨機放逐1-3個，存活精靈＜5個則隨機封印1-2個；已經死亡的精靈無法被放逐，放逐的精靈個數最高為當前存活精靈個數-1）",
+              "reason": "神秘結界：隨機放逐對手x-y個不在場精靈；使其不能主動切換上場進行戰鬥；括號內機制尚未結構化：x和y隨著對手當前存活精靈的個數進行計算，對手存活精靈≥5個則隨機放逐1-3個，存活精靈＜5個則隨機封印1-2個；已經死亡的精靈無法被放逐，放逐的精靈個數最高為當前存活精靈個數-1"
+            },
+            {
+              "index": 24,
+              "text": "1層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/8；吸取持有者所有技能1點PP值",
+              "reason": "1層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/8；吸取持有者所有技能1點PP值"
+            },
+            {
+              "index": 25,
+              "text": "2層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/6；吸取持有者所有技能2點PP值",
+              "reason": "2層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/6；吸取持有者所有技能2點PP值"
+            },
+            {
+              "index": 26,
+              "text": "3層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/4；吸取持有者所有技能3點PP值",
+              "reason": "3層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/4；吸取持有者所有技能3點PP值"
+            },
+            {
+              "index": 27,
+              "text": "4層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/3；吸取持有者所有技能4點PP值",
+              "reason": "4層：在場期間回合結束時汲取持有者相當於啟靈元神最大體力1/3；吸取持有者所有技能4點PP值"
+            },
+            {
+              "index": 28,
+              "text": "（神印最多附加4層，啟靈元神在場期間通過神印汲取的體力與吸取的技能PP值會恢復至啟靈元神對應的體力與相同位置的技能PP值）",
+              "reason": "括號內機制尚未結構化：神印最多附加4層，啟靈元神在場期間通過神印汲取的體力與吸取的技能PP值會恢復至啟靈元神對應的體力與相同位置的技能PP值"
+            },
+            {
+              "index": 21,
+              "text": "(n=在場精靈持有神印數)",
+              "reason": "常駐動作需查詢入口，不能每次傷害重播"
+            }
+          ],
+          "requiredCases": [
+            "觸發及精確數值",
+            "條件／成功與失敗分支",
+            "雙側／持有者／場下",
+            "期限／清除／BOSS",
+            "傷害分類／免疫／護盾"
+          ]
+        },
+        {
+          "name": "滌罪",
+          "category": "技能",
+          "original": "■ 先制+4\n🎯 發動3-5次連擊，自身處於護盾狀態下連擊上限為8\n🎯 消除對手回合類效果，消除成功則使對手隨機2項技能PP值歸零\n🎯 消除對手能力提升狀態，消除成功則汲取對手300點體力\n🎯 技能無效時獲得150點護盾以8次連擊重新計算攻擊傷害，消除對手回合類效果、能力提升狀態，100%令對手神悔\n🎯 3回合內對手使用技能消耗的PP值變為20倍",
+          "sourceSha256": "ef6c736c99e38c200d511cd9f8bcb7ba7db482757c0b6eab6d97797c091d3f37",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
+          "legacyWrapped": false,
+          "semanticVerification": "pending",
+          "conversionCandidate": false,
+          "candidateKit": [],
+          "partialDraftKit": [
+            {
+              "codeId": "skill_property",
+              "node": "modify_priority",
+              "source": "skill",
+              "role": "innate",
+              "order": 0,
+              "customText": "■ 先制+4",
+              "params": {
+                "property": "base_priority",
+                "value": 4,
+                "conditions": []
+              }
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "🎯 消除對手回合類效果，消除成功則使對手隨機2項技能PP值歸零",
+                  "marker": "🎯",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "clear_turn",
+                          "p": {
+                            "side": "opp"
+                          },
+                          "label": "消除對手回合類效果"
+                        }
+                      ]
+                    },
+                    {
+                      "chain": "success",
+                      "acts": [
+                        {
+                          "op": "pp_zero_random",
+                          "p": {
+                            "count": 2
+                          },
+                          "label": "對手隨機2技能 PP 歸0"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 1,
+              "customText": "🎯 消除對手回合類效果，消除成功則使對手隨機2項技能PP值歸零",
+              "role": "attached"
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "🎯 消除對手能力提升狀態，消除成功則汲取對手300點體力",
+                  "marker": "🎯",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "stat_clear",
+                          "p": {
+                            "side": "opp",
+                            "kind": "up"
+                          },
+                          "label": "消除對手能力提升"
+                        }
+                      ]
+                    },
+                    {
+                      "chain": "success",
+                      "acts": [
+                        {
+                          "op": "drain",
+                          "p": {
+                            "flat": 300,
+                            "true": true
+                          },
+                          "label": "汲取對手 300 點"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 2,
+              "customText": "🎯 消除對手能力提升狀態，消除成功則汲取對手300點體力",
+              "role": "attached"
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "🎯 3回合內對手使用技能消耗的PP值變為20倍",
+                  "marker": "🎯",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "pp_cost_mult",
+                          "p": {
+                            "turns": 3,
+                            "kind": "",
+                            "mult": 20
+                          },
+                          "label": "3回合 對手PP消耗×20"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 3,
+              "customText": "🎯 3回合內對手使用技能消耗的PP值變為20倍",
+              "role": "attached"
+            }
+          ],
+          "convertedClauses": 4,
+          "unresolved": [
+            {
+              "index": 1,
+              "text": "🎯 發動3-5次連擊，自身處於護盾狀態下連擊上限為8",
+              "reason": "發動3-5次連擊；自身處於護盾狀態下連擊上限為8"
+            },
+            {
+              "index": 4,
+              "text": "🎯 技能無效時獲得150點護盾以8次連擊重新計算攻擊傷害，消除對手回合類效果、能力提升狀態，100%令對手神悔",
+              "reason": "獲得150點護盾以8次連擊重新計算攻擊傷害；消除對手回合類效果、能力提升狀態；100%令對手神悔"
+            }
+          ],
+          "requiredCases": [
+            "觸發及精確數值",
+            "條件／成功與失敗分支",
+            "雙側／持有者／場下",
+            "期限／清除／BOSS",
+            "傷害分類／免疫／護盾"
+          ]
+        },
+        {
+          "name": "神之束縛",
+          "category": "技能",
+          "original": "■ 必中\n🎯 自身免疫並反彈下2次自身受到的異常狀態，觸發成功則自身汲取對手150點體力\n🎯 4回合內自身使用技能成功命中後100%令對手疲憊，未觸發則使對手2回合內屬性技能無效\n🎯 4回合內每回合使用技能後汲取等同於對手最大體力20%的體力值\n🎯 下2回合自身造成技能傷害提升150%\n🎯 下2回合自身所有技能先制+2",
+          "sourceSha256": "6efcc3719007136376fa40fd820a5366b63456848e3f9a4ad0e24ab7e7c9025a",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
+          "legacyWrapped": false,
+          "semanticVerification": "pending",
+          "conversionCandidate": false,
+          "candidateKit": [],
+          "partialDraftKit": [
+            {
+              "codeId": "skill_property",
+              "node": "before_skill",
+              "source": "skill",
+              "role": "innate",
+              "order": 0,
+              "customText": "■ 必中",
+              "params": {
+                "property": "sure_hit",
+                "value": true,
+                "conditions": []
+              }
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "🎯 下2回合自身造成技能傷害提升150%",
+                  "marker": "🎯",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "dmg_mod_turns",
+                          "p": {
+                            "turns": 2,
+                            "kind": "技能",
+                            "boost": 1.5,
+                            "dir": "out",
+                            "next": true
+                          },
+                          "label": "下2回合 造成【技能傷害】+150%"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 1,
+              "customText": "🎯 下2回合自身造成技能傷害提升150%",
+              "role": "attached"
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "🎯 下2回合自身所有技能先制+2",
+                  "marker": "🎯",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "prio_turns",
+                          "p": {
+                            "turns": 2,
+                            "attackOnly": false,
+                            "v": 2
+                          },
+                          "label": "下2回合 技能先制 +2"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 2,
+              "customText": "🎯 下2回合自身所有技能先制+2",
+              "role": "attached"
+            }
+          ],
+          "convertedClauses": 3,
+          "unresolved": [
+            {
+              "index": 1,
+              "text": "🎯 自身免疫並反彈下2次自身受到的異常狀態，觸發成功則自身汲取對手150點體力",
+              "reason": "自身免疫並反彈下2次自身受到的異常狀態；自身汲取對手150點體力"
+            },
+            {
+              "index": 2,
+              "text": "🎯 4回合內自身使用技能成功命中後100%令對手疲憊，未觸發則使對手2回合內屬性技能無效",
+              "reason": "成功命中後100%令對手疲憊"
+            },
+            {
+              "index": 3,
+              "text": "🎯 4回合內每回合使用技能後汲取等同於對手最大體力20%的體力值",
+              "reason": "汲取等同於對手最大體力20%的體力值"
+            }
+          ],
+          "requiredCases": [
+            "觸發及精確數值",
+            "條件／成功與失敗分支",
+            "雙側／持有者／場下",
+            "期限／清除／BOSS",
+            "傷害分類／免疫／護盾"
+          ]
+        },
+        {
+          "name": "神話歸來",
+          "category": "技能",
+          "original": "■ 必中\n🎯 全屬性+1，對手存在神印時強化效果翻倍\n🎯 5回合內每回合使用技能吸取對手最大體力的1/3，吸取體力時若自身體力低於最大體力的1/2則吸取效果翻倍，若附加後對手未受到百分比傷害則附加對手300點真實傷害\n🎯 3回合內自身受到的固定傷害和百分比傷害減少50%\n🎯 自身抵擋對手下2次技能傷害，該效果存在期間自身100%閃避對手所有技能，抵擋成功則為自身附加300點護盾、護罩\n🎯 2回合內自身的回合類效果無法被消除，後出手時回合數+1",
+          "sourceSha256": "80bd61ee365a83bc0851a13c3cb2126f2881b450220d5d9591455586d35588eb",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
+          "legacyWrapped": false,
+          "semanticVerification": "pending",
+          "conversionCandidate": false,
+          "candidateKit": [],
+          "partialDraftKit": [
+            {
+              "codeId": "skill_property",
+              "node": "before_skill",
+              "source": "skill",
+              "role": "innate",
+              "order": 0,
+              "customText": "■ 必中",
+              "params": {
+                "property": "sure_hit",
+                "value": true,
+                "conditions": []
+              }
+            }
+          ],
+          "convertedClauses": 1,
+          "unresolved": [
+            {
+              "index": 1,
+              "text": "🎯 全屬性+1，對手存在神印時強化效果翻倍",
+              "reason": "對手存在神印時強化效果翻倍"
+            },
+            {
+              "index": 2,
+              "text": "🎯 5回合內每回合使用技能吸取對手最大體力的1/3，吸取體力時若自身體力低於最大體力的1/2則吸取效果翻倍，若附加後對手未受到百分比傷害則附加對手300點真實傷害",
+              "reason": "吸取體力時若自身體力低於最大體力的1/2則吸取效果翻倍；若附加後對手未受到百分比傷害則附加對手300點真實傷害"
+            },
+            {
+              "index": 3,
+              "text": "🎯 3回合內自身受到的固定傷害和百分比傷害減少50%",
+              "reason": "3回合內自身受到的固定傷害和百分比傷害減少50%"
+            },
+            {
+              "index": 4,
+              "text": "🎯 自身抵擋對手下2次技能傷害，該效果存在期間自身100%閃避對手所有技能，抵擋成功則為自身附加300點護盾、護罩",
+              "reason": "自身抵擋對手下2次技能傷害；該效果存在期間自身100%閃避對手所有技能；抵擋成功則為自身附加300點護盾、護罩"
+            },
+            {
+              "index": 5,
+              "text": "🎯 2回合內自身的回合類效果無法被消除，後出手時回合數+1",
+              "reason": "後出手時回合數+1"
+            }
+          ],
+          "requiredCases": [
+            "觸發及精確數值",
+            "條件／成功與失敗分支",
+            "雙側／持有者／場下",
+            "期限／清除／BOSS",
+            "傷害分類／免疫／護盾"
+          ]
+        },
+        {
+          "name": "真神信仰",
+          "category": "技能",
+          "original": "■ 先制+1\n■ 必中\n🎯 先出手則當回合對手攻擊技能無效\n🎯 若對手是雄性則造成技能傷害提升100%，若對手不是雄性，則有100%概率使對手疲憊\n🎯 命中後令對手全屬性-1，未觸發則對方下2回合內場下精靈均被放逐（可超過原始放逐上限）且無法支援對方在場精靈\n🎯 對手不存在神印則攻擊必定打出致命一擊\n🎯 未擊敗對手則下回合自身所有技能先制+2",
+          "sourceSha256": "979a0d5938c6fa523d66fcbfe232f68907cb9f4855b13e5781b520c3a41d293e",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
+          "legacyWrapped": false,
+          "semanticVerification": "pending",
+          "conversionCandidate": false,
+          "candidateKit": [],
+          "partialDraftKit": [
+            {
+              "codeId": "skill_property",
+              "node": "modify_priority",
+              "source": "skill",
+              "role": "innate",
+              "order": 0,
+              "customText": "■ 先制+1",
+              "params": {
+                "property": "base_priority",
+                "value": 1,
+                "conditions": []
+              }
+            },
+            {
+              "codeId": "skill_property",
+              "node": "before_skill",
+              "source": "skill",
+              "role": "innate",
+              "order": 1,
+              "customText": "■ 必中",
+              "params": {
+                "property": "sure_hit",
+                "value": true,
+                "conditions": []
+              }
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "🎯 未擊敗對手則下回合自身所有技能先制+2",
+                  "marker": "🎯",
+                  "trig": "after_hit",
+                  "body": [
+                    {
+                      "cond": [
+                        {
+                          "c": "nokill",
+                          "p": {},
+                          "label": "未擊敗對手"
+                        }
+                      ],
+                      "acts": [
+                        {
+                          "op": "prio_turns",
+                          "p": {
+                            "turns": 1,
+                            "attackOnly": false,
+                            "v": 2
+                          },
+                          "label": "下回合先制 +2"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_hit",
+              "source": "skill",
+              "order": 2,
+              "customText": "🎯 未擊敗對手則下回合自身所有技能先制+2",
+              "role": "attached"
+            }
+          ],
+          "convertedClauses": 3,
+          "unresolved": [
+            {
+              "index": 2,
+              "text": "🎯 先出手則當回合對手攻擊技能無效",
+              "reason": "先出手則當回合對手攻擊技能無效"
+            },
+            {
+              "index": 3,
+              "text": "🎯 若對手是雄性則造成技能傷害提升100%，若對手不是雄性，則有100%概率使對手疲憊",
+              "reason": "若對手是雄性則造成技能傷害提升100%；若對手不是雄性則100%機率使對手疲憊"
+            },
+            {
+              "index": 4,
+              "text": "🎯 命中後令對手全屬性-1，未觸發則對方下2回合內場下精靈均被放逐（可超過原始放逐上限）且無法支援對方在場精靈",
+              "reason": "對方下2回合內場下精靈均被放逐且無法支援對方在場精靈；括號內機制尚未結構化：可超過原始放逐上限"
+            },
+            {
+              "index": 5,
+              "text": "🎯 對手不存在神印則攻擊必定打出致命一擊",
+              "reason": "對手不存在神印則攻擊必定打出致命一擊"
+            }
+          ],
+          "requiredCases": [
+            "觸發及精確數值",
+            "條件／成功與失敗分支",
+            "雙側／持有者／場下",
+            "期限／清除／BOSS",
+            "傷害分類／免疫／護盾"
+          ]
+        },
+        {
+          "name": "神遊·眾生歸渺",
+          "category": "技能",
+          "original": "■ 必中\n🎯 消除對手回合類效果，消除成功則對手100%疲憊，未觸發則汲取對手300點體力\n🎯 吸取並反轉對手能力提升狀態，吸取、反轉任一項成功則令對手下1次使用的攻擊技能無效\n🎯 汲取對手大量體力（內建公式：真實傷害=（600-造成傷害）×1.2）\n🎯 100%令對手隨機1個被放逐的精靈所有技能PP值與其上限-1，若對手不存在被放逐的精靈則令對手當前精靈所有技能PP值與其上限-1\n🎯 對手每存在1層神印則100%使對手隨機1項技能PP值歸零\n🎯 50%概率技能威力為2倍，自身處於能力提升狀態時概率翻倍",
+          "sourceSha256": "607a1824488886af7cd9e478eb277f78a2a749a63e9955e85e481988ac391850",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
+          "legacyWrapped": false,
+          "semanticVerification": "pending",
+          "conversionCandidate": false,
+          "candidateKit": [],
+          "partialDraftKit": [
+            {
+              "codeId": "skill_property",
+              "node": "before_skill",
+              "source": "skill",
+              "role": "innate",
+              "order": 0,
+              "customText": "■ 必中",
+              "params": {
+                "property": "sure_hit",
+                "value": true,
+                "conditions": []
+              }
+            }
+          ],
+          "convertedClauses": 1,
+          "unresolved": [
+            {
+              "index": 1,
+              "text": "🎯 消除對手回合類效果，消除成功則對手100%疲憊，未觸發則汲取對手300點體力",
+              "reason": "對手100%疲憊"
+            },
+            {
+              "index": 2,
+              "text": "🎯 吸取並反轉對手能力提升狀態，吸取、反轉任一項成功則令對手下1次使用的攻擊技能無效",
+              "reason": "吸取、反轉任一項成功則令對手下1次使用的攻擊技能無效"
+            },
+            {
+              "index": 3,
+              "text": "🎯 汲取對手大量體力（內建公式：真實傷害=（600-造成傷害）×1.2）",
+              "reason": "汲取對手大量體力×1.2）；括號內機制尚未結構化：內建公式：真實傷害=（600-造成傷害"
+            },
+            {
+              "index": 4,
+              "text": "🎯 100%令對手隨機1個被放逐的精靈所有技能PP值與其上限-1，若對手不存在被放逐的精靈則令對手當前精靈所有技能PP值與其上限-1",
+              "reason": "100%令對手隨機1個被放逐的精靈所有技能PP值與其上限-1；若對手不存在被放逐的精靈則令對手當前精靈所有技能PP值與其上限-1"
+            },
+            {
+              "index": 5,
+              "text": "🎯 對手每存在1層神印則100%使對手隨機1項技能PP值歸零",
+              "reason": "對手每存在1層神印則100%使對手隨機1項技能PP值歸零"
+            },
+            {
+              "index": 6,
+              "text": "🎯 50%概率技能威力為2倍，自身處於能力提升狀態時概率翻倍",
+              "reason": "50%機率技能威力為2倍；自身處於能力提升狀態時機率翻倍"
+            }
+          ],
+          "requiredCases": [
+            "觸發及精確數值",
+            "條件／成功與失敗分支",
+            "雙側／持有者／場下",
+            "期限／清除／BOSS",
+            "傷害分類／免疫／護盾"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5061",
+      "name": "薇爾詩",
+      "entries": [
+        {
+          "name": "萬象",
+          "category": "專屬特性",
+          "original": "自身存活於出戰陣容時：\n>雙方場下的精靈均無法指定場上的精靈為附加效果的對象(孤立標記)\n>雙方場上的精靈均無法指定場下的精靈為附加效果的對象(孤立標記)\n>自身首次死亡時\n>>為己方存活精靈附加黃金萬象\n\n自身相鄰的精靈存活時：\n>受到的技能傷害不超過260，並將原始技能傷害超出上限的差值以真實傷害反彈給對手\n>>對手無視技能傷害限制效果時則本次技能傷害減半1次\n>自身受到技能傷害後恢復最大體力的1/3並附加溢出量26%的真實傷害\n\n自身相鄰的精靈死亡時：\n>受到的技能傷害不超過250，並將原始技能傷害超出上限的差值以真實傷害反彈給對手\n>>自身受到技能傷害後恢復最大體力的1/3並附加等量真實傷害\n>>對手無視技能傷害限制效果時則本次技能傷害減半2次\n>本場戰鬥自身免疫受到的能力下降狀態\n\n自身隔位的精靈存活時：\n>自身每次登場時雙方在場精靈免疫下1次受到的異常狀態(下場後保留)\n>>免疫成功則該精靈所有技能PP值歸1\n自身隔位的精靈死亡時：\n>本場戰鬥自身免疫受到的異常狀態\n\n己方首位的精靈存活時：\n>己方所有精靈每損失1點的體力，自身造成的攻擊傷害提升1%\n己方首位的精靈死亡時：\n>己方所有精靈每損失1點的體力，自身造成的攻擊傷害提升13%\n>本場戰鬥自身免疫受到的百分比傷害\n\n己方末位的精靈存活時：\n>對手使用技能後自身恢復所有技能1點PP值\n己方末位的精靈死亡時：\n>本場戰鬥自身免疫受到的固定傷害\n\n黃金萬象：\n>持有者登場時\n>>消耗黃金萬象並消除對手的回合類效果與能力提升狀態，消除成功則1回合內免疫受到的異常狀態\n>紀錄薇爾詩所有能力值與存在\n>每次黃金萬象消耗成功且己方的薇爾詩為陣亡、無法確認其存在時\n>>己方的薇爾詩在背包內重新加入背包末位並以黃金萬象所紀錄的能力值重生\n孤立標記A型:\n>持有者無法指定場上的精靈為附加效果的對象\n>持有者無法指定場下的精靈為附加效果的對象",
+          "sourceSha256": "bd461675c8ced13e200f143ea3a2198e06c9ba4cf7733aad0fd5c94fea4f4879",
+          "currentSource": "統一魂印來源：kit；未接通 0 項",
+          "currentRoute": "kit",
+          "legacyWrapped": false,
+          "semanticVerification": "pending",
+          "conversionCandidate": false,
+          "candidateKit": [],
+          "partialDraftKit": [],
+          "convertedClauses": 0,
+          "unresolved": [
+            {
+              "index": 1,
+              "text": ">雙方場下的精靈均無法指定場上的精靈為附加效果的對象(孤立標記)",
+              "reason": "雙方場下的精靈均無法指定場上的精靈為附加效果的對象(孤立標記)"
+            },
+            {
+              "index": 2,
+              "text": ">雙方場上的精靈均無法指定場下的精靈為附加效果的對象(孤立標記)",
+              "reason": "雙方場上的精靈均無法指定場下的精靈為附加效果的對象(孤立標記)"
+            },
+            {
+              "index": 3,
+              "text": ">自身首次死亡時",
+              "reason": "自身首次死亡時"
+            },
+            {
+              "index": 4,
+              "text": ">>為己方存活精靈附加黃金萬象",
+              "reason": "為己方存活精靈附加黃金萬象"
+            },
+            {
+              "index": 6,
+              "text": ">受到的技能傷害不超過260，並將原始技能傷害超出上限的差值以真實傷害反彈給對手",
+              "reason": "受到的技能傷害不超過260；並將原始技能傷害超出上限的差值以真實傷害反彈給對手"
+            },
+            {
+              "index": 7,
+              "text": ">>對手無視技能傷害限制效果時則本次技能傷害減半1次",
+              "reason": "對手無視技能傷害限制效果時則本次技能傷害減半1次"
+            },
+            {
+              "index": 8,
+              "text": ">自身受到技能傷害後恢復最大體力的1/3並附加溢出量26%的真實傷害",
+              "reason": "自身受到技能傷害後恢復最大體力的1/3；附加溢出量26%的真實傷害"
+            },
+            {
+              "index": 10,
+              "text": ">受到的技能傷害不超過250，並將原始技能傷害超出上限的差值以真實傷害反彈給對手",
+              "reason": "受到的技能傷害不超過250；並將原始技能傷害超出上限的差值以真實傷害反彈給對手"
+            },
+            {
+              "index": 11,
+              "text": ">>自身受到技能傷害後恢復最大體力的1/3並附加等量真實傷害",
+              "reason": "自身受到技能傷害後恢復最大體力的1/3；附加等量真實傷害"
+            },
+            {
+              "index": 12,
+              "text": ">>對手無視技能傷害限制效果時則本次技能傷害減半2次",
+              "reason": "對手無視技能傷害限制效果時則本次技能傷害減半2次"
+            },
+            {
+              "index": 13,
+              "text": ">本場戰鬥自身免疫受到的能力下降狀態",
+              "reason": "本場戰鬥自身免疫受到的能力下降狀態"
+            },
+            {
+              "index": 15,
+              "text": ">自身每次登場時雙方在場精靈免疫下1次受到的異常狀態(下場後保留)",
+              "reason": "自身每次登場時雙方在場精靈免疫下1次受到的異常狀態(下場後保留)；括號內機制尚未結構化：下場後保留"
+            },
+            {
+              "index": 16,
+              "text": ">>免疫成功則該精靈所有技能PP值歸1",
+              "reason": "免疫成功則該精靈所有技能PP值歸1"
+            },
+            {
+              "index": 18,
+              "text": ">本場戰鬥自身免疫受到的異常狀態",
+              "reason": "本場戰鬥自身免疫受到的異常狀態"
+            },
+            {
+              "index": 20,
+              "text": ">己方所有精靈每損失1點的體力，自身造成的攻擊傷害提升1%",
+              "reason": "己方所有精靈每損失1點的體力；自身造成的攻擊傷害提升1%"
+            },
+            {
+              "index": 22,
+              "text": ">己方所有精靈每損失1點的體力，自身造成的攻擊傷害提升13%",
+              "reason": "己方所有精靈每損失1點的體力；自身造成的攻擊傷害提升13%"
+            },
+            {
+              "index": 23,
+              "text": ">本場戰鬥自身免疫受到的百分比傷害",
+              "reason": "本場戰鬥自身免疫受到的百分比傷害"
+            },
+            {
+              "index": 25,
+              "text": ">對手使用技能後自身恢復所有技能1點PP值",
+              "reason": "對手使用技能後自身恢復所有技能1點PP值"
+            },
+            {
+              "index": 27,
+              "text": ">本場戰鬥自身免疫受到的固定傷害",
+              "reason": "本場戰鬥自身免疫受到的固定傷害"
+            },
+            {
+              "index": 29,
+              "text": ">持有者登場時",
+              "reason": "登場時"
+            },
+            {
+              "index": 30,
+              "text": ">>消耗黃金萬象並消除對手的回合類效果與能力提升狀態，消除成功則1回合內免疫受到的異常狀態",
+              "reason": "消耗黃金萬象並消除對手的回合類效果與能力提升狀態；消除成功則1回合內免疫受到的異常狀態"
+            },
+            {
+              "index": 31,
+              "text": ">紀錄薇爾詩所有能力值與存在",
+              "reason": "紀錄薇爾詩所有能力值與存在"
+            },
+            {
+              "index": 32,
+              "text": ">每次黃金萬象消耗成功且己方的薇爾詩為陣亡、無法確認其存在時",
+              "reason": "每次黃金萬象消耗成功且己方的薇爾詩為陣亡、無法確認其存在時"
+            },
+            {
+              "index": 33,
+              "text": ">>己方的薇爾詩在背包內重新加入背包末位並以黃金萬象所紀錄的能力值重生",
+              "reason": "己方的薇爾詩在背包內重新加入背包末位並以黃金萬象所紀錄的能力值重生"
+            },
+            {
+              "index": 35,
+              "text": ">持有者無法指定場上的精靈為附加效果的對象",
+              "reason": "無法指定場上的精靈為附加效果的對象"
+            },
+            {
+              "index": 36,
+              "text": ">持有者無法指定場下的精靈為附加效果的對象",
+              "reason": "無法指定場下的精靈為附加效果的對象"
+            }
+          ],
+          "requiredCases": [
+            "觸發及精確數值",
+            "條件／成功與失敗分支",
+            "雙側／持有者／場下",
+            "期限／清除／BOSS",
+            "傷害分類／免疫／護盾"
+          ]
+        },
+        {
+          "name": "沙海萌芽",
+          "category": "技能",
+          "original": "■ 先制+3\n◇ 攜帶此技能則上回合任意一方受到過真實傷害時此技能額外先制+3、獲得本系屬性加成並以輪迴系進行技能傷害結算\n🎯 消除對手回合類效果，消除成功則令對手燒傷、凍傷，每未觸發1種當次攻擊造成的技能傷害翻倍1次\n🎯 反轉對手能力提升狀態，反轉成功則令對手睡眠，反轉失敗則消除對手能力提升狀態\n🎯 消除雙方的護盾、護罩效果，若消除成功則對手3回合內無法主動切換精靈且屬性技能無效\n🎯 2回合內對手造成的固定傷害和百分比傷害減少90%",
+          "sourceSha256": "98f1b8d9a3cbbbfc8241eb086f784ce7c6fdd425ca9e59b68c00d8203aede3d6",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
+          "legacyWrapped": false,
+          "semanticVerification": "pending",
+          "conversionCandidate": false,
+          "candidateKit": [],
+          "partialDraftKit": [
+            {
+              "codeId": "skill_property",
+              "node": "modify_priority",
+              "source": "skill",
+              "role": "innate",
+              "order": 0,
+              "customText": "■ 先制+3",
+              "params": {
+                "property": "base_priority",
+                "value": 3,
+                "conditions": []
+              }
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "🎯 消除雙方的護盾、護罩效果，若消除成功則對手3回合內無法主動切換精靈且屬性技能無效",
+                  "marker": "🎯",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "clear_shield",
+                          "p": {
+                            "side": "both"
+                          },
+                          "label": "消除雙方護盾"
+                        }
+                      ]
+                    },
+                    {
+                      "chain": "success",
+                      "acts": [
+                        {
+                          "op": "no_switch",
+                          "p": {
+                            "turns": 3,
+                            "next": false
+                          },
+                          "label": "3回合 對手無法主動切換"
+                        },
+                        {
+                          "op": "invalid_turns",
+                          "p": {
+                            "turns": 3,
+                            "kind": "屬性"
+                          },
+                          "label": "3回合 對手屬性技能無效"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 1,
+              "customText": "🎯 消除雙方的護盾、護罩效果，若消除成功則對手3回合內無法主動切換精靈且屬性技能無效",
+              "role": "attached"
+            }
+          ],
+          "convertedClauses": 2,
+          "unresolved": [
+            {
+              "index": 1,
+              "text": "◇ 攜帶此技能則上回合任意一方受到過真實傷害時此技能額外先制+3、獲得本系屬性加成並以輪迴系進行技能傷害結算",
+              "reason": "攜帶此技能則上回合任意一方受到過真實傷害時此技能額外先制+3、獲得本系屬性加成並以輪迴系進行技能傷害結算"
+            },
+            {
+              "index": 2,
+              "text": "🎯 消除對手回合類效果，消除成功則令對手燒傷、凍傷，每未觸發1種當次攻擊造成的技能傷害翻倍1次",
+              "reason": "每未觸發1種當次攻擊造成的技能傷害翻倍1次"
+            },
+            {
+              "index": 3,
+              "text": "🎯 反轉對手能力提升狀態，反轉成功則令對手睡眠，反轉失敗則消除對手能力提升狀態",
+              "reason": "反轉失敗則消除對手能力提升狀態"
+            },
+            {
+              "index": 5,
+              "text": "🎯 2回合內對手造成的固定傷害和百分比傷害減少90%",
+              "reason": "2回合內對手造成的固定傷害和百分比傷害減少90%"
+            }
+          ],
+          "requiredCases": [
+            "觸發及精確數值",
+            "條件／成功與失敗分支",
+            "雙側／持有者／場下",
+            "期限／清除／BOSS",
+            "傷害分類／免疫／護盾"
+          ]
+        },
+        {
+          "name": "白皚紛爭",
+          "category": "技能",
+          "original": "■ 必中\n◇ 攜帶此技能則任意一方處於異常狀態時此技能先制+3、獲得本系屬性加成並以輪迴系進行技能傷害結算\n■ 無視技能傷害限制效果\n🎯 若自身於上回合受到了攻擊傷害則附加170點冰系傷害，此攻擊傷害對應的攻擊值每有260點效果翻倍1次\n🎯 若自身未於上回合受到攻擊傷害則獲得自身最大體力的26%的護盾、護罩\n🎯 解除自身所處的異常狀態，若解除的異常狀態中存在自身上次登場效果所免疫的異常狀態，則本場戰鬥己方免疫此異常狀態\n🎯 免疫下2次自身受到的異常狀態\n🎯 下2回合令對手所有技能先制-3",
+          "sourceSha256": "b828c501490e0b23c026bb6f62791a4bd728ab5ddd403836b4160e458b4a6491",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
+          "legacyWrapped": false,
+          "semanticVerification": "pending",
+          "conversionCandidate": false,
+          "candidateKit": [],
+          "partialDraftKit": [
+            {
+              "codeId": "skill_property",
+              "node": "before_skill",
+              "source": "skill",
+              "role": "innate",
+              "order": 0,
+              "customText": "■ 必中",
+              "params": {
+                "property": "sure_hit",
+                "value": true,
+                "conditions": []
+              }
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "🎯 下2回合令對手所有技能先制-3",
+                  "marker": "🎯",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "prio_turns",
+                          "p": {
+                            "turns": 2,
+                            "v": -3,
+                            "side": "opp",
+                            "next": true
+                          },
+                          "label": "下2回合 對手所有技能先制-3"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 1,
+              "customText": "🎯 下2回合令對手所有技能先制-3",
+              "role": "attached"
+            }
+          ],
+          "convertedClauses": 2,
+          "unresolved": [
+            {
+              "index": 1,
+              "text": "◇ 攜帶此技能則任意一方處於異常狀態時此技能先制+3、獲得本系屬性加成並以輪迴系進行技能傷害結算",
+              "reason": "攜帶此技能則任意一方處於異常狀態時此技能先制+3、獲得本系屬性加成並以輪迴系進行技能傷害結算"
+            },
+            {
+              "index": 2,
+              "text": "■ 無視技能傷害限制效果",
+              "reason": "無視技能傷害限制效果"
+            },
+            {
+              "index": 3,
+              "text": "🎯 若自身於上回合受到了攻擊傷害則附加170點冰系傷害，此攻擊傷害對應的攻擊值每有260點效果翻倍1次",
+              "reason": "若自身於上回合受到了攻擊傷害則附加170點冰系傷害；此攻擊傷害對應的攻擊值每有260點效果翻倍1次"
+            },
+            {
+              "index": 4,
+              "text": "🎯 若自身未於上回合受到攻擊傷害則獲得自身最大體力的26%的護盾、護罩",
+              "reason": "若自身未於上回合受到攻擊傷害則獲得自身最大體力的26%的護盾、護罩"
+            },
+            {
+              "index": 5,
+              "text": "🎯 解除自身所處的異常狀態，若解除的異常狀態中存在自身上次登場效果所免疫的異常狀態，則本場戰鬥己方免疫此異常狀態",
+              "reason": "若解除的異常狀態中存在自身上次登場效果所免疫的異常狀態則本場戰鬥己方免疫此異常狀態"
+            },
+            {
+              "index": 6,
+              "text": "🎯 免疫下2次自身受到的異常狀態",
+              "reason": "免疫下2次自身受到的異常狀態"
+            }
+          ],
+          "requiredCases": [
+            "觸發及精確數值",
+            "條件／成功與失敗分支",
+            "雙側／持有者／場下",
+            "期限／清除／BOSS",
+            "傷害分類／免疫／護盾"
+          ]
+        },
+        {
+          "name": "樂園初誕",
+          "category": "技能",
+          "original": "■ 必中\n◇ 攜帶此技能則此技能微弱對手時技能先制+3、獲得本系屬性加成並以輪迴系進行技能傷害結算\n🎯 全屬性+1，若自身當前體力低於對手則強化效果翻倍\n🎯 4回合內每回合使用技能吸取對手300點體力，吸取體力時若自身體力低於最大體力的1/2則吸取效果翻倍，若對手未受到固定傷害則額外附加260點真實傷害\n🎯 下2回合令自身所有技能先制+3\n🎯 技能無效時，重新進行傷害結算且自身每有260點特攻值威力翻倍1次",
+          "sourceSha256": "0c618a3b61f5644939e5bfe74406628d6d7761e55ee80d3748fac9592bdf48bb",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
+          "legacyWrapped": false,
+          "semanticVerification": "pending",
+          "conversionCandidate": false,
+          "candidateKit": [],
+          "partialDraftKit": [
+            {
+              "codeId": "skill_property",
+              "node": "before_skill",
+              "source": "skill",
+              "role": "innate",
+              "order": 0,
+              "customText": "■ 必中",
+              "params": {
+                "property": "sure_hit",
+                "value": true,
+                "conditions": []
+              }
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "🎯 全屬性+1，若自身當前體力低於對手則強化效果翻倍",
+                  "marker": "🎯",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "stat",
+                          "p": {
+                            "chance": 100,
+                            "side": "auto",
+                            "stats": [
+                              "全屬性"
+                            ],
+                            "v": 1,
+                            "x2If": {
+                              "c": "hp_cmp",
+                              "p": {
+                                "side": "self",
+                                "op": "低於"
+                              },
+                              "label": "自身體力低於對手"
+                            }
+                          },
+                          "label": "全屬性 +1（自身體力低於對手時×2）"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 1,
+              "customText": "🎯 全屬性+1，若自身當前體力低於對手則強化效果翻倍",
+              "role": "attached"
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "🎯 下2回合令自身所有技能先制+3",
+                  "marker": "🎯",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "prio_turns",
+                          "p": {
+                            "turns": 2,
+                            "attackOnly": false,
+                            "v": 3
+                          },
+                          "label": "下2回合 技能先制 +3"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 2,
+              "customText": "🎯 下2回合令自身所有技能先制+3",
+              "role": "attached"
+            }
+          ],
+          "convertedClauses": 3,
+          "unresolved": [
+            {
+              "index": 1,
+              "text": "◇ 攜帶此技能則此技能微弱對手時技能先制+3、獲得本系屬性加成並以輪迴系進行技能傷害結算",
+              "reason": "攜帶此技能則此技能微弱對手時技能先制+3、獲得本系屬性加成並以輪迴系進行技能傷害結算"
+            },
+            {
+              "index": 3,
+              "text": "🎯 4回合內每回合使用技能吸取對手300點體力，吸取體力時若自身體力低於最大體力的1/2則吸取效果翻倍，若對手未受到固定傷害則額外附加260點真實傷害",
+              "reason": "吸取體力時若自身體力低於最大體力的1/2則吸取效果翻倍；若對手未受到固定傷害則額外附加260點真實傷害"
+            },
+            {
+              "index": 5,
+              "text": "🎯 技能無效時，重新進行傷害結算且自身每有260點特攻值威力翻倍1次",
+              "reason": "重新進行傷害結算且自身每有260點特攻值威力翻倍1次"
+            }
+          ],
+          "requiredCases": [
+            "觸發及精確數值",
+            "條件／成功與失敗分支",
+            "雙側／持有者／場下",
+            "期限／清除／BOSS",
+            "傷害分類／免疫／護盾"
+          ]
+        },
+        {
+          "name": "自由榮光",
+          "category": "技能",
+          "original": "■ 必中\n◇ 攜帶此技能則自身於上回合被清除了PP值時此技能先制+3、獲得本系屬性加成並以輪迴系進行技能傷害結算\n■ 若自身處於能力下降狀態則技能先制+3\n🎯 攻擊時將對手的能力提升狀態視為相應的能力下降狀態\n🎯 將自身能力下降狀態反饋給對手，反饋成功則恢復自身全部體力，反饋失敗則解除自身能力下降狀態\n🎯 恢復自身所有技能4點PP值，每恢復1點汲取對手17點體力，在場雙方每有1級先制等級則附加的傷害翻倍1次",
+          "sourceSha256": "2f55f1ea5a980465e7268a35d535576b7b4014dfecad6aad6493a41bf85deb3d",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
+          "legacyWrapped": false,
+          "semanticVerification": "pending",
+          "conversionCandidate": false,
+          "candidateKit": [],
+          "partialDraftKit": [
+            {
+              "codeId": "skill_property",
+              "node": "before_skill",
+              "source": "skill",
+              "role": "innate",
+              "order": 0,
+              "customText": "■ 必中",
+              "params": {
+                "property": "sure_hit",
+                "value": true,
+                "conditions": []
+              }
+            }
+          ],
+          "convertedClauses": 1,
+          "unresolved": [
+            {
+              "index": 1,
+              "text": "◇ 攜帶此技能則自身於上回合被清除了PP值時此技能先制+3、獲得本系屬性加成並以輪迴系進行技能傷害結算",
+              "reason": "攜帶此技能則自身於上回合被清除了PP值時此技能先制+3、獲得本系屬性加成並以輪迴系進行技能傷害結算"
+            },
+            {
+              "index": 2,
+              "text": "■ 若自身處於能力下降狀態則技能先制+3",
+              "reason": "若自身處於能力下降狀態則技能先制+3"
+            },
+            {
+              "index": 3,
+              "text": "🎯 攻擊時將對手的能力提升狀態視為相應的能力下降狀態",
+              "reason": "攻擊時將對手的能力提升狀態視為相應的能力下降狀態"
+            },
+            {
+              "index": 4,
+              "text": "🎯 將自身能力下降狀態反饋給對手，反饋成功則恢復自身全部體力，反饋失敗則解除自身能力下降狀態",
+              "reason": "反饋成功則恢復自身全部體力；反饋失敗則解除自身能力下降狀態"
+            },
+            {
+              "index": 5,
+              "text": "🎯 恢復自身所有技能4點PP值，每恢復1點汲取對手17點體力，在場雙方每有1級先制等級則附加的傷害翻倍1次",
+              "reason": "每恢復1點汲取對手17點體力；在場雙方每有1級先制等級則附加的傷害翻倍1次"
+            }
+          ],
+          "requiredCases": [
+            "觸發及精確數值",
+            "條件／成功與失敗分支",
+            "雙側／持有者／場下",
+            "期限／清除／BOSS",
+            "傷害分類／免疫／護盾"
+          ]
+        },
+        {
+          "name": "向未來祈願",
+          "category": "技能",
+          "original": "■ 必中\n■ 此技能以自然、光、冰、超能、輪迴系中的最優系別計算克制倍數\n🎯 消除對手回合類效果，消除成功則3回合內對手屬性技能附加效果失效\n🎯 吸取對手能力提升狀態，吸取成功則自身下2回合造成的攻擊傷害提升150%，若對手不處於能力提升狀態則自身下2回合先制+1\n🎯 未擊敗對手則對手下3回合無法解除、反轉自身能力下降狀態\n🎯 未擊敗對手時令對手全屬性-1，未觸發則對手2回合內無法主動切換精靈",
+          "sourceSha256": "a48a4d381f2cbc9a0455102b9f3bf7c3532f952a551ec3cb6e061558d90080a4",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
+          "legacyWrapped": false,
+          "semanticVerification": "pending",
+          "conversionCandidate": false,
+          "candidateKit": [],
+          "partialDraftKit": [
+            {
+              "codeId": "skill_property",
+              "node": "before_skill",
+              "source": "skill",
+              "role": "innate",
+              "order": 0,
+              "customText": "■ 必中",
+              "params": {
+                "property": "sure_hit",
+                "value": true,
+                "conditions": []
+              }
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "🎯 消除對手回合類效果，消除成功則3回合內對手屬性技能附加效果失效",
+                  "marker": "🎯",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "clear_turn",
+                          "p": {
+                            "side": "opp"
+                          },
+                          "label": "消除對手回合類效果"
+                        }
+                      ]
+                    },
+                    {
+                      "chain": "success",
+                      "acts": [
+                        {
+                          "op": "add_invalid_turns",
+                          "p": {
+                            "turns": 3,
+                            "kind": "屬性"
+                          },
+                          "label": "3回合 對手屬性技能附加效果失效"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 1,
+              "customText": "🎯 消除對手回合類效果，消除成功則3回合內對手屬性技能附加效果失效",
+              "role": "attached"
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "🎯 吸取對手能力提升狀態，吸取成功則自身下2回合造成的攻擊傷害提升150%，若對手不處於能力提升狀態則自身下2回合先制+1",
+                  "marker": "🎯",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "stat_steal",
+                          "p": {
+                            "mode": "吸取",
+                            "double": false
+                          },
+                          "label": "吸取對手能力提升"
+                        }
+                      ]
+                    },
+                    {
+                      "chain": "success",
+                      "acts": [
+                        {
+                          "op": "dmg_mod_turns",
+                          "p": {
+                            "turns": 2,
+                            "kind": "攻擊",
+                            "boost": 1.5,
+                            "dir": "out",
+                            "next": true
+                          },
+                          "label": "下2回合 造成【攻擊傷害】+150%"
+                        }
+                      ]
+                    },
+                    {
+                      "cond": [
+                        {
+                          "c": "stage",
+                          "p": {
+                            "side": "opp",
+                            "kind": "up",
+                            "neg": true
+                          },
+                          "label": "對手不處於能力提升"
+                        }
+                      ],
+                      "acts": [
+                        {
+                          "op": "prio_turns",
+                          "p": {
+                            "turns": 2,
+                            "v": 1
+                          },
+                          "label": "下2回合 先制 +1"
+                        }
+                      ],
+                      "pre": true
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 2,
+              "customText": "🎯 吸取對手能力提升狀態，吸取成功則自身下2回合造成的攻擊傷害提升150%，若對手不處於能力提升狀態則自身下2回合先制+1",
+              "role": "attached"
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "🎯 未擊敗對手時令對手全屬性-1，未觸發則對手2回合內無法主動切換精靈",
+                  "marker": "🎯",
+                  "trig": "after_hit",
+                  "body": [
+                    {
+                      "cond": [
+                        {
+                          "c": "nokill",
+                          "p": {},
+                          "label": "未擊敗對手"
+                        }
+                      ],
+                      "acts": [
+                        {
+                          "op": "stat",
+                          "p": {
+                            "chance": 100,
+                            "side": "opp",
+                            "stats": [
+                              "全屬性"
+                            ],
+                            "v": -1
+                          },
+                          "label": "對手 全屬性 -1"
+                        }
+                      ]
+                    },
+                    {
+                      "chain": "fail",
+                      "acts": [
+                        {
+                          "op": "no_switch",
+                          "p": {
+                            "turns": 2,
+                            "next": false
+                          },
+                          "label": "2回合 對手無法主動切換"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_hit",
+              "source": "skill",
+              "order": 3,
+              "customText": "🎯 未擊敗對手時令對手全屬性-1，未觸發則對手2回合內無法主動切換精靈",
+              "role": "attached"
+            }
+          ],
+          "convertedClauses": 4,
+          "unresolved": [
+            {
+              "index": 1,
+              "text": "■ 此技能以自然、光、冰、超能、輪迴系中的最優系別計算克制倍數",
+              "reason": "此技能以自然、光、冰、超能、輪迴系中的最優系別計算克制倍數"
+            },
+            {
+              "index": 4,
+              "text": "🎯 未擊敗對手則對手下3回合無法解除、反轉自身能力下降狀態",
+              "reason": "未擊敗對手則對手下3回合無法解除、反轉自身能力下降狀態"
+            }
+          ],
+          "requiredCases": [
+            "觸發及精確數值",
+            "條件／成功與失敗分支",
+            "雙側／持有者／場下",
+            "期限／清除／BOSS",
+            "傷害分類／免疫／護盾"
+          ]
+        },
+        {
+          "name": "天輝聖印",
+          "category": "技能",
+          "original": "■ 若自身體力小於最大體力的1/2，則每次攻擊不消耗PP值",
+          "sourceSha256": "9dfee6bd133e5d4473bdf28828942a745e18af8a597cf9b4b2fc5355e59664d7",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
+          "legacyWrapped": false,
+          "semanticVerification": "pending",
+          "conversionCandidate": false,
+          "candidateKit": [],
+          "partialDraftKit": [],
+          "convertedClauses": 0,
+          "unresolved": [
+            {
+              "index": 0,
+              "text": "■ 若自身體力小於最大體力的1/2，則每次攻擊不消耗PP值",
+              "reason": "若自身體力小於最大體力的1/2則每次攻擊不消耗PP值"
+            }
+          ],
+          "requiredCases": [
+            "觸發及精確數值",
+            "條件／成功與失敗分支",
+            "雙側／持有者／場下",
+            "期限／清除／BOSS",
+            "傷害分類／免疫／護盾"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5062",
+      "name": "聖光·莫妮卡",
+      "entries": [
+        {
+          "name": "妮",
+          "category": "專屬特性",
+          "original": "每次出戰時:\n>自身獲得4層自然祝福\n>自身消耗對應位置技能的全部PP值\n>>恢復己方上隻在場精靈PP值不為滿的技能全部PP值\n>>觸發成功則為目標精靈附加1道瓊華之庇\n常駐效果:\n>自身擁有自然祝福時\n>>>選擇使用技能不受PP值限制且觸發成功後當回合結束時消耗1層自然祝福\n>>>回合結束時若對手當回合未選擇技能則消耗1層自然祝福並令對手沉默3回合\n>>>>若未觸發上述沉默效果則2回合內自身將對手及對方上隻在場精靈中對自身最有利的一種最優系別作為對手系別計算克制係數\n>>>>若自然祝福為5層則取消需消耗自然祝福的觸發條件\n>>回合結束時若自身當回合未使用技能且雙方在場精靈PP值均為滿則附加自身1層自然祝福\n>自身自然祝福層數達到5時上述所有回合數相關效果回合數+5\n\n回合開始時:\n>若對手處於能力提升狀態\n>>則依序令對手100%空定、睡眠並消除對手能力提升狀態\n>>>消除成功則3回合內令對手使用的屬性技能無效\n>若對手處於回合類效果時\n>>令雙方在場精靈5項技能PP值歸零\n\n每次對手選擇使用攻擊技能時:\n>減少雙方在場精靈所有技能2點PP值\n\n戰鬥階段結束時:\n>若當回合自身未受到攻擊傷害\n>>令對手隨機2項技能的PP值歸零\n>若雙方在場精靈任一方當回合PP值發生未發生變化\n>>恢復己方所有不在場精靈250點體力與1點PP值\n>>恢復己方所有額外精靈500點體力\n\n(上述效果中PP值歸零效果觸發時若自身體力為0也可觸發且會重複作用於PP值已經為0的技能)\n\n\n自然祝福:\n>持有者免疫並反彈每次受到的異常狀態\n>持有者令對手每次使用的所有非同系攻擊技能無效\n>持有者每次受到攻擊技能傷害減少4%\n>持有者選擇攻擊技能時先制額外+1\n>持有者回合結束時恢復持有者最大體力4%\n>>>每有1層效果則觸發上述效果時觸發的數值倍率逐層乘以當前層數並保留結果（結算倍率n=m!，m=當前層數）\n>最多5層\n>>達到5層時自然祝福層數不再變化\n>>>持有者變為己方所有在場精靈均可享受且按照最優系別計算克制係數\n>下場後若不為5層則消失\n\n瓊華之庇:\n>每有1道瓊華之庇\n>>持有者技能PP值被清除時至少保留1點PP值\n>>>觸發成功後，對手下回合與被清除技能PP值相同的對應類型的技能無效且PP消耗翻倍\n>>>無效成功則減少1道瓊華之庇\n>持有者每有1個技能PP值不為滿\n>>造成的攻擊傷害額外提升8%\n>>受到的攻擊傷害額外減少4%\n>每隻精靈最多持有3層\n>下場後保留",
+          "sourceSha256": "bab11675c4f971517c6ea40a8832a649a67e7b0ab4d821470a0fb97acaf31028",
+          "currentSource": "統一魂印來源：kit；未接通 0 項",
+          "currentRoute": "kit",
+          "legacyWrapped": false,
+          "semanticVerification": "pending",
+          "conversionCandidate": false,
+          "candidateKit": [],
+          "partialDraftKit": [
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": ">>令對手隨機2項技能的PP值歸零",
+                  "marker": ">>",
+                  "trig": "phase_end",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "pp_zero_random",
+                          "p": {
+                            "count": 2
+                          },
+                          "label": "對手隨機2技能 PP 歸0"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "battle_phase_end",
+              "source": "soulmark",
+              "order": 0,
+              "customText": ">>令對手隨機2項技能的PP值歸零",
+              "role": "attached"
+            }
+          ],
+          "convertedClauses": 1,
+          "unresolved": [
+            {
+              "index": 1,
+              "text": ">自身獲得4層自然祝福",
+              "reason": "自身獲得4層自然祝福"
+            },
+            {
+              "index": 2,
+              "text": ">自身消耗對應位置技能的全部PP值",
+              "reason": "自身消耗對應位置技能的全部PP值"
+            },
+            {
+              "index": 3,
+              "text": ">>恢復己方上隻在場精靈PP值不為滿的技能全部PP值",
+              "reason": "恢復己方上隻在場精靈PP值不為滿的技能全部PP值"
+            },
+            {
+              "index": 4,
+              "text": ">>觸發成功則為目標精靈附加1道瓊華之庇",
+              "reason": "觸發成功則為目標精靈附加1道瓊華之庇"
+            },
+            {
+              "index": 5,
+              "text": ">自身擁有自然祝福時",
+              "reason": "自身擁有自然祝福時"
+            },
+            {
+              "index": 6,
+              "text": ">>>選擇使用技能不受PP值限制且觸發成功後當回合結束時消耗1層自然祝福",
+              "reason": ">選擇使用技能不受PP值限制且觸發成功後當回合結束時消耗1層自然祝福"
+            },
+            {
+              "index": 7,
+              "text": ">>>回合結束時若對手當回合未選擇技能則消耗1層自然祝福並令對手沉默3回合",
+              "reason": ">回合結束時若對手當回合未選擇技能則消耗1層自然祝福"
+            },
+            {
+              "index": 8,
+              "text": ">>>>若未觸發上述沉默效果則2回合內自身將對手及對方上隻在場精靈中對自身最有利的一種最優系別作為對手系別計算克制係數",
+              "reason": ">>若未觸發上述沉默效果則2回合內自身將對手及對方上隻在場精靈中對自身最有利的一種最優系別作為對手系別計算克制係數"
+            },
+            {
+              "index": 9,
+              "text": ">>>>若自然祝福為5層則取消需消耗自然祝福的觸發條件",
+              "reason": ">>若自然祝福為5層則取消需消耗自然祝福的觸發條件"
+            },
+            {
+              "index": 10,
+              "text": ">>回合結束時若自身當回合未使用技能且雙方在場精靈PP值均為滿則附加自身1層自然祝福",
+              "reason": "回合結束時若自身當回合未使用技能且雙方在場精靈PP值均為滿則附加自身1層自然祝福"
+            },
+            {
+              "index": 11,
+              "text": ">自身自然祝福層數達到5時上述所有回合數相關效果回合數+5",
+              "reason": "自身自然祝福層數達到5時上述所有回合數相關效果回合數+5"
+            },
+            {
+              "index": 12,
+              "text": ">若對手處於能力提升狀態",
+              "reason": "若對手處於能力提升狀態"
+            },
+            {
+              "index": 13,
+              "text": ">>則依序令對手100%空定、睡眠並消除對手能力提升狀態",
+              "reason": "則依序令對手100%空定、睡眠"
+            },
+            {
+              "index": 14,
+              "text": ">>>消除成功則3回合內令對手使用的屬性技能無效",
+              "reason": ">消除成功則3回合內令對手使用的屬性技能無效"
+            },
+            {
+              "index": 15,
+              "text": ">若對手處於回合類效果時",
+              "reason": "若對手處於回合類效果時"
+            },
+            {
+              "index": 16,
+              "text": ">>令雙方在場精靈5項技能PP值歸零",
+              "reason": "令雙方在場精靈5項技能PP值歸零"
+            },
+            {
+              "index": 18,
+              "text": ">減少雙方在場精靈所有技能2點PP值",
+              "reason": "減少雙方在場精靈所有技能2點PP值"
+            },
+            {
+              "index": 19,
+              "text": ">若當回合自身未受到攻擊傷害",
+              "reason": "若當回合自身未受到攻擊傷害"
+            },
+            {
+              "index": 21,
+              "text": ">若雙方在場精靈任一方當回合PP值發生未發生變化",
+              "reason": "若雙方在場精靈任一方當回合PP值發生未發生變化"
+            },
+            {
+              "index": 22,
+              "text": ">>恢復己方所有不在場精靈250點體力與1點PP值",
+              "reason": "恢復己方所有不在場精靈250點體力與1點PP值"
+            },
+            {
+              "index": 23,
+              "text": ">>恢復己方所有額外精靈500點體力",
+              "reason": "恢復己方所有額外精靈500點體力"
+            },
+            {
+              "index": 24,
+              "text": "(上述效果中PP值歸零效果觸發時若自身體力為0也可觸發且會重複作用於PP值已經為0的技能)",
+              "reason": "括號內機制尚未結構化：上述效果中PP值歸零效果觸發時若自身體力為0也可觸發且會重複作用於PP值已經為0的技能"
+            },
+            {
+              "index": 26,
+              "text": ">持有者免疫並反彈每次受到的異常狀態",
+              "reason": "免疫並反彈每次受到的異常狀態"
+            },
+            {
+              "index": 27,
+              "text": ">持有者令對手每次使用的所有非同系攻擊技能無效",
+              "reason": "令對手每次使用的所有非同系攻擊技能無效"
+            },
+            {
+              "index": 28,
+              "text": ">持有者每次受到攻擊技能傷害減少4%",
+              "reason": "每次受到攻擊技能傷害減少4%"
+            },
+            {
+              "index": 29,
+              "text": ">持有者選擇攻擊技能時先制額外+1",
+              "reason": "選擇攻擊技能時先制額外+1"
+            },
+            {
+              "index": 30,
+              "text": ">持有者回合結束時恢復持有者最大體力4%",
+              "reason": "回合結束時恢復持有者最大體力4%"
+            },
+            {
+              "index": 31,
+              "text": ">>>每有1層效果則觸發上述效果時觸發的數值倍率逐層乘以當前層數並保留結果（結算倍率n=m!，m=當前層數）",
+              "reason": "每有1層效果則觸發上述效果時觸發的數值倍率逐層乘以當前層數並保留結果；括號內機制尚未結構化：結算倍率n=m!，m=當前層數"
+            },
+            {
+              "index": 32,
+              "text": ">最多5層",
+              "reason": "最多5層"
+            },
+            {
+              "index": 33,
+              "text": ">>達到5層時自然祝福層數不再變化",
+              "reason": "達到5層時自然祝福層數不再變化"
+            },
+            {
+              "index": 34,
+              "text": ">>>持有者變為己方所有在場精靈均可享受且按照最優系別計算克制係數",
+              "reason": "變為己方所有在場精靈均可享受且按照最優系別計算克制係數"
+            },
+            {
+              "index": 35,
+              "text": ">下場後若不為5層則消失",
+              "reason": "下場後若不為5層則消失"
+            },
+            {
+              "index": 37,
+              "text": ">每有1道瓊華之庇",
+              "reason": "每有1道瓊華之庇"
+            },
+            {
+              "index": 38,
+              "text": ">>持有者技能PP值被清除時至少保留1點PP值",
+              "reason": "技能PP值被清除時至少保留1點PP值"
+            },
+            {
+              "index": 39,
+              "text": ">>>觸發成功後，對手下回合與被清除技能PP值相同的對應類型的技能無效且PP消耗翻倍",
+              "reason": "觸發成功後；對手下回合與被清除技能PP值相同的對應類型的技能無效且PP消耗翻倍"
+            },
+            {
+              "index": 40,
+              "text": ">>>無效成功則減少1道瓊華之庇",
+              "reason": "無效成功則減少1道瓊華之庇"
+            },
+            {
+              "index": 41,
+              "text": ">持有者每有1個技能PP值不為滿",
+              "reason": "每有1個技能PP值不為滿"
+            },
+            {
+              "index": 42,
+              "text": ">>造成的攻擊傷害額外提升8%",
+              "reason": "造成的攻擊傷害額外提升8%"
+            },
+            {
+              "index": 43,
+              "text": ">>受到的攻擊傷害額外減少4%",
+              "reason": "受到的攻擊傷害額外減少4%"
+            },
+            {
+              "index": 44,
+              "text": ">每隻精靈最多持有3層",
+              "reason": "每隻精靈最多持有3層"
+            },
+            {
+              "index": 45,
+              "text": ">下場後保留",
+              "reason": "下場後保留"
+            }
+          ],
+          "requiredCases": [
+            "觸發及精確數值",
+            "條件／成功與失敗分支",
+            "雙側／持有者／場下",
+            "期限／清除／BOSS",
+            "傷害分類／免疫／護盾"
+          ]
+        },
+        {
+          "name": "王·鸞歌餘音",
+          "category": "技能",
+          "original": "必中\n反轉對手能力提升狀態\n>>若反轉失敗則消除回合類效果及對手能力提升狀態\n>反轉自身能力下降狀態\n>>反轉成功則令對手空定\n>消耗自身一半的自然祝福\n>自身每剩餘1道自然祝福\n>>令對手1回合內屬性技能附加效果失效\n>>>並將對方的屬性技能無效效果整合至該回合類效果變為回合數+1\n>令自身體力恢復至最大體力的100%\n>若自身當前體力高於最大體力的50%\n>>回合結束後額外觸發一次該效果",
+          "sourceSha256": "9dd08b926e40c525c0120b6772c5d078959dccf936897967e6f19a26fc928c2d",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
+          "legacyWrapped": false,
+          "semanticVerification": "pending",
+          "conversionCandidate": false,
+          "candidateKit": [],
+          "partialDraftKit": [
+            {
+              "codeId": "skill_property",
+              "node": "before_skill",
+              "source": "skill",
+              "role": "innate",
+              "order": 0,
+              "customText": "必中",
+              "params": {
+                "property": "sure_hit",
+                "value": true,
+                "conditions": []
+              }
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "反轉對手能力提升狀態",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "stat_reverse",
+                          "p": {
+                            "side": "opp",
+                            "kind": "up"
+                          },
+                          "label": "反轉對手能力提升"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 1,
+              "customText": "反轉對手能力提升狀態",
+              "role": "attached"
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": ">反轉自身能力下降狀態，反轉成功則令對手空定",
+                  "marker": ">",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "stat_reverse",
+                          "p": {
+                            "side": "self",
+                            "kind": "down"
+                          },
+                          "label": "反轉自身能力下降"
+                        }
+                      ]
+                    },
+                    {
+                      "chain": "success",
+                      "acts": [
+                        {
+                          "op": "status",
+                          "p": {
+                            "chance": 100,
+                            "side": "opp",
+                            "status": "空定"
+                          },
+                          "label": "對手 空定"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 2,
+              "customText": ">反轉自身能力下降狀態，反轉成功則令對手空定",
+              "role": "attached"
+            }
+          ],
+          "convertedClauses": 3,
+          "unresolved": [
+            {
+              "index": 2,
+              "text": ">>若反轉失敗則消除回合類效果及對手能力提升狀態",
+              "reason": "若反轉失敗則消除回合類效果及對手能力提升狀態"
+            },
+            {
+              "index": 4,
+              "text": ">消耗自身一半的自然祝福",
+              "reason": "消耗自身一半的自然祝福"
+            },
+            {
+              "index": 5,
+              "text": ">自身每剩餘1道自然祝福",
+              "reason": "自身每剩餘1道自然祝福"
+            },
+            {
+              "index": 6,
+              "text": ">>令對手1回合內屬性技能附加效果失效",
+              "reason": "令對手1回合內屬性技能附加效果失效"
+            },
+            {
+              "index": 7,
+              "text": ">>>並將對方的屬性技能無效效果整合至該回合類效果變為回合數+1",
+              "reason": ">並將對方的屬性技能無效效果整合至該回合類效果變為回合數+1"
+            },
+            {
+              "index": 8,
+              "text": ">令自身體力恢復至最大體力的100%",
+              "reason": "令自身體力恢復至最大體力的100%"
+            },
+            {
+              "index": 9,
+              "text": ">若自身當前體力高於最大體力的50%",
+              "reason": "若自身當前體力高於最大體力的50%"
+            },
+            {
+              "index": 10,
+              "text": ">>回合結束後額外觸發一次該效果",
+              "reason": "回合結束後額外觸發一次該效果"
+            }
+          ],
+          "requiredCases": [
+            "觸發及精確數值",
+            "條件／成功與失敗分支",
+            "雙側／持有者／場下",
+            "期限／清除／BOSS",
+            "傷害分類／免疫／護盾"
+          ]
+        },
+        {
+          "name": "繁囂此寂",
+          "category": "技能",
+          "original": "必中\n自身全屬性+1\n>若先出手則強化效果翻倍\n5回合內每回合使用技能吸取對手最大體力的1/3\n>若自身體力低於最大體力的1/2則吸取效果翻倍\n自身所持有的自然祝福低於己方所有精靈持有瓊華之庇總和時獲得等量的自然祝福\n下3次若打出致命一擊則造成的攻擊傷害提升150%\n自身下3次致命一擊視為命中並強制執行技能附加效果中的命中後/使用成功後效果",
+          "sourceSha256": "404fad9be41fae3bd5d8ea24343d462fc4944db3c56b20aec14fd3389f13747c",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
+          "legacyWrapped": false,
+          "semanticVerification": "pending",
+          "conversionCandidate": false,
+          "candidateKit": [],
+          "partialDraftKit": [
+            {
+              "codeId": "skill_property",
+              "node": "before_skill",
+              "source": "skill",
+              "role": "innate",
+              "order": 0,
+              "customText": "必中",
+              "params": {
+                "property": "sure_hit",
+                "value": true,
+                "conditions": []
+              }
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "自身全屬性+1",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "stat",
+                          "p": {
+                            "chance": 100,
+                            "side": "self",
+                            "stats": [
+                              "全屬性"
+                            ],
+                            "v": 1
+                          },
+                          "label": "自身 全屬性 +1"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 1,
+              "customText": "自身全屬性+1",
+              "role": "attached"
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "5回合內每回合使用技能吸取對手最大體力的1/3",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "timed",
+                          "p": {
+                            "turns": 5,
+                            "from": "now",
+                            "trig": "self_skill",
+                            "initial": true,
+                            "body": [
+                              {
+                                "acts": [
+                                  {
+                                    "op": "drain",
+                                    "p": {
+                                      "ratio": 0.3333333333333333,
+                                      "true": false
+                                    },
+                                    "label": "吸取對手最大體力 33.33%"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          "label": "5回合內・自身使用技能時"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 2,
+              "customText": "5回合內每回合使用技能吸取對手最大體力的1/3",
+              "role": "attached"
+            }
+          ],
+          "convertedClauses": 3,
+          "unresolved": [
+            {
+              "index": 2,
+              "text": ">若先出手則強化效果翻倍",
+              "reason": "若先出手則強化效果翻倍"
+            },
+            {
+              "index": 4,
+              "text": ">若自身體力低於最大體力的1/2則吸取效果翻倍",
+              "reason": "若自身體力低於最大體力的1/2則吸取效果翻倍"
+            },
+            {
+              "index": 5,
+              "text": "自身所持有的自然祝福低於己方所有精靈持有瓊華之庇總和時獲得等量的自然祝福",
+              "reason": "自身所持有的自然祝福低於己方所有精靈持有瓊華之庇總和時獲得等量的自然祝福"
+            },
+            {
+              "index": 6,
+              "text": "下3次若打出致命一擊則造成的攻擊傷害提升150%",
+              "reason": "下3次若打出致命一擊則造成的攻擊傷害提升150%"
+            },
+            {
+              "index": 7,
+              "text": "自身下3次致命一擊視為命中並強制執行技能附加效果中的命中後/使用成功後效果",
+              "reason": "自身下3次致命一擊視為命中並強制執行技能附加效果中的命中後/使用成功後效果"
+            }
+          ],
+          "requiredCases": [
+            "觸發及精確數值",
+            "條件／成功與失敗分支",
+            "雙側／持有者／場下",
+            "期限／清除／BOSS",
+            "傷害分類／免疫／護盾"
+          ]
+        },
+        {
+          "name": "萬籟俱寂",
+          "category": "技能",
+          "original": "先制+3\n必中\n消除對手回合類效果\n>消除成功則恢復自身全部體力\n隨機令雙方2項能力等級變化為+3、-3並將該屬性增加附加給自身\n命中後100%令對手睡眠\n>若睡眠效果未觸發則附加對手最大體力1/3的百分比傷害且令對手100%空定\n>若對手處於沉默狀態則額外將其沉默轉化為3+自然祝福層數2倍回合的空定\n先出手則100%閃避對手當回合的攻擊技能",
+          "sourceSha256": "9df85be4786da02db57be94305cebfc7efbe84e367d72c5d0dbe3aa799b97d98",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
+          "legacyWrapped": false,
+          "semanticVerification": "pending",
+          "conversionCandidate": false,
+          "candidateKit": [],
+          "partialDraftKit": [
+            {
+              "codeId": "skill_property",
+              "node": "modify_priority",
+              "source": "skill",
+              "role": "innate",
+              "order": 0,
+              "customText": "先制+3",
+              "params": {
+                "property": "base_priority",
+                "value": 3,
+                "conditions": []
+              }
+            },
+            {
+              "codeId": "skill_property",
+              "node": "before_skill",
+              "source": "skill",
+              "role": "innate",
+              "order": 1,
+              "customText": "必中",
+              "params": {
+                "property": "sure_hit",
+                "value": true,
+                "conditions": []
+              }
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "消除對手回合類效果，消除成功則恢復自身全部體力",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "clear_turn",
+                          "p": {
+                            "side": "opp"
+                          },
+                          "label": "消除對手回合類效果"
+                        }
+                      ]
+                    },
+                    {
+                      "chain": "success",
+                      "acts": [
+                        {
+                          "op": "heal",
+                          "p": {
+                            "side": "self",
+                            "ratio": 1
+                          },
+                          "label": "恢復全部體力"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 2,
+              "customText": "消除對手回合類效果，消除成功則恢復自身全部體力",
+              "role": "attached"
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "命中後100%令對手睡眠",
+                  "trig": "after_hit",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "status",
+                          "p": {
+                            "chance": 100,
+                            "side": "opp",
+                            "status": "睡眠"
+                          },
+                          "label": "對手 睡眠"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_hit",
+              "source": "skill",
+              "order": 3,
+              "customText": "命中後100%令對手睡眠",
+              "role": "attached"
+            }
+          ],
+          "convertedClauses": 4,
+          "unresolved": [
+            {
+              "index": 3,
+              "text": "隨機令雙方2項能力等級變化為+3、-3並將該屬性增加附加給自身",
+              "reason": "隨機令雙方2項能力等級變化為+3、-3並將該屬性增加附加給自身"
+            },
+            {
+              "index": 5,
+              "text": ">若睡眠效果未觸發則附加對手最大體力1/3的百分比傷害且令對手100%空定",
+              "reason": "若睡眠效果未觸發則附加對手最大體力1/3的百分比傷害"
+            },
+            {
+              "index": 6,
+              "text": ">若對手處於沉默狀態則額外將其沉默轉化為3+自然祝福層數2倍回合的空定",
+              "reason": "若對手處於沉默狀態則額外將其沉默轉化為3+自然祝福層數2倍回合的空定"
+            },
+            {
+              "index": 7,
+              "text": "先出手則100%閃避對手當回合的攻擊技能",
+              "reason": "先出手則100%閃避對手當回合的攻擊技能"
+            }
+          ],
+          "requiredCases": [
+            "觸發及精確數值",
+            "條件／成功與失敗分支",
+            "雙側／持有者／場下",
+            "期限／清除／BOSS",
+            "傷害分類／免疫／護盾"
+          ]
+        },
+        {
+          "name": "萬靈恩澤",
+          "category": "技能",
+          "original": "必中\n消除雙方能力提升、下降狀態與回合類效果\n>消除任意一方成功則令對手下1次施放的技能無效（包括必中技能）\n5回合內免疫並反彈所有受到的異常狀態\n下2回合自身造成的攻擊傷害額外提升150%\n下2次自身攻擊技能必定打出致命一擊\n下2回合自身所有技能先制+2",
+          "sourceSha256": "dbea187f5698d5337f17cd812c88ae9cf4b7ec742bc133ce4dadb3e0ac9046ab",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
+          "legacyWrapped": false,
+          "semanticVerification": "pending",
+          "conversionCandidate": false,
+          "candidateKit": [],
+          "partialDraftKit": [
+            {
+              "codeId": "skill_property",
+              "node": "before_skill",
+              "source": "skill",
+              "role": "innate",
+              "order": 0,
+              "customText": "必中",
+              "params": {
+                "property": "sure_hit",
+                "value": true,
+                "conditions": []
+              }
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "5回合內免疫並反彈所有受到的異常狀態",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "immune_status_turns",
+                          "p": {
+                            "turns": 5,
+                            "reflect": true,
+                            "cls": ""
+                          },
+                          "label": "5回合 免疫並反彈異常"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 1,
+              "customText": "5回合內免疫並反彈所有受到的異常狀態",
+              "role": "attached"
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "下2回合自身造成的攻擊傷害額外提升150%",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "dmg_mod_turns",
+                          "p": {
+                            "turns": 2,
+                            "kind": "攻擊",
+                            "boost": 1.5,
+                            "dir": "out",
+                            "next": true
+                          },
+                          "label": "下2回合 造成【攻擊傷害】+150%"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 2,
+              "customText": "下2回合自身造成的攻擊傷害額外提升150%",
+              "role": "attached"
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": "下2回合自身所有技能先制+2",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "prio_turns",
+                          "p": {
+                            "turns": 2,
+                            "attackOnly": false,
+                            "v": 2
+                          },
+                          "label": "下2回合 技能先制 +2"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 3,
+              "customText": "下2回合自身所有技能先制+2",
+              "role": "attached"
+            }
+          ],
+          "convertedClauses": 4,
+          "unresolved": [
+            {
+              "index": 1,
+              "text": "消除雙方能力提升、下降狀態與回合類效果",
+              "reason": "消除雙方能力提升、下降狀態與回合類效果"
+            },
+            {
+              "index": 2,
+              "text": ">消除任意一方成功則令對手下1次施放的技能無效（包括必中技能）",
+              "reason": "消除任意一方成功則令對手下1次施放的技能無效"
+            },
+            {
+              "index": 5,
+              "text": "下2次自身攻擊技能必定打出致命一擊",
+              "reason": "下2次自身攻擊技能必定打出致命一擊"
+            }
+          ],
+          "requiredCases": [
+            "觸發及精確數值",
+            "條件／成功與失敗分支",
+            "雙側／持有者／場下",
+            "期限／清除／BOSS",
+            "傷害分類／免疫／護盾"
+          ]
+        },
+        {
+          "name": "王·夢中桃花鄉",
+          "category": "技能",
+          "original": "必中\n攻擊時造成的傷害不會出現微弱，若微弱的克制關係轉為普通\n在場雙方每有1個技能PP值不為滿或為0則效果則技能威力額外提升160點\n消除對手回合類效果並吸取對手最大體力½\n>消除失敗或對手不處於回合類效果則額外汲取對手160點體力\n本次在場每造成1次攻擊傷害\n>己方下一隻出戰精靈隨機恢復1點PP值\n本次技能未造成攻擊傷害時\n>令對手空定狀態\n擊敗對手時若自然祝福不為5層消耗自身一半的自然祝福\n>執行後自身每剩餘1道自然祝福\n>>出戰時對方當前在場精靈額外有1回合內無法造成雙方非真實傷害及附加雙方異常狀態",
+          "sourceSha256": "5577dbdf16c3fa02bd2369bbcde8cd7d0c0f64fe4869fb1797d2f06c3991e37c",
+          "currentSource": "統一效果來源：kit；未接通 0 項",
+          "currentRoute": "kit",
+          "legacyWrapped": false,
+          "semanticVerification": "pending",
+          "conversionCandidate": false,
+          "candidateKit": [],
+          "partialDraftKit": [
+            {
+              "codeId": "skill_property",
+              "node": "before_skill",
+              "source": "skill",
+              "role": "innate",
+              "order": 0,
+              "customText": "必中",
+              "params": {
+                "property": "sure_hit",
+                "value": true,
+                "conditions": []
+              }
+            },
+            {
+              "codeId": "effect_sequence",
+              "params": {
+                "clause": {
+                  "raw": ">令對手空定狀態",
+                  "marker": ">",
+                  "trig": "use",
+                  "body": [
+                    {
+                      "acts": [
+                        {
+                          "op": "status",
+                          "p": {
+                            "chance": 100,
+                            "side": "opp",
+                            "status": "空定"
+                          },
+                          "label": "對手 空定"
+                        }
+                      ]
+                    }
+                  ],
+                  "parsed": true
+                }
+              },
+              "node": "on_skill_use",
+              "source": "skill",
+              "order": 1,
+              "customText": ">令對手空定狀態",
+              "role": "attached"
+            }
+          ],
+          "convertedClauses": 2,
+          "unresolved": [
+            {
+              "index": 1,
+              "text": "攻擊時造成的傷害不會出現微弱，若微弱的克制關係轉為普通",
+              "reason": "若微弱的克制關係轉為普通"
+            },
+            {
+              "index": 2,
+              "text": "在場雙方每有1個技能PP值不為滿或為0則效果則技能威力額外提升160點",
+              "reason": "在場雙方每有1個技能PP值不為滿或為0則效果則技能威力額外提升160點"
+            },
+            {
+              "index": 3,
+              "text": "消除對手回合類效果並吸取對手最大體力½，消除失敗或對手不處於回合類效果則額外汲取對手160點體力",
+              "reason": "或對手不處於回合類效果則額外汲取對手160點體力"
+            },
+            {
+              "index": 4,
+              "text": "本次在場每造成1次攻擊傷害",
+              "reason": "本次在場每造成1次攻擊傷害"
+            },
+            {
+              "index": 5,
+              "text": ">己方下一隻出戰精靈隨機恢復1點PP值",
+              "reason": "自身下一隻出戰精靈隨機恢復1點PP值"
+            },
+            {
+              "index": 6,
+              "text": "本次技能未造成攻擊傷害時",
+              "reason": "本次技能未造成攻擊傷害時"
+            },
+            {
+              "index": 8,
+              "text": "擊敗對手時若自然祝福不為5層消耗自身一半的自然祝福",
+              "reason": "擊敗對手時若自然祝福不為5層消耗自身一半的自然祝福"
+            },
+            {
+              "index": 9,
+              "text": ">執行後自身每剩餘1道自然祝福",
+              "reason": "執行後自身每剩餘1道自然祝福"
+            },
+            {
+              "index": 10,
+              "text": ">>出戰時對方當前在場精靈額外有1回合內無法造成雙方非真實傷害及附加雙方異常狀態",
+              "reason": "出戰時對方當前在場精靈額外有1回合內無法造成雙方非真實傷害及附加雙方異常狀態"
             }
           ],
           "requiredCases": [
@@ -61741,8 +64773,8 @@
           "category": "技能",
           "original": "■ 必中\n■ 威力 0、PP 0\n■ 自身與技能同屬性時威力 +170\n🎯 先出手時令對手所有技能 PP −1，後出手時消除對手回合類效果\n🎯 對手無異常時吸取其最大體力 1/3，有異常時令其【臣服】\n🎯 對手體力不足 300 時直接秒殺\n> 萬相乖離會依此順序永久取消下一條尚未取消的觸發條件，並使本技能威力 +50；六項條件全部取消後不再增加威力；自身擊敗對手後，令對方全部陣亡精靈消逝",
           "sourceSha256": "b78df7e845d0865eeb38c14fb4e549c4a82fda8b3fe6958236ec9caa81a9ad32",
-          "currentSource": "統一效果來源：kit；未接通 0 項",
-          "currentRoute": "kit",
+          "currentSource": "積木＋未解析文字 fallback（未保證完整）",
+          "currentRoute": "blocks",
           "legacyWrapped": false,
           "semanticVerification": "pending",
           "conversionCandidate": false,

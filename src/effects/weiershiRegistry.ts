@@ -130,7 +130,7 @@ export function runWeiershiTeam(c: C, event: E, data: any = {}): void {
     if (!data.prevented && banned.includes(String(data.status))) { data.prevented = true; data.prevent = true; data.immunized = true; c.addLog(`❄️ 【白皚紛爭】：己方本場免疫【${data.status}】。`, 'status'); }
   }
   for (const side of ['p1', 'p2'] as const) {
-    const wei = weiOf(c, side); if (!wei) continue;
+    const wei = weiOf(c, side); if (!wei || wei.soulMark?.effectMode==='kit') continue;
     if (c.actor !== side || identity(c.self) !== identity(active(c, side))) continue;
     // 首次陣亡（以狀態輪詢，不依賴陣亡事件派發給誰）
     if (!alive(wei) && !(read(c, side, 'teamWeiGolden') as GoldenRecord | undefined)?.granted) grantGolden(c, side, wei);

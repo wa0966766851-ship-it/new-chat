@@ -1,3 +1,4 @@
+import {multiplyDamageReduction} from '../battle/damageReduction';
 import { repeatAgainst } from '../battle/repeatSettlement';
 // 星核系（5032/5033/5034）專用積木操作：鄰位/隔位/首位/末位選取、PP 上限偏移、
 // 鄰位 PP 竊取、選取者傷害/恢復、幻化接線、通用條件性額外行動容器。
@@ -16,6 +17,8 @@ import { skillSlot } from '../battle/skillSlot';
 import { combineSettlementCallbacks } from '../battle/settlementReceipt';
 import { bypassesAttackDefense } from '../battle/attackDefense';
 import { reportFatalResult } from '../battle/fatalHold';
+import { pickByRelation } from './rosterRelation';
+import { banishedTargetsFromRegistry } from '../battle/actionRestrictions';
 
 type Side = 'p1' | 'p2';
 const identity = (elf: any) => String(elf?.battleId || elf?.id || '');
@@ -29,37 +32,205 @@ export function astralOperations(helpers: {
   const selected = (ctx: BattleEventContext, st: RunState) =>
     st.selectedElf && ctx.getFullTeam(st.selectedElf.side).find(e => identity(e) === st.selectedElf!.id);
 
-  /** relation 選取：以 anchor（默認該側在場者）為參照取鄰位/隔位/首位/末位。 */
-  const pickByRelation = (ctx: BattleEventContext, side: Side, p: any): any[] => {
-    const team = ctx.getFullTeam(side).filter((e: any) => !e.isVanished && !e.isExtra);
-    if (p.relation === 'first') return team.length ? [team[0]] : [];
-    if (p.relation === 'last') return team.length ? [team[team.length - 1]] : [];
-    const anchorElf = side === 'p1' ? ctx.activeP1 : ctx.activeP2;
-    const anchorId = identity(anchorElf);
-    const idx = team.findIndex(e => identity(e) === anchorId);
-    if (idx === -1) return [];
-    if (p.relation === 'active') return [team[idx]];
-    if (p.relation === 'adjacent') {
-      const out: any[] = [];
-      if (idx > 0) out.push(team[idx - 1]);
-      if (idx < team.length - 1) out.push(team[idx + 1]);
-      return out;
-    }
-    if (p.relation === 'separated') {
-      const out: any[] = [];
-      if (idx > 1) out.push(team[idx - 2]);
-      if (idx < team.length - 2) out.push(team[idx + 2]);
-      return out;
-    }
-    return [];
+  const addSourceMark=(ctx:BattleEventContext,side:Side,holder:any,p:any)=>{
+    const id=identity(holder),old=(ctx.getAllMarks?.(side)||ctx.getMarks(side)).find(m=>m.id===p.id&&m.ownerBattleId===id);
+    const count=Math.min(p.maxCount,(old?.count||0)+1);
+    if(count===(old?.count||0))return false;
+    ctx.setMark({id:p.id,name:p.name,displayChar:p.displayChar,count,maxCount:p.maxCount,unit:'層',source:ctx.self.name,scope:'elf',ownerBattleId:id,persistsOffField:true,clearable:false,description:p.description,effects:{resourceSourceId:identity(ctx.self)}} as any,side);
+    return true;
   };
+  // pickByRelation 已抽出至 ./rosterRelation 共用。
 
   return {
+    // 首次陣亡發給其餘存活成員：每份印記內保存獨立來源快照。
+    attachment_scaled_stat:(ctx:BattleEventContext,p:any)=>{
+      const self=helpers.liveElf(ctx,ctx.actor),count=self.skills.filter(s=>!s.isFifthSkill&&s.battleAttachment?.id.startsWith(p.prefix)&&s.battleAttachment.active).length;
+      const factor=2**count,stats=Object.fromEntries(p.stats.map(k=>[k,p.v*factor]));
+      ctx.applyStatChange(ctx.actor,stats);return true;
+    },
+    mark_step_power:(ctx:BattleEventContext,p:any,st:RunState)=>{
+      const comp=st.event?.data?.powerComp||(ctx as any).powerComp;
+      if(!comp)return false;
+      const mark=(ctx.getMarks(ctx.targetSide)||[]).find(m=>m.id===p.id&&m.ownerBattleId===identity(ctx.target));
+      const n=Math.floor((mark?.count||0)/p.step);
+      if(n<=0)return false;
+      comp.power*=1+n*p.ratio;return true;
+    },
+    skill_attachment_followup:(ctx:BattleEventContext,p:any,st:RunState)=>{
+      const data=(ctx as any).effectEventData||st.event?.data,self=helpers.liveElf(ctx,ctx.actor);
+      if(p.requireHit&&data?.hit!==true)return false;
+      const skill=data?.skill||ctx.skill;
+      const slot=skill?.battleSlot??self.skills.findIndex(s=>s.name===skill?.name);
+      const held=self.skills[slot]?.battleAttachment;
+      if(!held||held.id!==p.prefix+p.index||held.active!==p.active||self.skills[slot]?.isFifthSkill)return false;
+      helpers.run(ctx,p.body,{...st,last:null,lastAmount:0,conditionSnapshots:undefined});return true;
+    },
+    hp_step_snapshot:(ctx:BattleEventContext,p:any)=>{
+      const self=helpers.liveElf(ctx,ctx.actor);
+      ctx.setPlayerState(p.key,{round:ctx.roundNumber,count:Math.min(p.steps,Math.max(0,Math.floor(self.currentHp/self.maxHp*p.steps+1e-9)))});return true;
+    },
+    hp_step_damage_reduce:(ctx:BattleEventContext,p:any,st:RunState)=>{
+      const comp=st.event?.data?.damageComp||(ctx as any).damageComp;
+      if(!comp?.isIncoming||comp.damageCategory==='true')return false;
+      const snap=ctx.getPlayerState(p.key),n=snap?.round===ctx.roundNumber?snap.count:0;
+      for(let i=0;i<p.base+n;i++)multiplyDamageReduction(comp,p.ratio);
+      return true;
+    },
+    hp_step_priority:(ctx:BattleEventContext,p:any,st:RunState)=>{
+      const comp=st.event?.data?.priorityComp||(ctx as any).priorityComp,sk=st.event?.data?.skill||ctx.skill,self=helpers.liveElf(ctx,ctx.actor);
+      const snap=ctx.getPlayerState(p.key);
+      if(!comp||snap?.round!==ctx.roundNumber||!(sk?.category==='屬性'||self.currentHp<self.maxHp*p.allBelow))return false;
+      comp.bonus+=snap.count;return true;
+    },
+    advance_skill_attachments:(ctx:BattleEventContext,p:any,st:RunState)=>{
+      const data=(ctx as any).effectEventData||st.event?.data;
+      if(!data?.active||!(data.hpAfter>=data.maxHp))return false;
+      const self=helpers.liveElf(ctx,ctx.actor);
+      changePp(ctx,ctx.actor,self,s=>Math.min(getMaxPp(s,self),s.pp+p.pp),true,'restore');
+      const skills=helpers.liveElf(ctx,ctx.actor).skills;
+      const slots=skills.map((s,i)=>({s,i})).filter(x=>!x.s.isFifthSkill).slice(0,p.names.length);
+      let next=slots.find(x=>!x.s.battleAttachment?.id.startsWith(p.prefix)),active=false;
+      if(!next){next=slots.find(x=>!x.s.battleAttachment?.active);active=true;}
+      if(!next)return false;
+      const ix=slots.indexOf(next),name=p.names[ix],id=p.prefix+ix;
+      const old=next.s.battleAttachment;
+      const gear={id,active,ppFree:ix===0&&!active,ppUnrestricted:ix===0&&active,previousBadge:old?.id.startsWith(p.prefix)?old.previousBadge:next.s.specialBadge};
+      const desc=String(p.text).split(/\r?\n/).find(l=>l.startsWith(name+':'))?.slice(name.length+1)||'';
+      const patched=skills.map((s,i)=>i===next!.i?{...s,battleAttachment:gear,specialBadge:{id,text:name.slice(-1),icon:p.list[ix],description:name+(active?'（已激活）':'（未激活）')+'\n'+desc,polarity:active?'positive':undefined}}:s);
+      const complete=patched.filter(s=>!s.isFifthSkill&&s.battleAttachment?.id.startsWith(p.prefix)&&s.battleAttachment.active).length===p.names.length;
+      ctx.updateElf(ctx.actor,{skills:patched.map(s=>s.isFifthSkill&&complete?{...s,battleAttachment:{id:p.prefix+'resonance',active:true,ppUnrestricted:true}}:s)} as any);
+      return true;
+    },
+    clear_skill_attachments:(ctx:BattleEventContext,p:any)=>{
+      const self=helpers.liveElf(ctx,ctx.actor);
+      ctx.updateElf(ctx.actor,{skills:self.skills.map(s=>s.battleAttachment?.id.startsWith(p.prefix)?{...s,battleAttachment:undefined,specialBadge:s.specialBadge?.id?.startsWith(p.prefix)?s.battleAttachment.previousBadge:s.specialBadge}:s)} as any);
+      ctx.setPlayerState(p.key,undefined);return true;
+    },
+    complete_attachments_boost:(ctx:BattleEventContext,p:any,st:RunState)=>{
+      const comp=st.event?.data?.damageComp||(ctx as any).damageComp,self=helpers.liveElf(ctx,ctx.actor);
+      if(!comp||comp.isIncoming||comp.damageCategory==='true'||!self.skills.some(s=>s.isFifthSkill&&s.battleAttachment?.id===p.prefix+'resonance'))return false;
+      comp.increasePercent+=p.boost;return true;
+    },
+    equalize_hp_and_mark_loss:(ctx:BattleEventContext,p:any)=>{
+      const target=helpers.liveElf(ctx,ctx.targetSide),loss=Math.max(0,target.maxHp-p.cap);
+      ctx.updateElf(ctx.targetSide,{currentHp:Math.min(p.cap,target.currentHp),maxHp:Math.min(p.cap,target.maxHp)} as any);
+      if(!(loss>0))return false;
+      ctx.setMark({id:p.id,name:p.name,displayChar:p.displayChar,count:loss,unit:'點',description:p.description,scope:'elf',clearable:false,persistsOffField:true,ownerBattleId:identity(target),polarity:'negative',effects:{returningBlood:true,sourceSide:ctx.actor,sourceId:identity(ctx.self)}} as any,ctx.targetSide);
+      return true;
+    },
+    roster_banish_mark:(ctx:BattleEventContext,p:any)=>{
+      const side=ctx.targetSide,field=side==='p1'?ctx.activeP1:ctx.activeP2,own=ctx.actor==='p1'?ctx.activeP1:ctx.activeP2;
+      const old=ctx.getOpponentState('banishedElves')||{},round=ctx.roundNumber??0;
+      const forced=old.forced?.until>=round?old.forced:undefined;
+      const pool=ctx.getFullTeam(side).filter(e=>!e.isExtra&&!e.isVanished&&alive(e)&&identity(e)!==identity(field));
+      const active=identity(own)===identity(ctx.self)&&alive(ctx.self);
+      const liveCount=pool.length+(alive(field)?1:0),roll=()=>ctx.rng?.()??Math.random();
+      const max=liveCount>=p.largeThreshold?p.largeMax:p.smallMax;
+      const n=active?Math.min(pool.length,Math.max(0,liveCount-1),p.min+Math.floor(roll()*(max-p.min+1))):0;
+      const ids:string[]=[];
+      for(let i=0;i<n;i++){const chosen=pool.splice(Math.min(pool.length-1,Math.floor(roll()*pool.length)),1)[0];ids.push(identity(chosen)); addSourceMark(ctx,side,chosen,p);}
+      const all=[...new Set([...ids,...(forced?.ids||[])])];
+      ctx.setOpponentState('banishedElves',all.length?{ids:all,source:p.label,...(forced?{forced}:{})}:undefined);
+      return n>0;
+    },
+    source_mark_active:(ctx:BattleEventContext,p:any)=>{
+      const field=ctx.targetSide==='p1'?ctx.activeP1:ctx.activeP2;
+      return alive(field)&&addSourceMark(ctx,ctx.targetSide,field,p);
+    },
+    source_mark_round_drain:(ctx:BattleEventContext,p:any)=>{
+      const side=ctx.targetSide,holder=side==='p1'?ctx.activeP1:ctx.activeP2,source=ctx.self;
+      const own=ctx.actor==='p1'?ctx.activeP1:ctx.activeP2;
+      if(!alive(holder)||!alive(source))return false;
+      const mark=(ctx.getAllMarks?.(side)||ctx.getMarks(side)).find(m=>m.id===p.id&&m.ownerBattleId===identity(holder)&&(m.effects as any)?.resourceSourceId===identity(source));
+      const count=Math.min(p.ratios.length,mark?.count||0);if(!count)return false;
+      const onField=identity(own)===identity(source),amount=Math.floor(source.maxHp*p.ratios[count-1]);
+      ctx.applyDamageToElf?.(side,identity(holder),amount,'true',{label:mark!.name,onSettled:r=>{if(onField&&r.settledAmount>0)ctx.applyHealToElf?.(ctx.actor,identity(source),r.settledAmount);}});
+      const before=holder.skills.map(s=>s.pp);
+      changePp(ctx,side,holder,s=>Math.max(0,s.pp-count*p.ppPerStack),false,'drain');
+      const current=ctx.getFullTeam(side).find(e=>identity(e)===identity(holder));
+      if(onField&&current)changePp(ctx,ctx.actor,source,(s,i)=>Math.min(getMaxPp(s,source),s.pp+Math.max(0,(before[i]||0)-(current.skills[i]?.pp||0))),true,'restore');
+      return true;
+    },
+    clear_roster_banish:(ctx:BattleEventContext,p:any)=>{
+      const old=ctx.getOpponentState('banishedElves');if(!old||old.source!==p.label)return false;
+      const forced=old.forced?.until>=(ctx.roundNumber??0)+1?old.forced:undefined;
+      ctx.setOpponentState('banishedElves',forced?{ids:forced.ids,source:p.label,forced}:undefined);return true;
+    },
+    roster_ward_grant:(ctx:BattleEventContext,p:any)=>{
+      ctx.setPlayerState('wardStatus:'+p.id,[]);
+      for(const side of ['p1','p2'] as const){
+        const elf=side==='p1'?ctx.activeP1:ctx.activeP2;
+        if(!alive(elf))continue;
+        const id=identity(elf),sourceId=identity(ctx.self);
+        const prev=(ctx.getAllMarks?.(side)||ctx.getMarks(side)).find(m=>m.id===p.id&&m.ownerBattleId===id);
+        const count=(prev?.count||0)+1;
+        ctx.setMark({id:p.id,name:p.name,displayChar:p.displayChar,count,maxCount:10000,unit:'次',source:ctx.self.name,scope:'elf',ownerBattleId:id,persistsOffField:true,clearable:false,description:p.description,effects:{wardSourceId:sourceId}} as any,side);
+      }
+      return true;
+    },
+    roster_ward_guard:(ctx:BattleEventContext,p:any)=>{
+      const data=(ctx as any).effectEventData;
+      if(!data||data.prevented||data.prevent||!data.status)return false;
+      const side=(ctx as any).observedEventSide as Side,id=String((ctx as any).observedEventOwnerBattleId||'');
+      if(side!=='p1'&&side!=='p2')return false;
+      const banned=ctx.getPlayerState('wardTeamImmunity:'+p.id)||[];
+      if(side===ctx.actor&&banned.includes(String(data.status))){data.prevented=true;data.prevent=true;data.immunized=true;return true;}
+      const mark=(ctx.getAllMarks?.(side)||ctx.getMarks(side)).find(m=>m.id===p.id&&m.ownerBattleId===id&&m.count>0&&(m.effects as any)?.wardSourceId===identity(ctx.self));
+      if(!mark)return false;
+      const elf=ctx.getFullTeam(side).find(e=>identity(e)===id);if(!elf)return false;
+      if(mark.count>1)ctx.setMark({...mark,count:mark.count-1},side);else ctx.clearMark(p.id,side,id);
+      data.prevented=true;data.prevent=true;data.immunized=true;
+      changePp(ctx,side,elf,s=>Math.min(getMaxPp(s,elf),p.pp),false,'cap_change');
+      if(side===ctx.actor&&id===identity(ctx.self))ctx.setPlayerState('wardStatus:'+p.id,[...new Set([...(ctx.getPlayerState('wardStatus:'+p.id)||[]),String(data.status)])]);
+      return true;
+    },
+    cure_ward_to_team_immunity:(ctx:BattleEventContext,p:any)=>{
+      const self=helpers.liveElf(ctx,ctx.actor),before=Object.keys(ctx.getStatuses(self)||{});
+      if(!before.length)return false;
+      const remembered=ctx.getPlayerState('wardStatus:'+p.id)||[];
+      purge(ctx,ctx.actor);
+      const after=ctx.getStatuses(helpers.liveElf(ctx,ctx.actor))||{};
+      const matched=before.filter(s=>!after[s]&&remembered.includes(s));
+      if(matched.length)ctx.setPlayerState('wardTeamImmunity:'+p.id,[...new Set([...(ctx.getPlayerState('wardTeamImmunity:'+p.id)||[]),...matched])]);
+      return before.some(s=>!after[s]);
+    },
+    grant_revival_marks:(ctx:BattleEventContext,p:any)=>{
+      const owner=ctx.self,id=identity(owner),key='revivalMarksGranted:'+p.id;
+      if(ctx.getPlayerState(key)||!checkElfDead(owner))return false;
+      ctx.setPlayerState(key,true);
+      for(const ally of ctx.getFullTeam(ctx.actor).filter(e=>!e.isExtra&&!e.isVanished&&alive(e)&&identity(e)!==id)){
+        ctx.setMark({id:p.id,name:p.name,displayChar:p.displayChar,count:1,maxCount:1,unit:'層',source:owner.name,scope:'elf',ownerBattleId:identity(ally),persistsOffField:true,clearable:false,description:p.description,effects:{revivalSnapshot:{sourceId:id,maxHp:owner.maxHp,stats:structuredClone(owner.calculatedStats||{})}}} as any,ctx.actor);
+      }
+      return true;
+    },
+    consume_revival_mark:(ctx:BattleEventContext,p:any,st:RunState)=>{
+      if((ctx as any).observedEventSide!==ctx.actor)return false;
+      const field=ctx.actor==='p1'?ctx.activeP1:ctx.activeP2,holderId=identity(field);
+      const mark=(ctx.getAllMarks?.(ctx.actor)||ctx.getMarks(ctx.actor)).find(m=>m.id===p.id&&m.ownerBattleId===holderId&&(m.effects as any)?.revivalSnapshot?.sourceId===identity(ctx.self));
+      if(!mark||!ctx.contextForElf)return false;
+      const rec=(mark.effects as any).revivalSnapshot;
+      const holder=ctx.contextForElf(ctx.actor,field);
+      ctx.clearMark(p.id,ctx.actor,holderId);
+      let success=false;
+      for(const action of [...(p.clearTurn?[{op:'clear_turn',p:{side:'opp'}}]:[]),...(p.clearBoost?[{op:'stat_clear',p:{side:'opp',kind:'up'}}]:[])]){
+        const state={...st,last:null,lastAmount:0,conditionSnapshots:undefined};
+        helpers.run(holder,[{acts:[action]}] as any,state);success ||= state.last===true;
+      }
+      if(success&&p.immunityTurns)helpers.run(holder,[{acts:[{op:'immune_status_turns',p:{turns:p.immunityTurns}}]}] as any,{...st,last:null,lastAmount:0,conditionSnapshots:undefined});
+      const source=ctx.getFullTeam(ctx.actor).find(e=>identity(e)===rec.sourceId);
+      if(source&&(checkElfDead(source)||source.isVanished)&&rec.maxHp>0){
+        const skills=source.skills.map(s=>({...s,pp:getMaxPp(s,source),currentPp:getMaxPp(s,source)}));
+        ctx.updateAnyElf(ctx.actor,rec.sourceId,{maxHp:rec.maxHp,currentHp:rec.maxHp,calculatedStats:{...source.calculatedStats,...rec.stats,hp:rec.maxHp},statStages:{atk:0,def:0,spatk:0,spdef:0,speed:0,accuracy:0},battleStatuses:{},skills,isVanished:false,deathImmunity:undefined,fatalHold:undefined} as any);
+        ctx.moveElfToEnd?.(ctx.actor,rec.sourceId);
+        ctx.addLog('✨ 【'+mark.name+'】：'+source.name+' 依紀錄能力值於背包末位重生。','effect');
+      }
+      return true;
+    },
     /** 位置/條件選取（select_elf 泛化；relation 未填＝orderBy/direction 照舊）。
      *  命中多個時逐一執行 body（selectedElf 依序輪替）。 */
     astral_select: (ctx: BattleEventContext, p: any, st: RunState): boolean => {
       const side: Side = p.side === 'self' ? ctx.actor : ctx.targetSide;
-      const candidates = p.relation
+      let candidates = p.relation
         ? pickByRelation(ctx, side, p).filter(e => p.state === 'dead' ? checkElfDead(e) : p.state === 'alive' ? alive(e) : true)
         : (() => {
             const active = side === 'p1' ? ctx.activeP1 : ctx.activeP2;
@@ -70,6 +241,12 @@ export function astralOperations(helpers: {
             else if (p.direction === 'desc') list.reverse();
             return list;
           })();
+      if(p.filter==='banished'){
+        const banished=banishedTargetsFromRegistry(side===ctx.actor?ctx.getPlayerState('banishedElves'):ctx.getOpponentState('banishedElves')).ids;
+        candidates=candidates.filter(e=>banished.has(identity(e)));
+      }
+      if(p.pick==='random_one'&&candidates.length) candidates=[candidates[Math.floor(Math.min(.999999999,Math.max(0,ctx.rng?.()??Math.random()))*candidates.length)]];
+      if(!candidates.length&&p.fallback==='active'){const active=side==='p1'?ctx.activeP1:ctx.activeP2;if(active&&alive(active)&&!active.isExtra&&!active.isVanished)candidates=[active];}
       if (!candidates.length) return false;
       let any = false;
       for (const elf of candidates) {
@@ -89,8 +266,8 @@ export function astralOperations(helpers: {
       const overflow = (elf.skills || []).reduce((n: number, s: any) => n + Math.max(0, (s.pp || 0) - getMaxPp(s, changed)), 0);
       if (p.overflowDamage) {
         repeatAgainst(ctx, st.selectedElf!.side, overflow, () => ctx.applyDamageToElf?.(st.selectedElf!.side, identity(elf), p.overflowFlat || 50, p.overflowType || 'skill_extra_action', { elem: p.elem || '超能' }), identity(elf));
-      } else if (overflow > 0) {
-        changePp(ctx, st.selectedElf!.side, changed, (s: any) => Math.min(s.pp, getMaxPp(s, changed)), false, 'cap_change');
+      } else if (overflow > 0 || p.ppDelta !== undefined) {
+        changePp(ctx, st.selectedElf!.side, changed, (s: any) => Math.max(0, Math.min(s.pp+(p.ppDelta??0), getMaxPp(s, changed))), (p.ppDelta??0)>0, 'cap_change');
       }
       return true;
     },
@@ -620,8 +797,10 @@ export function astralOperations(helpers: {
       const elf = helpers.liveElf(ctx, side);
       if (!elf) return false;
       const rep = changePp(ctx, side, elf, (s: any, i: number) => {
-        const pick = p.fromSlots === false || !slots.length || slots.includes(i);
-        return pick ? Math.min(getMaxPp(s, elf), (s.pp || 0) + amount) : s.pp;
+        const pick = p.fromSlots === false || slots.includes(i);
+        const maxPp = getMaxPp(s, elf);
+        const restore = Number.isFinite(p.maxPpRatio) ? Math.ceil(maxPp * p.maxPpRatio) : amount;
+        return pick ? Math.min(maxPp, (s.pp || 0) + restore) : s.pp;
       }, true, 'restore');
       const ok = rep.restored > 0; st.last = ok; return ok;
     },

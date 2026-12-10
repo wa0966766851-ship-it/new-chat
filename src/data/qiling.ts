@@ -6,7 +6,7 @@ import {QILING_SOUL_KIT,QILING_SKILL_KITS} from './qilingKits';
  * 隔離測試 tests/kitIsolation.semantic.test.ts 驗證 effectRoute=kit、合約全過、實戰核心效果觸發；
  * tests/kitOnlyGuard.semantic.test.ts Lock 住不得回歸 registry。handler 檔案保留但已停用。
  * 尚無通用 op 的條款（神秘結界個體放逐、神印汲取遠端收據、神遊反推公式、致命重生回收）
- * 如實登記於 QILING_NEEDS_NEW_BLOCKS；詳 docs/kit_only_剩餘缺口評估_20261210.md。
+ * 如實登記於 QILING_NEEDS_NEW_BLOCKS；詳 docs/Kit缺口_即時清單.md。
  */
 /**
  * 啟靈元神（5060；2026-12-05 使用者提供 elf_source_files/elf_files/啟靈元神.txt）。

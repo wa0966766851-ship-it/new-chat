@@ -7,9 +7,9 @@
  *   本檔把 `effectMode` 直接列進權威清單，讓「走回頭路寫 registry」在清單上立刻看得見。
  *
  * 兩個口徑（兩者都對，差別是載入時點）：
- *   - 基礎名冊 `DEFAULT_ELVES.length`：載入匯入精靈前 = 66 隻（首頁初始 JS 只有這些）。
- *   - 完整名冊：`loadImportedElves()` 之後 = 72 隻（追加階段競技場 5 隻＋wiki 1 隻）。
- *   舊文件只寫一個數字又不說明口徑，是「66 vs 72」爭議的來源。
+ *   - 基礎名冊 `DEFAULT_ELVES.length`：載入匯入精靈前。
+ *   - 完整名冊：`loadImportedElves()` 之後。
+ *   舊文件只有一個數字又不說明口徑，會造成誤判。
  *
  * 用法：
  *   node tools/gen_elf_facts.mjs
@@ -116,17 +116,17 @@ md.push('');
 md.push(`> 自動產生：${now}`);
 md.push('> 產生指令：`node tools/gen_elf_facts.mjs`（**不要手動編輯本檔**）');
 md.push('> 資料來源：`src/data/defaultElves.ts` → `DEFAULT_ELVES`（執行期實際載入的物件）');
-md.push('> 交叉驗證：`docs/audits/block-migration.json` 的 `summary.elves`');
+md.push('> 交叉參照：`docs/audits/block-migration.json` 的 `summary.elves`（歷史快照，非權威來源）');
 md.push('');
 md.push('## 以本檔為準');
 md.push('');
 md.push(`**精靈總數、魂印／技能的 \`effectMode\` 分布，一律以本檔為準。**`);
 md.push('');
-md.push('其他文件寫的 31／32／42／43／46／47／48／49／50／54／55／56／57／66／69 隻，');
-md.push('反映的是各自產生當時的資料集；`docs/audits/` 底下的稽核 JSON 也只是某個時點的快照。');
+md.push('其他文件的固定隻數只反映各自產生時點或不同載入口徑；');
+md.push('`docs/audits/` 底下的稽核 JSON 也只是某個時點的快照。');
 md.push('本檔是唯一由「現在的 `DEFAULT_ELVES`」直接量出來的清單。');
 md.push('');
-md.push('## 兩個口徑（66 vs 72 的來源）');
+md.push('## 兩個口徑（基礎與完整名冊）');
 md.push('');
 md.push('| 口徑 | 隻數 | 說明 |');
 md.push('|---|---:|---|');
@@ -141,8 +141,8 @@ md.push(
     '** | 追加階段競技場 5 隻（arena_12～arena_16）＋ wiki_4937 星光·雷納多；遊戲內可選清單是這個數 |',
 );
 md.push('');
-md.push('> 只寫「72 隻」或只寫「66 隻」都不完整。引用時請連口徑一起寫。');
-md.push('> `arena-test/gen_elf_manifest.mts` 走的是 `defaultElvesLoaded.ts`（已 await 載入），所以它給 72。');
+md.push('> 引用時請連名冊口徑一起寫。');
+md.push('> 舊命令 `arena-test/gen_elf_manifest.mts` 亦轉呼叫本產生器。');
 md.push('');
 md.push('## 總數與 effectMode 分布（完整名冊）');
 md.push('');
@@ -170,7 +170,7 @@ if (registrySouls.length) {
   md.push('（無）');
 }
 md.push('');
-md.push('> 這 4 隻的魂印仍是手寫 registry handler，掛在 `src/effects/battleEventRegistry.ts` 的 `SOUL_MARK_MAPPING`。');
+md.push('> 表格只反映宣告模式，不能證明所有原文效果已實裝或全局 lifecycle 沒有雙重結算。');
 md.push('> 新精靈**不要**照這個模式做；正確做法是 `effectMode:\'kit\'` ＋ `src/data/*Kits.ts`（範例：5062 聖光·莫妮卡）。');
 md.push('');
 md.push('## 完整清單（完整名冊）');
@@ -235,6 +235,7 @@ fs.writeFileSync(
     {
       generatedAt: now,
       source: 'src/data/defaultElves.ts',
+      total: allCount, // 舊 manifest JSON 消費者相容
       counts: { core: coreCount, loaded: allCount },
       soulModes,
       registrySouls: registrySouls.map((r) => ({ id: r.id, name: r.name, soul: r.soul })),

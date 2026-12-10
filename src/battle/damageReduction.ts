@@ -30,8 +30,15 @@ export function reductionPolicy(state: Pick<BattleState, 'p1Timers' | 'p2Timers'
 }
 
 /** 只取消持有者的受傷上限；輸出上限、抵擋、減傷、護盾及真實傷害規則不變。 */
-export function limitIncomingDamage(comp:Pick<DamageComputation,'limit'|'reductionPolicy'>,amount:number):number {
-  return comp.limit!==undefined&&!comp.reductionPolicy?.incomingDamageLimitDisabled?Math.min(amount,comp.limit):amount;
+export function settleIncomingLimit(comp:Pick<DamageComputation,'incomingLimitReceipts'>,amount:number,limit:number):number {
+  const after=Math.min(amount,limit);
+  const hooks=comp.incomingLimitReceipts||[];
+  comp.incomingLimitReceipts=[];
+  for(const hook of hooks)hook(amount,after,limit);
+  return after;
+}
+export function limitIncomingDamage(comp:Pick<DamageComputation,'limit'|'reductionPolicy'|'incomingLimitReceipts'>,amount:number):number {
+  return settleIncomingLimit(comp,amount,comp.limit!==undefined&&!comp.reductionPolicy?.incomingDamageLimitDisabled?comp.limit:Infinity);
 }
 
 export function effectiveReduction(comp: ReductionComp, rate: number, incoming = true): number {

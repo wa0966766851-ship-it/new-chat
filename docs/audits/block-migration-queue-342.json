@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "summary": {
     "total": 342,
-    "needsDefinition": 197,
+    "needsDefinition": 196,
     "candidateUnverified": 79,
-    "sourceChanged": 15,
+    "sourceChanged": 16,
     "missingSource": 51,
     "semanticallyAccepted": 0
   },
@@ -1827,7 +1827,7 @@
       "sourceSha256": "3e7de979b768b7b671d2c43396c869c4e934f269d0779f2a6e2bd45ef7f7fe08",
       "index": 80,
       "status": "needs-definition",
-      "currentRoute": "kit",
+      "currentRoute": "handler",
       "convertedClauses": 3,
       "unresolved": [
         {
@@ -3097,7 +3097,7 @@
       "sourceSha256": "267155cb2405e151f47c5b4149980554db57fad775296de134f689142f7d5cbd",
       "index": 136,
       "status": "candidate-unverified",
-      "currentRoute": "kit",
+      "currentRoute": "blocks",
       "convertedClauses": 5,
       "unresolved": [],
       "requiredCases": [
@@ -3295,7 +3295,7 @@
       "sourceSha256": "1d8ca133cb3e22be21d31963d61c003f9347d0dae6aea0de2984d3d102285593",
       "index": 143,
       "status": "candidate-unverified",
-      "currentRoute": "kit",
+      "currentRoute": "blocks",
       "convertedClauses": 4,
       "unresolved": [],
       "requiredCases": [
@@ -4281,7 +4281,7 @@
       "sourceSha256": "572d59c8dfb5f722bc495c46afa0a24a9760150a3562bdd7ccef6be07e254356",
       "index": 175,
       "status": "needs-definition",
-      "currentRoute": "kit",
+      "currentRoute": "handler",
       "convertedClauses": 5,
       "unresolved": [
         {
@@ -5858,14 +5858,14 @@
       "category": "技能",
       "sourceSha256": "b3c328c199e0454bbbcfd4f29d07d616412f8f1819bacbf01cfed8a665e014af",
       "index": 231,
-      "status": "needs-definition",
+      "status": "source-changed",
       "currentRoute": "kit",
       "convertedClauses": 0,
       "unresolved": [
         {
           "index": 0,
-          "text": "下2回合對手受到的傷害提高150%；5回合內免疫並反彈異常狀態；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
-          "reason": "2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260"
+          "text": "下2回合對手受到的技能傷害提高150%；5回合內免疫並反彈異常狀態；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
+          "reason": "下2回合對手受到的技能傷害提高150%；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260"
         }
       ],
       "requiredCases": [
@@ -6241,7 +6241,7 @@
       "sourceSha256": "ddddbf84238bdb8c83b079757eb92da0ff1c3d3b94af5f1002d5fbd526089017",
       "index": 246,
       "status": "needs-definition",
-      "currentRoute": "kit",
+      "currentRoute": "blocks",
       "convertedClauses": 4,
       "unresolved": [
         {
@@ -8425,7 +8425,7 @@
       "sourceSha256": "b78df7e845d0865eeb38c14fb4e549c4a82fda8b3fe6958236ec9caa81a9ad32",
       "index": 318,
       "status": "needs-definition",
-      "currentRoute": "kit",
+      "currentRoute": "blocks",
       "convertedClauses": 1,
       "unresolved": [
         {

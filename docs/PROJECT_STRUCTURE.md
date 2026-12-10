@@ -1,5 +1,23 @@
 # 專案檔案地圖
 
+## 2026-12-10 權威目錄分工
+
+| 區域 | 唯一用途 |
+|---|---|
+| docs/README.md、現行工作清單、即時缺口 | 開工、未完成及語義驗收 |
+| docs/guides/、docs/rules/ | 現行流程與契約；新增精靈先看精靈建立與動畫整合流程 |
+| docs/audits/、docs/verification/ | 測試證據與時點快照，不當作指令 |
+| docs/archive/ | 一個歷史 ZIP 及清單、完整舊 registry 規範；一般 AI 搜索排除 |
+| docs/custom-anim/、docs/art-drafts/、docs/art-references/ | 素材原稿及草稿，與正式動畫分離 |
+| src/data/、src/blocks/ops/、src/effects/ | 正式 Kit、通用運算及登錄；舊專屬 registry 僅供追溯或現有待遷移機制 |
+| src/battle/、src/engine/、src/components/ | 共用戰鬥規則、引擎、呈現 |
+| public/elf-anim/、public/elf-fx/ | 通過驗收的動畫素材；草稿只放 build/ |
+| tests/、scripts/、tools/ | 可重現測試、建置、稽核與產生器 |
+| .desktop-releases/、dist/、dist-electron/ | 正式桌面成品及建置快照；不視為原始碼、不提交 |
+
+為避免破壞引用，保留執行期資料及原稿的既有物理路徑。歷史文檔已集中；詳細建置不搬動私有存檔。
+
+
 ## 2026-12-03 接續開發入口
 
 實際開發根目錄為本文件上層的「對戰模擬器」。外層同名來源副本不作建置輸入。
@@ -34,7 +52,7 @@
 
 後續存放與保留政策見[六個檔案分區](guides/storage-layout.md)：原始碼、正式素材、開發證據、單次工作、正式發佈、快取／測試資料。
 
-2026-10-29 補充：[完整紀錄索引](開發紀錄索引.md)、[截圖與空間整理](guides/project-housekeeping.md)。下列歷史模組數量保留原驗證日期，不代表本次重新驗收遊戲效果。
+2026-10-29 補充：[完整紀錄索引](<archive/README.md>)、[截圖與空間整理](guides/project-housekeeping.md)。下列歷史模組數量保留原驗證日期，不代表本次重新驗收遊戲效果。
 
 ## 目前補充路徑
 

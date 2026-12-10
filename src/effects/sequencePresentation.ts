@@ -25,6 +25,7 @@ export function sequenceActionLabel(a: Act, triggerLabels: Record<string, string
   const groupB = groupBPresentation(a.op, p, side);
   if (groupB) return groupB;
   switch (a.op) {
+    case 'damage_cap_with_fallback':return `受到指定傷害不超過${p.cap}點；上限被無視時傷害乘${p.fallbackRatio}${p.reflectTrueDifference?'；上限生效時反彈超出上限部分的真實傷害':''}`;
     case 'priority_exponential_damage':return `技能傷害×（1＋${pct(p.boost)}×2的雙方先制絕對值總和次方）`;
     case 'status_duration_damage':return `非真實傷害×${p.remaining}^(1＋雙方異常回合合計)${p.increase?`，另受傷增傷${pct(p.increase)}×2^(雙方異常回合合計)`:''}`;
     case 'status_duration_damage_boost':return `造成非真實傷害提升${pct(p.increase)}×2^(雙方異常回合合計)`;
@@ -99,7 +100,7 @@ export function sequenceActionLabel(a: Act, triggerLabels: Record<string, string
     case 'shield':return `自身獲得${p.flat??`${p.base||'最大體力'}×${pct(p.ratio)}`}${p.kind==='barrier'?'護罩':'護盾'}`;
     case 'stat_value':return `${side}${p.stats.join('／')}能力值${p.direction==='decrease'?'減少':'增加'}${p.amount}點，最低${p.floor}（體力值修改上限）`;
     case 'maxhp':return `${side}體力上限${p.direction==='decrease'?'減少':'增加'}${Math.round(p.ratio*100)}%${p.temporary?'，下場後消失':''}`;
-    case 'snapshot_value':return `回合開始記錄${side}${p.fields.join('＋')}至${p.key}`;
+    case 'snapshot_value':return `${p.accumulate?'每次出手時累加':'回合開始記錄'}${p.side==='both'?'在場雙方':side}${p.fields.join('＋')}至${p.key}`;
     case 'heal_snapshot':return `恢復本回合${p.key}快照量×${p.ratio}${p.consume?'並消耗快照':''}`;
     case 'count_team_trait':return p.traitText ? `統計${side}背包低機率異常特性${p.excludeSelf?'（排除自身）':''}：符合${p.matchedWeight??1}、不符合${p.unmatchedWeight??0}` : `計算${p.side==='both'?'雙方':side}背包${p.state==='alive'?'存活':p.state==='dead'?'陣亡':'所有'}精靈擁有「${p.name}」的人數`;
     case 'raise_max_hp':return `選定隊員體力上限提升至${p.source==='self'?'自身':'對手'}最大體力×${pct(p.ratio)}，記錄實際提升量`;

@@ -4,22 +4,16 @@
 
 使用者要求新增／整理獨立圖鑑的精靈、技能、魂印、圖片或自訂屬性時，先閱讀 `encyclopedia/AGENTS.md` 與 `encyclopedia/CONTENT_WORKFLOW.md`，依內容範本產生可驗證的匯入檔。保留原文階層、來源及未確認事項，不猜測缺失數值；從介面預覽後加入新圖鑑，不直接覆寫私人存檔。圖鑑展示內容與對戰機制實裝分別驗證。
 
-## ⚠️ 精靈總數（AI 必讀，避免誤判）
+## 精靈建立與動畫統一入口
 
-**精靈總數以權威清單自動產生的統計為準。**
+- 新增、重製、修正精靈一律先讀 [精靈建立與動畫整合流程](docs/guides/精靈建立與動畫整合流程.md)，將原文、Kit、皮膚、動畫及驗收併為同一 ID 任務。舊註冊表流程完整保留在 docs/archive，僅備查，不得當現行指示。
 
-- **權威事實源**：`docs/精靈清單_權威事實源.md`（自動產生，含完整清單與統計）
-- **交叉驗證**：`docs/audits/block-migration.json` 的 `summary.elves`
-- **執行期來源**：`src/data/defaultElves.ts` 的 `DEFAULT_ELVES`
+## 精靈總數與任務入口
 
-**如果其他文件寫的數字不是 57（例如 31、32、46、47、48、49、50、54、55、56），那是歷史文件，反映當時的資料集，不代表現在。**
-
-已知過期文件（僅供歷史核對，**不得作為清單依據**）：
-- `docs/31隻總體檢.md`（2026-09-27，當時 31 隻）
-- `docs/技能文義與替代實裝盤點_20261002.md`（當時 32 隻）
-- `docs/implementation-audit.md`（2026-09-27 的覆蓋率數字）
-
-**新增／刪除精靈後**，執行 `npx tsx arena-test/gen_elf_manifest.mts` 重建權威清單。
+- 本目錄才是現行對戰模擬器開發根。外層同名 src/docs/scripts/tests 或封裝副本不是本專案現況。
+- 先看 [docs/README.md](docs/README.md) 與 [現行工作清單](docs/現行工作清單.md)；改動 5058–5062 的 Kit 後請執行 `node --import tsx tools/gen_kit_needs.ts` 檢查動態過濾清單，不可只看靜態 NEEDS 字串。
+- 精靈總數與模式分布以 [權威清單](docs/精靈清單_權威事實源.md) 為準：基礎名冊、載入匯入精靈後的完整名冊分開，禁止硬編碼總數。
+- `docs/audits/block-migration.json` 只代表產生時點，不是權威名冊。新增／刪除精靈或修改 effectMode 後執行 `node tools/gen_elf_facts.mjs`；舊 manifest 命令只轉呼叫同一產生器。
 
 ## ⚠️ 檔案搜尋規則（避免讀到舊資料）
 
@@ -33,7 +27,7 @@
    - `registry.ts` 在專案裡有 35 份，改之前先確認路徑
 
 3. **文件開頭有 `> ⚠️ 歷史文件（日期）` 標記的，只作歷史參考**，不代表現況。
-   目前有效的是沒有此標記的文件，以及 `docs/精靈清單_權威事實源.md`。
+   未標記不代表仍有效；以 docs/README.md 的現行入口及當前程式、測試為準。
 
 4. **描述資料有兩層**：改了 `elfSourceText.json` 等源檔不會立即生效，
    執行期讀的是 `src/data/descriptions.compressed.json`（gzip）。
@@ -69,18 +63,12 @@
 為了確保「精靈描述」與「戰鬥邏輯」完美同步，所有新機制與精靈必須遵循以下實裝流程：
 1. **文本拆解**：將自然語言描述拆解為「觸發 (Trigger)」、「條件 (Condition)」、「目標 (Target)」、「行為 (Action)」等結構化 Tokens。
 2. **語義對齊**：由 AI 代理與使用者確認分詞結構，確保機制無歧義。
-3. **註冊表生成**：基於分詞結果自動生成註冊表代碼，並掛鉤至 `BattleContext`。
+3. **積木生成**：按分詞形成 KitEntry；缺通用能力先擴充 op、condition、trigger。
 4. **禁止直接修改主控台**：嚴禁繞過此步驟直接修改 `BattleScreen.tsx` 的邏輯。
 
 ## 實裝模式：積木模式優先（Kit First）
 
-> **2026-12-09 修訂**：本章原本標題為「實裝模式：註冊表模式 (Registry Pattern)」，
-> 要求「每個**複雜**精靈應在 `src/effects/` 擁有自己的註冊表檔案」。
-> 該指示已造成至少 4 隻精靈（5058／5059／5060／5061）在 2026-12-03～05 先後走 registry。
-> **現行唯一正確做法是積木（kit）**：新精靈一律 kit；既有 registry 精靈則逐隻評估遷移，
-> 缺 op 時先補通用 op（見 §1），不要直接改 effectMode 造成行為流失。
-> 稽核與根因見 docs/開發文檔治理_20261209.md。
-> 稽核與根因見 [docs/開發文檔治理_20261209.md](docs/開發文檔治理_20261209.md)。
+> **現行規則：新實裝一律 Kit。** 2026-12-10 四隻曾雙軌的精靈已切 Kit 路由，但缺口及全局 lifecycle 尚需逐條驗收；不能據此恢復 handler 或宣稱機制完整。
 
 ### 0. 預設答案：積木（kit）
 
@@ -93,8 +81,12 @@
   `self_fatal`／`battle_phase_end`／`ally_entered`／`before_damage`／`on_kill` 等
 - 動作（op）查 `src/data/opCatalog.ts`（現有 700+ 個），條件查 `CONDITION_CATALOG`
 
-**參考樣板**：5062 聖光·莫妮卡（魂印 15 條 + 技能 42 條）是目前最新最完整的 kit 實作，
-新精靈請照它的結構寫。
+**參考樣板（按機制選擇，不以日期代替驗收）**：
+- `src/data/monikaKits.ts`：多層印記、複合技能；只參考結構，仍需核對原文及測試。
+- `src/data/migratedMogosSoulKit.ts`、`migratedMogosSkillKits.ts`：魂珠生命週期與技能積木。
+- `src/data/migratedOpeiaSoulKit.ts`、`migratedOpeiaSkillKits.ts`：複合魂印和技能。
+- `src/data/migratedGroup5HolyPuniSoulKit.ts`：常駐魂印與免疫相關結構。
+上述樣板不等於各句均已驗收；先查現有 op 與語義測試，禁止盲目複製。
 
 ### 1. 積木表達不了時：先造新積木，不要退回 registry
 
@@ -110,23 +102,14 @@
 
 判準：新 op 必須能被**其他精靈**重用。若只有一隻用得到，先確認是不是條件寫錯了。
 
-### 2. registry 僅為最後手段（需明確理由）
+### 2. 舊 registry 只供歷史對照
 
-只有在**同時滿足**以下全部條件時，才允許寫 `src/effects/elves/<name>/registry.ts`：
-
-- 該效果涉及引擎核心流程（傷害管線、行動順序、回合結構）**無法**以 op 容器表達
-- 已嘗試過新增通用 op 但確實做不到
-- 已在該檔開頭註解寫明「為何 kit 表達不了、缺哪個 op」
-
-即便如此，`effectMode` 仍**必須顯式設為 `'registry'`**。
-**踩雷登記 #5（活體案例）**：若 `effectMode` 未設而技能有 `handler`，
-`effectRoute()` 會因為 `hasHandler` 為真而回傳 registry，**kit 條目會被靜默吞掉**。
-2026-12-09 實測 5060／5061 的五招正是此狀況（已修：補 `effectMode:'registry'`）。
+禁止新增精靈專屬 registry、雙軌維生或為通過測試而把 Kit 條目改成 noop。無法精確表達時保留原文並列入 NEEDS；先以通用 op／trigger／condition 或參數化引擎機制解決。舊 handler 的存在不代表可執行，移除前須以真實戰鬥隔離測試確認無行為遺失。全局 lifecycle 不受 effectMode 保護的風險須獨立驗證。
 
 ### 3. 檢查清單（每次實裝前後）
 
-- [ ] 新精靈的魂印／技能 `effectMode` 是 `'kit'`？（既有 registry 精靈需明確標註，遷移另案處理）
-- [ ] 有 `handler` 的舊技能，`effectMode` 有顯式設定？
+- [ ] 新精靈的魂印／技能 `effectMode` 是 `'kit'`？（包括新技能與魂印）
+- [ ] 舊 handler 即使仍存在也不能被 Kit 路由呼叫？全局 lifecycle 有沒有雙重結算？
 - [ ] 條目的 `raw` 與遊戲原文逐字一致（`descriptionPolicy: 'verbatim'`）？
 - [ ] PP／威力／先制／命中寫在 Skill 欄位，**不寫進描述文字**？
 - [ ] 新增 op 有跑 `npm run data:kit-pack` 重新打包？
@@ -153,4 +136,4 @@
 2. **優先進行抽象與通用化**：如果該屬性、狀態或行為只針對某一隻精靈，則**嚴格禁止**寫在 `BattleScreen.tsx` 的核心流程中：
    - 必須改寫為積木（kit）條目，或新增通用 op 後以積木表達（**不要**退回專屬 registry，見「實裝模式」章）。
    - 或將該屬性設計為通用的參數化配置／狀態（例如藉由 `RegistryState` 的通用鍵與通用 Reason 屬性傳遞），由 `BattleScreen.tsx` 進行統一、數據驅動的核心行為判定與處理。
-3. **單步搬移與驗證**：每次只重構或新增一個機制，並在修改後立即進行 `compile_applet` 和 `lint_applet` 驗證，確保機制 100% 正常運作、無代碼膨脹且完全向後相容。
+3. **單步搬移與驗證**：每次只重構或新增一個機制，並在修改後立即進行相應語義測試、`npm run lint` 與必要建置驗證，確保機制 100% 正常運作、無代碼膨脹且完全向後相容。

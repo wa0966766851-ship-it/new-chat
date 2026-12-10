@@ -217,6 +217,8 @@ export interface DamageComputation {
   damageConversions?:Map<string,(amount:number)=>void>;
   /** 明文無視傷害抵擋，與一般減傷、轉化及技能無效分開。 */
   ignoreDamageBlocking?:boolean;
+  /** 受傷上限真正執行時，取得上限前與上限後的數值；不混入盾罩或HP截斷。 */
+  incomingLimitReceipts?:Array<(before:number,after:number,limit:number)=>void>;
   beforeFinalDamage?: Array<() => void>; // 條件減傷等全部增減傷就緒後再判斷，不以未加成base決定門檻
   afterDamage?: import('../battle/settlementReceipt').SettlementCallback;
   reductionPolicy?: import("../battle/damageReduction").ReductionPolicy;

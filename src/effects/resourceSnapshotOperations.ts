@@ -17,18 +17,23 @@ function lowChanceStatusInText(desc: string): boolean {
 export function resourceSnapshotOperations(helpers:{liveElf:(ctx:BattleEventContext,side:'p1'|'p2')=>any}){
   return {
     snapshot_value:(ctx:BattleEventContext,p:any,st:RunState)=>{
-      const elf=helpers.liveElf(ctx,p.side==='self'?ctx.actor:ctx.targetSide);
-      const values=p.fields.map((key:string)=>elf[key]??(['shield','barrier'].includes(key)?0:NaN));
+      const sides: ('p1'|'p2')[]=p.side==='both'?[ctx.actor,ctx.targetSide]:[p.side==='self'?ctx.actor:ctx.targetSide];
+      // 原回合初模式不變；團隊出手觀察採雙方即時在場資源。
+      const values=sides.flatMap(side=>{const elf=p.accumulate?(side==='p1'?ctx.activeP1:ctx.activeP2):helpers.liveElf(ctx,side);return p.fields.map((key:string)=>elf?.[key]??(['shield','barrier'].includes(key)?0:NaN));});
       if(values.some((v:unknown)=>typeof v!=='number'||!Number.isFinite(v)))return false;
       st.lastAmount=values.reduce((sum:number,v:number)=>sum+v,0);
-      ctx.setPlayerState(`blockSnapshot_${p.key}`,{value:st.lastAmount,round:ctx.roundNumber,owner:id(ctx.self)});return true;
+      const key=`blockSnapshot_${p.key}${p.accumulate?':'+id(ctx.self):''}`,prior=ctx.getPlayerState(key);
+      if(p.accumulate&&prior?.round===ctx.roundNumber&&prior.owner===id(ctx.self))st.lastAmount+=prior.value;
+      ctx.setPlayerState(key,{value:st.lastAmount,round:ctx.roundNumber,owner:id(ctx.self)});return true;
     },
     heal_snapshot:(ctx:BattleEventContext,p:any,st:RunState)=>{
-      st.lastAmount=0;const key=`blockSnapshot_${p.key}`,snapshot=ctx.getPlayerState(key);
+      st.lastAmount=0;const key=`blockSnapshot_${p.key}${p.target==='active'?':'+id(ctx.self):''}`,snapshot=ctx.getPlayerState(key);
       if(!snapshot||snapshot.round!==ctx.roundNumber||snapshot.owner!==id(ctx.self))return false;
       if(p.consume)ctx.setPlayerState(key,undefined);
-      const amount=Math.floor(snapshot.value*p.ratio);if(amount<=0||checkElfDead(ctx.self))return false;
-      ctx.applyHeal(ctx.actor,amount,{onSettled:r=>{if(r.operation==='heal'&&r.targetBattleId===id(ctx.self))st.lastAmount=r.hpGained;}});return true;
+      const target=p.target==='active'?(ctx.actor==='p1'?ctx.activeP1:ctx.activeP2):ctx.self;
+      const amount=Math.floor(snapshot.value*p.ratio);if(amount<=0||!target||checkElfDead(target))return false;
+      const frame=p.target==='active'?ctx.contextForElf?.(ctx.actor,target):ctx;if(!frame)return false;
+      frame.applyHeal(ctx.actor,amount,{onSettled:r=>{if(r.operation==='heal'&&r.targetBattleId===id(target))st.lastAmount=r.hpGained;}});return true;
     },
     count_team_trait:(ctx:BattleEventContext,p:any,st:RunState)=>{
       const sides=p.side==='both'?['p1','p2']:p.side==='self'?[ctx.actor]:[ctx.targetSide];

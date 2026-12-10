@@ -15,7 +15,7 @@ import {portableSkillCapabilities,redirectedSelectedSkill} from '../battle/porta
 import { matchesDamageTypes } from '../effects/damageChoices';
 import { matchesSkillCategory } from '../battle/skillCategoryMatch';
 import { takeSkillRecalculation, recalculatedSkill,shouldRecalculateSuppressedDamage } from '../battle/skillRecalculation';
-import { reductionPolicy, multiplyDamageReduction, applyStatusDamageModifiers, applyMarkDamageReductions, finalizeDamageReductions } from '../battle/damageReduction';
+import { reductionPolicy, multiplyDamageReduction, applyStatusDamageModifiers, applyMarkDamageReductions, finalizeDamageReductions, settleIncomingLimit } from '../battle/damageReduction';
 import { capCurrentHp, recordDamageHpCeilings } from '../battle/hpCeiling';
 import { applyAdvancedDamageModifiers, applyOutgoingSkillRestriction, applyAlienDoubleDamage } from '../battle/advancedDamageModifiers';
 import { dispatchModeEvent } from '../battle/modeEvents';
@@ -4035,7 +4035,7 @@ case 'switch': {
           if (finalLimit !== Infinity) syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...syncStateRef.current[actorRegKey], ignoreDamageLimitSucceededThisAction: true } };
           finalLimit = Infinity;
         }
-        const stage3 = finalLimit !== Infinity ? Math.min(stage2, finalLimit) : stage2;
+        const stage3 = settleIncomingLimit(damageComp,stage2,finalLimit);
         let finalDamage = floorDamage(damageComp.floor !== undefined ? Math.max(stage3, damageComp.floor) : Math.max(0, stage3));
         if (damageComp.outgoingLimit !== undefined) finalDamage = Math.min(finalDamage, damageComp.outgoingLimit);
         // 追加技能傷害已獨立完成克制及增減傷，合併同一擊，不再套用主公式乘區。

@@ -127,7 +127,7 @@ export function readBasePriority(skill:any,ctx:any):number {
 export function readListedPriority(skill:any,ctx:any,conditionalOnly=false):number {
   return (skill.kit||[]).filter((e:KitEntry)=>e.codeId==='skill_property'&&['base_priority','conditional_priority','mark_priority'].includes(e.params.property)&&!skillPropertyIssue(e))
     .reduce((sum:number,e:KitEntry)=>{
-      if(e.role==='innate'?ctx.self.isInherentInvalid:!additionalAllowed(ctx))return sum;
+      if(e.role==='innate'||e.role==='carried'?ctx.self.isInherentInvalid:!additionalAllowed(ctx))return sum;
       if(conditionalOnly&&!(e.params.conditions||[]).length)return sum;
       const conds = (e.params.conditions || []).every((c: any) => evalCond(ctx, c, { last: null, lastAmount: 0 }) === true);
       const mult = e.params.property === 'mark_priority' ? readMarkStacks(ctx, e.params.perMark) : (e.params as any).perPPDiff ? fifthPpDiff(ctx) : 1;

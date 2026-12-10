@@ -70,7 +70,10 @@ export function switchRestrictions(state: any, side: Side, opts: { forcedReplace
  * 由效果寫入 `${side}RegistryState.banishedElves = { ids, source }`（被放逐方的狀態）；通用判斷，不含精靈名稱。
  */
 export function banishedTargets(state: any, side: Side): { ids: Set<string>; source?: string } {
-  const b = state?.[`${side}RegistryState`]?.banishedElves;
+  return banishedTargetsFromRegistry(state?.[`${side}RegistryState`]?.banishedElves);
+}
+/** 共用個體放逐讀取端：積木選取亦取得畫面／引擎判定的同一組 ID。 */
+export function banishedTargetsFromRegistry(b: any): { ids: Set<string>; source?: string } {
   return { ids: new Set(Array.isArray(b?.ids) ? b.ids.map(String) : []), source: b?.source };
 }
 export function switchTargetRestriction(state: any, side: Side, target: any, opts: { forcedReplace?: boolean } = {}): ActionRestriction | null {

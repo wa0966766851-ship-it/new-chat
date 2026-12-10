@@ -1,4 +1,5 @@
 import { reportFatalResult } from '../battle/fatalHold';
+import { pickByRelation } from '../effects/rosterRelation';
 import {sideFieldOperations} from './ops/sideField';
 import {monikaMechanismOperations} from './ops/monikaMechanismOps';
 import {instantKillChance} from '../battle/instantKillChance';
@@ -81,7 +82,7 @@ import { applyStatusCollection,increasingStatusChance,statusDurationSum,applyOrE
 import { timerProgramIdentity } from './timerProgramIdentity';
 import { groupBOperations, groupBCounters } from './ops/groupB';
 import { itemUseOperations, itemUseCondition } from './ops/itemUse';
-import { powerStatOperations, powerStatEvalCond } from './ops/powerStat';
+import { powerStatOperations, powerStatEvalCond, statStepMultiplier } from './ops/powerStat';
 import { entranceStackOperations, entranceStackEvalCond } from './ops/entranceStack';
 import { stageDamageOperations, stageDamageEvalCond } from './ops/stageDamage';
 import { keldSoulOperations, keldSoulEvalCond } from './ops/keldSoul';
@@ -291,9 +292,17 @@ export function evalCond(ctx: BattleEventContext, c: Cond, st: RunState): boolea
     case 'alive':return !checkElfDead(pick(p.side));
     case "hp_cmp": { const a = pick(p.side), b = p.side === "self" ? opp : self; return cmp(a.currentHp, p.op, b.currentHp*(p.ratio??1)); }
     case "field_shield": return p.absent ? [self,opp].every(e => !(Number(e?.shield)>0)) : [self,opp].some(e => Number(e?.shield)>0); // absent＝雙方都沒有護盾（原本「任一方沒有」會在對手沒盾時誤判）
-    case "shield": { const e = pick(p.side); const r = ((e?.shield || 0) + (e?.barrier || 0)) > 0; return p.neg ? !r : r; }
+    case "shield": { const e = pick(p.side); const r = (p.kind === "shield" ? (e?.shield || 0) : p.kind === "barrier" ? (e?.barrier || 0) : ((e?.shield || 0) + (e?.barrier || 0))) > 0; return p.neg ? !r : r; }
     case "hp_full": { const e = pick(p.side); return !!e && e.currentHp >= e.maxHp; }
     case "no_skill_dmg": return ctx.getPlayerState(p.kind === "攻擊" ? "blkAttackDmgTakenRound" : "blkSkillDmgTakenRound") !== (ctx.roundNumber ?? 0);
+    case 'previous_round_event': {
+      const r=(ctx.roundNumber??0)-1;
+      if(r<1)return false;
+      if(p.event==='true_damage')return ctx.getPlayerState('teamReceivedTrueDamageRound')===r||ctx.getOpponentState('teamReceivedTrueDamageRound')===r;
+      return ctx.getPlayerState('receivedPpClearRound')===r;
+    }
+    case 'weak_to_type': { const multiplier=getTypeMatchup(p.type,opp.type); return multiplier>0&&multiplier<1; }
+    case 'received_attack_previous': { const round=ctx.roundNumber??0; return (round>1&&ctx.getPlayerState('receivedAttackDamageRound')===round-1)!==!!p.neg; }
     case 'no_skill_dealt_previous':return (p.side==='self'?ctx.getPlayerState:ctx.getOpponentState)('lastSkillDamageDealtRound')!==(ctx.roundNumber??0)-1;
     // 當回合未受到指定類（固定／百分比）傷害（殞星衝擊；recordBattleFacts 寫入）。
     case "no_damage_kind": return ctx.getPlayerState(p.kind === "百分比" ? "blkPercentDmgTakenRound" : "blkFixedDmgTakenRound") !== (ctx.roundNumber ?? 0);
@@ -406,6 +415,12 @@ export function evalCond(ctx: BattleEventContext, c: Cond, st: RunState): boolea
       return result?.hit===true&&(!p.requireAdditional||result.additionalEffectsEnabled===true);
     }
     case 'mark_count':return cmp(readMarkStacks(ctx,p as any),p.op,p.amount);
+    case 'damage_above_hp_per_mark': {
+      const count=readMarkStacks(ctx,{side:p.side,id:p.id});
+      const data=st.event?.data?.effectEventData || st.event?.data;
+      const amount=Number(data?.receipt?.settledAmount ?? data?.settledDamage ?? data?.damage ?? 0);
+      return count>0 && Number.isFinite(amount) && amount>self.maxHp/count;
+    }
     case 'mark_chance':return chance(ctx,`mark:${p.side}:${p.id}:${p.pct}`,markChancePercent(ctx,p as any));
     case 'death_node':return (st.event?.data?.effectEventData||st.event?.data)?.node===p.node;
     case 'elf_group': {
@@ -457,6 +472,14 @@ export function evalCond(ctx: BattleEventContext, c: Cond, st: RunState): boolea
     // 「無視成功時→…」：讀引擎寫入的無視成功旗標（本次行動結束重置）；與免疫／傷害限制的無視鍵對稱。
     case "ignore_success": return p.what === '攻擊免疫' ? ctx.getPlayerState('attackImmunityIgnoredThisAction') === true
       : p.what === '傷害限制' ? ctx.getPlayerState('ignoreDamageLimitSucceededThisAction') === true : false;
+    // 背包位置×存活條件（Weiershi）：用共用 pickByRelation 判斷該側是否存在符合 relation×state 的精靈。
+    case "roster_relation": {
+      const sides:S[]=p.side==='both'?[ctx.actor,ctx.targetSide]:[p.side==='opp'?ctx.targetSide:ctx.actor];
+      const candidates=sides.flatMap(side=>pickByRelation(ctx,side,p));
+      const predicate=(e:any)=>p.state==='alive'?!!e&&!checkElfDead(e):p.state==='dead'?!!e&&checkElfDead(e):true;
+      const hit=candidates.length>0&&(p.match==='all'?candidates.every(predicate):candidates.some(predicate));
+      return p.neg ? !hit : hit;
+    }
     // PP 實際減少事件（Hermes PP 回響）：讀 PP_CHANGED payload；side 指定監看方，排除自身造成的遞迴。
     case "pp_changed": {
       const d = st.event?.data || (ctx as any).effectEventData || {};
@@ -1138,6 +1161,7 @@ export const OPS: Record<string, OpFn> = {
   },
   random_damage:randomDamageOperation(dealDamage),
   dmg: (ctx, p, st) => {
+    if(p.statDoubleStep) { const factor=statStepMultiplier(liveElf(ctx,ctx.actor),p.statDoubleStep.stat,p.statDoubleStep.step); p={...p,flat:Math.min(Number.MAX_VALUE,p.flat*factor)}; }
     if(p.doublePer) {const n=PER_COUNTERS[p.doublePer]?.(ctx)??0; const factor=2**n; p={...p,...(p.flat!=null?{flat:p.flat*factor}:{ratio:p.ratio*factor})};}
     const targetsHolder = p.side === 'self';
     const targetSide = targetsHolder ? ctx.actor : ctx.targetSide;
@@ -1516,10 +1540,13 @@ export const OPS: Record<string, OpFn> = {
     return any;
   },
   shield: (ctx, p, st) => {
-    const e=liveElf(ctx,ctx.actor),base=p.base==='已損失體力'?e.maxHp-e.currentHp:p.base==='當前體力'?e.currentHp:e.maxHp;
+    const e=p.fromOwner?(ctx.actor==='p1'?ctx.activeP1:ctx.activeP2):liveElf(ctx,ctx.actor);
+    if(!e)return false;
+    const frame=p.fromOwner?ctx.contextForElf?.(ctx.actor,e):ctx;if(!frame)return false;
+    const base=p.fromOwner?ctx.self.maxHp:p.base==='已損失體力'?e.maxHp-e.currentHp:p.base==='當前體力'?e.currentHp:e.maxHp;
     const stacks=p.perMark?readMarkStacks(ctx,p.perMark):1;
     const amt=Math.max(0,Math.floor((p.flat??base*p.ratio)*(p.perMark?stacks:1)));
-    if(p.kind==='barrier')ctx.updateElf(ctx.actor,{barrier:(e.barrier||0)+amt});else ctx.applyShield(ctx.actor,amt);
+    if(p.kind==='barrier')frame.updateElf(ctx.actor,{barrier:(e.barrier||0)+amt});else frame.applyShield(ctx.actor,amt);
     st.lastAmount=amt;return amt>0;
   },
   pp_zero: (ctx, p) => {
@@ -1696,6 +1723,16 @@ export const OPS: Record<string, OpFn> = {
   // 體力設定（調整至指定值；非傷害非恢復，不受禁療影響）。影之牢籠「消耗全部體力（降為1）」等。
   hp_set: (ctx, p) => {
     const side = sideOf(ctx, p.side || 'self');
+    if(p.scope==='bench'){
+      const active=side==='p1'?ctx.activeP1:ctx.activeP2;
+      let changed=false;
+      for(const e of ctx.getFullTeam(side)){
+        if(e.isExtra||e.isVanished||idOf(e)===idOf(active)||!(e.currentHp>0)||e.currentHp>e.maxHp*p.ifHpAtMost)continue;
+        const next=(p.roundUp?Math.ceil:Math.trunc)(e.maxHp*p.ratio);if(next===e.currentHp)continue;
+        ctx.updateAnyElf(side,idOf(e),{currentHp:next});changed=true;
+      }
+      return changed;
+    }
     const elf = liveElf(ctx, side);
     // ratio：「體力調整為最大體力X%」——與 value 二擇一（同時給時 value 優先）。
     if (typeof p.value !== 'number' && Number.isFinite(p.ratio)) p = { ...p, value: Math.trunc((elf?.maxHp || 0) * p.ratio) };
@@ -2046,6 +2083,7 @@ function doubled(op: string, p: any): any {
  * - sides_priority_zero：本回合出手先制為 0 的一方數（引擎在排序時記錄 actionPriorityThisTurn）
  */
 export const PER_COUNTERS: Record<string, (ctx: BattleEventContext) => number> = {
+  self_team_hp_lost: ctx => (ctx.getFullTeam?.(ctx.actor)||[]).filter(e=>!e.isVanished&&!e.isExtra).reduce((sum,e)=>sum+Math.max(0,e.maxHp-Math.max(0,e.currentHp)),0),
   opp_down_kinds:(ctx)=>Object.values(liveElf(ctx,ctx.targetSide)?.statStages || {}).filter((v:any)=>Number(v)<0).length,
   self_up_kinds: (ctx) => Object.values(liveElf(ctx, ctx.actor)?.statStages || {}).filter((v: any) => Number(v) > 0).length,
   sides_priority_zero: (ctx) => [ctx.actor, ctx.targetSide].filter(s => {

@@ -15,7 +15,7 @@ export type Node =
   | "modify_status_mechanic"
   | "action_phase_enter"
   | "before_round_start"
-  | "active_hp_changed"
+  | "active_hp_changed" | "recovery_resolved"
   | "on_resource_changed"
   | "battle_start" | "on_entered" | "before_action" | "before_skill" | "before_instant_kill"
   | "before_damage" | "on_hit" | "after_attack_hit" | "on_damaged" | "after_action"

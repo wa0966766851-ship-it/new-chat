@@ -6,7 +6,7 @@ export const TEAM_KIT_TRIGGERS: Record<string, Node> = {
   team_modify_priority:'modify_priority',team_opponent_modify_priority:'modify_priority',team_skill_selected:'on_skill_selected',team_opponent_skill_selected:'on_skill_selected',
   team_action_phase_enter:'action_phase_enter',
   team_status_mechanic:'modify_status_mechanic',
-  team_battle_start:'battle_start', team_entrance:'opponent_entered', team_after_action:'after_action',
+  team_before_skill:'before_skill', team_battle_start:'battle_start', team_entrance:'opponent_entered', team_after_action:'after_action',
   team_round_end:'round_end', team_before_status:'before_status_apply',
   team_status_received:'on_status_received', team_opponent_status_received:'on_status_received', team_defeated:'cthyaat_death',
   team_phase_end:'battle_phase_end', team_opponent_skill:'on_attacked',

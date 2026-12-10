@@ -46,4 +46,4 @@ inspect保留中間副本；最後一行只清理兩個已界定中間目錄，�
 - `tools/build_exe.ts`：使用`build/.work`隔離副本，收集版本成品後移除副本。
 - `scripts/package_portable.ps1`：保留舊ZIP／IExpress相容流程，日常桌面版優先使用Electron。
 - EXE、`node_modules`、打包副本與個人存檔不提交Git。結束時需檢查自動清理，不能只確認EXE存在。
-- 工作集中記錄於[開發日誌](../開發日誌.md)，舊規劃從[歷史索引](../archive/README.md)查閱。
+- 工作集中記錄於[開發日誌](<../archive/README.md>)，舊規劃從[歷史索引](../archive/README.md)查閱。

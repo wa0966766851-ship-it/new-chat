@@ -99,7 +99,7 @@ export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
   select_elf:['all','side','scope','state','orderBy','direction','body'],raise_max_hp:['source','ratio'],
   heal_selected_then:['ratio','body'],stat_points:['stats','direction','ratio','cap','floor'],vanish_selected:[],
   stat_apply_last:['side','direction'],next_entry_priority:['turns'],
-  snapshot_value:['side','key','fields'],heal_snapshot:['key','ratio','consume'],count_team_trait:['side','name','state','traitText','excludeSelf','matchedWeight','unmatchedWeight','traitSources'],
+  snapshot_value:['side','key','fields','accumulate'],heal_snapshot:['key','ratio','consume','target'],count_team_trait:['side','name','state','traitText','excludeSelf','matchedWeight','unmatchedWeight','traitSources'],
   resource_mark_add:['id','name','side','scope','displayChar','unit','persistsOffField','description','ratio','amount','maxCount','incomingDamageReduction','snapshotKey'],
   damage_floor:['side','base','ratio'],
   ...CLOSURE_ACTION_FIELDS,
@@ -210,12 +210,12 @@ export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
   stat_clear: ['side','kind','captureLevels'], stat_reverse: ['side','kind','transfer','failClear'], stat_steal: ['mode','double','reverse','v','perMark'],
   heal: ['side','ratio','missingRatio'], heal_flat: ['amount'],
   // shield 支援 perMark（每層印記倍率）；見 blocks/runtime.shield。
-  shield: ['flat','ratio','base','kind','perMark'],
+  shield: ['flat','ratio','base','kind','perMark','fromOwner'],
   heal_collection:['side','scope','amount'],
   // onlyEmpty：只作用 PP 為 0 的技能（亮節）。
   pp_op: ['side','mode','amount','stopIfEmpty','kind','captureRestored','captureRemoved','onlyEmpty'],
   drain_from_last:['ratio','type'],
-  dmg: ['flat','both','type','elem','base','of','ratio','stepUnit','stepBonus','perStage','perMark','per','doublePer','appendToAttack'], drain: ['type','flat','cur','ratioCur','ratio','true','ofSelf','perMark','perStatusTurns','basis','base','of','per','perStageDown','ppDiffDouble','leaveHp'],
+  dmg: ['flat','both','type','elem','base','of','ratio','stepUnit','stepBonus','perStage','perMark','per','doublePer','statDoubleStep','appendToAttack'], drain: ['type','flat','cur','ratioCur','ratio','true','ofSelf','perMark','perStatusTurns','basis','base','of','per','perStageDown','ppDiffDouble','leaveHp'],
   clear_shield: ['side','kind'], clear_turn: ['side','polarity'],
   invalid_turns: ['kind','turns','next','perMarkTurns'], invalid_next: ['kind','uses','followupRounds','followupSameCategory','timerId','powerAbove','scope','pairTimerId'],
   no_heal: ['turns','next','scope','perStageKinds'], no_switch: ['turns','next'],
@@ -261,7 +261,7 @@ export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
   open_formation: ['formationId','name','turns','hpCeiling','reduceLostHpRatio','onClose'],
   switch_lock:['side','turns','next'],
   // 體力設定與待觸發計數（2026-10-15，影之牢籠遷移）：讀取端 blocks/runtime.hp_set、pending_counter。
-  hp_set: ['side','value','ratio','fromNonPositive'],
+  hp_set: ['side','value','ratio','fromNonPositive','scope','ifHpAtMost','roundUp'],
   pending_counter: ['key','amount','label'],
   // 計數器花用（2026-10-17，劫盡歸塵遷移）：與 pending_counter 同鍵空間；讀取端 blocks/runtime.counter_spend。
   counter_spend: ['key','amount','body','label'],
@@ -291,7 +291,7 @@ export const SEQUENCE_CONDITION_FIELDS: Record<string, readonly string[]> = {
   // 無為龍者（arena_12）條件（blocks/ops/arenaShared.ts；DSH 20261018）
   ...ARENA12_CONDITION_FIELDS, last: [], success: [], triggered: [], fail: [],
   has_status: ['side','status','neg'], abnormal: ['side','neg','cls'], stage: ['side','kind','neg'],stage_all:['side','kind','neg'],
-  hp_ratio: ['side','op','ratio'], hp_cmp: ['side','op','ratio'], hp_full: ['side'], shield: ['side','neg'],
+  hp_ratio: ['side','op','ratio'], hp_cmp: ['side','op','ratio'], hp_full: ['side'], shield: ['side','neg','kind'],
   field_shield:['absent'],
   hp_value:['side','op','amount'],alive:['side'],
   types_equal:[],skill_matches_target:[],
@@ -309,6 +309,7 @@ export const SEQUENCE_CONDITION_FIELDS: Record<string, readonly string[]> = {
   player_state: ['key', 'equals', 'fallback','thisRound','neg'],
   // 本回合未受到指定類技能傷害（讀取端 blocks/runtime evalCond：blkSkillDmgTakenRound／blkAttackDmgTakenRound）
   no_skill_dmg: ['kind'],
+  received_attack_previous:['neg'],previous_round_event:['event'],weak_to_type:['type'],
   no_skill_dealt_previous:['side'],
   // 本回合未受到指定類（固定／百分比）傷害（recordBattleFacts 寫入；殞星衝擊）。
   no_damage_kind: ['kind'],
@@ -316,6 +317,8 @@ export const SEQUENCE_CONDITION_FIELDS: Record<string, readonly string[]> = {
   opp_pp_changed: [],
   // 在場精靈 PP 實際減少事件（PP_CHANGED removed>0；回復不觸發）；side=self/opp/both 可指定監看方。
   pp_changed: ['side'],
+  // 背包位置×存活條件：relation=active/adjacent/separated/first/last，state=alive/dead/any。
+  roster_relation: ['relation','state','side','neg','match'],
   // 「處於回合類效果」＝該側存在回合類計時器（5032 變思遷憶／星核脈衝；blocks/runtime hasTurnEffectOn）
   has_turn_effect: ['side','neg','polarity'],
   has_skill_invalid: ['side'],
@@ -348,7 +351,7 @@ export const SEQUENCE_CONDITION_FIELDS: Record<string, readonly string[]> = {
   event_crit:[],
   weight_compare:['side','op'],
   event_hit:['requireAdditional'],
-  mark_count:['side','id','op','amount'],mark_chance:['side','id','pct'],death_node:['node'],
+  damage_above_hp_per_mark:['side','id'],mark_count:['side','id','op','amount'],mark_chance:['side','id','pct'],death_node:['node'],
   // 「無視成功時」條件（2026-10-17，剛莖棍壓遷移）：讀 attackImmunityIgnoredThisAction／ignoreDamageLimitSucceededThisAction。
   ignore_success:['what'],
   // 能力互比（blocks/ops/powerStat.ts；DSH 20261017）
@@ -394,7 +397,7 @@ function paramsIssue(value: unknown, fields: readonly string[], path: string, nu
     if (['label','text'].includes(key) && (typeof v!=='string'||v.length>100000)) return `${path}.${key}需為有限文字`;
     // The nested condition is checked by conds(), after the action allowlist.
     if(key==='chanceX2If'&&object(v))continue;
-    if (typeof v === 'object' && !['ids','names','loopList','terms','stats','stats2','list','statuses','exclude','fields','phase','effects','body','bodyLow','bodyHigh','belowBody','afterBody','smallBody','noHealBody','programs','statusProjection','families','onMatch','onMismatch','choices','onExpire','onRoundMiss','branches','perStageDown','from','onClose','onBlock','rules','marks','recoveryReduction','incomingDamageReduction','perMark','perMarkTurns','perShield','perStage','perStageKinds','perStageLevel','perMarkHits','scaleByMarks','perNonFullPp','keys','sides','types','resources','pool','repeat','fallback','traitSources','countFromMark','conversionTargetBan','cancelEffects','cycle','extraTurnsIfMark','mark'].includes(key)) return `${path}.${key}不接受程式或巢狀行為`;
+    if (typeof v === 'object' && !['ids','names','loopList','terms','stats','stats2','list','ratios','statuses','exclude','fields','phase','effects','body','bodyLow','bodyHigh','belowBody','afterBody','smallBody','noHealBody','programs','statusProjection','families','onMatch','onMismatch','choices','onExpire','onRoundMiss','branches','perStageDown','from','onClose','onBlock','rules','marks','recoveryReduction','incomingDamageReduction','perMark','perMarkTurns','perShield','perStage','perStageKinds','statDoubleStep','perStageLevel','perMarkHits','scaleByMarks','perNonFullPp','keys','sides','types','resources','pool','repeat','fallback','traitSources','countFromMark','conversionTargetBan','cancelEffects','cycle','extraTurnsIfMark','mark'].includes(key)) return `${path}.${key}不接受程式或巢狀行為`;
   }
   return null;
 }
@@ -426,7 +429,7 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       const finalIssue=finalOdbConditionIssue(c);if(finalIssue)return finalIssue;
       const selectionIssue=selectionRuleConditionIssue(c.c,c.p||{});if(selectionIssue)return selectionIssue;
       const issue=paramsIssue(c.p || {},SEQUENCE_CONDITION_FIELDS[c.c],'condition')||groupAConditionIssue(c)||powerStatConditionIssue(c)||stageDamageConditionIssue(c)||keldSoulConditionIssue(c)||linkedTeamConditionIssue(c)||stageShieldConditionIssue(c)||entranceStackConditionIssue(c);if(issue)return issue;
-      const conditionSides=c.c==='has_status'?['self','opp','both']:c.c==='abnormal'?['self','opp','any']:['stage_any','stage_total','has_skill_invalid','pp_changed'].includes(c.c)?['self','opp','both']:['self','opp'];
+      const conditionSides=c.c==='has_status'?['self','opp','both']:c.c==='abnormal'?['self','opp','any']:['stage_any','stage_total','has_skill_invalid','pp_changed','roster_relation'].includes(c.c)?['self','opp','both']:['self','opp'];
       if(SEQUENCE_CONDITION_FIELDS[c.c].includes('side')&&!(c.c==='field_rounds'&&c.p?.side===undefined)&&!(c.c==='round_first_user'?['self','opp','none']:conditionSides).includes(c.p?.side))return '條件缺少明確持有者';
       if(c.c.startsWith('hp') && c.p?.op && !compare.includes(c.p.op)) return '體力比較運算不明';
       if(c.c==='stage_all'&&!['up','down'].includes(c.p?.kind))return '全部能力查詢需明確上升／下降方向';
@@ -441,7 +444,11 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(c.c==='skill_pp_any'&&(!['self','opp'].includes(c.p.side)||!compare.includes(c.p.op)||!Number.isInteger(c.p.amount)||c.p.amount<0))return '任一技能PP查詢需單一持有者、比較與非負整數';
       if(c.c==='skill_pp_all'&&!['self','opp'].includes(c.p.side))return 'PP均滿查詢需明確陣營';
       if(c.c==='atk_gap'&&(!['self','opp'].includes(c.p.side)||!compare.includes(c.p.op)||!Number.isInteger(c.p.amount)||c.p.amount<0))return '雙攻差值查詢需明確陣營、比較與非負整數';
-      if(c.c==='mark_count'&&(typeof c.p?.id!=='string'||!c.p.id||c.p.id.length>200||!compare.includes(c.p.op)||!Number.isInteger(c.p.amount)||c.p.amount<0))return '印記層數需明確識別碼、比較與非負整數';
+      if(c.c==='previous_round_event'&&!['true_damage','pp_clear'].includes(c.p?.event))return '上回合事件來源不明';
+    if(c.c==='weak_to_type'&&!isKnownBattleType(c.p?.type))return '微弱查詢需明確攻擊屬性';
+    if(c.c==='shield'&&c.p?.kind!==undefined&&!['shield','barrier'].includes(c.p.kind))return '護盾查詢種類不明';
+    if(c.c==='damage_above_hp_per_mark'&&(!['self','opp'].includes(c.p?.side)||typeof c.p?.id!=='string'||!c.p.id||!['damaged_nontrue','damaged_skill','damaged_attack','damaged_fixed','damaged_percent'].includes(value.trig)))return '受傷門檻需實際受傷事件及印記來源';
+    if(c.c==='mark_count'&&(typeof c.p?.id!=='string'||!c.p.id||c.p.id.length>200||!compare.includes(c.p.op)||!Number.isInteger(c.p.amount)||c.p.amount<0))return '印記層數需明確識別碼、比較與非負整數';
       if(c.c==='mark_chance'&&(typeof c.p?.id!=='string'||!c.p.id||c.p.id.length>200||!Number.isFinite(c.p.pct)||c.p.pct<0||c.p.pct>100))return '每層機率需明確印記與每層0至100%；實際機率最高100%';
       if(c.c==='death_node'&&(!['kill','not_killed','defeated'].includes(value.trig)||![1,2,3].includes(c.p?.node)))return '死亡節點只能讀正式擊敗／未擊敗／被擊敗事件的1至3節點';
       const groupCCondIssue=groupCConditionIssue(c.c,c.p);if(groupCCondIssue)return groupCCondIssue;
@@ -473,6 +480,7 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(c.c==='event_status'&&(!['before_status','status_end','status_received','status_immune','status_tick','team_before_status','team_status_received','team_opponent_status_received','status_mechanic','team_status_mechanic'].includes(value.trig)||!Array.isArray(c.p?.statuses)))return '本次異常查詢需正式異常事件及明確名稱';
       if(c.c==='event_hp_unchanged'&&value.trig!=='opp_damage_settled')return '扣血未減少需正式對手扣血結算事件';
       if(c.c==='ignore_success'&&!['攻擊免疫','傷害限制'].includes(c.p?.what))return '無視成功查詢需明確攻擊免疫或傷害限制';
+      if(c.c==='roster_relation'){const rels=['active','adjacent','separated','first','last'],sts=['alive','dead','any'],sides=['self','opp','both'];if(!rels.includes(c.p?.relation)||!sts.includes(c.p?.state)||!sides.includes(c.p?.side)||(c.p.match!==undefined&&!['any','all'].includes(c.p.match)))return '背包位置條件需明確 relation/state/side 及比對範圍';}
     }
     return null;
   };
@@ -547,10 +555,11 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(act.op==='change_type'&&(!['self','opp'].includes(act.p.side)||!isKnownBattleType(act.p.type)||act.p.untilSwitch!==true))return '屬性轉變需明確持有者、已知屬性與下場復原';
       if(act.op==='maxhp'&&(!Number.isFinite(act.p.ratio)||act.p.direction!==undefined&&!['increase','decrease'].includes(act.p.direction)||act.p.direction==='decrease'&&act.p.ratio>1))return '體力上限更改需有限比例與增加／減少方向，減少比例不得超過100%';
       if(act.op==='stat_value'&&(!['self','opp'].includes(act.p.side)||!['increase','decrease'].includes(act.p.direction)||!Number.isInteger(act.p.amount)||act.p.amount<=0||!Number.isInteger(act.p.floor)||act.p.floor<1||!Array.isArray(act.p.stats)||!act.p.stats.length||new Set(act.p.stats).size!==act.p.stats.length||act.p.stats.some((key:string)=>!['hp','atk','def','spatk','spdef','speed'].includes(key))))return '固定能力點數需單一目標、明確六項能力、正整數點數／下限與增減方向';
+      if(act.op==='shield'&&act.p.fromOwner!==undefined&&(act.p.fromOwner!==true||value.trig!=='team_entrance'||!(act.p.ratio>0)||act.p.flat!==undefined||act.p.base!==undefined||act.p.perMark!==undefined))return '來源最大體力盾罩需隊伍登場事件與正比例';
       if(act.op==='shield'&&(act.p.kind!==undefined&&!['shield','barrier'].includes(act.p.kind)||act.p.base!==undefined&&(!['最大體力','當前體力','已損失體力'].includes(act.p.base)||act.p.flat!==undefined)||!Number.isFinite(act.p.flat??act.p.ratio)||act.p.flat!==undefined&&act.p.ratio!==undefined))return '護盾／護罩需明確種類，固定值或明確體力基數比例擇一';
       if(['snapshot_value','heal_snapshot'].includes(act.op)&&(typeof act.p.key!=='string'||!/^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(act.p.key)))return '資源快照需有限明確鍵名';
-      if(act.op==='snapshot_value'&&(!['self','opp'].includes(act.p.side)||value.trig!=='round_start'||!Array.isArray(act.p.fields)||!act.p.fields.length||new Set(act.p.fields).size!==act.p.fields.length||act.p.fields.some((key:string)=>!['currentHp','maxHp','shield','barrier'].includes(key))))return '資源快照需回合開始、單一來源及已接通資源欄位';
-      if(act.op==='heal_snapshot'&&(!['phase_end','round_end'].includes(value.trig)||!(act.p.ratio>0)||typeof act.p.consume!=='boolean'))return '快照恢復需階段末／回合末、正比例及明確消耗規則';
+      if(act.op==='snapshot_value'&&(!(['self','opp'].includes(act.p.side)&&value.trig==='round_start'&&act.p.accumulate===undefined || ['self','opp','both'].includes(act.p.side)&&value.trig==='team_before_skill'&&act.p.accumulate===true)||!Array.isArray(act.p.fields)||!act.p.fields.length||new Set(act.p.fields).size!==act.p.fields.length||act.p.fields.some((key:string)=>!['currentHp','maxHp','shield','barrier'].includes(key))))return '資源快照需回合開始、單一來源及已接通資源欄位';
+      if(act.op==='heal_snapshot'&&(!(['phase_end','round_end'].includes(value.trig)&&act.p.target===undefined||value.trig==='team_round_end'&&act.p.target==='active'&&act.p.consume===true)||!(act.p.ratio>0)||typeof act.p.consume!=='boolean'))return '快照恢復需階段末／回合末、正比例及明確消耗規則';
       // traitText 模式：依「特性描述是否含指定效果」統計（不需精確名稱）；其餘需精確名稱。
       if(act.op==='count_team_trait'){
         if(!['self','opp','both'].includes(act.p.side)||!['any','alive','dead'].includes(act.p.state))return '特質計數需背包陣營與存活範圍';
@@ -603,9 +612,10 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       // 體力百分比機率（「有等同於自身體力當前百分比機率…」；5018 后）：以持有者當前體力百分比為機率，不與機率成長混用。
       if(act.op==='status'&&act.p.chanceHpRatio===true&&(act.p.chanceIncrement!==undefined||act.p.chanceCap!==undefined))return '體力百分比機率不支援機率成長';
       if(['abolish_selected','consume_selected_pp'].includes(act.op)&&(!['self','opp'].includes(act.p.side)||!['use','self_skill','self_attack','self_status'].includes(value.trig)))return '所選槽變更需明確持有者與使用事件';
+      if(act.op==='skill_attachment_followup'){const issue=sequenceIssue({raw:'技能附著後續',trig:'self_after_skill',parsed:true,body:act.p.body},undefined,depth+1,inMark);if(issue)return issue;}
       if(act.op==='heal_then'){
         if(act.p.damageEqualType!==undefined&&(!['百分比','固定','真實'].includes(act.p.damageEqualType)||act.p.side!=='self'))return '恢復等量傷害需自身恢復及明確傷害類型';
-        if(!['self','opp'].includes(act.p.side)||!(act.p.ratio>0)||!['use','self_skill','self_attack','self_status','self_after_use','round_end'].includes(value.trig))return '恢復後連鎖需明確目標、正比例及自身使用事件';
+        if(!['self','opp'].includes(act.p.side)||!(act.p.ratio>0)||!['use','self_skill','self_attack','self_status','self_after_use','self_after_skill','round_end'].includes(value.trig))return '恢復後連鎖需明確目標、正比例及自身使用事件';
         const issue=sequenceIssue({raw:'恢復結算後連鎖',trig:value.trig,parsed:true,body:act.p.body},undefined,depth+1,inMark);if(issue)return `恢復結算後連鎖：${issue}`;
       }
       if(act.op==='resource_mark_add'){
@@ -821,6 +831,7 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(act.op==='switch_lock'&&(!['self','opp'].includes(act.p.side)||!Number.isInteger(act.p.turns)||act.p.turns<=0))return '切換限制需明確持有者與正整數期限';
       if(act.op==='body_maxhp_resource_loss'&&(inMark||!['self','opp'].includes(act.p.side)||!Number.isFinite(act.p.unit)||act.p.unit<=0||!Number.isSafeInteger(act.p.cap)||act.p.cap<1||act.p.cap>1000000||typeof act.p.resourceId!=='string'||!(/^[a-zA-Z][a-zA-Z0-9_.:-]{0,119}$/).test(act.p.resourceId)))return '體重對上限及資源扣除需明確個體、有限正單位、整數上限及資源印記識別碼';
       if(act.op==='stat_floor_opponent'&&inMark)return '能力調整需明確自身技能入口';
+      if(act.op==='hp_set'&&[act.p.scope,act.p.ifHpAtMost,act.p.roundUp].some(v=>v!==undefined)&&(act.p.scope!=='bench'||!['team_round_start','team_round_end'].includes(value.trig)||!(act.p.ifHpAtMost>0&&act.p.ifHpAtMost<=1)||!(act.p.ratio>0&&act.p.ratio<=1)||act.p.value!==undefined||act.p.fromNonPositive!==undefined||typeof act.p.roundUp!=='boolean'))return '場下體力重置需存活目標、明確門檻、比例及團隊回合事件';
       if(act.op==='hp_set'&&(!['self','opp'].includes(act.p.side)||( !Number.isInteger(act.p.value)&&!(Number.isFinite(act.p.ratio)&&act.p.ratio>0&&act.p.ratio<=1) )))return '體力設定需明確持有者與非負整數或0至100%比例';
       if(act.op==='open_formation'&&(act.p.onClose!==undefined||act.p.hpCeiling!==undefined||act.p.reduceLostHpRatio!==undefined)) {
         if(typeof act.p.formationId!=='string'||!act.p.formationId||!Number.isInteger(act.p.turns)||act.p.turns<=0||!Array.isArray(act.p.onClose)||!act.p.onClose.length)return '陣形生命周期需ID、正整數期限與關閉動作';
@@ -947,8 +958,9 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
         if(act.p.scope==='team'&&act.p.persistsOffField===false)return '己方全隊免疫不能下場清除';
       }
       if(act.p.appendToAttack!==undefined&&(act.op!=='dmg'||act.p.type!=='技能'||act.p.appendToAttack!==true))return '合併攻擊只接受技能傷害';
+      if(act.p.statDoubleStep!==undefined&&(act.op!=='dmg'||!Number.isFinite(act.p.flat)||act.p.flat<=0||act.p.doublePer!==undefined||!object(act.p.statDoubleStep)||!['atk','spatk'].includes(act.p.statDoubleStep.stat)||!Number.isSafeInteger(act.p.statDoubleStep.step)||act.p.statDoubleStep.step<1||Object.keys(act.p.statDoubleStep).some(k=>!['stat','step'].includes(k))))return '能力值階梯翻倍需明確正固定值、雙攻項目與正整數步長';
       if(act.p.doublePer!==undefined&&(act.op!=='dmg'||act.p.doublePer!=='sides_full_pp_skills'))return '逐次翻倍需明確滿PP技能計數';
-      if(act.p.per!==undefined&&!['self_up_kinds','opp_down_kinds','sides_priority_zero','sides_pp_below_one','sides_lock_switch_effects','opp_pp_sum','sides_pp_sum','sides_full_pp_skills','opp_full_pp_skills','opp_pp_zero_skills','self_nonfull_pp_skills','sides_nonfull_pp_skills',...GROUP_B_PER_NAMES].includes(act.p.per))return '計數來源不明';
+      if(act.p.per!==undefined&&!['self_team_hp_lost','self_up_kinds','opp_down_kinds','sides_priority_zero','sides_pp_below_one','sides_lock_switch_effects','opp_pp_sum','sides_pp_sum','sides_full_pp_skills','opp_full_pp_skills','opp_pp_zero_skills','self_nonfull_pp_skills','sides_nonfull_pp_skills',...GROUP_B_PER_NAMES].includes(act.p.per))return '計數來源不明';
       if(act.p.perInc!==undefined&&(!['sides_pp_below_one','sides_lock_switch_effects','stat_level_unequal_kinds','stat_level_equal_kinds','opp_pp_zero_skills','sides_nonfull_pp_skills'].includes(act.p.per||'')||!(act.p.perInc>0)||!Number.isFinite(act.p.perInc)))return '每計數增量需計數來源為雙方PP低於1技能數或雙方鎖切換效果數';
       if(act.op==='boost'&&act.p.add!==undefined&&(!act.p.power||!Number.isInteger(act.p.add)||act.p.add<=0||act.p.add>1000))return '威力加值需為威力且為正整數';
       if(act.op==='vampire'&&(!(act.p.ratio>0)||!['攻擊','技能'].includes(act.p.kind)))return '吸血需比例與傷害範圍（攻擊／技能）';
@@ -998,6 +1010,7 @@ export function sequenceClause(clause: Clause): Clause {
 /** 純資料檢查，編輯／首頁不必為了驗證而載入戰鬥執行器。 */
 export function skillPropertyIssue(entry: KitEntry): string | null {
   const {property,value,conditions=[]}=entry.params;
+  if(entry.role==='carried'&&['base_priority','preferred_types','force_stab'].includes(property)&&conditions.length)return skillPropertyIssue({...entry,role:'innate'});
   if(property==='combat_stat_extrema'){
     if(!object(value)||Object.keys(value).some(k=>!['attackScale','defenseScale'].includes(k))||![value.attackScale,value.defenseScale].every(n=>Number.isFinite(n)&&n>0&&n<=10))return '雙方能力極值需有限正攻防倍率';
     return skillPropertyIssue({...entry,params:{...entry.params,property:'sure_hit',value:true}});
@@ -1079,6 +1092,6 @@ export function skillPropertyIssue(entry: KitEntry): string | null {
   if(property==='base_crit_chance'&&(!Number.isFinite(value)||value<0||value>1))return '固有致命率需0至1';
   if(property==='base_accuracy'&&(!Number.isInteger(value)||value<0||value>100))return '固有命中率需為0至100整數';
   if(property==='base_priority'&&(!Number.isInteger(value)||Math.abs(value)>100))return '基礎先制需為-100至100整數';
-  if(!Array.isArray(conditions)||conditions.some(c=>!['phase','dragon_soul','elf_group','mark_count','pp_full','pp_not_full','has_status','abnormal','stage','hp_ratio','hp_value','hp_cmp','hp_full','shield','type_is','enemy','self_enemy','stat_cmp','atk_gap'].includes(c?.c)))return '技能本體查詢不能引用尚未發生的出手／成敗結果';
+  if(!Array.isArray(conditions)||conditions.some(c=>!['previous_round_event','weak_to_type','phase','dragon_soul','elf_group','mark_count','pp_full','pp_not_full','has_status','abnormal','stage','hp_ratio','hp_value','hp_cmp','hp_full','shield','type_is','enemy','self_enemy','stat_cmp','atk_gap'].includes(c?.c)))return '技能本體查詢不能引用尚未發生的出手／成敗結果';
   return sequenceIssue({raw:'技能本體查詢',trig:'use',parsed:true,cond:conditions,body:[{acts:[{op:'heal_flat',p:{amount:0},label:''}]}]});
 }

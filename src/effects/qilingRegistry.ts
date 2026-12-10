@@ -113,7 +113,7 @@ export function runQilingTeam(c: C, event: E, data: any = {}): void {
   // 神諭：雙方出手時記錄雙方護盾＋護罩總和（每次出手記一次），記到持有方。
   if (event === E.BEFORE_SKILL && identity(c.self) === identity(active(c, c.actor))) {
     const total = resources(c.activeP1) + resources(c.activeP2);
-    for (const side of ['p1', 'p2'] as const) if (owner(c, side)) {
+    for (const side of ['p1', 'p2'] as const) if (owner(c, side)?.soulMark?.effectMode !== 'kit' && owner(c, side)) {
       const key = 'qilingActionResources', mine = c.actor === side;
       const prev = Number(mine ? c.getPlayerState(key) : c.getOpponentState(key)) || 0;
       if (mine) c.setPlayerState(key, prev + total); else c.setOpponentState(key, prev + total);
@@ -126,17 +126,19 @@ export function runQilingTeam(c: C, event: E, data: any = {}): void {
       const opp = active(c, other(side)), seen = c.getPlayerState('qilingOppSeen') as { id: string; since: number } | undefined;
       const since = seen && seen.id === identity(opp) ? seen.since : roundNo(c);
       if (!seen || seen.id !== identity(opp)) c.setPlayerState('qilingOppSeen', { id: identity(opp), since });
-      if (alive(opp) && roundNo(c) - since < 2) addSeal(c, side, opp);
-      if (onField(c, side)) createBarrier(c, side); else setBarrier(c, side, []);
-      oracleReset(c, side);
+      if(owner(c,side)?.soulMark?.effectMode !== 'kit'){
+        if (alive(opp) && roundNo(c) - since < 2) addSeal(c, side, opp);
+        if (onField(c, side)) createBarrier(c, side); else setBarrier(c, side, []);
+      }
+      if(owner(c, side)?.soulMark?.effectMode !== 'kit') oracleReset(c, side);
     }
-    if (event === E.ON_ENTRANCE) radiance(c, side);
+    if (event === E.ON_ENTRANCE && owner(c, side)?.soulMark?.effectMode !== 'kit') radiance(c, side);
     if (event === E.ROUND_END) {
-      if (onField(c, side)) settleSeal(c, side);
+      if (onField(c, side)&&owner(c,side)?.soulMark?.effectMode !== 'kit') settleSeal(c, side);
       const sum = Number(c.getPlayerState('qilingActionResources')) || 0;
       c.setPlayerState('qilingActionResources', 0);
-      if (sum > 0 && alive(active(c, side))) { c.applyHeal(side, sum * 2); c.addLog(`✨ 【神諭】：恢復 ${sum * 2} 點體力（雙方出手時護盾、護罩總和 ${sum}×2）。`, 'heal'); }
-      oracleReset(c, side);
+      if (owner(c, side)?.soulMark?.effectMode !== 'kit' && sum > 0 && alive(active(c, side))) { c.applyHeal(side, sum * 2); c.addLog(`✨ 【神諭】：恢復 ${sum * 2} 點體力（雙方出手時護盾、護罩總和 ${sum}×2）。`, 'heal'); }
+      if(owner(c, side)?.soulMark?.effectMode !== 'kit') oracleReset(c, side);
     }
   }
 }
