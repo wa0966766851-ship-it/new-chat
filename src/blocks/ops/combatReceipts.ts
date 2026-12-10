@@ -11,7 +11,7 @@ import {isNonTrueDamageType} from '../../battle/damageSemantics';
 
 export const COMBAT_RECEIPT_FIELDS:Record<string,readonly string[]>={
  damage_extrema_record:['key'],
- status_duration_damage:['remaining','increase'],status_duration_damage_boost:['increase'],prevented_damage_drain:['ratio'],prevented_damage_to_heal:['ratio','cap'],mark_count_reduce_exponential:['ratio','markId','side'],status_turns_compare_reduce_bench:['op','maxHpRatio','includeExtra','vanishAtMost'],
+ status_duration_damage:['remaining','increase'],status_duration_damage_boost:['increase'],prevented_damage_drain:['ratio'],prevented_damage_to_heal:['ratio','cap'],mark_count_reduce_exponential:['ratio','markId','side'],status_turns_compare_reduce_bench:['cmp','maxHpRatio','includeExtra','vanishAtMost'],
  damage_values_record:['key'],damage_values_drain:['key','threshold','maxHpThreshold','nextPower'],
  pp_attack_absorb_to:['remaining'],zero_pp_max_zero:[],pp_reduce_stop:['amount'],
  minimum_matchup:['value'],self_down_as_up:[],next_selection_no_attack:[],transfer_next_departure:[],next_enemy_entry:['statuses','duration','drainRatio'],seal_by_status_turns:['status','side','skillInvalid'],maxhp_flat_reduce:['amount'],
@@ -22,7 +22,7 @@ export function combatReceiptIssue(op:string,p:any,trig:string):string|null{
  if(op==='status_duration_damage_boost'&&(trig!=='outgoing'||!Number.isFinite(p.increase)||p.increase<=0))return '異常回合造成增傷需造成傷害公式與正比例';
  if(op==='prevented_damage_drain'&&(trig!=='incoming_nontrue'||!(p.ratio>0)))return '減免量汲取需非真實受傷公式與正比例';
   if(op==='prevented_damage_to_heal'&&(trig!=='incoming_nontrue'||!(p.ratio>0)||(p.cap!==undefined&&!(p.cap>0))))return '減免量轉回血需非真實受傷公式、正比例與可選正上限';
-  if(op==='status_turns_compare_reduce_bench'&&(!['gt','lt','eq'].includes(p.op)||!(p.maxHpRatio>0&&p.maxHpRatio<=1)))return '異常回合比較削上限需比較方向與 0 至 1 比例';
+  if(op==='status_turns_compare_reduce_bench'&&(!['gt','lt','eq'].includes(p.cmp)||!(p.maxHpRatio>0&&p.maxHpRatio<=1)))return '異常回合比較削上限需比較方向與 0 至 1 比例';
   if(op==='mark_count_reduce_exponential'&&(!(p.ratio>0&&p.ratio<1)||typeof p.markId!=='string'||!p.markId||!['before_damage','incoming_nontrue'].includes(trig)))return '指數減傷需小數比例、印記識別與受傷公式';
  if(['damage_values_record','damage_values_drain'].includes(op)&&(!p.key||typeof p.key!=='string'||p.key.length>200))return '逐次傷害紀錄需有限識別碼';
  if(op==='damage_values_record'&&trig!=='opp_damage_settled')return '傷害紀錄需正式受方結算事件';
@@ -95,7 +95,7 @@ export function combatReceiptOperations(h:{liveElf:Function;ops:()=>any;addTimer
   status_turns_compare_reduce_bench:(ctx:BattleEventContext,p:any,st:RunState)=>{
    const selfTurns=statusDurationSum(ctx,[h.liveElf(ctx,ctx.actor)]);
    const oppTurns=statusDurationSum(ctx,[h.liveElf(ctx,ctx.targetSide)]);
-   const pass=p.op==='gt'?selfTurns>oppTurns:p.op==='lt'?selfTurns<oppTurns:selfTurns===oppTurns;
+   const pass=p.cmp==='gt'?selfTurns>oppTurns:p.cmp==='lt'?selfTurns<oppTurns:selfTurns===oppTurns;
    if(!pass)return false;
    const enemy=h.liveElf(ctx,ctx.targetSide);
    const bench=(ctx.getFullTeam(ctx.targetSide)||[]).filter((e:any)=>!e.isVanished&&(e.battleId||e.id)!==(enemy?.battleId||enemy?.id)&&(p.includeExtra!==false||!e.isExtra));

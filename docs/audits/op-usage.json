@@ -3,12 +3,12 @@
   "note": "L4 usage index, ACTION/CONDITION split + P3 alias families. Actions resolve to FAMILY-###, conditions to Q-###. unindexedRefs are references whose context had no code (not an error).",
   "totals": {
     "dataFiles": 161,
-    "opReferences": 3255,
-    "actionRefs": 2637,
+    "opReferences": 3254,
+    "actionRefs": 2636,
     "conditionRefs": 618,
     "indexedRefs": 3254,
-    "distinctOpsReferenced": 597,
-    "unindexedRefs": 1,
+    "distinctOpsReferenced": 596,
+    "unindexedRefs": 0,
     "contextWarnings": 0,
     "catalogCodes": 786,
     "conditionCatalogCodes": 118,
@@ -9147,19 +9147,6 @@
       "elves": [],
       "definitions": []
     },
-    "gt": {
-      "actionCode": null,
-      "conditionCode": null,
-      "count": 1,
-      "actionCount": 1,
-      "conditionCount": 0,
-      "elves": [
-        "5059"
-      ],
-      "definitions": [
-        "夢"
-      ]
-    },
     "has_mark": {
       "actionCode": null,
       "conditionCode": "Q-034",
@@ -16493,14 +16480,7 @@
     ]
   },
   "aliasErrors": [],
-  "unindexed": [
-    {
-      "op": "gt",
-      "context": "action",
-      "file": "hermesKits.ts",
-      "definitionName": "夢"
-    }
-  ],
+  "unindexed": [],
   "contextWarnings": [],
   "unusedCodes": [
     "A-022",

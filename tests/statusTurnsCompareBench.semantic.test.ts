@@ -6,15 +6,15 @@ import { combatReceiptIssue, combatReceiptOperations } from '../src/blocks/ops/c
 import { HERMES_SOUL_KIT } from '../src/data/hermesKits';
 
 assert.equal(opCode('status_turns_compare_reduce_bench', 'action'), 'X-177');
-assert.equal(combatReceiptIssue('status_turns_compare_reduce_bench', { op: 'gt', maxHpRatio: 0.01 }, 'before_status'), null);
-assert.ok(combatReceiptIssue('status_turns_compare_reduce_bench', { op: 'x', maxHpRatio: 0.01 }, 'before_status'), '方向需合法');
-assert.ok(combatReceiptIssue('status_turns_compare_reduce_bench', { op: 'gt', maxHpRatio: 2 }, 'before_status'), '比例需 0~1');
+assert.equal(combatReceiptIssue('status_turns_compare_reduce_bench', { cmp: 'gt', maxHpRatio: 0.01 }, 'before_status'), null);
+assert.ok(combatReceiptIssue('status_turns_compare_reduce_bench', { cmp: 'x', maxHpRatio: 0.01 }, 'before_status'), '方向需合法');
+assert.ok(combatReceiptIssue('status_turns_compare_reduce_bench', { cmp: 'gt', maxHpRatio: 2 }, 'before_status'), '比例需 0~1');
 
 const h6 = HERMES_SOUL_KIT.filter((e: any) => JSON.stringify(e).includes('status_turns_compare_reduce_bench'));
 assert.equal(h6.length, 1, 'H6 條目接 X-177');
 
 const ops = combatReceiptOperations({ liveElf: (c: any, side: string) => (side === 'p1' ? c.activeP1 : c.activeP2), ops: () => ({}), addTimer: () => {} });
-function run(selfStatuses: any, oppStatuses: any, bench: any[], p: any = { op: 'gt', maxHpRatio: 0.01, includeExtra: true, vanishAtMost: 1 }) {
+function run(selfStatuses: any, oppStatuses: any, bench: any[], p: any = { cmp: 'gt', maxHpRatio: 0.01, includeExtra: true, vanishAtMost: 1 }) {
   const updates: any[] = [];
   const active = { id: 'b', battleId: 'b', currentHp: 500, maxHp: 800, battleStatuses: oppStatuses };
   const ctx: any = {

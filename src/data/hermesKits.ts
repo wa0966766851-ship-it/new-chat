@@ -104,7 +104,7 @@ const AURA = {
 
 const soulKit: KitEntry[] = [
   entry('>雙方在場精靈若異常回合數發生變化', 'before_status', [
-    act(a('status_turns_compare_reduce_bench', { op: 'gt', maxHpRatio: 0.01, includeExtra: true, vanishAtMost: 1 })),
+    act(a('status_turns_compare_reduce_bench', { cmp: 'gt', maxHpRatio: 0.01, includeExtra: true, vanishAtMost: 1 })),
   ], 3, { soul: true }),
   entry('>己方獲得界主餘暉', 'battle_start', [act(a('mark_program', AURA))], 0, { soul: true }),
   // H3：六項能力總和 50% 分攤提升／30% 分攤下降（含逐項下限 1，排除命中/閃避）。
