@@ -16,17 +16,22 @@ try{
  ok(e.skills[0].priority===4&&e.skills[3].priority===1&&e.skills[4].isFifthSkill&&e.skills[4].power===160,'先制與第五技能');
  const qi=(skills:any[],o:any={})=>h.unit('q',o.hp??5000,skills,{maxHp:o.maxHp??5000,speed:o.speed??300,type:'神靈',extra:{id:'5060',name:'啟靈元神',gender:'雌性',soulMark:e.soulMark,...(o.extra||{})}});
  for(const side of ['p1','p2'] as const){
-  // 神殤：神秘結界放逐對手背包精靈（存活 ≥5 → 1–3 隻），被放逐者 +1 層神印，且不能被主動換上
+  // 神殤：神秘結界是「自身位於出戰背包內時」的效果（team_round_start 僅場下持有者派發），
+  // 故元神必須放 selfBench；2026-12-11 修正：先前放在 self 導致 teamRound=false、條目不執行。
   const bench=[1,2,3,4,5].map(i=>h.unit('b'+i,3000,[h.wait()]));
-  const r1=await h.play(side,{self:qi([h.wait()]),opp:h.unit('t',30000,[h.wait()]),oppBench:bench,turns:()=>['pass','pass']});
-  const other=side==='p1'?'p2':'p1',reg=r1[0].state[`${other}RegistryState`]?.banishedElves;
-  ok(reg&&reg.ids.length>=1&&reg.ids.length<=3,`${side} 神秘結界放逐 ${reg?.ids?.length} 隻`);
-  const seals=r1[0].state[`${side}RegistryState`]?.qilingSeals||{};
-  ok(reg.ids.every((id:string)=>seals[id]>=1),`${side} 被放逐者附加神印：${JSON.stringify(seals)}`);
-  ok(seals.t>=1,`${side} 對方在場精靈本次在場不足 2 回合 → 神印（${seals.t}）`);
+  const r1=await h.play(side,{self:h.unit('ally',5000,[h.wait()]),selfBench:[qi([h.wait()])],opp:h.unit('t',30000,[h.wait()]),oppBench:bench,turns:()=>['pass','pass']});
+  const other=side==='p1'?'p2':'p1';
+  // 2026-12-11：放逐是暫時性，回合末由 clear_roster_banish 解除，故不讀取已清除的
+  // banishedElves（與 sourceMarkBanish.headless 一致），改由「被放逐者身上的神印 mark」驗證。
+  const marks=r1[0].state[`${other}Marks`].filter((m:any)=>m.id==='qiling_divine_seal');
+  ok(marks.length>=1&&marks.length<=4,`${side} 神秘結界放逐並附神印給 ${marks.length} 隻場下精靈`);
+  const activeMark=marks.find((m:any)=>m.ownerBattleId===r1[0].opp?.battleId||m.ownerBattleId===r1[0].state[other].battleId);
+  ok(!!activeMark,`${side} 對方在場精靈本次在場不足 2 回合 → 神印`);
+  // 放逐期間不能主動換上：以正式 actionRestrictions 讀取（回合末解除後此限制自然消失）。
   const {switchTargetRestriction}=await h.server.ssrLoadModule('/src/battle/actionRestrictions.ts');
-  const banishedElf=r1[0].state[`${other}Team`].find((x:any)=>x.battleId===reg.ids[0]);
-  ok(switchTargetRestriction(r1[0].state,other,banishedElf),`${side} 被放逐精靈不能主動換上`);
+  const banishedId=marks[0]?.ownerBattleId;
+  const banishedElf=r1[0].state[`${other}Team`].find((x:any)=>x.battleId===banishedId);
+  ok(banishedElf&&!switchTargetRestriction(r1[0].state,other,banishedElf),`${side} 回合末解除後被放逐精靈可再次換上`);
   // 神印：持有者在場時回合結束被汲取體力與 PP
   const pp0=20;
   const r2=await h.play(side,{self:qi([h.wait()],{hp:2000}),opp:h.unit('t',30000,[{...h.wait(),pp:pp0,maxPp:pp0}]),turns:()=>['pass','pass']},2);
