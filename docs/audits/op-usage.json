@@ -3,17 +3,17 @@
   "note": "L4 usage index, ACTION/CONDITION split + P3 alias families. Actions resolve to FAMILY-###, conditions to Q-###. unindexedRefs are references whose context had no code (not an error).",
   "totals": {
     "dataFiles": 161,
-    "opReferences": 3251,
-    "actionRefs": 2633,
+    "opReferences": 3255,
+    "actionRefs": 2637,
     "conditionRefs": 618,
-    "indexedRefs": 3251,
-    "distinctOpsReferenced": 594,
-    "unindexedRefs": 0,
+    "indexedRefs": 3254,
+    "distinctOpsReferenced": 597,
+    "unindexedRefs": 1,
     "contextWarnings": 0,
-    "catalogCodes": 785,
+    "catalogCodes": 786,
     "conditionCatalogCodes": 118,
-    "usedCodes": 595,
-    "unusedCodes": 285,
+    "usedCodes": 597,
+    "unusedCodes": 284,
     "aliasFamilies": 6,
     "aliasErrors": 0
   },
@@ -1327,6 +1327,22 @@
         "5035",
         "5059",
         "5062"
+      ],
+      "context": "action"
+    },
+    "X-177": {
+      "op": "status_turns_compare_reduce_bench",
+      "count": 1,
+      "elves": [
+        "5059"
+      ],
+      "context": "action"
+    },
+    "A-059": {
+      "op": "stat_ratio_share",
+      "count": 2,
+      "elves": [
+        "5059"
       ],
       "context": "action"
     },
@@ -9131,6 +9147,19 @@
       "elves": [],
       "definitions": []
     },
+    "gt": {
+      "actionCode": null,
+      "conditionCode": null,
+      "count": 1,
+      "actionCount": 1,
+      "conditionCount": 0,
+      "elves": [
+        "5059"
+      ],
+      "definitions": [
+        "夢"
+      ]
+    },
     "has_mark": {
       "actionCode": null,
       "conditionCode": "Q-034",
@@ -14359,6 +14388,19 @@
       "elves": [],
       "definitions": []
     },
+    "stat_ratio_share": {
+      "actionCode": "A-059",
+      "conditionCode": null,
+      "count": 2,
+      "actionCount": 2,
+      "conditionCount": 0,
+      "elves": [
+        "5059"
+      ],
+      "definitions": [
+        "夢"
+      ]
+    },
     "stat_reverse": {
       "actionCode": "A-010",
       "conditionCode": null,
@@ -15033,6 +15075,19 @@
       ],
       "definitions": [
         "星執·浩邃星幕"
+      ]
+    },
+    "status_turns_compare_reduce_bench": {
+      "actionCode": "X-177",
+      "conditionCode": null,
+      "count": 1,
+      "actionCount": 1,
+      "conditionCount": 0,
+      "elves": [
+        "5059"
+      ],
+      "definitions": [
+        "夢"
       ]
     },
     "status_turns_count": {
@@ -16438,7 +16493,14 @@
     ]
   },
   "aliasErrors": [],
-  "unindexed": [],
+  "unindexed": [
+    {
+      "op": "gt",
+      "context": "action",
+      "file": "hermesKits.ts",
+      "definitionName": "夢"
+    }
+  ],
   "contextWarnings": [],
   "unusedCodes": [
     "A-022",
@@ -16457,7 +16519,6 @@
     "A-055",
     "A-057",
     "A-058",
-    "A-059",
     "C-001",
     "C-002",
     "C-003",

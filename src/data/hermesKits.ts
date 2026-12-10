@@ -103,6 +103,9 @@ const AURA = {
 /** 噩夢／驚醒／夢囈的異常本身已由 StatusRegistry 的 mechanics 表達，不在 Kit 重複。 */
 
 const soulKit: KitEntry[] = [
+  entry('>雙方在場精靈若異常回合數發生變化', 'before_status', [
+    act(a('status_turns_compare_reduce_bench', { op: 'gt', maxHpRatio: 0.01, includeExtra: true, vanishAtMost: 1 })),
+  ], 3, { soul: true }),
   entry('>己方獲得界主餘暉', 'battle_start', [act(a('mark_program', AURA))], 0, { soul: true }),
   // H3：六項能力總和 50% 分攤提升／30% 分攤下降（含逐項下限 1，排除命中/閃避）。
   entry('>己方精靈首次附加被界主餘暉紀錄的異常狀態後提升該精靈所有能力值均提升當前總和的50%(附加的精靈被界主標記)', 'before_status', [
@@ -275,7 +278,7 @@ export const HERMES_NEEDS_NEW_BLOCKS: string[] = [
   '（已解決）six_stat_ratio_floor：六項能力值總和 50%/30% 分攤、逐項下限 1、排除命中/閃避——已用通用 op stat_ratio_share（A-059）接入 soulKit 兩條',
   '（已解決）two_dimensional_status_count：界主餘暉按（精靈,異常）二維分別紀錄計數——已在 soulKit 的 before_status 條目接 tagged_count_snapshot（S-073），寫 hermes_aura_count:<battleId>|驚醒',
   'huge_damage_multiplier：巨額傷害倍增採有限數值表示（屬引擎數值表示，無 op）',
-  'status_duration_compare：雙方異常回合數比較與削減場下精靈當前體力上限 1%（ Hay 異常回合比較 op；maxhp 比例削減下端點不同）',
+  '（已解決）status_duration_compare：雙方異常回合數比較與削場下精靈當前體力上限 1%——已用通用 op status_turns_compare_reduce_bench（X-177）接入 before_status',
   '（已解決）fifth_rebirth_expel：神殞.無終奇談 致死重生回收已用 fatal_rebirth_recycle（X-173）接入 self_fatal 時點（消耗雙方第五PP＋重置HP/PP＋rebirth標記＋鏈尾驅逐）',
   'fifth_pp_lock_revive：神殞.碎夢無疆 第五技能PP鎖定至下場、低血秒殺/未被擊敗附加幻滅（幻滅死亡印記與 PP 鎖無通用 op）',
   'priority_ignore_success：無視技能傷害減免的「無視成功」判定——既有 ignore_success 僅攻擊免疫/傷害限制兩類；H10 條目在 entrance 時點，引擎的「無視成功」旗標（對手確實有減免被無視）於傷害管線才寫入，時點不符；免改引擎的「無視查詢成立」語意不適合此處，如實列為引擎旗標另案（詳 kit_only 剩餘缺口評估 B2）',
