@@ -145,6 +145,11 @@ const CUSTOM_MARK_ICONS: Record<string, string> = {
   燦界聖芒: '/seer/signbuff/custom/印記_燦界聖芒.svg',
   霜寒幽光: '/seer/signbuff/custom/印記_霜寒幽光.svg',
   魔軀枷鎖: '/seer/signbuff/custom/印記_魔軀枷鎖.svg',
+  // 2026-12-11：暴亂·格勞瑞（Seer 3994）魂印「暴」的兩個標記。SeerAPI sign 全表 234 筆
+  // 無「狂怒之雷」「鳴鑾之罰」同名條目（見 docs/audits/glaurui-seerapi-sign-check-20261211.json），
+  // 依慣例用文字徽記 SVG（displayChar 雷／罰），非官方圖。
+  狂怒之雷: '/seer/signbuff/custom/印記_狂怒之雷.svg',
+  鳴鑾之罰: '/seer/signbuff/custom/印記_鳴鑾之罰.svg',
   'ᛏ 戰神符文': '/seer/signbuff/custom/印記_戰神符文.svg',
   戰神符文: '/seer/signbuff/custom/印記_戰神符文.svg',
 };
