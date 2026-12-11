@@ -24,7 +24,10 @@ try {
   const { BattleContext } = await server.ssrLoadModule('/src/components/BattleScreen.tsx');
   const { BattleScreenUI } = await server.ssrLoadModule('/src/components/BattleScreen.ui.tsx');
 
-  const rich = DEFAULT_ELVES.filter((e: any) => e.name?.length >= 3 && e.soulMark?.name?.length >= 2 && e.skills?.length >= 4 && new Set(e.skills.map((s: any) => s.name)).size === e.skills.length);
+  // 2026-12-11：排除魂印名為通用詞（如「專屬特性」）的精靈——該詞是 UI 通用標籤，
+  // 必然出現在畫面上，不適合當作「秘密字串」驗證洩漏（會造成假陽性）。
+  const genericSoulNames = new Set(['專屬特性', '特性', '魂印']);
+  const rich = DEFAULT_ELVES.filter((e: any) => e.name?.length >= 3 && e.soulMark?.name?.length >= 2 && !genericSoulNames.has(e.soulMark.name) && e.skills?.length >= 4 && new Set(e.skills.map((s: any) => s.name)).size === e.skills.length);
   const A = rich[0], B = rich.find((e: any) => e.name !== A.name && e.soulMark.name !== A.soulMark.name && !e.name.includes(A.name) && !A.name.includes(e.name));
   const secretsOf = (e: any) => [e.name, e.soulMark.name, ...e.skills.slice(0, 5).map((s: any) => s.name)].filter((t: string) => t.length >= 3);
   const [secA, secB] = [secretsOf(A), secretsOf(B)];
@@ -55,6 +58,10 @@ try {
     const value: any = build(mode, concealA, concealB, phase);
     if (ended) value.winner = 'p1';
     await act(async () => root.render(<BattleContext.Provider value={value}><BattleScreenUI battleMode={mode} onSkillSelect={() => {}} onSwitchElf={() => {}} onUseItem={() => {}} onReset={() => {}} onBackToMenu={() => {}} onAutoBattleToggle={() => {}} activeSkillAnim={null} floatingDamagePopups={[]} consoleShake={null} damageDealt={value.damageDealt} ledger={ended ? makeLedger(value) : undefined} /></BattleContext.Provider>));
+    // 2026-12-11：結算畫面（BattleResult）以 React.lazy + Suspense 非同步掛載，
+    // ended 時需等 data-testid="battle-result" 出現再取快照，避免竞態。
+    if (ended) for (let i = 0; i < 80 && !document.querySelector('[data-testid="battle-result"]'); i++)
+      await act(async () => { await new Promise(r => setTimeout(r, 20)); });
     const out = document.body.innerHTML;
     if (!retain) await act(async () => root.render(<></>));
     return out;
