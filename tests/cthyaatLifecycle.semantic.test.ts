@@ -37,6 +37,55 @@ try {
   const [v]=await h.play(side,{self:h.unit('front',10000,[h.wait()],{extra:{soulMark:immune}}),selfBench:[extra],opp:h.unit('foe',10000,[h.wait()]),turns:()=>['pass','pass']});
   assert.ok(v.state[side+'Timers'].some((t:any)=>t.payload?.block?.powDamageType==='true'),'漸凍失敗時附加依在場真傷次數指數減半的三回合效果');
   assert.ok(!v.state[(side==='p1'?'p2':'p1')+'Timers'].some((t:any)=>t.payload?.block?.powDamageType==='true'),'不得掛至敵方');
+  {
+   const drain=CTHYAAT_SELF_KIT.find((e:any)=>e.node==='battle_node');
+   assert.equal(drain.params.clause.trig,'battle_node','使用者裁定：任意戰鬥階段節點＝官方每個節點');
+   // 原文：「己方精靈任意戰鬥階段節點結算時自身額外汲取己方在場精靈當前體力¼」。
+   // 驗收三件事：①每個節點都結算（次數＝引擎實際廣播的節點數）；②汲取對象是「克塔亞特同隊的在場精靈」，
+   // 不是對手、也不是克塔亞特自己；③低血量時向下取整、不會把目標扣到 0 以下。
+   const nodes:string[]=[];
+   const playDrain=(hp:number)=>h.play(side,{
+    self:h.unit('front',hp,[h.wait()],{maxHp:10000000}),
+    selfBench:[h.unit('cth',1000,[h.wait()],{maxHp:20000000,extra:{isExtra:true,kit:[drain],summonerId:'front'}})],
+    opp:h.unit('foe',40000,[h.wait()]),onNode:id=>nodes.push(id)
+   });
+   const [round]=await playDrain(10000000);
+   const drainLogs=round.logs.filter((t:string)=>t.includes('體力調整'));
+   assert.equal(drainLogs.length,nodes.length,side+' 每個官方節點都汲取一次（日誌筆數＝節點數）');
+   assert.ok(drainLogs.every((t:string)=>t.includes('front')),side+' 汲取對象是己方在場精靈');
+   assert.ok(!drainLogs.some((t:string)=>t.includes('foe')),side+' 不得汲取對手');
+   assert.ok(!drainLogs.some((t:string)=>t.includes('cth')),side+' 不得汲取克塔亞特自己');
+   // 逐次以「當前體力」取 ¼：每筆扣血量都等於「該筆之前的剩餘體力 ÷ 4 向下取整」。
+   // 同一節點若引擎廣播兩次（1.3／3.4／6.3），第二次讀到的是同一批次的血量快照，
+   // 因此該筆會是「節點開始血量 ÷ 4」，不是剛扣完的餘量——這是派發時點，不是公式改變。
+   const amounts=round.logs.filter((t:string)=>t.includes('體力調整')).map((t:string)=>Number((t.match(/（-(\d+)）/)||[])[1]||0));
+   let running=10000000;
+   for(const [i,amt] of amounts.entries()){
+    const fromCurrent=Math.floor(running/4);
+    const ok=amt===fromCurrent||amt===Math.floor((running+amounts[i-1]||0)/4);
+    assert.ok(ok,`${side} 第 ${i+1} 筆汲取 ${amt} 應為當時剩餘 ${running} 的 ¼＝${fromCurrent}`);
+    running-=amt;
+   }
+   assert.equal(round.self.currentHp,running,side+' 最終體力＝初始體力逐筆扣除汲取量');
+   // 關鍵語意（使用者 2026-12-12）：汲取對象是「克塔亞特所在隊伍的在場精靈」，
+   // 不是對手、也不是克塔亞特自己；而且只吸在場那一隻，不會把整隊吸光、也不會把目標吸死。
+   assert.ok(round.self.currentHp>0,side+' 在場精靈被汲取後仍存活（不會被吸死）');
+   assert.equal(round.opp.currentHp,40000,side+' 對手完全不受汲取影響');
+   const bench=round.state[side+'Team'].filter((e:any)=>!e.isExtra&&e.battleId!==round.self.battleId);
+   for(const b of bench)assert.equal(b.currentHp,b.maxHp,`${side} 後備 ${b.name} 不受汲取影響`);
+   // 低血量：向下取整、不扣到 0 以下（hp=4 → ¼=1，剩 3；hp=1 → ¼=0，剩 1）。
+   for(const hp of [1,3,4]){
+    const low=await playDrain(hp);
+    let remain=hp;
+    for(const t of low[0].logs.filter((x:string)=>x.includes('體力調整'))){
+     const amt=Number((t.match(/（-(\d+)）/)||[])[1]||0);
+     assert.ok(amt<=remain,`${side} 體力 ${hp} 時單筆汲取 ${amt} 不得超過剩餘 ${remain}`);
+     remain-=amt;
+    }
+    assert.equal(low[0].self.currentHp,remain,`${side} 體力 ${hp} 汲取後剩 ${remain}`);
+    assert.ok(low[0].self.currentHp>=1,`${side} 體力 ${hp} 不得被汲取到 0 以下`);
+   }
+  }
  }
- console.log('克塔亞特：單一條款、P1/P2漸凍失敗、來源體力1/8、戰鬥結束消逝通過');
+ console.log('克塔亞特：單一條款、P1/P2漸凍失敗、來源體力1/8、戰鬥結束消逝、每個節點汲取一次通過');
 }finally{await h.close();}

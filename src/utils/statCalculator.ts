@@ -213,6 +213,11 @@ export function resetElfStateForBattle(elf: Elf, isStarter: boolean = false, sui
   delete (cloned as any).orbHpBonus;
   cloned.originalType = cloned.originalType || cloned.type;
   cloned.type = cloned.originalType;
+  delete cloned.typeLockedForBattle;
+  delete cloned.skillTypeLockedForBattle;
+  const unlockType=(s:any)=>{const clean={...s};if(clean.typeBeforeBattleLock){clean.type=clean.typeBeforeBattleLock;delete clean.typeBeforeBattleLock;}return clean;};
+  cloned.skills=cloned.skills?.map(unlockType);
+  if(cloned.skillPool)cloned.skillPool=cloned.skillPool.map(unlockType);
   
   // 1. 重置 PP 值與 PP 值上限，清空符文與 PP 限制印記
   if (cloned.skills) {

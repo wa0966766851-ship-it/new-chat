@@ -3,10 +3,10 @@
   "note": "L4 usage index, ACTION/CONDITION split + P3 alias families. Actions resolve to FAMILY-###, conditions to Q-###. unindexedRefs are references whose context had no code (not an error).",
   "totals": {
     "dataFiles": 162,
-    "opReferences": 3435,
-    "actionRefs": 2729,
+    "opReferences": 3434,
+    "actionRefs": 2728,
     "conditionRefs": 706,
-    "indexedRefs": 3435,
+    "indexedRefs": 3434,
     "distinctOpsReferenced": 624,
     "unindexedRefs": 0,
     "contextWarnings": 0,
@@ -1016,16 +1016,6 @@
       "count": 6,
       "elves": [
         "5030"
-      ],
-      "context": "action"
-    },
-    "C-032": {
-      "op": "resource_query_rule",
-      "count": 6,
-      "elves": [
-        "5013",
-        "5021",
-        "arena_16"
       ],
       "context": "action"
     },
@@ -3045,6 +3035,16 @@
       "count": 2,
       "elves": [
         "5035",
+        "arena_16"
+      ],
+      "context": "action"
+    },
+    "C-032": {
+      "op": "resource_query_rule",
+      "count": 5,
+      "elves": [
+        "5013",
+        "5021",
         "arena_16"
       ],
       "context": "action"
@@ -13626,8 +13626,8 @@
     "resource_query_rule": {
       "actionCode": "C-032",
       "conditionCode": null,
-      "count": 6,
-      "actionCount": 6,
+      "count": 5,
+      "actionCount": 5,
       "conditionCount": 0,
       "elves": [
         "5013",

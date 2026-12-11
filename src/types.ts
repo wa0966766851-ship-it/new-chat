@@ -250,6 +250,8 @@ export interface Elf {
   typeChangedUntilSwitch?: boolean;
   /** 属性在本場戰鬥永久鎖定（不可被剝離／變化、下場亦不還原）；暴亂·格勞瑞 6 層狂怒之雷。 */
   typeLockedForBattle?: boolean;
+  /** 本場技能系別永久鎖定；不因換人或技能轉化解除。 */
+  skillTypeLockedForBattle?: string;
   /** 戰鬥中記錄的歷史屬性，下場保留；每場由新戰鬥個體重建。 */
   typeHistory?: string[];
   level: number;

@@ -141,7 +141,7 @@ export const TRIGGER_CAPTIONS: Record<string, string> = {
   opp_damaged_skill: '對手受到技能傷害後', opp_damaged_true: '對手受到真實傷害後', opp_damage_settled: '對手傷害結算後', skill_selected: '選擇技能時', outgoing_power: '攻擊威力結算時', incoming_power: '受到攻擊威力結算時',
   resource_changed: '資源變化後', use: '使用技能時', before_action: '行動前', before_skill: '技能使用前', before_stat_change: '能力等級改變前', modify_priority: '先制判定時',
   before_instant_kill: '秒殺前', extra_action_start: '額外行動開始時', extra_action_end: '額外行動結束時', after_hit: '技能傷害結算後', attack_hit: '每次攻擊命中後',
-  on_invalid: '技能無效時', self_invalid: '自身技能無效時', battle_start: '戰鬥開始時', entrance: '登場時', round_start: '回合開始時', round_end: '回合結束時', phase_end: '戰鬥階段結束時',
+  on_invalid: '技能無效時', self_invalid: '自身技能無效時', battle_start: '戰鬥開始時', entrance: '登場時', round_start: '回合開始時', round_end: '回合結束時', phase_end: '戰鬥階段結束時', battle_end:'戰鬥結束時',
   self_skill: '使用技能時', self_attack: '使用攻擊技能時', self_status: '使用屬性技能時', self_after_skill: '成功使用技能後', self_after_attack: '成功使用攻擊技能後',
   self_after_status: '成功使用屬性技能後', self_after_physical: '使用物理攻擊後', self_after_special: '使用特殊攻擊後', self_after_use: '使用技能後（含未命中／無效）',
   opp_skill: '對手使用技能時', opp_attack: '對手使用攻擊技能時', opp_status: '對手使用屬性技能時', opp_used_skill: '對手使用技能後', opp_used_attack: '對手使用攻擊技能後',

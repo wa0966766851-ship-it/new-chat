@@ -31,9 +31,11 @@ const GOLDEN = 'weiershi_golden', WARD = 'weiershi_ward';
 const read = (c: C, side: Side, key: string) => (c.actor === side ? c.getPlayerState(key) : c.getOpponentState(key));
 const write = (c: C, side: Side, key: string, value: any) => (c.actor === side ? c.setPlayerState(key, value) : c.setOpponentState(key, value));
 
-/** 該陣營的薇爾詩（含陣亡；額外精靈不算）。 */
-const weiOf = (c: C, side: Side): Elf | undefined => c.getFullTeam(side).find(e => isWeiershi(e) && !e.isExtra);
-const roster = (c: C, side: Side) => c.getFullTeam(side).filter(e => !e.isExtra);
+/** 該陣營的薇爾詩（含陣亡；額外精靈不算）。最小描述／註冊表工具 context 沒有 getFullTeam 時只看 ctx.self。 */
+const weiOf = (c: C, side: Side): Elf | undefined => typeof c.getFullTeam !== 'function'
+  ? (isWeiershi(c.self) && !c.self.isExtra ? c.self : undefined)
+  : c.getFullTeam(side).find(e => isWeiershi(e) && !e.isExtra);
+const roster = (c: C, side: Side) => typeof c.getFullTeam === 'function' ? c.getFullTeam(side).filter(e => !e.isExtra) : [c.self].filter(Boolean);
 type Branch = 'alive' | 'dead' | 'none';
 function branch(list: (Elf | undefined)[]): Branch {
   const xs = list.filter(Boolean) as Elf[];

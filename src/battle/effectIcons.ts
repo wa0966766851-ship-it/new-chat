@@ -167,6 +167,8 @@ const CUSTOM_MARK_ICONS: Record<string, string> = {
   仙衣: '/seer/signbuff/custom/印記_幻世仙衣.svg',
   仙履: '/seer/signbuff/custom/印記_幻世仙履.svg',
   仙杖: '/seer/signbuff/custom/印記_幻世仙杖.svg',
+  狂怒之雷: '/seer/signbuff/custom/印記_狂怒之雷.svg',
+  鳴鑾之罰: '/seer/signbuff/custom/印記_鳴鑾之罰.svg',
   'ᛏ 戰神符文': '/seer/signbuff/custom/印記_戰神符文.svg',
   戰神符文: '/seer/signbuff/custom/印記_戰神符文.svg',
 };

@@ -1,5 +1,11 @@
 import { getTypeMatchup } from '../utils/statCalculator';
 import { isSkillDamageType } from './damageSemantics';
+import type {Elf,Skill} from '../types';
+
+/** 永久系別鎖定套在本次技能視圖，涵蓋選招後才鎖定及轉化技能，不修改原始技能定義。 */
+export function battleLockedSkill<T extends Skill>(elf:Elf,skill:T):T{
+  return elf.skillTypeLockedForBattle?{...skill,type:elf.skillTypeLockedForBattle}:skill;
+}
 
 /**
  * 最優屬性（專案定義）：在「明確的候選屬性」中，取對另一方最有利的克制倍數。

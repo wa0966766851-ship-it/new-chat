@@ -92,7 +92,7 @@ export function sequenceActionLabel(a: Act, triggerLabels: Record<string, string
     case 'pp_priority':return `先制判定時本次技能每1點PP先制+${p.perPp}`;
     case 'pp_combo_hits':return `扣PP前本次技能每1點PP連擊+${p.perPp}`;
     case 'attack_type_view_uses':return `下${p.uses}次攻擊${p.attackType?`自身攻擊視為${p.attackType}系`:''}${p.attackType&&p.targetType?'，':''}${p.targetType?`對手視為${p.targetType}系`:''}（下場清除）`;
-    case 'change_type':return `${side}屬性轉變為${p.type}系，直到下場`;
+    case 'change_type':return `${side}${p.affectSkills?'與所有技能':''}屬性轉變為${p.type}系，${p.permanentBattle?'本場永久鎖定（下場保留且不可再變化）':'直到下場'}`;
     case 'power_mod':return `當次攻擊威力提升${p.flat===undefined?pct(p.boost):p.flat+'點'}${p.perMark?`×${p.perMark.side==='self'?'自身':'對手'}「${p.perMark.id}」層數`:''}`;
     case 'mark_lock_turns':return `自身「${p.id}」${p.turns}回合內層數不再遞減（含當回合）`;
     case 'stat_steal':return `${p.mode}對手能力提升${p.v===undefined?'全部':`每項最多${p.v}${p.perMark?`×${p.perMark.side==='self'?'自身':'對手'}「${p.perMark.id}」層數`:''}級`}${p.double?'，自身獲得量翻倍':''}${p.reverse?'並反轉對手提升':''}`;
@@ -123,7 +123,7 @@ export function sequenceActionLabel(a: Act, triggerLabels: Record<string, string
     case 'instant_kill_same_hp_targets':return '秒殺前選取對方所有同體力存活精靈，逐一結算';
     case 'damage_scale':return `本次造成的${p.kind||'全部'}傷害×${p.mult}（獨立乘區）`;
     case 'dmg_after_action':return `使用時記錄${p.of==='self'?'自身':'對手'}${base}×${pct(p.ratio)}，本次行動後對原目標造成${p.type}傷害`;
-    case 'snapshot_delay':return `使用時快照${p.amountFrom==='event'?'本次事件':'剛結算'}數值×${pct(p.ratio??1)}，${p.trig==='round_end'?'回合結束':'下回合開始'}時${p.kind==='heal'?'恢復自身':'對對手造成'}等量${p.kind==='heal'?'體力':p.type+'傷害'}`;
+    case 'snapshot_delay':return `使用時快照${p.amountFrom==='event'?'本次事件':'剛結算'}數值×${pct(p.ratio??1)}，${p.trig==='round_end'?'回合結束':'下回合開始'}時${p.kind==='heal'?`恢復${p.side==='opp'?'對手':'自身'}`:`對${p.side==='opp'?'對手':'自身'}造成`}等量${p.kind==='heal'?'體力':(p.type||'百分比')+'傷害'}`;
     case 'snapshot_mark_count':return `記錄${p.side==='opp'?'對手':'自身'}印記${p.id}目前層數`;
     case 'snapshot_hit_damage':return `記錄本次命中造成的傷害`;
     case 'dmg_from_state':return `對${p.side==='opp'?'對手':'自身'}造成記錄數值×${pct(p.ratio??1)}的${p.type}傷害`;

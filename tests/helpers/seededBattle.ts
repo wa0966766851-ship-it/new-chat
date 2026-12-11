@@ -42,9 +42,13 @@ export async function createSeededRunner() {
   const byId = (id: string) => DEFAULT_ELVES.find((e: any) => String(e.id) === id);
   const mk = (ids: string[], tag: string) => ids.map((id, i) => { const e = structuredClone(byId(id)); e.battleId = `${tag}${i}_${id}`; return e; });
   const pick = (st: any, side: string, rng: () => number, forced: boolean) => {
-    const l = legalActions(st, side, forced).filter((a: any) => a.kind === 'skill' || a.kind === 'switch');
+    const all = legalActions(st, side, forced);
+    const l = all.filter((a: any) => a.kind === 'skill' || a.kind === 'switch');
     const skills = l.filter((a: any) => a.kind === 'skill'), pool = forced ? l : (skills.length ? skills : l);
-    return pool.length ? pool[Math.floor(rng() * pool.length)] : null;
+    // legalActions 在「沒有 PP、也沒有可換目標」時只回 wait：這是正常對戰狀態（PP 耗盡），
+    // 回放要照樣送出空過，否則階段停在 p2_select、整場提早結束。
+    if (!pool.length) return all.find((a: any) => a.kind === 'wait') ?? null;
+    return pool[Math.floor(rng() * pool.length)];
   };
   /** 回傳每回合的狀態雜湊鏈；counters 供效能守門測試讀取。 */
   async function run(sc: SeededScenario) {
@@ -73,10 +77,18 @@ export async function createSeededRunner() {
           const a = pick(st, side, rng, true); if (a?.kind === 'switch') { engine.onSwitchElf(side, a.index); await engine.idle(); st = engine.getState(); break; }
         }
       }
-      if (st.winner || st.phase !== 'p1_select') break;
-      for (const side of ['p1', 'p2'] as const) {
+      if (st.winner) break;
+      // 依目前階段決定誰要選：p1_select 時兩邊都選（p2 是預選）；死亡換人後可能直接進 p2_select，
+      // 此時 p1 已選完、只補 p2。原本只認 p1_select，換人後就整場停在 p2_select 提早結束。
+      if (st.phase !== 'p1_select' && st.phase !== 'p2_select') break;
+      const sides = st.phase === 'p1_select' ? ['p1', 'p2'] as const : ['p2'] as const;
+      for (const side of sides) {
         const a = pick(engine.getState(), side, rng, false);
-        if (a?.kind === 'skill') engine.onSkillSelect(side, engine.getState()[side].skills[a.slot]); else if (a?.kind === 'switch') engine.onSwitchElf(side, a.index);
+        // legalActions 在「沒有 PP、沒有可換目標」時只回 wait：要真的送出空過，
+        // 否則階段停在 *_select、回放會提早結束（PP 耗盡是正常對戰狀態，不是錯誤）。
+        if (a?.kind === 'skill') engine.onSkillSelect(side, engine.getState()[side].skills[a.slot]);
+        else if (a?.kind === 'switch') engine.onSwitchElf(side, a.index);
+        else if (a?.kind === 'wait') engine.onPass(side);
       }
       await engine.idle();
       commitsPerTurn.push(commits - c0); played++;

@@ -30,8 +30,11 @@ const SEAL_DRAIN = [0, 1 / 8, 1 / 6, 1 / 4, 1 / 3];
 const roll = (c: C) => c.rng?.() ?? Math.random();
 const pickN = <T,>(c: C, list: T[], n: number): T[] => { const pool = [...list], out: T[] = []; while (pool.length && out.length < n) out.push(pool.splice(Math.floor(roll(c) * pool.length), 1)[0]); return out; };
 
-/** 持有啟靈元神（存活）的陣營。 */
-function owner(c: C, side: Side): Elf | undefined { return c.getFullTeam(side).find(e => isQiling(e) && alive(e)); }
+/** 持有啟靈元神（存活）的陣營。最小描述／註冊表工具 context 沒有 getFullTeam 時視為沒有持有者。 */
+function owner(c: C, side: Side): Elf | undefined {
+  if (typeof c.getFullTeam !== 'function') return isQiling(c.self) && alive(c.self) ? c.self : undefined;
+  return c.getFullTeam(side).find(e => isQiling(e) && alive(e));
+}
 const onField = (c: C, side: Side) => isQiling(active(c, side)) && alive(active(c, side));
 /** 只在「該陣營的在場精靈」脈絡處理一次（每個事件會對雙方在場精靈各觸發一次）。 */
 const ownContext = (c: C, side: Side) => c.actor === side && identity(c.self) === identity(active(c, side));

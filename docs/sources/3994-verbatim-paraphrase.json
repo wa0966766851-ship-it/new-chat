@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "elfId": "3994",
+  "elfName": "暴亂·格勞瑞",
+  "source": "docs/sources/3994-glaurui.txt",
+  "note": "每一條 Kit 的 raw／customText 必須是原文逐字引用。這份清單只放「不能逐字」的條目，且必須寫明理由與依據行；tools/audit_glaurui_verbatim.ts 會把已逐字或已不存在的項目列為 stale，白名單不得變成永久豁免。",
+  "paraphrases": []
+}

@@ -198,6 +198,4 @@ try {
   assert.equal(remounted.team.length, 2); assert.equal(remounted.starterId, remounted.team[1].battleId);
   assert.deepEqual(remounted.team[0].inscriptions, warehouse0.inscriptions);
   console.log('普通對戰彈窗、重來清空結果、特殊模式隔離、立繪備用來源、雙向複製／獨立保存／首發與配裝還原通過');
-} finally { console.log('cleanup: unmount'); await act(async () => root.unmount()); console.log('cleanup: server'); await server.close(); console.log('cleanup: dom'); dom.window.close(); }
-
-console.log("resources",process.getActiveResourcesInfo());
+} finally { await act(async () => root.unmount()); await server.close(); dom.window.close(); }

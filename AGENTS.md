@@ -1,5 +1,9 @@
 # 專案開發規範：精靈實裝與重構指南
 
+## AI 專案工作指引
+
+接手先讀 [實作注意事項](docs/skills/new-chat-implementation/SKILL.md)；設計、實裝及圖鑑內容讀 [設計精靈](docs/skills/elf-design/SKILL.md)，圖片、皮膚、朝向及播放讀 [精靈動畫](docs/skills/elf-animation/SKILL.md)。以原文與最新裁定為準，不從摘要重新翻譯規格。
+
 ## 獨立精靈圖鑑內容工作
 
 使用者要求新增／整理獨立圖鑑的精靈、技能、魂印、圖片或自訂屬性時，先閱讀 `encyclopedia/AGENTS.md` 與 `encyclopedia/CONTENT_WORKFLOW.md`，依內容範本產生可驗證的匯入檔。保留原文階層、來源及未確認事項，不猜測缺失數值；從介面預覽後加入新圖鑑，不直接覆寫私人存檔。圖鑑展示內容與對戰機制實裝分別驗證。

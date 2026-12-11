@@ -1,18 +1,18 @@
 {
- "generatedAt": "2026-12-10 13:03:30",
+ "generatedAt": "2026-12-11 22:34:15",
  "source": "src/data/defaultElves.ts",
- "total": 72,
+ "total": 73,
  "counts": {
-  "core": 66,
-  "loaded": 72
+  "core": 67,
+  "loaded": 73
  },
  "soulModes": {
-  "kit": 72
+  "kit": 73
  },
  "registrySouls": [],
  "auditSnapshot": {
   "elves": 72,
-  "mtime": "2026-12-10"
+  "mtime": "2026-12-11"
  },
  "elves": [
   {
@@ -152,8 +152,8 @@
    "soul": "神",
    "soulMode": "kit",
    "soulKit": 10,
-   "skillKit": 16,
-   "skillModes": "kit/(unset)",
+   "skillKit": 20,
+   "skillModes": "kit",
    "hp": 1014,
    "speed": 451,
    "skills": 5
@@ -191,8 +191,8 @@
    "soul": "冰",
    "soulMode": "kit",
    "soulKit": 8,
-   "skillKit": 24,
-   "skillModes": "(unset)/kit",
+   "skillKit": 29,
+   "skillModes": "kit",
    "hp": 1004,
    "speed": 451,
    "skills": 5
@@ -204,8 +204,8 @@
    "soul": "凕",
    "soulMode": "kit",
    "soulKit": 13,
-   "skillKit": 25,
-   "skillModes": "(unset)/kit",
+   "skillKit": 29,
+   "skillModes": "kit",
    "hp": 1016,
    "speed": 451,
    "skills": 5
@@ -269,8 +269,8 @@
    "soul": "后",
    "soulMode": "kit",
    "soulKit": 7,
-   "skillKit": 28,
-   "skillModes": "kit/(unset)",
+   "skillKit": 34,
+   "skillModes": "kit",
    "hp": 1004,
    "speed": 445,
    "skills": 5
@@ -373,8 +373,8 @@
    "soul": "專屬特性",
    "soulMode": "kit",
    "soulKit": 6,
-   "skillKit": 4,
-   "skillModes": "kit/(unset)",
+   "skillKit": 9,
+   "skillModes": "kit",
    "hp": 964,
    "speed": 416,
    "skills": 5
@@ -788,8 +788,8 @@
    "name": "幻世·海瑟薇",
    "soul": "薇",
    "soulMode": "kit",
-   "soulKit": 43,
-   "skillKit": 39,
+   "soulKit": 13,
+   "skillKit": 21,
    "skillModes": "kit",
    "hp": 984,
    "speed": 451,
@@ -814,7 +814,7 @@
    "name": "啟靈元神",
    "soul": "神",
    "soulMode": "kit",
-   "soulKit": 12,
+   "soulKit": 13,
    "skillKit": 32,
    "skillModes": "kit",
    "hp": 1014,
@@ -827,8 +827,8 @@
    "name": "薇爾詩",
    "soul": "萬象",
    "soulMode": "kit",
-   "soulKit": 15,
-   "skillKit": 39,
+   "soulKit": 16,
+   "skillKit": 40,
    "skillModes": "kit",
    "hp": 1036,
    "speed": 451,
@@ -849,6 +849,19 @@
   },
   {
    "i": 65,
+   "id": "3994",
+   "name": "暴亂·格勞瑞",
+   "soul": "暴",
+   "soulMode": "kit",
+   "soulKit": 27,
+   "skillKit": 32,
+   "skillModes": "kit",
+   "hp": 1020,
+   "speed": 447,
+   "skills": 5
+  },
+  {
+   "i": 66,
    "id": "5041",
    "name": "岳峙淵渟.卡修斯",
    "soul": "山",
@@ -861,7 +874,7 @@
    "skills": 5
   },
   {
-   "i": 66,
+   "i": 67,
    "id": "5035",
    "name": "御天龍神·哈莫",
    "soul": "鱗",
@@ -874,20 +887,20 @@
    "skills": 5
   },
   {
-   "i": 67,
+   "i": 68,
    "id": "arena_12",
    "name": "無為龍者",
    "soul": "無為之境",
    "soulMode": "kit",
    "soulKit": 6,
-   "skillKit": 20,
-   "skillModes": "kit/(unset)",
+   "skillKit": 30,
+   "skillModes": "kit",
    "hp": 654,
    "speed": 171,
    "skills": 5
   },
   {
-   "i": 68,
+   "i": 69,
    "id": "arena_13",
    "name": "龍錄天鋒",
    "soul": "專屬特性",
@@ -900,7 +913,7 @@
    "skills": 5
   },
   {
-   "i": 69,
+   "i": 70,
    "id": "arena_14",
    "name": "無極聖武",
    "soul": "無極聖武",
@@ -913,7 +926,7 @@
    "skills": 5
   },
   {
-   "i": 70,
+   "i": 71,
    "id": "arena_15",
    "name": "命運龍輪 莫伊萊",
    "soul": "命運龍輪",
@@ -926,7 +939,7 @@
    "skills": 5
   },
   {
-   "i": 71,
+   "i": 72,
    "id": "arena_16",
    "name": "鎮世龍魂・龍之治癒",
    "soul": "龍之治癒",
@@ -939,7 +952,7 @@
    "skills": 5
   },
   {
-   "i": 72,
+   "i": 73,
    "id": "wiki_4937",
    "name": "星光·雷納多",
    "soul": "魂印",
@@ -1090,8 +1103,8 @@
    "soul": "神",
    "soulMode": "kit",
    "soulKit": 10,
-   "skillKit": 16,
-   "skillModes": "kit/(unset)",
+   "skillKit": 20,
+   "skillModes": "kit",
    "hp": 1014,
    "speed": 451,
    "skills": 5
@@ -1129,8 +1142,8 @@
    "soul": "冰",
    "soulMode": "kit",
    "soulKit": 8,
-   "skillKit": 24,
-   "skillModes": "(unset)/kit",
+   "skillKit": 29,
+   "skillModes": "kit",
    "hp": 1004,
    "speed": 451,
    "skills": 5
@@ -1142,8 +1155,8 @@
    "soul": "凕",
    "soulMode": "kit",
    "soulKit": 13,
-   "skillKit": 25,
-   "skillModes": "(unset)/kit",
+   "skillKit": 29,
+   "skillModes": "kit",
    "hp": 1016,
    "speed": 451,
    "skills": 5
@@ -1207,8 +1220,8 @@
    "soul": "后",
    "soulMode": "kit",
    "soulKit": 7,
-   "skillKit": 28,
-   "skillModes": "kit/(unset)",
+   "skillKit": 34,
+   "skillModes": "kit",
    "hp": 1004,
    "speed": 445,
    "skills": 5
@@ -1311,8 +1324,8 @@
    "soul": "專屬特性",
    "soulMode": "kit",
    "soulKit": 6,
-   "skillKit": 4,
-   "skillModes": "kit/(unset)",
+   "skillKit": 9,
+   "skillModes": "kit",
    "hp": 964,
    "speed": 416,
    "skills": 5
@@ -1726,8 +1739,8 @@
    "name": "幻世·海瑟薇",
    "soul": "薇",
    "soulMode": "kit",
-   "soulKit": 43,
-   "skillKit": 39,
+   "soulKit": 13,
+   "skillKit": 21,
    "skillModes": "kit",
    "hp": 984,
    "speed": 451,
@@ -1752,7 +1765,7 @@
    "name": "啟靈元神",
    "soul": "神",
    "soulMode": "kit",
-   "soulKit": 12,
+   "soulKit": 13,
    "skillKit": 32,
    "skillModes": "kit",
    "hp": 1014,
@@ -1765,8 +1778,8 @@
    "name": "薇爾詩",
    "soul": "萬象",
    "soulMode": "kit",
-   "soulKit": 15,
-   "skillKit": 39,
+   "soulKit": 16,
+   "skillKit": 40,
    "skillModes": "kit",
    "hp": 1036,
    "speed": 451,
@@ -1787,6 +1800,19 @@
   },
   {
    "i": 65,
+   "id": "3994",
+   "name": "暴亂·格勞瑞",
+   "soul": "暴",
+   "soulMode": "kit",
+   "soulKit": 27,
+   "skillKit": 32,
+   "skillModes": "kit",
+   "hp": 1020,
+   "speed": 447,
+   "skills": 5
+  },
+  {
+   "i": 66,
    "id": "5041",
    "name": "岳峙淵渟.卡修斯",
    "soul": "山",
@@ -1799,7 +1825,7 @@
    "skills": 5
   },
   {
-   "i": 66,
+   "i": 67,
    "id": "5035",
    "name": "御天龍神·哈莫",
    "soul": "鱗",

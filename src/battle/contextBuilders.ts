@@ -787,7 +787,13 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
         }
         // 2026-12-11 使用者裁定：技能「次數型反彈」優先於魂印「回合型永久免疫」；
         // 反彈次數耗盡後才由魂印免疫保底。此段只處理 reflect 次數，純 immune 仍走下方原有順序。
-        const _countReflectTimer = countTimers.find(t => t.payload!.statusImmunityCount.reflect && acceptsStatus(t));
+        // 2026-12-12：消耗順序必須與下方一致——反彈型內「單人先於己方全隊」（2026-10-28 規格）。
+        // 原本用 countTimers.find 取陣列順序（＝授予順序），四種同時存在時會先吃掉全隊反彈，
+        // 與文件記載的順序相反（tests/statusImmunityCount 已鎖住）。
+        const orderedCountTimers = countTimers.slice().sort((a: any, b: any) =>
+          Number(!!b.payload!.statusImmunityCount.reflect) - Number(!!a.payload!.statusImmunityCount.reflect)
+          || Number(a.scope === 'team') - Number(b.scope === 'team'));
+        const _countReflectTimer = orderedCountTimers.find(t => t.payload!.statusImmunityCount.reflect && acceptsStatus(t));
         if (!sovereignStatus && tSide !== side && !_reflectingStatus && _reflectHookDepth === 0 &&
             (_countReflectTimer || (filterCtx.getPlayerState('blkReflectStatusCount') || 0) > 0)) {
           if (_countReflectTimer) filterCtx.consumeTimer?.(tSide, _countReflectTimer.id);

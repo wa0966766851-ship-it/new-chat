@@ -1,5 +1,7 @@
 # 對戰模擬器 Battle Simulator
 
+AI 接手先讀專案內的 [實作注意事項](docs/skills/new-chat-implementation/SKILL.md)，再依任務讀 [設計精靈](docs/skills/elf-design/SKILL.md) 或 [精靈動畫](docs/skills/elf-animation/SKILL.md)。原文及最新使用者裁定優先，歷史摘要不能代替規格。
+
 開發與測試請使用本目錄；資料來源與產物分區見 [專案檔案地圖](docs/PROJECT_STRUCTURE.md)，可執行維護入口見 [scripts/README.md](scripts/README.md)。已退役的單次腳本移至 [scripts/retired/](scripts/retired/README.md)，不再與現行建置入口混用。
 
 React + Vite + Express + Electron 製作的對戰模擬器：組隊、戰鬥結算、魂印 Registry、Blockly 技能編輯、圖鑑 Codex、桌面打包。

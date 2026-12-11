@@ -9,7 +9,9 @@ import {innateAllowed} from './additionalGate';
 import {isSkillDamageType} from '../battle/damageSemantics';
 const FIRST='神殞.無終奇談',SECOND='神殞.碎夢無疆';
 const field=(c:C)=>identity(active(c,c.actor))===identity(c.self);
-const current=(c:C)=>c.getFullTeam(c.actor).find(e=>identity(e)===identity(c.self))||c.self;
+// 最小描述／註冊表工具 context 不一定有 getFullTeam（sharedSoulLifecycle 只保證 self.skills／activeP1／P2／
+// playerState 讀寫）。沒有全隊查詢時退回 ctx.self，不要讓整條生命週期在傷害鉤子裡拋錯。
+const current=(c:C)=>(typeof c.getFullTeam==='function'?c.getFullTeam(c.actor).find(e=>identity(e)===identity(c.self)):undefined)||c.self;
 function clearNightmares(c:C){for(const side of ['p1','p2'] as const)clearStatuses(c,side,active(c,side),n=>n==='噩夢');}
 function prioritySuccess(c:C){
  if(c.getPlayerState('hermesPriorityAppliedRound')===c.roundNumber)return;

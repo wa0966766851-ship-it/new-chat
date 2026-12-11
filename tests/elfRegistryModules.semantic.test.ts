@@ -93,7 +93,43 @@ try {
     assert.equal(registry.getSoulMarkRegistry()[name],registry.getSoulMarkRegistry()[legacy],`${name} 必須與舊名稱別名掛同一handler`);
     assert.equal(DEFAULT_ELVES.find((e:any)=>String(e.id)==='5021').name,name);
   }
-  assert.deepEqual(actual,{...baseline,skills:[...dropMigratedSkills(baseline.skills),...Object.keys(bridges)].sort(),afterHit:dropMigrated(baseline.afterHit),invalid:dropMigrated(baseline.invalid),souls:[...baseline.souls.filter((k:string)=>!migratedSouls.has(k)),...Object.keys(soulBridges),...Object.keys(soulRenames)].sort()},'除指定Kit遷移與指定橋接外，原註冊表所有入口必須保持');
+  // 搬移指紋之後才加入的精靈（2026-12-10～11）：5058 幻世·海瑟薇、5059 夢境之神.赫爾墨斯、
+  // 5060 啟靈元神、5061 薇爾詩。它們的入口不可能出現在 baseline（baseline 是搬移當時的快照），
+  // 也不能用 migrations 假裝「已遷 Kit」——所以另立名單，並逐項要求精靈存在、魂印與技能都是真 Kit。
+  // 新增任何入口到這裡之前，先確認它是真的新精靈，而不是舊 handler 遺失。
+  const newElfSkills: Record<string, string> = {
+    '仙元返照':'5058', '幻世夢獄':'5058', '歸魂天裁':'5058', '王.夢蝕神律':'5058', '王·天幻神光':'5058',
+    '創世殘卷':'5059', '夢隱天幕':'5059', '夢隱見花枯':'5059', '滅跡':'5059', '神殞.無終奇談':'5059', '神殞.碎夢無疆':'5059',
+    '滌罪':'5060', '真神信仰':'5060', '神之束縛':'5060', '神話歸來':'5060', '神遊·眾生歸渺':'5060',
+    '向未來祈願':'5061', '天輝聖印':'5061', '樂園初誕':'5061', '沙海萌芽':'5061', '白皚紛爭':'5061', '自由榮光':'5061',
+  };
+  for (const [name, id] of Object.entries(newElfSkills)) {
+    assert.ok(!baseline.skills.includes(name), `新精靈技能不得覆蓋原基準入口：${name}`);
+    assert.ok(actual.skills.includes(name), `${id}/${name} 應有新精靈自己的入口`);
+    const elf = DEFAULT_ELVES.find((e: any) => String(e.id) === id);
+    assert.ok(elf, `找不到精靈 ${id}`);
+    assert.equal(elf.soulMark?.effectMode, 'kit', `${id} 魂印必須是真 Kit`);
+    const skill = [...elf.skills, ...(elf.skillPool || [])].find((s: any) => s.name === name);
+    assert.equal(skill?.effectMode, 'kit', `${id}/${name} 必須是真 Kit`);
+    assert.ok((skill?.kit || []).length, `${id}/${name} 要有 Kit 條目`);
+  }
+  const newElfSouls: Record<string, string> = { '5058':'5058', '5059':'5059', '5060':'5060', '5061':'5061', '幻世·海瑟薇':'5058', '夢境之神.赫爾墨斯':'5059', '啟靈元神':'5060', '薇爾詩':'5061' };
+  for (const [key, id] of Object.entries(newElfSouls)) {
+    assert.ok(!baseline.souls.includes(key), `新精靈魂印別名不得覆蓋原基準入口：${key}`);
+    assert.ok(actual.souls.includes(key), `新精靈魂印別名應存在：${key}`);
+    assert.equal(DEFAULT_ELVES.find((e: any) => String(e.id) === id)?.soulMark?.effectMode, 'kit', `${id} 魂印必須是真 Kit`);
+  }
+  const newElfAfterHit = ['向未來祈願','滅跡','真神信仰','神遊·眾生歸渺'];
+  const newElfInvalid = ['創世殘卷','樂園初誕','滌罪','王.夢蝕神律'];
+  for (const name of newElfAfterHit) assert.ok(!baseline.afterHit.includes(name) && actual.afterHit.includes(name), `新精靈命中後入口：${name}`);
+  for (const name of newElfInvalid) assert.ok(!baseline.invalid.includes(name) && actual.invalid.includes(name), `新精靈無效入口：${name}`);
+  assert.deepEqual(actual,{
+    ...baseline,
+    skills:[...dropMigratedSkills(baseline.skills),...Object.keys(bridges),...Object.keys(newElfSkills)].sort(),
+    afterHit:[...dropMigrated(baseline.afterHit),...newElfAfterHit].sort(),
+    invalid:[...dropMigrated(baseline.invalid),...newElfInvalid].sort(),
+    souls:[...baseline.souls.filter((k:string)=>!migratedSouls.has(k)),...Object.keys(soulBridges),...Object.keys(soulRenames),...Object.keys(newElfSouls)].sort(),
+  },'除指定Kit遷移、指定橋接與搬移後新增的精靈外，原註冊表所有入口必須保持');
   const expected: Record<string, any> = {};
   for (const [, mod] of Object.entries(ELF_REGISTRY_MODULES).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) {
     for (const [name, value] of Object.entries(mod as object)) if (name.endsWith('_SKILLS')) Object.assign(expected, value);

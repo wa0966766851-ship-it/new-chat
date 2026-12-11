@@ -41,6 +41,8 @@ const TOKEN = new RegExp(String.raw`(\d+(?:\.\d+)?\s*點)|(${RATIO})`, 'g');
 // 「傷害詞前面緊接這些字」或「後面緊接這些字」＝只是提到種類，沒有給數量。
 const MENTION_BEFORE = /(?:(?:免疫|無視|受到|遭受|所受|受|造成)(?:的)?|[、／/與和及或]|^)$/;
 const MENTION_AFTER = /^(?:[、與和及或]|減半|翻倍|提升|提高|降低|減少|增加|轉化|轉為|不超過|無法|若|則|後|時|減免|形式|限制|上限|減傷)/;
+/** 指代前文已述數量的傷害詞（「此百分比傷害低於300」「該百分比傷害」「上述固定傷害」）：不重複要求比例。 */
+const REFERENCE_BEFORE = /(?:此|該|上述|前述|同|本次|當次)(?:個)?$/;
 const NOUN = /(?:([一-鿿.·・]{1,8})系(技能|直接)?傷害)|固定傷害|百分比傷害|(?<!非)真實傷害|攻擊傷害/g;
 
 /** 取出一段文字中所有「X傷害」詞並分類（順序＝文字順序）。 */
@@ -51,7 +53,8 @@ export function extractDamagePhrases(text: string): DamagePhrase[] {
     const clauseStart = Math.max(text.lastIndexOf('，', index - 1), text.lastIndexOf('；', index - 1), text.lastIndexOf('。', index - 1), text.lastIndexOf('\n', index - 1)) + 1;
     const sentenceStart = Math.max(text.lastIndexOf('；', index - 1), text.lastIndexOf('。', index - 1), text.lastIndexOf('\n', index - 1)) + 1;
     const window = text.slice(clauseStart, index).slice(-28), sentenceBefore = text.slice(sentenceStart, index);
-    const mention = MENTION_BEFORE.test(window.replace(/\s+$/, '')) || MENTION_AFTER.test(after);
+    const mention = MENTION_BEFORE.test(window.replace(/\s+$/, '')) || MENTION_AFTER.test(after)
+      || REFERENCE_BEFORE.test(window.replace(/\s+$/, ''));
     const amount: DamagePhrase['amount'] = NUMBER_POINTS.test(window) ? 'number'
       : DERIVED_TAIL.test(window) ? 'derived'
       : RATIO_TAIL.test(window) ? 'ratio' : 'none';

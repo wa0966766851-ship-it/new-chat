@@ -1,3 +1,4 @@
+import {battleLockedSkill} from '../battle/skillTypeOverride';
 import {scaleDamageByPowerOfTwo} from "../battle/damageBinaryScale";
 import {skillDisplayType} from '../utils/skillPresentation';
 import { passSkill, isPassSkill, readPassMode } from '../battle/passAction';
@@ -2935,8 +2936,8 @@ case 'switch': {
       if (f1 > 0) p2SpeedStage = Math.min(p2SpeedStage, -f1);
       if (f2 > 0) p1SpeedStage = Math.min(p1SpeedStage, -f2);
       // 無視對手能力上升：對手速度提升視為0（未暝之夜等）。
-      if (resourceIgnoresOppUp(cur.p1, cur.p1Marks || [])) p2SpeedStage = Math.min(p2SpeedStage, 0);
-      if (resourceIgnoresOppUp(cur.p2, cur.p2Marks || [])) p1SpeedStage = Math.min(p1SpeedStage, 0);
+      if (resourceIgnoresOppUp(cur.p1, cur.p1Marks || []) || readSkillProperty(p1Skill,'ignore_opponent_speed_up',getBattleEventContext('p1',true,0))===true) p2SpeedStage = Math.min(p2SpeedStage, 0);
+      if (resourceIgnoresOppUp(cur.p2, cur.p2Marks || []) || readSkillProperty(p2Skill,'ignore_opponent_speed_up',getBattleEventContext('p2',true,0))===true) p1SpeedStage = Math.min(p1SpeedStage, 0);
       // 能力視圖規則（趙雲）：自身速度提升等級額外視為對手速度下降。
       { const d1 = viewedOppExtraDown(cur.p1, 'speed'), d2 = viewedOppExtraDown(cur.p2, 'speed');
         if (d1 > 0) p2SpeedStage = Math.max(-6, p2SpeedStage - d1);
@@ -3174,7 +3175,7 @@ case 'switch': {
       const actorHidden = hiddenFromViewer(actor, s, battleMode === 'PVP' ? 'PVP' : 'PVE');
       let displayName = actorHidden ? "未知精靈" : actor.name;
       let displaySkill = actorHidden ? "未知技能" : skill.name;
-      let activeSkill = skill;
+      let activeSkill = battleLockedSkill(actor,skill);
       resolutionSkillRef.current={side:s,actionId:actionSerialRef.current,read:()=>activeSkill};
 
       const actorStatuses = getEffectiveStatuses(syncStateRef.current[s] ?? actor);
@@ -3551,6 +3552,7 @@ case 'switch': {
       // 再進入無效判定（未命中／技能無效／使用失敗是同一類結果）。
       getBattleEventContext(s, true, mIdx).setPlayerState('blkActedThisRound', s);
       pushEffect({ type: 'log', side: s, data: { text: `【${displayName}】使用了【${displaySkill}】！`, type: s, sourceCode: `src/effects/${actor.name}Registry.ts:${activeSkill.name}` } });
+      activeSkill = battleLockedSkill(syncStateRef.current[s],activeSkill);
       const animCategoryPre = activeSkill.category === "屬性" ? "property" : activeSkill.category === "物理" ? "physical" : "special";
       if (!replaying) pushEffect({ type: 'animation', side: s, data: { anim: { side: s, category: animCategoryPre, skillName: activeSkill.name, skillType: skillDisplayType(activeSkill), targetSide: s === "p1" ? "p2" : "p1", isFifthSkill: !!activeSkill.isFifthSkill }, duration: 400 } });
 
@@ -3689,7 +3691,7 @@ case 'switch': {
       const damageCtx = getBattleEventContext(s, true, mIdx);
       // 強制命中重算：命中效果已補執行；威力／增傷類命中效果在傷害公式中照常生效。
       (damageCtx as any).additionalEffectsEnabled = !addEffectsInvalid || retryForced;
-      activeSkill = transformSkillBeforeDamage(damageCtx, activeSkill);
+      activeSkill = battleLockedSkill(syncStateRef.current[s],transformSkillBeforeDamage(damageCtx, activeSkill));
       (ctx as any).skill = activeSkill;
       
       let mainDamageDealt = 0;

@@ -11,7 +11,7 @@
 * 九、王·天極九隕：不出現微弱、消除回合類效果成功麻痺、無回合類效果時臨時體力上限、必定致命。
 * 十、麻痺 gate（#1）：嘗試附加麻痺即擋下回合淨化；附加機率 0% 的嘗試不派發、不擋淨化（原文「或附加機率為0%」）。
 * 十一、鳴鑾之罰兩回合（#4）：持有者受致死傷害，當回合與下回合回復歸零、百分比傷害 +30%；格勞瑞自身回復不受影響。
-* 十二、斥空奔雷無視對手速度提升（#5）：有狂怒之雷時所有招式皆無視對手速度提升（已知偏差，見實作註解）。
+* 十二、斥空奔雷無視對手速度提升（#5）：只有選用斥空奔雷才無視對手速度提升，其他招式不繼承。
 * 十三、亂雷狂怒 7 倍（#7）：下次攻擊未造成攻擊傷害時 7 倍重算（無效／未命中走哈莫重算；命中被護盾吃到 0 走事後補傷害）；傷害須源於自身。
 * 十四、斥空奔雷延遲恢復（#6）：命中當下快照 40%（低血 80%），回合結束才恢復；命中後被打到½以下仍按命中當下判定，不重算；對手下場照樣恢復。
 * 十五、王·天極九隕逐層觸發（#9(a)）：雷 3／罰 2 → 罰觸發 2 次（基礎 1＋逐層 1）；雷 1 → 只觸發 1 次。
@@ -81,10 +81,9 @@ dmg.push(1e9 - r[1].opp.currentHp);
 }
 for (let m = 1; m <= 6; m++) {
 // m=6 時達 6 層，同時獲得狂暴與雷解；雷解於攻擊傷害後附加 60% 真實傷害（總倍率 ×1.3）。
-// 2026-12-04 起本系加成(STAB)改為「技能每一項屬性都須屬自身系別」；m=6 時精靈因 6 層轉為電系，
-// 技能仍為「電.戰鬥」，其中戰鬥不屬自身系別 → 無 1.5× STAB，基礎傷害 26→18（比值 18/26）。
-// 故 m=6 總倍率 = 1.3 × (18/26) = 0.9（原 3994 分支用舊「任一相同即加成」規則才有 1.3）。
-const extra = m === 6 ? 0.9 : 1;
+// 六層將本體及技能永久鎖為電系，仍滿足每項技能屬性均屬自身系別的STAB規則。
+// 基礎傷害維持26，故只另外計入雷解真傷後的總倍率1.3。
+const extra = m === 6 ? 1.3 : 1;
 assert.equal(dmg[m - 1], dmg[0] * FACT[m - 1] * extra, `${side} ${mode === 'first'? '先手': '致命'}階乘 m=${m} 應為 ${FACT[m - 1]} 倍：實測 ${dmg[m - 1]} vs 基準 ${dmg[0]}`);
 }
 checks++;
@@ -292,7 +291,7 @@ g.calculatedStats.speed = 400;
 const opp = h.unit('敵' + side, 1e9, [probe('對手探針', { priority: 3 }), h.wait()], { speed: 300, statStages: { speed: 6 } });
 const r = await h.play(side, { self: g, opp }, 1);
 const idx = (n: string) => r[0].logs.findIndex((l: string) => l.includes(n) && l.includes('使用了'));
-assert.ok(idx('暴亂·格勞瑞') >= 0 && idx('暴亂·格勞瑞') < idx('敵' + side), `${side} 已知偏差：有雷時格勞瑞所有招式皆無視對手速度提升（不只斥空奔雷）：` + r[0].logs.join('｜'));
+assert.ok(idx('暴亂·格勞瑞') >= 0 && idx('敵' + side) < idx('暴亂·格勞瑞'), `${side} 其他招式不繼承斥空奔雷的速度忽略：` + r[0].logs.join('｜'));
 checks++;
 }
 {
@@ -594,6 +593,10 @@ checks++;
   if (markCount(r[0].state, side, 'glFury', g.battleId) !== 6) throw new Error(`#2 T1：雷應為 6 層，實為 ${markCount(r[0].state, side, 'glFury', g.battleId)}`);
   if (r[0].self.type !== '電.戰鬥') throw new Error(`#2 T1：未滿 6 層前屬性應仍為電.戰鬥，實為 ${r[0].self.type}`);
   if (r[1].self.type !== '電') throw new Error(`#2 T2：6 層後回合開始應轉為電系，實為 ${r[1].self.type}`);
+  assert.ok(r[3].self.skills.every((s:any)=>s.type==='電'),'回場後所有技能亦保持電系');
+  const {resetElfStateForBattle}=await h.server.ssrLoadModule('/src/utils/statCalculator.ts');
+  const fresh=resetElfStateForBattle(r[3].self);assert.equal(fresh.typeLockedForBattle,undefined);assert.equal(fresh.skillTypeLockedForBattle,undefined);
+  assert.deepEqual(fresh.skills.map((s:any)=>s.type),g.skills.map((s:any)=>s.type),'新戰鬥恢復技能原始系別');
   if (r[3].self.type !== '電') throw new Error(`#2/#3 T4：下場再回來仍應為電系，實為 ${r[3].self.type}`);
   if (r[4].self.type !== '電') throw new Error(`#2/#3 T5：攻擊後仍應為電系，實為 ${r[4].self.type}`);
   if (markCount(r[4].state, side, 'glFury', g.battleId) !== 6) throw new Error(`#2/#3 T5：攻擊後雷應仍為 6 層，實為 ${markCount(r[4].state, side, 'glFury', g.battleId)}`);

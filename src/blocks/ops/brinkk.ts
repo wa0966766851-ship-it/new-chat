@@ -19,7 +19,7 @@ export function extraElfSoulMarkByName(name: string): any | undefined { return E
 
 /**
  * 克塔亞特（5007 濁的額外精靈）自身條款——定義在 op 同模組，避免模組載入順序問題（DSH 20261020）。
- * node 對應引擎廣播：ally_entered（隊友出戰）、battle_phase_end、self_fatal。
+ * node 對應引擎廣播：ally_entered（隊友出戰）、battle_node、self_fatal、battle_end。
  * 己方＝克塔亞特所在陣營（使用者裁定 2026-10-18），故漸凍施加對象為 opp 視角。
  */
 export const CTHYAAT_SELF_KIT: any[] = [
@@ -29,6 +29,8 @@ export const CTHYAAT_SELF_KIT: any[] = [
       { cond:[{c:'entered_not_owner',p:{includeOwner:true}}], acts: [{ op: 'status', p: { side: 'self', status: '漸凍', turns: 1, chance: 100 } }] },
       { chain:'fail', acts:[{op:'dmg_mod_turns',p:{side:'self',dir:'out_reduce',kind:'非真實',reduce:0.5,turns:3,countDamageType:'true'}}]},
     ] } } },
+  // 原文「己方精靈任意戰鬥階段節點結算時自身額外汲取己方在場精靈當前體力¼」。
+  // 使用者 2026-12-12 裁定：任意戰鬥階段節點＝官方每個節點（1.1–6.6）都結算一次。
   { codeId: 'effect_sequence', source: 'soulmark', role: 'innate', node: 'battle_node', order: 1,
     customText: '克塔亞特：己方精靈任意戰鬥階段節點結算時自身額外汲取己方在場精靈當前體力¼',
     params: { clause: { raw: '克塔亞特：己方精靈任意戰鬥階段節點結算時自身額外汲取己方在場精靈當前體力¼', trig: 'battle_node', parsed: true, body: [
@@ -185,17 +187,23 @@ export function brinkkOperations(helpers: { liveElf: (ctx: BattleEventContext, s
       return true;
     },
     // 「己方」＝克塔亞特（額外精靈）所在的那一方，不是魂印持有者方。
+    // 原文（elf_source_files/elf_files/5007_混濁海妖布林克克.txt「克塔亞特：」段）：
+    // 「己方精靈任意戰鬥階段節點結算時自身額外汲取己方在場精靈當前體力¼」。
+    // 使用者 2026-12-12 裁定：任意戰鬥階段節點＝官方每個節點（1.1–6.6）都結算一次。
+    // 汲取對象是「己方在場精靈」，不是持有者自己；helpers.liveElf 在 ctx.self 為持有者時會解析成持有者，
+    // 故這裡明確取 activeP1／activeP2 對應的那一隻。
     extra_elf_heal_owner: (ctx: BattleEventContext, p: any): boolean => {
-      // 己方＝額外精靈所在方（DSH 20261020：side 依發起者視角）。
       const ownerSide: S = p.side === 'self' ? ctx.actor : ctx.targetSide;
-      const active = helpers.liveElf(ctx, ownerSide);
-      if (!active) return false;
+      const team = ((ctx as any).getFullTeam?.(ownerSide) || []) as any[];
+      const fieldElf = ownerSide === 'p1' ? (ctx as any).activeP1 : (ctx as any).activeP2;
+      const fieldId = idOf(fieldElf);
+      const active = (fieldId && team.find((e: any) => idOf(e) === fieldId)) || fieldElf;
+      if (!active || active.isExtra) return false;
       // 規格：汲取量＝計算當下的當前體力（非最大體力、非節點開始快照）。
       const amount = Math.floor((Number(active.currentHp) || 0) * p.ratio);
       if (amount <= 0) return false;
       (ctx as any).adjustHp?.(ownerSide, -amount);
       // 「自身額外汲取」：吸取量回填給發起的額外精靈。
-      const team = ((ctx as any).getFullTeam?.(ownerSide) || []) as any[];
       const extraSelf = team.find((e: any) => e.isExtra && (ctx.self?.battleId === e.battleId || ctx.self?.id === e.id));
       if (extraSelf) (ctx as any).updateElf?.(ownerSide, { id: extraSelf.id, currentHp: Math.min(extraSelf.maxHp, (Number(extraSelf.currentHp) || 0) + amount) });
       return true;

@@ -662,8 +662,10 @@ export const OPS: Record<string, OpFn> = {
     const n=elf.typePeeled?0:String(elf.type||'').split(/[.·・]/).filter((t:string)=>t&&t!=='普通'&&t!=='無屬性').length;(st as any).peeledTypes=n;st.lastAmount=n;if(!n)return false;ctx.updateElf(side,{type:'普通',typePeeled:true,originalType:elf.originalType||elf.type,typeChangedUntilSwitch:true} as any);return true;},
   change_type:(ctx,p)=>{
     const side=sideOf(ctx,p.side),elf=liveElf(ctx,side);
+    if(elf.typeLockedForBattle)return false;
     // 本場永久鎖定：下場不還原、不可再被剝離／變化；需仍有 originalType 供顯示追溯。
-    if(p.permanentBattle){ctx.updateElf(side,{type:p.type,originalType:elf.originalType||elf.type,typeChangedUntilSwitch:false,typePeeled:false,typeLockedForBattle:true} as any);return true;}
+    if(p.permanentBattle){ctx.updateElf(side,{type:p.type,originalType:elf.originalType||elf.type,typeChangedUntilSwitch:false,typePeeled:false,typeLockedForBattle:true,
+      ...(p.affectSkills?{skillTypeLockedForBattle:p.type,skills:elf.skills.map((s:any)=>({...s,typeBeforeBattleLock:s.typeBeforeBattleLock||s.type,type:p.type})),...(elf.skillPool?{skillPool:elf.skillPool.map((s:any)=>({...s,typeBeforeBattleLock:s.typeBeforeBattleLock||s.type,type:p.type}))}:{})}:{})} as any);return true;}
     if((elf as any).typeLockedForBattle)return false;
     ctx.updateElf(side,{type:p.type,originalType:elf.originalType||elf.type,typeChangedUntilSwitch:true} as any);
     return true;
@@ -1223,7 +1225,7 @@ export const OPS: Record<string, OpFn> = {
     if(!amount)return false;
     const serial=(Number(ctx.getPlayerState('blkSnapshotSerial'))||0)+1;
     ctx.setPlayerState('blkSnapshotSerial',serial);
-    const side=p.side??ctx.actor;
+    const side=p.side==='opp'?ctx.targetSide:ctx.actor;
     const body=p.kind==='heal'?[{acts:[{op:'heal_flat',p:{amount},label:p.label||'快照延遲恢復'}]}]:[{acts:[{op:'dmg',p:{side:'self',flat:amount,type:p.type||'百分比'},label:p.label||'快照延遲傷害'}]}];
     addBlockTimer(ctx,side,p.label||'快照延遲',1,'uses',{
       trig:p.trig,consumeOnFire:true,body,
