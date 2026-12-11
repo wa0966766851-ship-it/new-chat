@@ -71,6 +71,10 @@ export const GLAURUI_SOUL_KIT=[
   soul('王·天極九隕必定致命時記下致命旗標','self_attack',[{cond:[c('skill_slot',{index:4})],acts:[a('flag_set',{key:'glWillCrit',value:true,thisRound:true})]}],9),
   // 實際致命旗標：供吸取翻倍分支使用（attack_hit 事件資料無 isCrit，以 blkLastCrit 判讀）。
   soul('攻擊打出致命一擊時記下致命旗標','attack_hit',[{cond:[c('player_state',{key:'blkLastCrit',equals:true})],acts:[a('flag_set',{key:'glCritHit',value:true,thisRound:true})]}],10),
+  // NEEDS（2026-12-11）：鳴鑾之罰持有者受致命傷害的「當回合與下回合：回復降低 100%（歸零）、
+  // 百分比傷害 +30%」。使用者已裁定「降低 100%」= 歸零。曾試以 attack_hit + heal_reduce_turns
+  // + dmg_mod_turns 實作，但該 op 作用於 ctx.targetSide 在此事件下錯套持有者自身、破壞既有
+  // 技能回復；需先用單獨隔離測試確認事件主體與作用域後再接，故暫不啟用，保留此 NEEDS。
   // 體力增傷：雙方當前體力每有最大體力的 1%，當回合技能傷害額外提升 2%。
   soul('自身使用攻擊技能時雙方在場精靈當前體力每有最大體力的1%則技能傷害額外提升2%','outgoing_attack',[
     act(a('hp_percent_sum',{basis:'current'}),a('boost',{mult:1,perLastAmount:0.02,kind:'攻擊'})),
