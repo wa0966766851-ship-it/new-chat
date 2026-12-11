@@ -1,6 +1,6 @@
 // P1 (revised 2026-11-11): Op catalog with ACTION / CONDITION separation.
 // Pure data: NO runtime dispatch changes. Authoritative sources:
-//   SEQUENCE_ACTION_FIELDS (574) and SEQUENCE_CONDITION_FIELDS (101) from sequenceContract.ts.
+//   SEQUENCE_ACTION_FIELDS (672) and SEQUENCE_CONDITION_FIELDS (111) from sequenceContract.ts.
 // Format: FAMILY-### for actions, Q-### for conditions. Variants stay as params.
 // Backward compatible: all 184 previously-issued action codes are unchanged.
 // See docs/op-code-system.md and docs/op-code-unindexed.md.
@@ -286,6 +286,7 @@ export const OP_CATALOG: Record<string, OpEntry> = {
   "hp_gate_clear": { op:"hp_gate_clear", code:"H-058", family:"H", familyLabel:"體力", kind:"action", declaredIn:["action"] },
   "hp_gate_snapshot": { op:"hp_gate_snapshot", code:"H-059", family:"H", familyLabel:"體力", kind:"action", declaredIn:["action"] },
   "hp_match": { op:"hp_match", code:"H-060", family:"H", familyLabel:"體力", kind:"action", declaredIn:["action"] },
+  "hp_percent_sum": { op:"hp_percent_sum", code:"H-080", family:"H", familyLabel:"體力", kind:"action", declaredIn:["action"] },
   "hp_ratio": { op:"hp_ratio", code:"H-023", family:"H", familyLabel:"體力", kind:"condition", deprecatedCode:"H-023", declaredIn:["condition"] },
   "hp_set": { op:"hp_set", code:"H-024", family:"H", familyLabel:"體力", kind:"action", declaredIn:["action"] },
   "hp_steps": { op:"hp_steps", code:"H-061", family:"H", familyLabel:"體力", kind:"action", declaredIn:["action"] },
@@ -881,6 +882,8 @@ export const CONDITION_CATALOG: Record<string, {code:string; op:string}> = {
   "name_has": { code:"Q-108", op:"name_has" },
   "pp_below_either": { code:"Q-109", op:"pp_below_either" },
   "opp_selected_sure": { code:"Q-110", op:"opp_selected_sure" },
+  "max_hp_cmp": { code:"Q-111", op:"max_hp_cmp" },
+  "type_matchup_cmp": { code:"Q-112", op:"type_matchup_cmp" },
 };
 
 export const OP_CODES = Object.values(OP_CATALOG).filter(e=>e.kind!=="deprecatedCondition").map(e=>e.code);
