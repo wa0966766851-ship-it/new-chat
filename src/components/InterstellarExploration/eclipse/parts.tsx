@@ -22,7 +22,7 @@ export function useEclRootRef() {
   }, []);
 }
 
-/** 蝕月：黑影從右側吞沒金色月盤，蝕度 0–100+ */
+/** 蝕日：黑影從右側吞沒金色恆星盤，蝕度 0–100+（回廊深處的太陽正被啃掉） */
 export function EclipseMoon({ value, size = 44 }: { value: number; size?: number }) {
   const v = Math.max(0, Math.min(100, value));
   const offset = 2 - (v / 100) * 2; // 1 → 完全遮蔽
@@ -64,7 +64,7 @@ export const RelicSigil: React.FC<{ id: string; size?: "sm" | "md" | "lg"; showN
 };
 
 /** 遺物圖示來源（依序嘗試）：官方道具圖 public/eclipse/relic → SeerAPI 抓取圖 public/seerapi/relic（由另一代理補圖）→ 單字徽記 */
-export const relicImageSources = (id: string): string[] => [`/eclipse/relic/${id}.webp`, `/seerapi/relic/${id}.png`];
+export const relicImageSources = (id: string): string[] => [...(RELIC_BY_ID[id]?.image ? [RELIC_BY_ID[id].image!] : []), `/eclipse/relic/${id}.webp`, `/seerapi/relic/${id}.png`];
 /** 遺物圖示：官方道具圖置於六角徽框中，缺圖時依序退回備用來源與單字徽記 */
 export function RelicIcon({ id, rarity, glyph, dim, fontSize }: { id: string; rarity: string; glyph: string; dim: string; fontSize?: string }) {
   const srcs = relicImageSources(id);
@@ -80,7 +80,7 @@ export function RelicIcon({ id, rarity, glyph, dim, fontSize }: { id: string; ra
 /** SeerAPI 精靈全身圖作為 NPC 立繪 */
 export function NpcArt({ id, className = "" }: { id: number; className?: string }) {
   const [ok, setOk] = React.useState(true);
-  if (!ok) return <div className={`grid place-items-center text-6xl ecl-gilt ${className}`}>☾</div>;
+  if (!ok) return <div className={`grid place-items-center text-6xl ecl-gilt ${className}`}>☉</div>;
   return <img src={`/seer/body/${id}.png`} alt="" className={`ecl-npc object-contain ${className}`} onError={() => setOk(false)} draggable={false} />;
 }
 
@@ -137,12 +137,12 @@ export function TeamStrip({ team, max, onPick, highlight }: { team: Elf[]; max: 
   );
 }
 
-export function Ornament({ className = "" }: { className?: string }) {
+export function Ornament({ className = "",color='#d9b45a' }: { className?: string;color?:string }) {
   return (
     <svg viewBox="0 0 200 12" className={`w-48 h-3 ${className}`} aria-hidden>
-      <path d="M0 6 H80 M120 6 H200" stroke="#d9b45a" strokeWidth=".8" opacity=".6" />
-      <path d="M100 0 L106 6 L100 12 L94 6 Z" fill="#d9b45a" />
-      <circle cx="86" cy="6" r="1.6" fill="#d9b45a" /><circle cx="114" cy="6" r="1.6" fill="#d9b45a" />
+      <path d="M0 6 H80 M120 6 H200" stroke={color} strokeWidth=".8" opacity=".6" />
+      <path d="M100 0 L106 6 L100 12 L94 6 Z" fill={color} />
+      <circle cx="86" cy="6" r="1.6" fill={color} /><circle cx="114" cy="6" r="1.6" fill={color} />
     </svg>
   );
 }

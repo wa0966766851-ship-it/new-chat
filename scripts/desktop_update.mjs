@@ -6,22 +6,28 @@ import net from 'node:net';
 import {activateRelease} from './desktop_release.mjs';
 import {acquireDesktopUpdateLock} from './desktop_update_lock.mjs';
 import {buildSync} from 'esbuild';
+import {assertStartupProof} from './desktop_startup_proof.mjs';
 const root=process.cwd(),home=path.join(root,'.desktop-releases');
 fs.mkdirSync(home,{recursive:true});
 // 2026-11-14：--quick＝啟動器自動更新用（型別檢查＋建置＋前後端實測，略過回歸測試組）；完整驗收仍用不帶參數的 desktop:update。
 const quick=process.argv.includes('--quick');
+// 明確要求只用後端時，以正式包稽核及DOM流程驗證替代原生瀏覽器，不啟動任何桌面視窗。
+const backendOnly=process.argv.includes('--backend-only');
 const releaseUpdateLock = await acquireDesktopUpdateLock(home);
 function run(cmd,args){const r=spawnSync(process.execPath,[cmd,...args],{cwd:root,stdio:'inherit',windowsHide:true});if(r.status!==0)throw Error(`更新停止：${cmd}`);}
 async function smoke(dir,buildId){
  const probe=net.createServer();await new Promise((ok,no)=>{probe.once('error',no);probe.listen(0,'127.0.0.1',ok);});
  const port=probe.address().port;await new Promise(ok=>probe.close(ok));
- const child=spawn(process.execPath,[path.join(dir,'server.cjs')],{cwd:root,windowsHide:true,stdio:['ignore','pipe','pipe'],env:{...process.env,NODE_ENV:'production',PORT:String(port),SEER_HOST:'127.0.0.1',SEER_DIST_DIR:dir,SEER_RELEASE_ID:buildId}});
+ const child=spawn(process.execPath,[path.join(dir,'server.cjs')],{cwd:root,windowsHide:true,stdio:['ignore','pipe','pipe','ipc'],env:{...process.env,NODE_ENV:'production',PORT:String(port),SEER_HOST:'127.0.0.1',SEER_DIST_DIR:dir,SEER_RELEASE_ID:buildId,SEER_VERIFY_STARTUP:'1'}});
+ let proof,proofError,networkDenied=false;child.on('message',m=>{if(m.type==='seer-startup-proof')proof=m;else if(m.type==='seer-startup-proof-error')proofError=m.message;});
  let output='';for(const pipe of [child.stdout,child.stderr])pipe.on('data',d=>{output=(output+d).slice(-4000);});
  let spawnError;child.once('error',e=>{spawnError=e;});
  try{
   const url=`http://127.0.0.1:${port}`;
   for(let n=0;n<120;n++){
    if(spawnError||child.exitCode!==null)throw Error('桌面後端無法啟動：'+(spawnError||output));
+   if(proofError)throw Error('後端啟動證明失敗：'+proofError);
+   if(networkDenied&&proof){assertStartupProof(proof,{pid:child.pid,root,dir,buildId});console.log('本機TCP權限受限(EACCES)，實際後端listen與正式產物改由IPC核對通過。');return 'ipc';}
    try{
     const r=await fetch(url+'/api/launcher/identity',{signal:AbortSignal.timeout(1000)});
     if(r.ok){const identity=await r.json();
@@ -29,9 +35,9 @@ async function smoke(dir,buildId){
      const version=await (await fetch(url+'/version.json')).json();
      const html=await (await fetch(url)).text();
      if(version.buildId!==buildId||!html.includes('/assets/')||html.includes('/@vite/client'))throw Error('前後端產物不一致');
-     return;
+     return 'http';
     }
-   }catch(e){if(!['TypeError','TimeoutError'].includes(e.name))throw e;}
+   }catch(e){if(backendOnly&&e.cause?.code==='EACCES'){networkDenied=true;}else if(!['TypeError','TimeoutError'].includes(e.name))throw e;}
    await new Promise(ok=>setTimeout(ok,250));
   }
   throw Error('桌面後端啟動逾時：'+output);
@@ -47,7 +53,8 @@ function fingerprint(){
  return h.digest('hex');
 }
 try{
- run('node_modules/tsx/dist/cli.mjs',['scripts/pack_reviewed_kits.ts']);
+ // 與網站建置共用完整資料準備，避免桌面漏更能力索引、百科或官方查詢資料。
+ run('scripts/with_tmp.mjs',['npm','run','data:kit-pack']);
  let source=fingerprint();
  run('node_modules/typescript/bin/tsc',['--noEmit']);
  if(!quick){
@@ -89,9 +96,15 @@ try{
  }
  for(const f of ['index.html','server.cjs','version.json'])if(!fs.statSync(path.join(dir,f)).size)throw Error(`產物不完整：${f}`);
  const version=JSON.parse(fs.readFileSync(path.join(dir,'version.json'),'utf8'));
- await smoke(dir,version.buildId);
+ const startupTransport=await smoke(dir,version.buildId);
+ // HTTP 200 不代表遊戲可啟動：用隔離的瀏覽器與存檔驗證正式首頁，攔截分塊循環等執行期錯誤。
+ if(backendOnly){
+  for(const file of ['tests/homepageLoading.semantic.test.ts','tests/inscriptionAppearancePicker.ui.test.tsx','tests/nativeTrainingParity.semantic.test.ts'])run('node_modules/tsx/dist/cli.mjs',[file]);
+  run('node_modules/tsx/dist/cli.mjs',['scripts/audit_bundle.ts',dir]);
+ }else run('tests/desktopBoot.browser.test.mjs',[dir,'--training']);
  if(fingerprint()!==source)throw Error('服務驗證期間來源有變更，本次產物不切換。');
- fs.writeFileSync(path.join(dir,'completion.json'),JSON.stringify({source,version,checks:quick?'types, HTTP frontend/backend identity (quick)':'types, rey, facing, saved definitions, skins, HTTP frontend/backend identity',completedAt:new Date().toISOString()}));
+ const checks=['types',`${startupTransport.toUpperCase()} frontend/backend identity`,...(quick?[]:['rey','facing','saved definitions','skins']),...(backendOnly?['DOM homepage loading','DOM inscription picker','training parity','production bundle budget and cycles']:['browser homepage boot','browser training'])];
+ fs.writeFileSync(path.join(dir,'completion.json'),JSON.stringify({source,version,checks:checks.join(', '),startupTransport,validationMode:backendOnly?'backend-and-dom':'native-browser',completedAt:new Date().toISOString()}));
  activateRelease(home,id);
  console.log('桌面完成版本已就緒。結束目前戰鬥並關閉舊視窗後，使用原桌面捷徑開啟。');
 }finally{await releaseUpdateLock();}

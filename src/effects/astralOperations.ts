@@ -1,3 +1,5 @@
+import {multiplyDamageReduction} from '../battle/damageReduction';
+import { repeatAgainst } from '../battle/repeatSettlement';
 // 星核系（5032/5033/5034）專用積木操作：鄰位/隔位/首位/末位選取、PP 上限偏移、
 // 鄰位 PP 竊取、選取者傷害/恢復、幻化接線、通用條件性額外行動容器。
 // 獨立檔案：只透過 helpers 注入依賴，runtime/contract 僅 import 展開（協作分工 20261015）。
@@ -12,6 +14,11 @@ import { startIllusion, endIllusion, correspondingInitialElf } from '../battle/i
 import { STAR_STATUSES } from './newElfOperations';
 import { getTypeMatchup } from '../utils/statCalculator';
 import { skillSlot } from '../battle/skillSlot';
+import { combineSettlementCallbacks } from '../battle/settlementReceipt';
+import { bypassesAttackDefense } from '../battle/attackDefense';
+import { reportFatalResult } from '../battle/fatalHold';
+import { pickByRelation } from './rosterRelation';
+import { banishedTargetsFromRegistry } from '../battle/actionRestrictions';
 
 type Side = 'p1' | 'p2';
 const identity = (elf: any) => String(elf?.battleId || elf?.id || '');
@@ -25,37 +32,205 @@ export function astralOperations(helpers: {
   const selected = (ctx: BattleEventContext, st: RunState) =>
     st.selectedElf && ctx.getFullTeam(st.selectedElf.side).find(e => identity(e) === st.selectedElf!.id);
 
-  /** relation 選取：以 anchor（默認該側在場者）為參照取鄰位/隔位/首位/末位。 */
-  const pickByRelation = (ctx: BattleEventContext, side: Side, p: any): any[] => {
-    const team = ctx.getFullTeam(side).filter((e: any) => !e.isVanished && !e.isExtra);
-    if (p.relation === 'first') return team.length ? [team[0]] : [];
-    if (p.relation === 'last') return team.length ? [team[team.length - 1]] : [];
-    const anchorElf = side === 'p1' ? ctx.activeP1 : ctx.activeP2;
-    const anchorId = identity(anchorElf);
-    const idx = team.findIndex(e => identity(e) === anchorId);
-    if (idx === -1) return [];
-    if (p.relation === 'active') return [team[idx]];
-    if (p.relation === 'adjacent') {
-      const out: any[] = [];
-      if (idx > 0) out.push(team[idx - 1]);
-      if (idx < team.length - 1) out.push(team[idx + 1]);
-      return out;
-    }
-    if (p.relation === 'separated') {
-      const out: any[] = [];
-      if (idx > 1) out.push(team[idx - 2]);
-      if (idx < team.length - 2) out.push(team[idx + 2]);
-      return out;
-    }
-    return [];
+  const addSourceMark=(ctx:BattleEventContext,side:Side,holder:any,p:any)=>{
+    const id=identity(holder),old=(ctx.getAllMarks?.(side)||ctx.getMarks(side)).find(m=>m.id===p.id&&m.ownerBattleId===id);
+    const count=Math.min(p.maxCount,(old?.count||0)+1);
+    if(count===(old?.count||0))return false;
+    ctx.setMark({id:p.id,name:p.name,displayChar:p.displayChar,count,maxCount:p.maxCount,unit:'層',source:ctx.self.name,scope:'elf',ownerBattleId:id,persistsOffField:true,clearable:false,description:p.description,effects:{resourceSourceId:identity(ctx.self)}} as any,side);
+    return true;
   };
+  // pickByRelation 已抽出至 ./rosterRelation 共用。
 
   return {
+    // 首次陣亡發給其餘存活成員：每份印記內保存獨立來源快照。
+    attachment_scaled_stat:(ctx:BattleEventContext,p:any)=>{
+      const self=helpers.liveElf(ctx,ctx.actor),count=self.skills.filter(s=>!s.isFifthSkill&&s.battleAttachment?.id.startsWith(p.prefix)&&s.battleAttachment.active).length;
+      const factor=2**count,stats=Object.fromEntries(p.stats.map(k=>[k,p.v*factor]));
+      ctx.applyStatChange(ctx.actor,stats);return true;
+    },
+    mark_step_power:(ctx:BattleEventContext,p:any,st:RunState)=>{
+      const comp=st.event?.data?.powerComp||(ctx as any).powerComp;
+      if(!comp)return false;
+      const mark=(ctx.getMarks(ctx.targetSide)||[]).find(m=>m.id===p.id&&m.ownerBattleId===identity(ctx.target));
+      const n=Math.floor((mark?.count||0)/p.step);
+      if(n<=0)return false;
+      comp.power*=1+n*p.ratio;return true;
+    },
+    skill_attachment_followup:(ctx:BattleEventContext,p:any,st:RunState)=>{
+      const data=(ctx as any).effectEventData||st.event?.data,self=helpers.liveElf(ctx,ctx.actor);
+      if(p.requireHit&&data?.hit!==true)return false;
+      const skill=data?.skill||ctx.skill;
+      const slot=skill?.battleSlot??self.skills.findIndex(s=>s.name===skill?.name);
+      const held=self.skills[slot]?.battleAttachment;
+      if(!held||held.id!==p.prefix+p.index||held.active!==p.active||self.skills[slot]?.isFifthSkill)return false;
+      helpers.run(ctx,p.body,{...st,last:null,lastAmount:0,conditionSnapshots:undefined});return true;
+    },
+    hp_step_snapshot:(ctx:BattleEventContext,p:any)=>{
+      const self=helpers.liveElf(ctx,ctx.actor);
+      ctx.setPlayerState(p.key,{round:ctx.roundNumber,count:Math.min(p.steps,Math.max(0,Math.floor(self.currentHp/self.maxHp*p.steps+1e-9)))});return true;
+    },
+    hp_step_damage_reduce:(ctx:BattleEventContext,p:any,st:RunState)=>{
+      const comp=st.event?.data?.damageComp||(ctx as any).damageComp;
+      if(!comp?.isIncoming||comp.damageCategory==='true')return false;
+      const snap=ctx.getPlayerState(p.key),n=snap?.round===ctx.roundNumber?snap.count:0;
+      for(let i=0;i<p.base+n;i++)multiplyDamageReduction(comp,p.ratio);
+      return true;
+    },
+    hp_step_priority:(ctx:BattleEventContext,p:any,st:RunState)=>{
+      const comp=st.event?.data?.priorityComp||(ctx as any).priorityComp,sk=st.event?.data?.skill||ctx.skill,self=helpers.liveElf(ctx,ctx.actor);
+      const snap=ctx.getPlayerState(p.key);
+      if(!comp||snap?.round!==ctx.roundNumber||!(sk?.category==='屬性'||self.currentHp<self.maxHp*p.allBelow))return false;
+      comp.bonus+=snap.count;return true;
+    },
+    advance_skill_attachments:(ctx:BattleEventContext,p:any,st:RunState)=>{
+      const data=(ctx as any).effectEventData||st.event?.data;
+      if(!data?.active||!(data.hpAfter>=data.maxHp))return false;
+      const self=helpers.liveElf(ctx,ctx.actor);
+      changePp(ctx,ctx.actor,self,s=>Math.min(getMaxPp(s,self),s.pp+p.pp),true,'restore');
+      const skills=helpers.liveElf(ctx,ctx.actor).skills;
+      const slots=skills.map((s,i)=>({s,i})).filter(x=>!x.s.isFifthSkill).slice(0,p.names.length);
+      let next=slots.find(x=>!x.s.battleAttachment?.id.startsWith(p.prefix)),active=false;
+      if(!next){next=slots.find(x=>!x.s.battleAttachment?.active);active=true;}
+      if(!next)return false;
+      const ix=slots.indexOf(next),name=p.names[ix],id=p.prefix+ix;
+      const old=next.s.battleAttachment;
+      const gear={id,active,ppFree:ix===0&&!active,ppUnrestricted:ix===0&&active,previousBadge:old?.id.startsWith(p.prefix)?old.previousBadge:next.s.specialBadge};
+      const desc=String(p.text).split(/\r?\n/).find(l=>l.startsWith(name+':'))?.slice(name.length+1)||'';
+      const patched=skills.map((s,i)=>i===next!.i?{...s,battleAttachment:gear,specialBadge:{id,text:name.slice(-1),icon:p.list[ix],description:name+(active?'（已激活）':'（未激活）')+'\n'+desc,polarity:active?'positive':undefined}}:s);
+      const complete=patched.filter(s=>!s.isFifthSkill&&s.battleAttachment?.id.startsWith(p.prefix)&&s.battleAttachment.active).length===p.names.length;
+      ctx.updateElf(ctx.actor,{skills:patched.map(s=>s.isFifthSkill&&complete?{...s,battleAttachment:{id:p.prefix+'resonance',active:true,ppUnrestricted:true}}:s)} as any);
+      return true;
+    },
+    clear_skill_attachments:(ctx:BattleEventContext,p:any)=>{
+      const self=helpers.liveElf(ctx,ctx.actor);
+      ctx.updateElf(ctx.actor,{skills:self.skills.map(s=>s.battleAttachment?.id.startsWith(p.prefix)?{...s,battleAttachment:undefined,specialBadge:s.specialBadge?.id?.startsWith(p.prefix)?s.battleAttachment.previousBadge:s.specialBadge}:s)} as any);
+      ctx.setPlayerState(p.key,undefined);return true;
+    },
+    complete_attachments_boost:(ctx:BattleEventContext,p:any,st:RunState)=>{
+      const comp=st.event?.data?.damageComp||(ctx as any).damageComp,self=helpers.liveElf(ctx,ctx.actor);
+      if(!comp||comp.isIncoming||comp.damageCategory==='true'||!self.skills.some(s=>s.isFifthSkill&&s.battleAttachment?.id===p.prefix+'resonance'))return false;
+      comp.increasePercent+=p.boost;return true;
+    },
+    equalize_hp_and_mark_loss:(ctx:BattleEventContext,p:any)=>{
+      const target=helpers.liveElf(ctx,ctx.targetSide),loss=Math.max(0,target.maxHp-p.cap);
+      ctx.updateElf(ctx.targetSide,{currentHp:Math.min(p.cap,target.currentHp),maxHp:Math.min(p.cap,target.maxHp)} as any);
+      if(!(loss>0))return false;
+      ctx.setMark({id:p.id,name:p.name,displayChar:p.displayChar,count:loss,unit:'點',description:p.description,scope:'elf',clearable:false,persistsOffField:true,ownerBattleId:identity(target),polarity:'negative',effects:{returningBlood:true,sourceSide:ctx.actor,sourceId:identity(ctx.self)}} as any,ctx.targetSide);
+      return true;
+    },
+    roster_banish_mark:(ctx:BattleEventContext,p:any)=>{
+      const side=ctx.targetSide,field=side==='p1'?ctx.activeP1:ctx.activeP2,own=ctx.actor==='p1'?ctx.activeP1:ctx.activeP2;
+      const old=ctx.getOpponentState('banishedElves')||{},round=ctx.roundNumber??0;
+      const forced=old.forced?.until>=round?old.forced:undefined;
+      const pool=ctx.getFullTeam(side).filter(e=>!e.isExtra&&!e.isVanished&&alive(e)&&identity(e)!==identity(field));
+      const active=identity(own)===identity(ctx.self)&&alive(ctx.self);
+      const liveCount=pool.length+(alive(field)?1:0),roll=()=>ctx.rng?.()??Math.random();
+      const max=liveCount>=p.largeThreshold?p.largeMax:p.smallMax;
+      const n=active?Math.min(pool.length,Math.max(0,liveCount-1),p.min+Math.floor(roll()*(max-p.min+1))):0;
+      const ids:string[]=[];
+      for(let i=0;i<n;i++){const chosen=pool.splice(Math.min(pool.length-1,Math.floor(roll()*pool.length)),1)[0];ids.push(identity(chosen)); addSourceMark(ctx,side,chosen,p);}
+      const all=[...new Set([...ids,...(forced?.ids||[])])];
+      ctx.setOpponentState('banishedElves',all.length?{ids:all,source:p.label,...(forced?{forced}:{})}:undefined);
+      return n>0;
+    },
+    source_mark_active:(ctx:BattleEventContext,p:any)=>{
+      const field=ctx.targetSide==='p1'?ctx.activeP1:ctx.activeP2;
+      return alive(field)&&addSourceMark(ctx,ctx.targetSide,field,p);
+    },
+    source_mark_round_drain:(ctx:BattleEventContext,p:any)=>{
+      const side=ctx.targetSide,holder=side==='p1'?ctx.activeP1:ctx.activeP2,source=ctx.self;
+      const own=ctx.actor==='p1'?ctx.activeP1:ctx.activeP2;
+      if(!alive(holder)||!alive(source))return false;
+      const mark=(ctx.getAllMarks?.(side)||ctx.getMarks(side)).find(m=>m.id===p.id&&m.ownerBattleId===identity(holder)&&(m.effects as any)?.resourceSourceId===identity(source));
+      const count=Math.min(p.ratios.length,mark?.count||0);if(!count)return false;
+      const onField=identity(own)===identity(source),amount=Math.floor(source.maxHp*p.ratios[count-1]);
+      ctx.applyDamageToElf?.(side,identity(holder),amount,'true',{label:mark!.name,onSettled:r=>{if(onField&&r.settledAmount>0)ctx.applyHealToElf?.(ctx.actor,identity(source),r.settledAmount);}});
+      const before=holder.skills.map(s=>s.pp);
+      changePp(ctx,side,holder,s=>Math.max(0,s.pp-count*p.ppPerStack),false,'drain');
+      const current=ctx.getFullTeam(side).find(e=>identity(e)===identity(holder));
+      if(onField&&current)changePp(ctx,ctx.actor,source,(s,i)=>Math.min(getMaxPp(s,source),s.pp+Math.max(0,(before[i]||0)-(current.skills[i]?.pp||0))),true,'restore');
+      return true;
+    },
+    clear_roster_banish:(ctx:BattleEventContext,p:any)=>{
+      const old=ctx.getOpponentState('banishedElves');if(!old||old.source!==p.label)return false;
+      const forced=old.forced?.until>=(ctx.roundNumber??0)+1?old.forced:undefined;
+      ctx.setOpponentState('banishedElves',forced?{ids:forced.ids,source:p.label,forced}:undefined);return true;
+    },
+    roster_ward_grant:(ctx:BattleEventContext,p:any)=>{
+      ctx.setPlayerState('wardStatus:'+p.id,[]);
+      for(const side of ['p1','p2'] as const){
+        const elf=side==='p1'?ctx.activeP1:ctx.activeP2;
+        if(!alive(elf))continue;
+        const id=identity(elf),sourceId=identity(ctx.self);
+        const prev=(ctx.getAllMarks?.(side)||ctx.getMarks(side)).find(m=>m.id===p.id&&m.ownerBattleId===id);
+        const count=(prev?.count||0)+1;
+        ctx.setMark({id:p.id,name:p.name,displayChar:p.displayChar,count,maxCount:10000,unit:'次',source:ctx.self.name,scope:'elf',ownerBattleId:id,persistsOffField:true,clearable:false,description:p.description,effects:{wardSourceId:sourceId}} as any,side);
+      }
+      return true;
+    },
+    roster_ward_guard:(ctx:BattleEventContext,p:any)=>{
+      const data=(ctx as any).effectEventData;
+      if(!data||data.prevented||data.prevent||!data.status)return false;
+      const side=(ctx as any).observedEventSide as Side,id=String((ctx as any).observedEventOwnerBattleId||'');
+      if(side!=='p1'&&side!=='p2')return false;
+      const banned=ctx.getPlayerState('wardTeamImmunity:'+p.id)||[];
+      if(side===ctx.actor&&banned.includes(String(data.status))){data.prevented=true;data.prevent=true;data.immunized=true;return true;}
+      const mark=(ctx.getAllMarks?.(side)||ctx.getMarks(side)).find(m=>m.id===p.id&&m.ownerBattleId===id&&m.count>0&&(m.effects as any)?.wardSourceId===identity(ctx.self));
+      if(!mark)return false;
+      const elf=ctx.getFullTeam(side).find(e=>identity(e)===id);if(!elf)return false;
+      if(mark.count>1)ctx.setMark({...mark,count:mark.count-1},side);else ctx.clearMark(p.id,side,id);
+      data.prevented=true;data.prevent=true;data.immunized=true;
+      changePp(ctx,side,elf,s=>Math.min(getMaxPp(s,elf),p.pp),false,'cap_change');
+      if(side===ctx.actor&&id===identity(ctx.self))ctx.setPlayerState('wardStatus:'+p.id,[...new Set([...(ctx.getPlayerState('wardStatus:'+p.id)||[]),String(data.status)])]);
+      return true;
+    },
+    cure_ward_to_team_immunity:(ctx:BattleEventContext,p:any)=>{
+      const self=helpers.liveElf(ctx,ctx.actor),before=Object.keys(ctx.getStatuses(self)||{});
+      if(!before.length)return false;
+      const remembered=ctx.getPlayerState('wardStatus:'+p.id)||[];
+      purge(ctx,ctx.actor);
+      const after=ctx.getStatuses(helpers.liveElf(ctx,ctx.actor))||{};
+      const matched=before.filter(s=>!after[s]&&remembered.includes(s));
+      if(matched.length)ctx.setPlayerState('wardTeamImmunity:'+p.id,[...new Set([...(ctx.getPlayerState('wardTeamImmunity:'+p.id)||[]),...matched])]);
+      return before.some(s=>!after[s]);
+    },
+    grant_revival_marks:(ctx:BattleEventContext,p:any)=>{
+      const owner=ctx.self,id=identity(owner),key='revivalMarksGranted:'+p.id;
+      if(ctx.getPlayerState(key)||!checkElfDead(owner))return false;
+      ctx.setPlayerState(key,true);
+      for(const ally of ctx.getFullTeam(ctx.actor).filter(e=>!e.isExtra&&!e.isVanished&&alive(e)&&identity(e)!==id)){
+        ctx.setMark({id:p.id,name:p.name,displayChar:p.displayChar,count:1,maxCount:1,unit:'層',source:owner.name,scope:'elf',ownerBattleId:identity(ally),persistsOffField:true,clearable:false,description:p.description,effects:{revivalSnapshot:{sourceId:id,maxHp:owner.maxHp,stats:structuredClone(owner.calculatedStats||{})}}} as any,ctx.actor);
+      }
+      return true;
+    },
+    consume_revival_mark:(ctx:BattleEventContext,p:any,st:RunState)=>{
+      if((ctx as any).observedEventSide!==ctx.actor)return false;
+      const field=ctx.actor==='p1'?ctx.activeP1:ctx.activeP2,holderId=identity(field);
+      const mark=(ctx.getAllMarks?.(ctx.actor)||ctx.getMarks(ctx.actor)).find(m=>m.id===p.id&&m.ownerBattleId===holderId&&(m.effects as any)?.revivalSnapshot?.sourceId===identity(ctx.self));
+      if(!mark||!ctx.contextForElf)return false;
+      const rec=(mark.effects as any).revivalSnapshot;
+      const holder=ctx.contextForElf(ctx.actor,field);
+      ctx.clearMark(p.id,ctx.actor,holderId);
+      let success=false;
+      for(const action of [...(p.clearTurn?[{op:'clear_turn',p:{side:'opp'}}]:[]),...(p.clearBoost?[{op:'stat_clear',p:{side:'opp',kind:'up'}}]:[])]){
+        const state={...st,last:null,lastAmount:0,conditionSnapshots:undefined};
+        helpers.run(holder,[{acts:[action]}] as any,state);success ||= state.last===true;
+      }
+      if(success&&p.immunityTurns)helpers.run(holder,[{acts:[{op:'immune_status_turns',p:{turns:p.immunityTurns}}]}] as any,{...st,last:null,lastAmount:0,conditionSnapshots:undefined});
+      const source=ctx.getFullTeam(ctx.actor).find(e=>identity(e)===rec.sourceId);
+      if(source&&(checkElfDead(source)||source.isVanished)&&rec.maxHp>0){
+        const skills=source.skills.map(s=>({...s,pp:getMaxPp(s,source),currentPp:getMaxPp(s,source)}));
+        ctx.updateAnyElf(ctx.actor,rec.sourceId,{maxHp:rec.maxHp,currentHp:rec.maxHp,calculatedStats:{...source.calculatedStats,...rec.stats,hp:rec.maxHp},statStages:{atk:0,def:0,spatk:0,spdef:0,speed:0,accuracy:0},battleStatuses:{},skills,isVanished:false,deathImmunity:undefined,fatalHold:undefined} as any);
+        ctx.moveElfToEnd?.(ctx.actor,rec.sourceId);
+        ctx.addLog('✨ 【'+mark.name+'】：'+source.name+' 依紀錄能力值於背包末位重生。','effect');
+      }
+      return true;
+    },
     /** 位置/條件選取（select_elf 泛化；relation 未填＝orderBy/direction 照舊）。
      *  命中多個時逐一執行 body（selectedElf 依序輪替）。 */
     astral_select: (ctx: BattleEventContext, p: any, st: RunState): boolean => {
       const side: Side = p.side === 'self' ? ctx.actor : ctx.targetSide;
-      const candidates = p.relation
+      let candidates = p.relation
         ? pickByRelation(ctx, side, p).filter(e => p.state === 'dead' ? checkElfDead(e) : p.state === 'alive' ? alive(e) : true)
         : (() => {
             const active = side === 'p1' ? ctx.activeP1 : ctx.activeP2;
@@ -66,6 +241,12 @@ export function astralOperations(helpers: {
             else if (p.direction === 'desc') list.reverse();
             return list;
           })();
+      if(p.filter==='banished'){
+        const banished=banishedTargetsFromRegistry(side===ctx.actor?ctx.getPlayerState('banishedElves'):ctx.getOpponentState('banishedElves')).ids;
+        candidates=candidates.filter(e=>banished.has(identity(e)));
+      }
+      if(p.pick==='random_one'&&candidates.length) candidates=[candidates[Math.floor(Math.min(.999999999,Math.max(0,ctx.rng?.()??Math.random()))*candidates.length)]];
+      if(!candidates.length&&p.fallback==='active'){const active=side==='p1'?ctx.activeP1:ctx.activeP2;if(active&&alive(active)&&!active.isExtra&&!active.isVanished)candidates=[active];}
       if (!candidates.length) return false;
       let any = false;
       for (const elf of candidates) {
@@ -84,9 +265,9 @@ export function astralOperations(helpers: {
       ctx.updateAnyElf(st.selectedElf!.side, identity(elf), { globalPpMaxOffset: changed.globalPpMaxOffset });
       const overflow = (elf.skills || []).reduce((n: number, s: any) => n + Math.max(0, (s.pp || 0) - getMaxPp(s, changed)), 0);
       if (p.overflowDamage) {
-        for (let i = 0; i < overflow; i++) ctx.applyDamageToElf?.(st.selectedElf!.side, identity(elf), p.overflowFlat || 50, p.overflowType || 'skill_extra_action', { elem: p.elem || '超能' });
-      } else if (overflow > 0) {
-        changePp(ctx, st.selectedElf!.side, changed, (s: any) => Math.min(s.pp, getMaxPp(s, changed)), false, 'cap_change');
+        repeatAgainst(ctx, st.selectedElf!.side, overflow, () => ctx.applyDamageToElf?.(st.selectedElf!.side, identity(elf), p.overflowFlat || 50, p.overflowType || 'skill_extra_action', { elem: p.elem || '超能' }), identity(elf));
+      } else if (overflow > 0 || p.ppDelta !== undefined) {
+        changePp(ctx, st.selectedElf!.side, changed, (s: any) => Math.max(0, Math.min(s.pp+(p.ppDelta??0), getMaxPp(s, changed))), (p.ppDelta??0)>0, 'cap_change');
       }
       return true;
     },
@@ -207,6 +388,23 @@ export function astralOperations(helpers: {
     },
 
     /** 能力值拉平：逐項將自身能力提升至與對方相同（僅對方較高項）；差值總和寫 st.lastAmount。 */
+    /** 六項能力總和比例分攤＋逐項下限（H3）：sum(選定項)×ratio 平均分攤，每項套用後不低於 floor。 */
+    stat_ratio_share: (ctx: BattleEventContext, p: any, st: any): boolean => {
+      const elf = helpers.liveElf(ctx, ctx.actor);
+      if (!elf?.calculatedStats) return false;
+      const keys: string[] = Array.isArray(p.stats) && p.stats.length ? p.stats : ['atk','def','spatk','spdef','speed'];
+      const sum = keys.reduce((n, k) => n + (Number(elf.calculatedStats[k]) || 0), 0);
+      const share = Math.floor((sum * p.ratio) / Math.max(1, keys.length));
+      if (!(share > 0)) return false;
+      const floor = Number.isFinite(p.floor) ? p.floor : 1;
+      const dir = p.direction === 'sub' ? -1 : 1;
+      const stats = { ...elf.calculatedStats };
+      for (const k of keys) stats[k] = Math.max(floor, (Number(stats[k]) || 0) + dir * share);
+      ctx.updateElf(ctx.actor, { calculatedStats: stats } as any);
+      st.lastAmount = share * keys.length;
+      ctx.addLog(`📐 能力總和分攤：${keys.length} 項各${dir > 0 ? '+' : '-'}${share}（下限 ${floor}）。`, 'effect');
+      return true;
+    },
     stat_match: (ctx: BattleEventContext, p: any, st: any): boolean => {
       if (!Array.isArray(p.stats) || !p.stats.length) return false;
       const self = helpers.liveElf(ctx, ctx.actor), opp = helpers.liveElf(ctx, ctx.targetSide);
@@ -573,6 +771,70 @@ export function astralOperations(helpers: {
       return st.lastAmount > 0;
     },
 
+    /** 依前一句已造成傷害 st.lastAmount 反推互補傷害：max(0, (cap − 本次傷害) × ratio)。
+     *  Qiling 神遊 (600−傷害)×1.2、Weiershi 溢出、Hathaway 原基數重算%：
+     *  基數 cap／倍率 ratio／類型 type 全由 Kit 給，op 只提供反推與造成傷害機制。 */
+    damage_complement_from_last: (ctx: BattleEventContext, p: any, st: RunState): boolean => {
+      const dealt = Math.max(0, Math.floor(st.lastAmount || 0));
+      const amount = Math.max(0, Math.floor((p.cap - dealt) * (p.ratio ?? 1)));
+      if (!(amount > 0)) { st.lastAmount = 0; return false; }
+      st.lastAmount = p.type === 'true'
+        ? (ctx.applyTrueDamage(ctx.targetSide, amount, undefined, undefined, undefined, p.elem) ?? 0)
+        : (ctx.applyPinkDamage(ctx.targetSide, amount, undefined, undefined, undefined, p.type === 'fixed' ? 'fixed' : 'percent', p.elem) ?? 0);
+      return st.lastAmount > 0;
+    },
+
+    /** 致死後重生回收（通用容器）：消耗雙方在場精靈第五技能 PP → 重置自身 HP／PP →
+     *  標記 rebirth（不開致死保留窗口）→ 傷害鏈尾驅逐雙方在場精靈。
+     *  5059 神殞.無終奇談／5060 第五技能重生皆用；數值與開關全由 Kit 給。 */
+    // PP 回響：讀 PP_CHANGED 事件的 consumedSlots／removed，回復自身同槽 PP（fromSlots=true 只回復被消耗槽）。
+    pp_restore_from_event: (ctx: BattleEventContext, p: any, st: RunState): boolean => {
+      const d: any = (st.event?.data || (ctx as any).effectEventData || {});
+      if (!(Number(d.removed) > 0)) return false;
+      const side: Side = p.side === 'opp' ? ctx.targetSide : ctx.actor;
+      const slots: number[] = Array.isArray(d.consumedSlots) ? d.consumedSlots : [];
+      const amount = Number.isFinite(p.amount) ? p.amount : Math.max(1, Number(d.removed));
+      const elf = helpers.liveElf(ctx, side);
+      if (!elf) return false;
+      const rep = changePp(ctx, side, elf, (s: any, i: number) => {
+        const pick = p.fromSlots === false || slots.includes(i);
+        const maxPp = getMaxPp(s, elf);
+        const restore = Number.isFinite(p.maxPpRatio) ? Math.ceil(maxPp * p.maxPpRatio) : amount;
+        return pick ? Math.min(maxPp, (s.pp || 0) + restore) : s.pp;
+      }, true, 'restore');
+      const ok = rep.restored > 0; st.last = ok; return ok;
+    },
+    fatal_rebirth_recycle: (ctx: BattleEventContext, p: any, st: RunState): boolean => {
+      const selfSide: Side = ctx.actor, oppSide: Side = ctx.targetSide;
+      if (p.consumeFifth !== false) {
+        for (const side of [selfSide, oppSide]) {
+          const active = side === 'p1' ? ctx.activeP1 : ctx.activeP2;
+          if (active) changePp(ctx, side, active, (s: any) => s.isFifthSkill ? 0 : s.pp, false, 'normal_cost');
+        }
+      }
+      const latest: any = ctx.self;
+      const hp = Math.max(1, Math.floor((latest?.maxHp || 1) * (p.resetHpRatio ?? 1)));
+      ctx.updateAnyElf(selfSide, identity(latest), { currentHp: hp } as any);
+      if (p.restorePp !== false) restorePp(ctx, selfSide, ctx.getFullTeam(selfSide).find((e: any) => identity(e) === identity(latest)) || latest);
+      reportFatalResult(ctx, 'rebirth');
+      const ownId = identity(latest);
+      const enemyId = identity(oppSide === 'p1' ? ctx.activeP1 : ctx.activeP2);
+      if (p.expelSelf || p.expelOpp) {
+        const chain = (ctx as any).afterDamageChain;
+        const run = (settled: any) => {
+          const settledSelf = settled?.activeP1 !== undefined ? (selfSide === 'p1' ? settled.activeP1 : settled.activeP2) : undefined;
+          const settledOpp = settled?.activeP2 !== undefined ? (oppSide === 'p1' ? settled.activeP1 : settled.activeP2) : undefined;
+          // 與 handler 一致：重生後仍在場的原本精靈才驅逐（避免驅逐到換上來的新精靈）。
+          if (p.expelSelf && settledSelf && identity(settledSelf) === ownId) settled?.expel?.(selfSide);
+          if (p.expelOpp && settledOpp && identity(settledOpp) === enemyId) settled?.expel?.(oppSide);
+        };
+        if (typeof chain === 'function') chain(run);
+      }
+      ctx.addLog('🔄 重生回收：消耗雙方第五技能 PP、重置體力與 PP 並重生！', 'effect');
+      st.last = true;
+      return true;
+    },
+
     /** 每回合一次：同一 key 於同一回合僅第一次回傳 true（寫 st.last 供 chain）。
      *  供「先後手雙時點」的被動避免重複執行（自己出手與對手出手各派發一次）。 */
     round_once: (ctx: BattleEventContext, p: any, st: RunState): boolean => {
@@ -634,6 +896,56 @@ export function astralOperations(helpers: {
       ctx.addLog(`🔮 吸取對手 ${amount} 點固定體力${doubled ? '（低於半血翻倍）' : ''}！`, 'damage');
       done = true;
       return done;
+    },
+
+    /** 竭擇期武裝「己方下一次受到的技能攻擊傷害轉化」（5034 魂珠）。
+     *  標記寫在 teamMogosOrbConvertArmed（team 前綴＝陣營共用，綁該顆魂珠而非單一精靈）：
+     *  FATAL 轉竭擇後摩哥斯立即被驅逐，標記仍須對場下任一己方精靈生效；
+     *  一般換人則由 ally_entered 條款再次武裝。僅在魂珠仍存在且階段吻合、remaining>0 時武裝。 */
+    orb_convert_arm: (ctx: BattleEventContext, p: any, st: RunState): boolean => {
+      const value = ctx.getPlayerState('teamMogosOrb');
+      const phase = p.orbPhase || p.phase || '竭擇期';
+      const armed = !!value && value.phase === phase && (value.remaining ?? 0) > 0;
+      if (armed) ctx.setPlayerState('teamMogosOrbConvertArmed', true);
+      st.last = armed;
+      return armed;
+    },
+
+    /** 竭擇期出戰轉化：本次受到的技能攻擊傷害歸零、轉為等量體力回復、執行摩哥斯出戰效果
+     *  （由 Kit 條目的 body 給定，通常為 orb_draw），再把該顆魂珠 remaining-1；用盡則移除魂珠。
+     *  只處理武裝過（teamMogosOrbConvertArmed）且魂珠仍為竭擇期的 incoming skill_attack；
+     *  無視傷害轉化（戰士等）不生效。值與後果全由 Kit 數值/算式給定，op 不含專屬邏輯。 */
+    orb_attack_convert: (ctx: BattleEventContext, p: any, st: RunState): boolean => {
+      const comp: any = (ctx as any).damageComp;
+      if (!comp || !comp.isIncoming || comp.damageCategory !== 'skill_attack') { st.last = false; return false; }
+      if (bypassesAttackDefense(comp, 'conversion')) { st.last = false; return false; }
+      if (!ctx.getPlayerState('teamMogosOrbConvertArmed')) { st.last = false; return false; }
+      const value = ctx.getPlayerState('teamMogosOrb');
+      const phase = p.orbPhase || p.phase || '竭擇期';
+      if (!value || value.phase !== phase || (value.remaining ?? 0) <= 0) { st.last = false; return false; }
+      // 一次性武裝：命中即清除，避免同一次受擊連鎖重複轉化。
+      ctx.setPlayerState('teamMogosOrbConvertArmed', false);
+      let recovery = 0;
+      (comp.beforeFinalDamage ||= []).push(() => {
+        recovery = Math.max(0, Math.floor(comp.base * (1 + comp.increasePercent) * Math.max(0, 1 - comp.decreasePercent) * comp.multiplier - (comp.flatReduction || 0)));
+        comp.multiplier = 0;
+        comp.incomingDamageCancellation = 'conversion';
+      });
+      comp.afterDamage = combineSettlementCallbacks(comp.afterDamage, () => {
+        if (recovery > 0) ctx.applyHeal(ctx.actor, recovery);
+        // 執行摩哥斯出戰效果（吸取魂珠等）：由 Kit body 提供。
+        if (Array.isArray(p.body) && p.body.length) helpers.run(ctx, p.body, { ...st, last: null, lastAmount: recovery });
+        // 扣除該顆魂珠的轉化額度；用盡即移除。再次讀取以反映 body 內可能的 orb_draw。
+        const after = ctx.getPlayerState('teamMogosOrb');
+        if (after && after.phase === phase) {
+          const left = Math.max(0, (after.remaining ?? 0) - 1);
+          ctx.setPlayerState('teamMogosOrb', left <= 0 ? undefined : { ...after, remaining: left });
+        }
+        ctx.setPlayerState('teamMogosOrbConvertArmed', false);
+        ctx.addLog(`🔮 魂珠轉化攻擊傷害為 ${recovery} 點體力（剩餘 ${Math.max(0, ((ctx.getPlayerState('teamMogosOrb') || {}).remaining ?? 0))} 次）！`, 'effect');
+      });
+      st.last = true;
+      return true;
     },
   };
 }

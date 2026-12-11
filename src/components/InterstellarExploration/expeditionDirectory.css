@@ -1,0 +1,16 @@
+/* The original artwork's horizontal axis is the actual boundary between themes. */
+.expedition-directory-content {position:relative;z-index:10;}
+.expedition-theme-band {position:relative;isolation:isolate;overflow:hidden;}
+.expedition-theme-band::before {content:'';position:absolute;inset:0 0 auto;height:200%;pointer-events:none;z-index:-1;background-image:url('/eclipse/bg_throne.webp');background-size:cover;background-position:center;background-repeat:no-repeat;opacity:.4;}
+.expedition-eclipse-band {min-height:clamp(530px,55vh,680px);display:grid;align-items:center;padding:56px 0 64px;}
+.expedition-eclipse-band::before {top:0;}
+.expedition-theme-inner {width:min(1680px,100%);margin:auto;padding:0 96px 0 24px;}
+.expedition-theme-inner>section {margin-top:0;}
+.expedition-boundary {height:1px;background:linear-gradient(90deg,transparent,#9e7a35 10%,#d9b45a 50%,#9e7a35 90%,transparent);position:relative;z-index:2;}
+.expedition-voyage-band {padding:64px 0 72px;min-height:480px;background:linear-gradient(180deg,rgba(3,12,24,.35),rgba(3,12,24,.72));font-family:ui-sans-serif,system-ui,sans-serif;}
+.expedition-voyage-band::before {top:-100%;opacity:.23;}
+.expedition-additional-band {padding:64px 0;min-height:480px;background:#050d18;font-family:ui-sans-serif,system-ui,sans-serif;}
+.expedition-additional-band::before {display:none;}
+.expedition-directory-back {position:absolute;left:24px;top:16px;z-index:20;}
+.expedition-future {min-height:180px;background:#050d18;}
+@media(max-width:759px){.expedition-theme-inner {padding:0 24px;}.expedition-eclipse-band {padding-top:80px;}.expedition-voyage-band {padding:48px 0;}.expedition-future {min-height:120px;}}

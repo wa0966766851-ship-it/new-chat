@@ -3,6 +3,7 @@ import type { RunState } from '../runtime';
 import { calculateDamage } from '../../utils/damageCalculator';
 import { queueHpDrain } from '../../battle/hpDrain';
 import { extraTargetPool, isPreparedExtraTarget } from '../../battle/extraAttackTargets';
+import {applyDamageBatch,type DamageTargetRequest} from '../../battle/damageBatch';
 
 /**
  * C 組（未接通 73 項）專屬通用動作。
@@ -39,6 +40,7 @@ export function groupCOperations(h: { liveElf: (ctx: BattleEventContext, side: S
       }
       const victims = p.prepared ? pool.filter(victim => isPreparedExtraTarget(self, oppSide, victim, active)) : [];
       let hit = false;
+      const requests:DamageTargetRequest[]=[];
       for (let n = 0; n < p.count && (p.prepared ? victims.length : pool.length); n++) {
         const victim = p.prepared ? victims.shift()! : pool.splice(Math.floor(rng() * pool.length), 1)[0];
         const res = calculateDamage(self, victim, skill, actor, undefined, undefined, (217 + rng() * 38) / 255);
@@ -46,9 +48,10 @@ export function groupCOperations(h: { liveElf: (ctx: BattleEventContext, side: S
         if (amount <= 0) continue;
         ctx.addLog(`💥 【${self.name}】的攻擊波及敵方【${victim.name}】！`, 'effect');
         // 攻擊公式已套用技能克制；結算端只處理防護／傷害鉤子，不再乘持有者屬性的克制。
-        ctx.applyDamageToElf(oppSide, idOf(victim), amount, 'skill_attack', { label: skill.name, elem: skill.type, applyTypeMatchup: false });
+        requests.push({side:oppSide,id:idOf(victim),amount,type:'skill_attack',options:{label:skill.name,elem:skill.type,applyTypeMatchup:false}});
         hit = true;
       }
+      applyDamageBatch(ctx,requests);
       return hit;
     },
     roster_query: (ctx, p, st) => {

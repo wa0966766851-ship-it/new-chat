@@ -19,9 +19,11 @@ const root = createRoot(document.getElementById('root')!);
 await act(async () => { root.render(React.createElement(OpCodePanel)); });
 const html = document.getElementById('root')!.innerHTML;
 assert.ok(html.includes('積木代號查詢'), 'panel title');
-assert.ok(html.includes('S-016'), 'S-016 listed in byCode mode');
+assert.ok(document.querySelectorAll('[data-op-code]').length<=48,'lookup mounts at most one page');
 assert.ok(html.includes('246') || html.includes('代號'), 'catalog count visible');
-console.log('OpCodePanel UI smoke: render OK, S-016 visible');
+await act(async()=>{root.render(React.createElement(OpCodePanel,{key:'search',initialQuery:'S-016'}));});
+assert.ok(document.querySelector('[data-op-code="S-016"]'),'S-016 can be found across the whole catalogue');
+console.log('OpCodePanel UI smoke: paginated list and full-catalogue S-016 lookup OK');
 
 const group=renderToStaticMarkup(React.createElement(OpCodePanel,{initialQuery:'EG-005'}));
 assert.ok(group.includes('精靈王')&&group.includes('Q-106')&&group.includes('D-049'));

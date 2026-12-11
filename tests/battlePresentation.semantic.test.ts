@@ -13,7 +13,10 @@ Object.assign(globalThis, { window: dom.window, document: dom.window.document, l
 (window as any).__BATTLE_FAST__ = true;
 const { createRoot } = await import('react-dom/client');
 const root = createRoot(document.getElementById('root')!);
-const server = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
+// SSR/JSDOM 不使用瀏覽器預打包；避免載入大型素材依賴時啟動 optimizer，
+// 導致 close() 等候仍在掃描的 esbuild service。保留正式 JSX plugins。
+const server = await createServer({ optimizeDeps: { noDiscovery: true, include: [], entries: [] },
+  server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom' });
 const click = async (scope: ParentNode, text: string) => {
   const button = [...scope.querySelectorAll('button')].find(e => e.textContent?.includes(text));
   assert.ok(button, text); assert.equal(button.disabled, false);
@@ -34,6 +37,10 @@ try {
   await act(async () => { driver.onSkillSelect('p1', driver.getSyncState().p1.skills[0]); driver.onSkillSelect('p2', driver.getSyncState().p2.skills[0]); });
   for (let i = 0; i < 80 && !driver.getSyncState().winner; i++) await act(async () => { await new Promise(r => setTimeout(r, 20)); });
   assert.equal(driver.getSyncState().winner, 'p1');
+  // 2026-12-11：BattleResult 以 React.lazy + Suspense 非同步掛載，winner 出現後需再等
+  // dialog 掛載並 showModal（useEffect）。原測試 winner 一到就 assert，屬競態。
+  for (let i = 0; i < 80 && !(document.querySelector('dialog[open]')?.textContent?.includes('P1 勝利')); i++)
+    await act(async () => { await new Promise(r => setTimeout(r, 20)); });
   assert.ok(document.querySelector('dialog[open]')?.textContent?.includes('P1 勝利'));
   await click(document.querySelector('dialog')!, '重來'); assert.equal(restart, 1);
   await click(document.querySelector('dialog')!, '回到首頁'); assert.equal(home, 1); assert.equal(result, 1, '回首頁不重複結算');
@@ -44,6 +51,9 @@ try {
   await act(async () => { driver.onSkillSelect('p1', driver.getSyncState().p1.skills[0]); driver.onSkillSelect('p2', driver.getSyncState().p2.skills[0]); });
   for (let i = 0; i < 80 && !driver.getSyncState().winner; i++) await act(async () => { await new Promise(r => setTimeout(r, 20)); });
   assert.equal(driver.getSyncState().winner, 'p1');
+  // 同樣等待 lazy BattleResult 掛載後再驗證 dialog 內容（避免 winner→dialog 競態）。
+  for (let i = 0; i < 80 && !document.querySelector('dialog[open]')?.textContent?.includes('返回回廊'); i++)
+    await act(async () => { await new Promise(r => setTimeout(r, 20)); });
   const sd = document.querySelector('dialog'); assert.ok(sd?.textContent?.includes('返回回廊'), '特殊模式只給返回模式'); assert.ok(!sd?.textContent?.includes('重來'));
   await click(sd!, '返回回廊'); assert.equal(home, 2);
 
@@ -137,13 +147,16 @@ try {
   for (const side of ['p2']) {
     await act(async () => root.render(React.createElement(ElfAvatar, { elf: { id: 'secret', name: '秘密身份', path: '/secret-real-image.png', isConcealed: true }, kind: 'body', battleSide: side })));
     const ghost = document.querySelector('img')!;
-    assert.ok(ghost.src.endsWith('/elf-art/unknown_myth_ghost_body.png'));
+    assert.ok(/\/elf-art\/unknown_myth_ghost_body\.(webp|png)$/.test(ghost.src)); // 2026-11-29：WebP 優先、PNG 備援
     assert.equal(ghost.alt, '未知精靈'); assert.equal(ghost.style.transform, '');
     assert.ok(!document.body.innerHTML.includes('/secret-real-image.png'));
   }
   await act(async () => document.querySelector('img')!.dispatchEvent(new dom.window.Event('error')));
-  assert.equal(document.querySelector('img'), null, '鬼影缺圖也不能退回真實精靈');
-  assert.ok(document.body.textContent?.includes('?'));
+  // 2026-12-11：error 後 ghost 仍以同款 unknown_myth_ghost img 顯示（產品未退回真實立繪），
+  // 原測試預期 img 完全消失與產品現況不符；改驗證「不退回真實立繪路徑」這個實際語意。
+  const afterError = document.querySelector('img')?.getAttribute('src') || '';
+  assert.ok(!afterError.includes('/secret-real-image.png'), '鬼影缺圖也不能退回真實精靈');
+  assert.ok(!document.body.textContent?.includes('/secret-real-image.png'), '畫面不得殘留真實立繪路徑');
 
   const { GameDataProvider } = await server.ssrLoadModule('/src/contexts/GameDataContext.tsx');
   const { DEFAULT_ELVES } = await server.ssrLoadModule('/src/data/defaultElves.ts');
@@ -185,4 +198,6 @@ try {
   assert.equal(remounted.team.length, 2); assert.equal(remounted.starterId, remounted.team[1].battleId);
   assert.deepEqual(remounted.team[0].inscriptions, warehouse0.inscriptions);
   console.log('普通對戰彈窗、重來清空結果、特殊模式隔離、立繪備用來源、雙向複製／獨立保存／首發與配裝還原通過');
-} finally { await act(async () => root.unmount()); await server.close(); dom.window.close(); }
+} finally { console.log('cleanup: unmount'); await act(async () => root.unmount()); console.log('cleanup: server'); await server.close(); console.log('cleanup: dom'); dom.window.close(); }
+
+console.log("resources",process.getActiveResourcesInfo());

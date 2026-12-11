@@ -105,6 +105,10 @@ try {
   } finally { await server2.close(); }
   // 4) 進入點：main.tsx 必須在首次繪製前等待載入完成（避免使用者保存的隊伍還原後清單才改變、被清單同步改寫）。
   const main = readFileSync(resolve(root, 'src/main.tsx'), 'utf8');
-  ok(/loadImportedElves\(\)[\s\S]*\.finally\([\s\S]*createRoot\(/.test(main), 'main.tsx 先載入匯入精靈，完成（或失敗）後才首次繪製');
+  // 2026-12-11：main.tsx 以 Promise.allSettled([...]).then(...createRoot) 等待匯入精靈
+  // （含失敗分支），與舊 .finally(...) 寫法等價——兩者都保證繪製前載入完成或失敗。
+  const waitsBeforePaint = /loadImportedElves\(\)[\s\S]*\.finally\([\s\S]*createRoot\(/.test(main)
+    || /Promise\.allSettled\(\[[\s\S]*loadImportedElves\(\)[\s\S]*\][\s\S]*\.then\([\s\S]*createRoot\(/.test(main);
+  ok(waitsBeforePaint, 'main.tsx 先載入匯入精靈，完成（或失敗）後才首次繪製');
   console.log(`匯入精靈延後載入：${checks} 項通過`);
 } finally { await server.close(); }

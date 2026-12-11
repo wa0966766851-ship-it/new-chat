@@ -42,6 +42,7 @@ export const COND_PRIORITY_OWNED_BY_HANDLER: ReadonlySet<string> = new Set<strin
   "王·鏽腑喰心",   // opeiaRegistry MODIFY_PRIORITY
   "王·洛浦凌波",   // canglanRegistry MODIFY_PRIORITY
   "九轉輪迴天",    // stagedArena/moiraiRegistry MODIFY_PRIORITY
+  "沙海萌芽", "白皚紛爭", "樂園初誕", "自由榮光", // weiershiRegistry FINALIZE_PRIORITY（攜帶條件先制）
 ]);
 
 const PRIO_TAG = /^(.+?時)?(?:額外)?先制\s*([+＋-])\s*(\d+)/;

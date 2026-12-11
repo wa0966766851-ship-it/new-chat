@@ -1,15 +1,15 @@
 import { activeAlienTrait } from '../data/elfGroups';
 import { useDragScroll } from './shared/useDragScroll';
 import { resolveBattlefield } from '../battle/battlefields';
-import { BattleLoadoutDetails, type BattleLoadout } from './battle/BattleLoadoutDetails';
-import { BattlePauseButton } from './battle/BattlePauseButton';
-import {skillDescriptionText} from '../utils/skillDescription';
-﻿import {AnimationSpeedControl,useAnimationSpeed} from './battle/AnimationSpeedControl';
+import { EnvironmentCard } from './fields/EnvironmentCard';
+import {BattlefieldStatus} from './battle/BattlefieldStatus';
+import type { BattleLoadout } from './battle/BattleLoadoutDetails';
+import { BattleControls } from './battle/BattleControls';
+import {skillDescriptionText,isFrameValueText,hasInnateSureHit} from '../utils/skillDescription';
+﻿import {useAnimationSpeed} from './battle/AnimationSpeedControl';
 import { readPassMode, writePassMode, type PassMode } from '../battle/passAction';
 import {BattleFxLayer} from './battle/BattleFxLayer';
 import {BATTLE_LAYERS as Z} from '../battle/battleLayers';
-import { SpecialBattleEndDialog } from "./BattleEndDialog";
-import { BattleResult } from "./battle/BattleResult";
 import { summarizeLedger, type DamageLedger } from "../battle/damageLedger";
 import { damagePopupStyle, damagePopupLabel } from '../battle/damagePopupStyle';
 import './battle/battlePopups.css';
@@ -23,7 +23,6 @@ import {
   Shield, 
   Sword, 
   Activity, 
-  Settings, 
   ChevronLeft, 
   ChevronRight, 
   MessageSquare, 
@@ -46,13 +45,12 @@ import { BattleContext } from "./BattleScreen";
 import { TurnDamageStats } from "./BattleManager";
 import { DraggableResizablePanel } from "./DraggableResizablePanel";
 import { computeDefaultLayout, fitsArea, LAYOUT_VERSION } from "../battle/layout";
-import { StatusBadgePanel } from "./StatusBadgePanel";
 import { StatStagePanel } from "./StatStagePanel";
 import { getMaxPp, getStatuses } from "../utils/battleHelpers";
 import { computeHitChance } from "../effects/genericSkillText";
 import { ShieldBarrierPanel } from "./ShieldBarrierPanel";
 import { Elf, Skill, BattleLog, BattleItem } from "../types";
-import { BattleEffectViewModel, describeEffectMeta } from "../battle/effectViewModel";
+import { BattleEffectViewModel, describeEffectMeta, effectChipClasses } from "../battle/effectViewModel";
 import { hudFieldReserve, hudTrayMaxHeight, stageHeight } from '../battle/hudReserve';
 import { activeEffectViews, stateSignSourceText } from '../battle/activeEffectViews';
 import {statusCountClasses} from '../battle/statusImmunityCount';
@@ -61,13 +59,13 @@ import { getHpBarColor } from "./BattleComponents";
 import { getTypeMatchup, getAttributeBadgeColor, getEffectiveBody, calculateEffectiveStat } from "../utils/statCalculator";
 import { battleSpriteProfile } from "../battle/seerAssets";
 import { ElfAvatar, TypeIcon, ChainImage, SkillTypeIcon } from "./SeerImages";
-import { skillDisplayType, skillDisplayTypeLabel } from '../utils/skillPresentation';
+import { skillDisplayType, skillDisplayTypeLabel, skillFrameCrit, skillFrameAccuracy } from '../utils/skillPresentation';
 import { ProportionalSprite, AnchoredToVisible } from "./battle/ProportionalSprite";
 import { spriteStageLayout } from "../battle/spriteMetrics";
 import { getVisibleBox } from "../battle/visibleBox";
 import { hiddenFromViewer, viewerMaskTermsForMode, maskViewerText, maskViewerDeep, maskElfIdentity, UNKNOWN_EFFECT, UNKNOWN_ELF, UNKNOWN_SKILL, elfForViewer, visibleSkills } from "../battle/viewerPerspective";
 import { toViewMode, BattleViewModeContext } from "../battle/viewerMode";
-import { isAliveBySurvivalRule } from "../battle/survivalRules";
+import { checkElfDead } from "../battle/elfAlive";
 import { statusVisual, stageDesc, STAT_FULL, signIconFor, effectIcon, UNKNOWN_EFFECT_ICON, placeholderEffectIcon } from "../battle/effectIcons";
 import { bossTraitInstanceText } from "../data/bossTraits";
 import { markAppliesToElf } from "../battle/marks";
@@ -86,20 +84,28 @@ import { SkillActionArea } from './battle/SkillActionArea';
 import { searchList } from '../utils/textSearch';
 import { classifyLog, filterByMode, mergeExtraActions, toTraditional, turnDigests, damageTone, extractAmount, elfNamesIn, type LogMode, type BattleLogRow } from '../battle/logClassifier';
 import { LOG_PAGE_SIZE, maskLogRows, buildLogPipeline } from '../battle/logView';
-import { useBattleLayoutPrefs, useWideEnoughForGameLayout, cycleAnimationSpeed, TypeSlot, FifthMedallion, typeAccent, BATTLE_GAME_SKINS } from './battle/gameHud';
+import { useBattleLayoutPrefs, useWideEnoughForGameLayout, TypeSlot, FifthMedallion, typeAccent, BATTLE_GAME_SKINS } from './battle/gameHud';
 import { effectDefinitionEntries } from '../battle/effectSources';
-import { switchRestrictions, itemRestrictions, restrictionText, type ActionRestriction } from '../battle/actionRestrictions';
+import {exclusiveTraitGlyph} from '../battle/exclusiveTraitPresentation';
+import {interstellarBattleSkin} from '../modes/interstellar/presentation';
+import { switchRestrictions, switchTargetRestriction, itemRestrictions, restrictionText, type ActionRestriction } from '../battle/actionRestrictions';
 
 const BagElfPickerModal = lazy(() => import("./battle/BagElfPickerModal"));
+const StatusBadgePanel=lazy(()=>import('./StatusBadgePanel').then(m=>({default:m.StatusBadgePanel})));
+const BattleResult = lazy(() => import('./battle/BattleResult').then(m=>({default:m.BattleResult})));
+const SpecialBattleEndDialog = lazy(() => import('./BattleEndDialog').then(m=>({default:m.SpecialBattleEndDialog})));
+const BattleLoadoutDetails = lazy(() => import('./battle/BattleLoadoutDetails').then(m=>({default:m.BattleLoadoutDetails})));
 const StatusInspector = lazy(() => import('./StatusInspector').then(m => ({default:m.StatusInspector})));
 const ElfReadOnlyProfile = lazy(() => import('./ElfReadOnlyProfile').then(m => ({default:m.ElfReadOnlyProfile})));
 const detailLoading = <p role="status" className="p-3 text-slate-400">載入詳細資料…</p>;
 
 interface BattleScreenUIProps {
+  interstellarVariant?:import('../modes/interstellar/presentation').InterstellarVariant;
   turnClock?: React.ReactNode;
   paused?: boolean;
   onPauseToggle?: () => void;
   specialMode?: "destiny" | "interstellar";
+  fieldId?:string;
   loadouts?: Record<"p1" | "p2", BattleLoadout>;
   onSkillSelect: (side: "p1" | "p2", skill: Skill) => void;
   onSwitchElf: (side: "p1" | "p2", index: number) => void;
@@ -121,6 +127,11 @@ interface BattleScreenUIProps {
   ledger?: DamageLedger;
   battleMode?: string;
   formatLabel?: string;
+  /** 系列賽／天梯結算說明。 */ matchNote?: string;
+  /** 系列賽下一局（回到選禁沿用場次）。 */ onNextGame?: () => void;
+  /** 系列賽是否已結束。 */ seriesOver?: boolean;
+  /** 回首頁前的系列賽確認提示。 */ confirmHome?: string;
+  /** 撤退規則（巔峰：第 10 回合起可撤退、撤退判負）。 */ retreat?: { allowed: boolean; loss: boolean };
 }
 
 const COLORS = ['#06b6d4', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#ef4444'];
@@ -208,7 +219,7 @@ function inherentEffectLines(skill: any): string[] {
   const kit: any[] = Array.isArray(skill?.kit) ? skill.kit : [];
   const fromKit = kit.filter(e => e?.role === 'innate' || e?.codeId === 'skill_property').map(e => String(e.customText || '').replace(/^[■◇🎯]\s*/, '').trim()).filter(Boolean);
   const lines = fromKit.length ? fromKit : String(skill?.description || '').split(/\r?\n/).filter(l => l.trim().startsWith('■')).map(l => l.replace(/^\s*■\s*/, '').trim()).filter(Boolean);
-  return [...new Set(lines)];
+  return [...new Set(lines)].filter(l => !isFrameValueText(l));
 }
 
 /** 戰鬥畫面：先固定隱匿可見性模式（PVE／PVP），子元件（頭像、詳情、選擇器）共用同一個判斷。 */
@@ -229,7 +240,8 @@ function BattleScreenBody(props: BattleScreenUIProps) {
     damageDealt, p1Marks, p2Marks, p1Timers, p2Timers
   } = battle;
   // 雙人同屏（DSH 20261019）：當前操作側——PVP 依 phase，PVE 恆 p1。
-  const actSide: "p1" | "p2" = props.battleMode === 'PVP' && phase === 'p2_select' ? 'p2' : 'p1';
+  // 雙人連線：Context 固定給本機這一側（activeControlSide）；其他模式與原本相同。
+  const actSide: "p1" | "p2" = battle.activeControlSide ?? (props.battleMode === 'PVP' && phase === 'p2_select' ? 'p2' : 'p1');
   const isLocalPvp = props.battleMode === 'PVP';
   // 隱匿可見性：模式固定後，所有顯示點一律走 hid()（viewer×owner×mode 的單一判斷）。
   const viewMode = toViewMode(props.battleMode);
@@ -237,6 +249,8 @@ function BattleScreenBody(props: BattleScreenUIProps) {
   // 操作側的活體資料（技能列/隊伍/藥劑都讀這組，不再硬編碼 p1）
   const actElf = actSide === 'p2' ? p2 : p1;
   const actTeam = actSide === 'p2' ? (p2Team || []) : (p1Team || []);
+  const teamBagEntries = actTeam.map((elf, idx) => ({ elf, idx }))
+    .sort((a, b) => Number(!!a.elf?.isExtra) - Number(!!b.elf?.isExtra));
   const actActiveIndex = actSide === 'p2' ? p2ActiveIndex : p1ActiveIndex;
   const actSelectedSkill = actSide === 'p2' ? (battle as any).p2SelectedSkill : p1SelectedSkill;
   const actInventory = actSide === 'p2' ? (battle as any).p2ItemInventory : (battle as any).p1ItemInventory;
@@ -279,7 +293,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
   const [hoveredSkill, setHoveredSkill] = useState<Skill | null>(null);
   const [hoveredSkillAnchor, setHoveredSkillAnchor] = useState<{ x: number; y: number; top?: number; bottom?: number } | null>(null);
   const [hoveredSoulMark, setHoveredSoulMark] = useState<{name: string, desc: string} | null>(null);
-  const [modalContent, setModalContent] = useState<{ title: string; content?: string; body?: React.ReactNode } | null>(null);
+  const [modalContent, setModalContent] = useState<{ title: string; content?: string; body?: React.ReactNode; icon?: string } | null>(null);
   const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
   const [showResist, setShowResist] = useState<Record<"p1" | "p2", boolean>>({ p1: false, p2: false });
   const [showTurnStats, setShowTurnStats] = useState<Record<"p1" | "p2", boolean>>({ p1: false, p2: false });
@@ -291,7 +305,6 @@ function BattleScreenBody(props: BattleScreenUIProps) {
   const layoutPrefs = useBattleLayoutPrefs();
   const wideEnough = useWideEnoughForGameLayout();
   const gameLayout = layoutPrefs.style === 'game' && wideEnough;
-  const [gMenuOpen, setGMenuOpen] = useState(false);
   const [passMode, setPassModeState] = useState<PassMode>(() => readPassMode());
   useEffect(() => { const on = (e: Event) => setPassModeState((e as CustomEvent).detail === 'manual' ? 'manual' : 'auto'); window.addEventListener('seer-pass-mode', on); return () => window.removeEventListener('seer-pass-mode', on); }, []);
   const canPass = !!props.onPass && phase === actPhaseSelect && !winner && !props.paused;
@@ -302,11 +315,12 @@ function BattleScreenBody(props: BattleScreenUIProps) {
     ? <span className="text-[10px] text-rose-300" data-extra-target-legend>◎ 額外攻擊目標（僅技能傷害）</span> : null;
   const togglePassMode = () => writePassMode(passMode === 'auto' ? 'manual' : 'auto');
   const [gBenchFocus, setGBenchFocus] = useState<number | null>(null);
-  const battlefield = resolveBattlefield(props.specialMode, battle.battleFormat);
-  const fieldButton = <button type="button" data-battlefield className="bt-btn px-1.5 text-[10px] leading-4 shrink-0 pointer-events-auto" aria-label={`場地：${battlefield.name}`}
-    onClick={() => setModalContent({ title: battlefield.name, content: battlefield.description })}>{battlefield.name}</button>;
+  const battlefield = resolveBattlefield(props.specialMode, battle.battleFormat,props.fieldId);
+  const fieldButton = <BattlefieldStatus center={battlefield} p1={battle.p1RegistryState} p2={battle.p2RegistryState} round={turnNumber}
+    onInspect={field=>setModalContent({title:field.name,content:field.description})}
+    environment={battle.fieldEnvironment} onInspectEnvironment={()=>battle.fieldEnvironment&&setModalContent({title:'場地環境',body:<EnvironmentCard env={battle.fieldEnvironment}/>})}/>;
   const loadoutButton = (side: "p1" | "p2") => <button type="button" data-battle-loadout={side} className="bt-btn px-1 text-[10px] shrink-0" aria-label={`${side.toUpperCase()} 本場配裝`}
-    onClick={() => setModalContent({ title: `${side.toUpperCase()} 本場配裝`, body: <BattleLoadoutDetails loadout={props.loadouts?.[side]} /> })}>配裝</button>;
+    onClick={() => setModalContent({ title: `${side.toUpperCase()} 本場配裝`, body: <Suspense fallback={detailLoading}><BattleLoadoutDetails loadout={props.loadouts?.[side]} /></Suspense> })}>配裝</button>;
   const gameBenchScroll = useDragScroll<HTMLDivElement>();
   const classicBenchScroll = useDragScroll<HTMLDivElement>();
   const [gTeamView, setGTeamView] = useState<'elves' | 'skills'>('elves');
@@ -509,17 +523,13 @@ function BattleScreenBody(props: BattleScreenUIProps) {
             <button
               type="button"
               key={effect.id}
-              onClick={() => setModalContent({ title: fog(effect.label), content: fog(describeEffectMeta(effect)) })}
+              onClick={() => setModalContent({ title: fog(effect.label), content: fog(describeEffectMeta(effect)), icon: effect.icon })}
               className={`px-1.5 py-0.5 rounded border text-[9px] font-bold transition-colors hover:brightness-125 ${
-                effect.tone ? statusCountClasses(effect.tone) : effect.polarity === "negative"
-                  ? "bg-rose-950/60 border-rose-500/30 text-rose-200"
-                  : effect.category === "count"
-                    ? "bg-violet-950/60 border-violet-500/30 text-violet-200"
-                    : "bg-cyan-950/60 border-cyan-500/30 text-cyan-200"
+                effectChipClasses(effect)
               }`}
             >
               <ChainImage urls={[effect.icon]} className="inline-block h-5 w-5 mr-1 object-contain" />
-              {fog(`${effect.sourceTag || ''}${effect.label}`)} {effect.countText ?? ''}
+              {effect.category === 'mark' ? '印記 · ' : ''}{fog(`${effect.sourceTag || ''}${effect.label}`)} {effect.countText ?? ''}
             </button>
           ))}
         </div>
@@ -543,6 +553,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
                     key={t.key}
                     type="button"
                     onClick={() => setPanelTab((prev) => ({ ...prev, [side]: t.key as DetailTab }))}
+                    data-battle-detail-tab={t.key}
                     className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all whitespace-nowrap shrink-0 ${
                       isActive
                         ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/50 shadow-sm'
@@ -628,7 +639,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
               {panelTab[side] === 'STATUSES' && sectionVisibility.statusAndImmunity && (
                 <div>
                     <span className="text-[10px] text-rose-500 font-black uppercase tracking-widest block mb-1">異常狀態與免疫:</span>
-                    <StatusBadgePanel elf={elf} registryState={isP1 ? battle.p1RegistryState : battle.p2RegistryState} disguiseAbnormalStatuses={disguiseBattleStates} categoryFilter={["CONTROL", "WEAKENING", "RESTRICTIVE", "EVOLUTIONARY", "AUXILIARY", "BOSS_ONLY"]} emptyHint="無異常狀態" />
+                    <Suspense fallback={detailLoading}><StatusBadgePanel elf={elf} registryState={isP1 ? battle.p1RegistryState : battle.p2RegistryState} disguiseAbnormalStatuses={disguiseBattleStates} categoryFilter={["CONTROL", "WEAKENING", "RESTRICTIVE", "EVOLUTIONARY", "AUXILIARY", "BOSS_ONLY"]} emptyHint="無異常狀態" /></Suspense>
                 </div>
               )}
 
@@ -853,12 +864,12 @@ function BattleScreenBody(props: BattleScreenUIProps) {
                         <span className="text-xs font-black text-cyan-500 uppercase tracking-widest">點擊精靈頭像以進行切換 (消耗一回合)</span>
                       </div>
                       <div ref={classicBenchScroll.ref} {...classicBenchScroll.bind} tabIndex={0} aria-label="左右捲動精靈" onDragStart={e => e.preventDefault()} className="grid grid-flow-col auto-cols-[minmax(130px,1fr)] overflow-x-auto custom-scrollbar gap-2.5" data-team-side={actSide}>
-                        {actTeam.map((elf, idx) => {
+                        {teamBagEntries.map(({ elf, idx }) => {
                           const isExtra = !!elf.isExtra;
-                          const isDead = !elf || (!isAliveBySurvivalRule(elf.currentHp, elf.survivalRule) && !(elf.deathImmunity && elf.deathImmunity.deathImmuneTurns > 0));
+                          const isDead = checkElfDead(elf);
                           const isDeathImmuneActive = !!(elf && elf.currentHp <= 0 && elf.deathImmunity && elf.deathImmunity.deathImmuneTurns > 0);
                           // 不鎖按鈕：不能出戰時點下改看精靈詳情（資訊照樣可看）。
-                          const switchBlocked = !isExtra && (idx === actActiveIndex || isDead || (phase === actPhaseSelect && switchRestrictions(battle, actSide).blocked) || (phase !== actPhaseSelect && !phase.includes("forced_switch")) || (phase === actPhaseSelect && (actSide === 'p1' ? battle.p1RegistryState : battle.p2RegistryState)?.switchPickedRound === (battle.roundNumber ?? battle.turnNumber)));
+                          const switchBlocked = !isExtra && (idx === actActiveIndex || isDead || (phase === actPhaseSelect && switchRestrictions(battle, actSide).blocked) || (phase === actPhaseSelect && !!switchTargetRestriction(battle, actSide, elf)) || (phase !== actPhaseSelect && !phase.includes("forced_switch")) || (phase === actPhaseSelect && (actSide === 'p1' ? battle.p1RegistryState : battle.p2RegistryState)?.switchPickedRound === (battle.roundNumber ?? battle.turnNumber)));
                           return (
                             <button
                               key={`${actSide}-team-${idx}-${elf.name}`}
@@ -896,6 +907,10 @@ function BattleScreenBody(props: BattleScreenUIProps) {
                                )}
                                {isExtra && (
                                  <div className="absolute -top-1 -left-1 px-1.5 py-0.5 bg-amber-600 text-[8px] font-black text-white rounded rounded-br-none shadow-md ring-1 ring-amber-400/30">額外・不計勝負</div>
+                               )}
+                               {/* 2026-12-05：個體放逐在切換列也先標示，不必點下去才知道。 */}
+                               {!isExtra && idx !== actActiveIndex && !isDead && !elf.isVanished && phase === actPhaseSelect && switchTargetRestriction(battle, actSide, elf) && (
+                                 <div className="absolute -top-1 -left-1 px-1.5 py-0.5 bg-violet-700 text-[8px] font-black text-white rounded rounded-br-none shadow-md ring-1 ring-violet-400/40" title="被放逐：無法主動切換上場">🚷 放逐</div>
                                )}
                                {isDeathImmuneActive && !elf.isVanished && (
                                  <div className="absolute inset-0 bg-purple-950/40 rounded-xl flex items-center justify-center border border-purple-500/60 shadow-[inset_0_0_15px_rgba(168,85,247,0.3)] pointer-events-none">
@@ -1049,7 +1064,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
   );
 
 
-  const aliveCount = (team: Elf[]) => team.filter((e, i) => e && !e.isExtra && !e.isVanished && (isAliveBySurvivalRule(e.currentHp, e.survivalRule) || (e.deathImmunity && e.deathImmunity.deathImmuneTurns > 0))).length;
+  const aliveCount = (team: Elf[]) => team.filter((e, i) => e && !e.isExtra && !e.isVanished && !checkElfDead(e)).length;
 
   const catalogDesc = (c: any, inst: any) => {
     try { return typeof c?.describe === "function" ? c.describe(inst || {}) : (c?.description || ""); } catch { return c?.description || ""; }
@@ -1128,8 +1143,8 @@ function BattleScreenBody(props: BattleScreenUIProps) {
       if (effect.category === "mark") {
         effectChips.push({
           key: effect.id, name: effect.label,
-          text: `${effect.sourceTag || ''}${effect.label}`, count: effect.countText || undefined,
-          cls: effect.polarity === 'negative' ? "bg-rose-950/70 text-rose-200 border-rose-500/40" : "bg-yellow-950/70 text-yellow-200 border-yellow-500/40", desc: describeEffectMeta(effect), icon: effect.icon,
+          text: `印記 · ${effect.sourceTag || ''}${effect.label}`, count: effect.countText || undefined,
+          cls: effectChipClasses(effect), desc: describeEffectMeta(effect), icon: effect.icon,
         });
       } else {
         const cls = effect.tone ? statusCountClasses(effect.tone) : effect.polarity === "negative" ? "bg-rose-950/70 text-rose-200 border-rose-500/40"
@@ -1152,7 +1167,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
           <div key={row.key} data-tray-row={row.key} className={`flex flex-wrap gap-1 ${side === "p2" ? "justify-end" : ""}`}>
             {row.chips.map(chip => (
               <button type="button" key={chip.key} title={fog(`${chip.name}\n${chip.desc || ""}`)}
-                onClick={() => setModalContent({ title: fog(chip.name), content: fog(chip.desc || chip.name) })}
+                onClick={() => setModalContent({ title: fog(chip.name), content: fog(chip.desc || chip.name), icon: chip.icon })}
                 className={row.key === "stages"
                   ? `inline-flex h-[44px] w-[44px] short:h-[32px] short:w-[34px] shrink-0 flex-col items-center justify-center rounded border text-center font-bold leading-none hover:brightness-125 shadow-[0_2px_6px_rgba(0,0,0,.5)] ${chip.cls}`
                   : `bt-tile max-w-full sm:max-w-[18rem] hover:brightness-125 shadow-[0_2px_6px_rgba(0,0,0,.5)] ${chip.cls}`}>
@@ -1195,18 +1210,18 @@ function BattleScreenBody(props: BattleScreenUIProps) {
                 {hidden ? "未知精靈" : elf.name}
               </button>
               {!hidden && elf.soulMark && (
-                <button type="button" onClick={() => setModalContent({ title: elf.soulMark?.name || "魂印", content: elf.soulMark?.description || "" })}
-                  title={`魂印：${elf.soulMark.name}`}
+                <button type="button" onClick={() => setModalContent({ title: `專屬特性 · ${exclusiveTraitGlyph(elf.soulMark,elf)}`, content: elf.soulMark?.description || "" })}
+                  title={`專屬特性：${exclusiveTraitGlyph(elf.soulMark,elf)}`}
                   className="hidden sm:inline shrink-0 px-1.5 rounded bg-purple-900/70 border border-purple-500/50 text-xs font-black text-purple-200 hover:bg-purple-800/70">
-                  「{elf.soulMark.badgeChar || (elf.soulMark.name || "").slice(0, 1)}」
+                  {exclusiveTraitGlyph(elf.soulMark,elf)}
                 </button>
               )}
               {!hidden && trait && (
-                <button type="button" onClick={() => setModalContent({ title: trait.name, content: trait.description })} title={`特質：${trait.name}`}
+                <button type="button" onClick={() => setModalContent({ title: `通用特質 · ${trait.name}`, content: trait.description })} title={`通用特質（異能）：${trait.name}`}
                   className="hidden sm:inline shrink-0 px-1.5 rounded bg-amber-900/60 border border-amber-500/40 text-[11px] font-bold text-amber-200">{trait.name}</button>
               )}
               {!hidden && elf.trait && (
-                <button type="button" onClick={() => setModalContent({ title: elf.trait!.name, content: elf.trait!.description })} title={`特性：${elf.trait.name}`}
+                <button type="button" onClick={() => setModalContent({ title: `通用特性 · ${elf.trait!.name}`, content: elf.trait!.description })} title={`通用特性：${elf.trait.name}`}
                   className="hidden sm:inline shrink-0 px-1.5 rounded bg-indigo-900/60 border border-indigo-500/40 text-[11px] font-bold text-indigo-200">{elf.trait.name}</button>
               )}
               {/* 2026-11-02：抗性（放在專屬特性旁）。傷害抗性在前，異常抗性在後。 */}
@@ -1261,7 +1276,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
             {team.map((e, i) => {
               if (!e) return null;
               const extra = !!e.isExtra;
-              const dead = e.isVanished || (!isAliveBySurvivalRule(e.currentHp, e.survivalRule) && !(e.deathImmunity && e.deathImmunity.deathImmuneTurns > 0));
+              const dead = e.isVanished || checkElfDead(e);
               const active = i === activeIdx;
               return (
                 <button key={i} type="button" onClick={() => !hid(e, side) && setSelectedElfDetail({ elf: e, side, idx: i })}
@@ -1289,8 +1304,9 @@ function BattleScreenBody(props: BattleScreenUIProps) {
           <span className="text-3xl font-black bt-accent tabular-nums leading-none">{turnNumber}</span>
           <span className="text-sm font-black bt-muted">回合</span>
           {limit > 0 && <span className="text-xs font-bold bt-muted" title="巔峰 6V6：滿 50 回合依存活精靈數判勝負（額外精靈不計）">/ {limit}</span>}
-          <span className="ml-1 text-xs font-bold bt-muted">{PHASE_LABEL[phase] || phase}</span>{fieldButton}
+          <span className="ml-1 text-xs font-bold bt-muted">{PHASE_LABEL[phase] || phase}</span>
         </div>
+        {fieldButton}
         <div className="bt-panel flex flex-col items-center gap-1 px-4 py-1.5">
           <div className="flex items-center gap-2.5">
             {hid(p1, "p1") ? <span className="text-base font-black text-slate-400">?</span> : <TypeIcon type={shownP1?.type} size={30} />}
@@ -1340,7 +1356,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
       : isActing ? { x: 0, filter: ['brightness(1)', 'brightness(1.3)', 'brightness(1)'] }
       : isHit ? { x: [0, isP1 ? -10 : 10, isP1 ? 6 : -6, 0], filter: ['brightness(1)', 'brightness(2.2)', 'brightness(1)'] }
       : { x: 0, filter: 'brightness(1)' };
-    const dead = !isAliveBySurvivalRule(elf.currentHp, elf.survivalRule);
+    const dead = checkElfDead(elf);
     const spriteProfile = hid(elf, side) ? undefined : battleSpriteProfile(elf.name);
 
     // 全部立繪共用可見區域與貼地座標；首領僅以資料配置尺寸上限。
@@ -1438,7 +1454,14 @@ function BattleScreenBody(props: BattleScreenUIProps) {
                 <span className="absolute -top-2 right-2 px-1.5 rounded bg-rose-600/90 text-[10px] font-black text-white shadow" data-skill-disabled-badge>{disabledReason}</span>
               )}
               {skill.specialBadge && !skillHidden && (
+                skill.specialBadge.icon ? (
+                  <span title={skill.specialBadge.description} data-skill-badge={skill.specialBadge.text} data-badge-active={skill.isRuneActive ? "true" : "false"}
+                    className={`absolute -top-3 right-1 grid h-7 w-7 place-items-center overflow-hidden rounded-full border ${skill.specialBadge.border || "border-amber-400/60"} bg-slate-950/90 ${skill.isRuneActive ? skill.specialBadge.animate || "" : "opacity-70"}`}>
+                    <img src={skill.specialBadge.icon} alt={skill.specialBadge.text} className="h-full w-full object-contain" draggable={false} />
+                  </span>
+                ) : (
                 <span title={skill.specialBadge.description} data-skill-badge={skill.specialBadge.text} data-badge-active={skill.isRuneActive ? "true" : "false"} className={`absolute -top-2.5 right-1.5 px-1.5 rounded text-[12px] leading-4 font-black border ${skill.specialBadge.bg || "bg-purple-900/90"} ${skill.specialBadge.color || "text-purple-200"} ${skill.specialBadge.border || "border-purple-500/40"} ${skill.isRuneActive ? skill.specialBadge.animate || "" : ""}`}>{skill.specialBadge.text}{skill.isRuneActive ? <span className="ml-0.5 text-[8px] align-middle">●</span> : null}</span>
+                )
               )}
               <div className="flex items-center gap-1.5 min-w-0">
                 {!skillHidden && <SkillTypeIcon skill={skill} size={20} />}
@@ -1460,6 +1483,16 @@ function BattleScreenBody(props: BattleScreenUIProps) {
   const TABS: { key: "SKILLS" | "TEAM" | "ITEMS" | "EFFECTS"; label: string }[] = [
     { key: "SKILLS", label: "戰鬥" }, { key: "TEAM", label: "精靈" }, { key: "ITEMS", label: "道具" }, { key: "EFFECTS", label: "效果" },
   ];
+
+  const renderBattleControls = (game: boolean, circle = false) => (
+    <BattleControls paused={props.paused} onPause={props.onPauseToggle} auto={isAutoBattle}
+      onAuto={props.onAutoBattleToggle} canPass={canPass} onPass={doPass}
+      passMode={passMode} onPassMode={togglePassMode}
+      onDisplay={() => setShowDisplaySettings(true)}
+      onSettings={() => window.dispatchEvent(new CustomEvent('open-settings', { detail: { tab: 'battle' } }))}
+      onInspect={game ? () => setGInspector(true) : undefined}
+      onLayout={() => layoutPrefs.setStyle(game ? 'classic' : 'game')} game={game} variant={circle ? 'circle' : 'inline'} />
+  );
 
   const renderFixedLayout = () => (
     <div className="absolute inset-0">
@@ -1501,15 +1534,9 @@ function BattleScreenBody(props: BattleScreenUIProps) {
               {phase === actPhaseSelect ? (isLocalPvp && actSide === "p2" ? "P2 請選擇指令" : "請選擇指令") : phase.includes("forced_switch") ? (isLocalPvp && (phase === "forced_switch_p2" || phase === "forced_switch_both") ? "P2 請選擇出戰精靈" : "請選擇出戰精靈") : (isLocalPvp ? PHASE_LABEL_PVP[phase] : PHASE_LABEL[phase]) || ""}
             </span>
             <button onClick={() => setLogOpen(v => !v)} className="bt-btn shrink-0" data-active={logOpen} data-log-toggle>{logOpen ? "收起對戰訊息" : "打開對戰訊息"}</button>
-            <AnimationSpeedControl/>
             <span className="flex-1 max-sm:hidden" />
-            <button onClick={doPass} disabled={!canPass} data-pass-button title="空過：放棄本回合行動" className="bt-btn disabled:opacity-40">空過</button>
-            <button onClick={togglePassMode} data-pass-mode={passMode} title={passMode === 'auto' ? '無可用行動時自動空過（點擊改為手動）' : '手動空過（點擊改為無可用行動時自動空過）'} className="bt-btn" style={passMode === 'auto' ? { color: "#7dd3fc", borderColor: "#38bdf8" } : undefined}>{passMode === 'auto' ? '自動空過' : '手動空過'}</button>
-            <BattlePauseButton paused={props.paused} onToggle={props.onPauseToggle} />
-            <button disabled={props.paused} onClick={props.onAutoBattleToggle} title="自動戰鬥" className="bt-btn" style={isAutoBattle ? { background: "#059669", color: "#fff", borderColor: "#34d399" } : undefined}>托管</button>
-            <button onClick={() => setShowDisplaySettings(true)} title="顯示設定" className="bt-btn"><Layout className="w-4 h-4" /></button>
-            <button onClick={() => window.dispatchEvent(new CustomEvent('open-settings', { detail: { tab: 'battle' } }))} title="戰鬥設定" className="bt-btn"><Settings className="w-4 h-4" /></button>
-            <button onClick={props.onBackToMenu} title="撤退離開" className="bt-btn !text-rose-300 !border-rose-800/70">撤退</button>
+            {renderBattleControls(false)}
+            <button onClick={props.onBackToMenu} disabled={props.retreat?.allowed === false} title={props.retreat?.allowed === false ? '第 10 回合起可撤退' : props.retreat?.loss ? '撤退判負' : '撤退離開'} className="bt-btn !text-rose-300 !border-rose-800/70 disabled:opacity-40">{props.retreat?.loss && props.retreat.allowed ? '撤退判負' : '撤退'}</button>
           </div>
           <div inert={props.paused} className="p-3 pt-2.5 short:p-1.5 max-h-[30vh] sm:max-h-[150px] short:max-h-[70px] overflow-y-auto custom-scrollbar">
             {tacticalTab === "SKILLS" ? <SkillActionArea passOnly={passOnly} onPass={doPass}>{renderSkillRow()}</SkillActionArea> : renderTacticalOther()}
@@ -1583,7 +1610,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
             {row.items.map(fx => fx.kind === 'stage'
               ? <button type="button" key={fx.key} className="btg-stage" data-up={fx.up} title={fog(`${fx.name}\n${fx.desc || ''}`)} onClick={() => setModalContent({ title: fog(fx.name), content: fog(fx.desc || fx.name) })}>{fx.stageLabel}<b>{fx.stageValue}</b></button>
               : <button type="button" key={fx.key} className="btg-fx" data-kind={fx.kind} data-sig={fx.sig} title={fog(`${fx.name}\n${fx.desc || ''}`)}
-                  onClick={() => setModalContent({ title: fog(fx.name), content: fog(fx.desc || fx.name) })}>
+                  onClick={() => setModalContent({ title: fog(fx.name), content: fog(fx.desc || fx.name), icon: fx.icon })}>
                   <span className="ico">{fx.icon ? <ChainImage urls={[fx.icon]} fallback={<span className="text-xs font-black">{fx.glyph}</span>} /> : <span className="text-xs font-black">{fx.kind === 'sig' ? fog(fx.glyph) : fog(fx.glyph)}</span>}</span>
                   {(fx.kind === 'sig' || fx.key === 'resist') && <span className="nm">{fx.key === 'resist' ? fx.glyph : fog(fx.name)}</span>}
                   {fx.count && fx.key !== 'resist' && <span className="n">{fx.count}</span>}
@@ -1614,9 +1641,9 @@ function BattleScreenBody(props: BattleScreenUIProps) {
               {hidden ? <span className="btg-typeslot text-base font-black text-slate-300">?</span> : <TypeSlot type={elf.type} size={26} title={`${elf.type}系`} />}
               <button type="button" className="btg-name min-w-0" onClick={openDetail}>{hidden ? "未知精靈" : elf.name}</button>
               {!hidden && elf.soulMark && (
-                <button type="button" onClick={() => setModalContent({ title: elf.soulMark?.name || "魂印", content: elf.soulMark?.description || "" })} title={`魂印：${elf.soulMark.name}`}
+                <button type="button" onClick={() => setModalContent({ title: `專屬特性 · ${exclusiveTraitGlyph(elf.soulMark,elf)}`, content: elf.soulMark?.description || "" })} title={`專屬特性：${exclusiveTraitGlyph(elf.soulMark,elf)}`}
                   className="shrink-0 px-1.5 rounded bg-purple-900/70 border border-purple-500/50 text-xs font-black text-purple-200 hover:bg-purple-800/70">
-                  「{elf.soulMark.badgeChar || (elf.soulMark.name || "").slice(0, 1)}」
+                  {exclusiveTraitGlyph(elf.soulMark,elf)}
                 </button>
               )}
             </div>
@@ -1673,7 +1700,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
       const activeIdx = side === "p1" ? p1ActiveIndex : battle.p2ActiveIndex;
       return team.map((e, i) => {
         if (!e || !!e.isExtra !== extra) return null;
-        const dead = e.isVanished || (!isAliveBySurvivalRule(e.currentHp, e.survivalRule) && !(e.deathImmunity && e.deathImmunity.deathImmuneTurns > 0));
+        const dead = e.isVanished || checkElfDead(e);
         const sheltered = !e.isVanished && e.currentHp <= 0 && e.deathImmunity && e.deathImmunity.deathImmuneTurns > 0;
         const activeNow = i === activeIdx;
         const bg = extra ? (dead ? '#5a4410' : '#f2c14e') : dead ? '#3a4252' : activeNow ? '#7de3ff' : sheltered ? '#b57cff' : '#3dd68c';
@@ -1700,7 +1727,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
         </div>
         <div className="flex items-center gap-2.5" style={{ textShadow: '0 1px 3px #000' }}>
           <span className="flex gap-1" title={`剩餘 ${aliveCount(p1Team)} 隻（計入勝負）`}>{dots('p1', false)}</span>
-          <b className="text-lg">第 {turnNumber} 回合</b>{fieldButton}
+          <b className="text-lg">第 {turnNumber} 回合</b>
           {limit > 0 && <span className="text-sm" style={{ color: 'var(--g-muted)' }} title="巔峰 6V6：滿 50 回合依存活精靈數判勝負（額外精靈不計）">/ {limit}</span>}
           <span className="flex gap-1 flex-row-reverse" title={`剩餘 ${aliveCount(p2Team)} 隻（計入勝負）`}>{dots('p2', false)}</span>
         </div>
@@ -1714,6 +1741,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
         <span className="text-xs font-bold max-w-[18rem] truncate" style={{ color: 'var(--g-muted)', textShadow: '0 1px 2px #000' }}>
           {phase === actPhaseSelect ? (isLocalPvp && actSide === "p2" ? "P2 請選擇指令" : "請選擇指令") : phase.includes("forced_switch") ? (isLocalPvp && (phase === "forced_switch_p2" || phase === "forced_switch_both") ? "P2 請選擇出戰精靈" : "請選擇出戰精靈") : (isLocalPvp ? PHASE_LABEL_PVP[phase] : PHASE_LABEL[phase]) || ""}
         </span>
+        {fieldButton}
       </div>
     );
   };
@@ -1769,7 +1797,14 @@ function BattleScreenBody(props: BattleScreenUIProps) {
               aria-disabled={m.disabled} data-skill-disabled={m.disabled ? "true" : "false"} data-skill-disabled-reason={m.reason || undefined}>
               {tag && !m.skillHidden && <span className="btg-tag" style={{ left: '.75rem', background: tag.color }}>{tag.text}</span>}
               {skill.specialBadge && !m.skillHidden && !m.abolished && (
+                skill.specialBadge.icon ? (
+                  <span title={skill.specialBadge.description} data-skill-badge={skill.specialBadge.text} data-badge-active={skill.isRuneActive ? "true" : "false"}
+                    className={`absolute -top-3 right-2 z-[1] grid h-7 w-7 place-items-center overflow-hidden rounded-full border ${skill.specialBadge.border || "border-amber-400/60"} bg-slate-950/90 ${skill.isRuneActive ? skill.specialBadge.animate || "" : "opacity-70"}`}>
+                    <img src={skill.specialBadge.icon} alt={skill.specialBadge.text} className="h-full w-full object-contain" draggable={false} />
+                  </span>
+                ) : (
                 <span title={skill.specialBadge.description} data-skill-badge={skill.specialBadge.text} data-badge-active={skill.isRuneActive ? "true" : "false"} className={`absolute -top-2.5 right-2 px-1.5 rounded text-[12px] leading-4 font-black border z-[1] ${skill.specialBadge.bg || "bg-purple-900/90"} ${skill.specialBadge.color || "text-purple-200"} ${skill.specialBadge.border || "border-purple-500/40"} ${skill.isRuneActive ? skill.specialBadge.animate || "" : ""}`}>{skill.specialBadge.text}{skill.isRuneActive ? <span className="ml-0.5 text-[8px] align-middle">●</span> : null}</span>
+                )
               )}
               <span className="type">
                 {!m.skillHidden && <SkillTypeIcon skill={shown} size={34} />}
@@ -1816,7 +1851,9 @@ function BattleScreenBody(props: BattleScreenUIProps) {
       ppFrac={Math.max(0, Number(skill.pp) || 0) / maxPp} selected={m.selected} disabled={m.disabled} abolished={m.abolished} empty={uses <= 0}
       originalName={m.converted && !m.skillHidden ? m.original.name : undefined}
       tag={m.abolished ? null : m.converted ? { text: '轉化', color: '#1c7fb8' } : m.invalid ? { text: '固有效果失效', color: '#b8761c' } : null}
-      runeBadge={skill.specialBadge && !m.skillHidden && !m.abolished ? <span title={skill.specialBadge.description} data-skill-badge={skill.specialBadge.text} className={`absolute top-3 right-2 px-1.5 rounded text-[12px] leading-4 font-black border ${skill.specialBadge.bg || "bg-purple-900/90"} ${skill.specialBadge.color || "text-purple-200"} ${skill.specialBadge.border || "border-purple-500/40"}`}>{skill.specialBadge.text}{skill.isRuneActive ? '●' : ''}</span> : undefined}
+      runeBadge={skill.specialBadge && !m.skillHidden && !m.abolished ? (skill.specialBadge.icon
+        ? <span title={skill.specialBadge.description} data-skill-badge={skill.specialBadge.text} className={`absolute top-2 right-2 grid h-7 w-7 place-items-center overflow-hidden rounded-full border ${skill.specialBadge.border || "border-amber-400/60"} bg-slate-950/90 ${skill.isRuneActive ? '' : 'opacity-70'}`}><img src={skill.specialBadge.icon} alt={skill.specialBadge.text} className="h-full w-full object-contain" draggable={false} /></span>
+        : <span title={skill.specialBadge.description} data-skill-badge={skill.specialBadge.text} className={`absolute top-3 right-2 px-1.5 rounded text-[12px] leading-4 font-black border ${skill.specialBadge.bg || "bg-purple-900/90"} ${skill.specialBadge.color || "text-purple-200"} ${skill.specialBadge.border || "border-purple-500/40"}`}>{skill.specialBadge.text}{skill.isRuneActive ? '●' : ''}</span>) : undefined}
       reason={m.reason && !m.skillHidden ? m.reason : undefined}
       onClick={m.onClick} onMouseEnter={m.showTip} onMouseLeave={m.hide} />;
   };
@@ -1830,7 +1867,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
     // 陣亡後強制換人不受切換限制；一般選擇階段依統一判斷（個體／全隊）。
     const swLock = phase === actPhaseSelect ? switchRestrictions(battle, actSide) : { blocked: false, list: [] as ActionRestriction[] };
     const teamLock = swLock.list.some(r => r.scope === 'team'), elfLock = swLock.list.some(r => r.scope === 'elf');
-    const deadOf = (elf: Elf) => !isAliveBySurvivalRule(elf.currentHp, elf.survivalRule) && !(elf.deathImmunity && elf.deathImmunity.deathImmuneTurns > 0);
+    const deadOf = (elf: Elf) => checkElfDead(elf);
     /** 不能出戰的原因（空字串＝可以）；按鈕不鎖，只用來顯示與擋下動作。 */
     const switchBlock = (idx: number): string => {
       const elf = actTeam[idx];
@@ -1873,7 +1910,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
       const uses = s.charge !== undefined ? s.charge : s.pp;
       return (
         <span key={key} className="btg-benchskill" data-fifth={fifth} data-unusable={block ? 'true' : undefined}
-          title={`${s.name}${fifth ? '（第五技能）' : ''}${block ? `\n不可使用：${block}` : ''}\n${s.description || ''}`}>
+          title={`${s.name}${fifth ? '（第五技能）' : ''}${block ? `\n不可使用：${block}` : ''}\n${s.description ? skillDescriptionText(s) : ''}`}>
           <SkillTypeIcon skill={s} size={22} />
           <span className="min-w-0 flex-1 flex flex-col leading-tight">
             <b className="text-xs truncate">{s.name}</b>
@@ -1893,14 +1930,20 @@ function BattleScreenBody(props: BattleScreenUIProps) {
         </div>
         {gTeamView === 'skills' ? (
           <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar flex flex-col gap-1.5 pr-1 pt-5" data-team-skill-table>
-            {actTeam.map((teamElf, idx) => {
+            {teamBagEntries.map(({ elf: teamElf, idx }, row) => {
               if (!teamElf) return null;
               const isActive = idx === actActiveIndex;
               // 在場者讀即時狀態（隊伍陣列可能尚未同步廢除、PP 等變化）。
               const elf = isActive ? actElf : teamElf;
               const hidden = hid(elf, actSide);
               return (
-                <div key={`${actSide}-st-${idx}`} className="flex items-center gap-2" data-dead={deadOf(elf) || !!elf.isVanished}>
+                <React.Fragment key={`${actSide}-st-${idx}`}>
+                {(row === 0 || !!teamBagEntries[row - 1].elf?.isExtra !== !!teamElf.isExtra) && (
+                  <h4 className="text-xs font-bold" style={{ color: 'var(--g-muted)' }}>
+                    {teamElf.isExtra ? '額外精靈' : '普通精靈'}
+                  </h4>
+                )}
+                <div className="flex items-center gap-2" data-dead={deadOf(elf) || !!elf.isVanished}>
                   <span className="w-[6.5rem] shrink-0 flex items-center gap-1.5 min-w-0">
                     <span className="block w-7 h-7 shrink-0 rounded-full overflow-hidden bg-slate-900"><ElfAvatar elf={elf} battleSide={actSide} kind="head" className="w-full h-full object-cover" /></span>
                     <span className="text-[11px] font-black truncate" style={{ color: isActive ? '#4fc3f7' : elf.isExtra ? '#e0b45a' : undefined }}>{hidden ? UNKNOWN_ELF : elf.name}</span>
@@ -1908,6 +1951,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
                   {hidden ? <span className="text-xs bt-muted">{UNKNOWN_SKILL}</span>
                     : <span className="flex-1 min-w-0 grid grid-cols-5 gap-1.5">{skillsOf(elf).map(({ s, fifth }) => skillChip(elf, s, fifth, isActive, s.battleSlot ?? s.name))}</span>}
                 </div>
+                </React.Fragment>
               );
             })}
           </div>
@@ -1916,7 +1960,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
         <div ref={gameBenchScroll.ref} {...gameBenchScroll.bind} tabIndex={0} aria-label="左右捲動精靈" onDragStart={e => e.preventDefault()} className="grid gap-2 h-[5.9rem] overflow-x-auto overflow-y-hidden custom-scrollbar snap-x" data-bench-scroll
           style={{ gridAutoFlow: 'column', gridAutoColumns: `max(5.5rem, calc((100% - ${5 * 0.5}rem) / 6))`, overscrollBehaviorX: 'contain' }}
           onWheel={e => { const el = e.currentTarget; if (el.scrollWidth > el.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) el.scrollLeft += e.deltaY; }}>
-          {actTeam.map((elf, idx) => {
+          {teamBagEntries.map(({ elf, idx }) => {
             if (!elf) return <span key={idx} />;
             const isExtra = !!elf.isExtra;
             const isDead = deadOf(elf);
@@ -1925,13 +1969,16 @@ function BattleScreenBody(props: BattleScreenUIProps) {
             const focused = idx === focusIdx;
             const block = switchBlock(idx);
             const canSwitch = !block;
-            const lockedCandidate = swLock.blocked && !isExtra && !isActive && !isDead && !elf.isVanished;
-            const tag = elf.isVanished ? ['消逝', '#6b21a8'] : isDead ? ['陣亡', '#8a2a33'] : sheltered ? ['庇護中', '#7a3ab8'] : isActive ? ['出場中', '#1c8fb8'] : isExtra ? ['額外', '#b8761c'] : null;
+            // 2026-12-05：個體放逐（banishedElves）也要用既有的鎖罩呈現，別讓玩家點下去才知道。
+            const banishedLock = !isExtra && !isActive && !isDead && !elf.isVanished ? switchTargetRestriction(battle, actSide, elf) : null;
+            const lockedCandidate = (swLock.blocked || !!banishedLock) && !isExtra && !isActive && !isDead && !elf.isVanished;
+            const lockedReason = banishedLock ? banishedLock.reason : teamLock ? swLock.list.map(restrictionText).join('、') : swLock.list.filter(r => r.scope === 'elf').map(restrictionText).join('、');
+            const tag = elf.isVanished ? ['消逝', '#6b21a8'] : isDead ? ['陣亡', '#8a2a33'] : sheltered ? ['庇護中', '#7a3ab8'] : isActive ? ['出場中', '#1c8fb8'] : isExtra ? ['額外精靈', '#b8761c'] : null;
             const pct = elf.maxHp > 0 ? (elf.currentHp / elf.maxHp) * 100 : 0;
             const dragOver = !!gDrag && isActive && gDrag.over;
             return (
               <div key={`${actSide}-g-${idx}`} className="btg-bench" data-focus={focused} data-active={isActive} data-extra={isExtra} data-dead={isDead || !!elf.isVanished}
-                data-switch-lock={lockedCandidate ? (teamLock ? 'team' : 'elf') : isActive && elfLock ? 'self' : undefined}
+                data-switch-lock={lockedCandidate ? (banishedLock ? 'elf' : teamLock ? 'team' : 'elf') : isActive && elfLock ? 'self' : undefined}
                 data-drop-switch={isActive ? 'true' : undefined} data-drop-over={dragOver ? 'true' : undefined} data-dragging={gDrag?.idx === idx ? 'true' : undefined}>
                 <button type="button" className="w-full h-full flex flex-col items-center justify-center gap-1 touch-pan-x" aria-disabled={!canSwitch && !isExtra}
                   data-bench-idx={idx}
@@ -1959,7 +2006,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
                   onClick={() => { if (!gDragRef.current?.suppressClick) setGBenchFocus(idx); }}>⠿</button>}
                 {tag && <span className="absolute left-1 -top-2 px-1 rounded text-[10px] font-black text-white leading-4" style={{ background: tag[1] }}>{tag[0]}</span>}
                 {isActive && elfLock && <span className="btg-lockchip" data-scope="elf" title={swLock.list.filter(r => r.scope === 'elf').map(restrictionText).join('\n')}>⛓ 個體</span>}
-                {lockedCandidate && <span className="btg-lockcover" aria-hidden>⛓</span>}
+                {lockedCandidate && <span className="btg-lockcover" aria-hidden title={lockedReason || '無法主動切換上場'}>⛓</span>}
                 {focused && canSwitch && <span className="absolute left-1/2 -bottom-2 -translate-x-1/2 px-2 rounded text-[10px] font-black leading-4 bg-amber-400 text-slate-900 whitespace-nowrap">再點出戰</span>}
                 {dragOver && <span className="absolute inset-0 flex items-center justify-center text-[11px] font-black text-slate-900 bg-amber-300/85 rounded-[inherit] pointer-events-none">放開換人</span>}
               </div>
@@ -2005,24 +2052,9 @@ function BattleScreenBody(props: BattleScreenUIProps) {
         ))}
         <div style={{ zIndex: Z.HUD }} className="absolute top-2 left-1/2 -translate-x-1/2">{renderGameMatch()}</div>
 
-        {/* 右側對戰控制 */}
-        <div style={{ zIndex: Z.CONTROLS }} className="btg-quick-actions absolute right-4 flex flex-col pointer-events-auto">
-          <BattlePauseButton compact paused={props.paused} onToggle={props.onPauseToggle} />
-          <button type="button" disabled={props.paused} className="btg-round text-lg disabled:opacity-40" data-on={isAutoBattle} onClick={props.onAutoBattleToggle} title="托管（自動戰鬥）"><span>A</span></button>
-          <button type="button" className="btg-round text-sm disabled:opacity-40" data-pass-button disabled={!canPass} onClick={doPass} title="空過：放棄本回合行動"><span>⏭<br /><small className="text-[9px]">空過</small></span></button>
-          <button type="button" className="btg-round text-sm" onClick={() => cycleAnimationSpeed(animationRate)} title="動畫速度（點擊切換 ×1／×2／×5／×10）"><span>×{Number(animationRate.toFixed(1))}<br /><small className="text-[9px]">▶▶</small></span></button>
-          <div className="relative">
-            <button type="button" className="btg-round" onClick={() => setGMenuOpen(v => !v)} title="設定" aria-label="設定"><span><Settings className="w-5 h-5" /></span></button>
-            {gMenuOpen && (
-              <div className="btg-menu absolute right-[3.8rem] top-0" onMouseLeave={() => setGMenuOpen(false)}>
-                <button type="button" onClick={() => { setGMenuOpen(false); setShowDisplaySettings(true); }}>顯示設定</button>
-                <button type="button" onClick={() => { setGMenuOpen(false); window.dispatchEvent(new CustomEvent('open-settings', { detail: { tab: 'battle' } })); }}>戰鬥設定</button>
-                <button type="button" onClick={() => { setGMenuOpen(false); setGInspector(true); }}>效果總覽</button>
-                <button type="button" data-pass-mode={passMode} onClick={togglePassMode} title="無可用行動時是否自動空過">{passMode === 'auto' ? '自動空過 ✓' : '自動空過 ✗'}</button>
-                <button type="button" onClick={() => { setGMenuOpen(false); layoutPrefs.setStyle('classic'); }}>切換為實用風</button>
-              </div>
-            )}
-          </div>
+        {/* 對戰控制圓圈：放在指令列上方，展開往下，避免遮住上方印記／buff。 */}
+        <div style={{ zIndex: Z.CONTROLS + 2 }} className="btg-controls-circle-anchor absolute bottom-[216px] right-4 pointer-events-auto">
+          {renderBattleControls(true, true)}
         </div>
 
         {/* 戰報 */}
@@ -2046,6 +2078,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
           <div className="grid grid-cols-2 gap-2.5 w-[17rem] h-[150px] mb-[42px] shrink-0" title="">
             {cmds.map(c => (
               <button key={c.key} type="button" className="btg-cmd" data-en={c.en} data-active={c.key !== 'RETREAT' && tacticalTab === c.key} data-danger={c.key === 'RETREAT'}
+                disabled={c.key === 'RETREAT' && props.retreat?.allowed === false} title={c.key === 'RETREAT' && props.retreat?.allowed === false ? '第 10 回合起可撤退' : undefined}
                 onClick={() => c.key === 'RETREAT' ? setGConfirmRetreat(true) : (setTacticalTab(c.key), setGBenchFocus(null))}>
                 {c.label}
                 {c.key === 'ITEMS' && props.potionLimit && <span className="btg-badge" style={props.potionLimit.left > 0 ? undefined : { background: '#e5484d', color: '#fff' }}>{props.potionLimit.left}</span>}
@@ -2059,7 +2092,8 @@ function BattleScreenBody(props: BattleScreenUIProps) {
         {gConfirmRetreat && (
           <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 pointer-events-auto" onClick={() => setGConfirmRetreat(false)}>
             <div className="bt-panel p-6 flex flex-col items-center gap-4 w-[22rem]" onClick={e => e.stopPropagation()}>
-              <span className="text-lg font-black">確定撤退？</span>
+              <span className="text-lg font-black">{props.retreat?.loss ? '撤退判負？' : '確定撤退？'}</span>
+              {props.retreat?.loss && <span className="text-xs text-slate-300">本局記為落敗（系列賽／天梯）。</span>}
               <div className="flex gap-3">
                 <button type="button" className="bt-btn px-6 py-2 text-sm" onClick={() => setGConfirmRetreat(false)}>取消</button>
                 <button type="button" className="bt-btn px-6 py-2 text-sm !text-rose-200 !border-rose-700" onClick={() => { setGConfirmRetreat(false); props.onBackToMenu(); }}>撤退</button>
@@ -2080,10 +2114,14 @@ function BattleScreenBody(props: BattleScreenUIProps) {
   };
 
   return (
-    <div ref={battleRootRef} data-battle-root data-layout={gameLayout ? "game" : "classic"} data-gskin={layoutPrefs.skin} data-skin={props.specialMode === "interstellar" ? "eclipse" : "default"} className="h-full w-full bg-transparent overflow-clip relative font-sans text-slate-200">
-      {winner && !props.specialMode && resultSummary && <BattleResult winner={winner as any} battleMode={props.battleMode || "PVE"} summary={resultSummary} p1Team={resultTeams.p1} p2Team={resultTeams.p2} format={props.formatLabel || "自由戰"} onRestart={props.onReset} onHome={props.onBackToMenu} />}
+    <div ref={battleRootRef} data-battle-root data-layout={gameLayout ? "game" : "classic"} data-gskin={layoutPrefs.skin} data-skin={interstellarBattleSkin(props.specialMode,props.interstellarVariant)} className="h-full w-full bg-transparent overflow-clip relative font-sans text-slate-200">
+      <Suspense fallback={<div role="status" className="absolute inset-0 z-[10000] grid place-content-center gap-3 bg-slate-950/90 text-center"><p>載入戰鬥結算…</p><button type="button" className="bt-btn p-3" onClick={props.onBackToMenu}>返回</button></div>}>
+      {winner && !props.specialMode && resultSummary && <BattleResult note={props.matchNote}
+        onNextGame={props.onNextGame} seriesOver={props.seriesOver} confirmHome={props.confirmHome}
+        winner={winner as any} battleMode={props.battleMode || "PVE"} summary={resultSummary} p1Team={resultTeams.p1} p2Team={resultTeams.p2} format={props.formatLabel || "自由戰"} onRestart={props.onReset} onHome={props.onBackToMenu} />}
       {winner && props.specialMode === "destiny" && resultSummary && <BattleResult winner={winner as any} battleMode={props.battleMode || "PVE"} summary={resultSummary} p1Team={resultTeams.p1} p2Team={resultTeams.p2} format="命運之輪" onHome={props.onBackToMenu} homeLabel="返回命運之輪" />}
-      {winner && props.specialMode && (props.specialMode !== "destiny" || !resultSummary) && <SpecialBattleEndDialog winner={winner} mode={props.specialMode} onBack={props.onBackToMenu} />}
+      {winner && props.specialMode && (props.specialMode !== "destiny" || !resultSummary) && <SpecialBattleEndDialog winner={winner} mode={props.specialMode} variant={props.interstellarVariant} onBack={props.onBackToMenu} />}
+      </Suspense>
       {/* 2026-11-02：動畫／結算期間不再全螢幕攔截點擊。
           改為只在戰場中央顯示半透明提示，玩家仍可 hover 技能、查看精靈、切換分頁。
           指令列本身由 phase 判定禁用（送出指令的按鈕會變灰），不影響檢視。 */}
@@ -2120,7 +2158,12 @@ function BattleScreenBody(props: BattleScreenUIProps) {
               >
                 ✕
               </button>
-              <h3 className="bt-title text-xl mb-4 pr-6 leading-tight shrink-0">{modalContent.title}</h3>
+              <h3 className="bt-title text-xl mb-4 pr-6 leading-tight shrink-0 flex items-center gap-3">
+                {modalContent.icon && (
+                  <img src={modalContent.icon} alt="" className="h-10 w-10 shrink-0 rounded-md border border-white/20 bg-slate-950/80 object-contain" draggable={false} />
+                )}
+                <span className="min-w-0">{modalContent.title}</span>
+              </h3>
               <div className="overflow-y-auto custom-scrollbar pr-2">
                 {modalContent.body ?? <EffectDescription description={modalContent.content ?? ""} className="text-sm text-slate-300 leading-relaxed font-medium" />}
               </div>
@@ -2209,7 +2252,9 @@ function BattleScreenBody(props: BattleScreenUIProps) {
                     <div className={`mt-3 px-3 py-2 rounded-xl border text-xs font-bold flex flex-col gap-1 ${hoveredSkill.specialBadge.bg || 'bg-amber-950/80'} ${hoveredSkill.specialBadge.color || 'text-amber-200'} ${hoveredSkill.specialBadge.border || 'border-amber-500/40'}`}>
                       <div className="flex items-center justify-between font-black">
                         <span className="flex items-center gap-1.5 text-amber-300">
-                          ✨ {hoveredSkill.specialBadge.text}
+                          {hoveredSkill.specialBadge.icon
+                            ? <img src={hoveredSkill.specialBadge.icon} alt={hoveredSkill.specialBadge.text} className="h-6 w-6 rounded-full border border-amber-400/60 bg-slate-950/90 object-contain" draggable={false} />
+                            : '✨'} {hoveredSkill.specialBadge.text}
                         </span>
                         <span className={`text-[10px] px-1.5 py-0.5 rounded border ${hoveredSkill.isRuneActive ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-slate-800/80 text-slate-400 border-slate-700/60'}`}>
                           {hoveredSkill.isRuneActive ? '【已激活】' : '【未激活】'}
@@ -2226,8 +2271,10 @@ function BattleScreenBody(props: BattleScreenUIProps) {
 
                 <div className="flex justify-between items-center text-[11px] font-black uppercase tracking-widest">
                   <div className="flex gap-5">
-                    <span className="flex items-center gap-2 text-emerald-400"><div className="w-2 h-2 bg-emerald-500 rounded-full shadow-[0_0_8px_rgba(16,185,129,0.5)]" /> 基礎命中率: {hoveredSkill.accuracy ?? 100}% · 本次命中率: {Math.round(computeHitChance(actElf, actSide === "p1" ? p2 : p1, hoveredSkill, (e) => getStatuses(e), actSide === "p1" ? battle.p2RegistryState : battle.p1RegistryState, actSide === "p1" ? battle.p1RegistryState : battle.p2RegistryState) * 100)}%</span>
+                    <span className="flex items-center gap-2 text-emerald-400"><div className="w-2 h-2 bg-emerald-500 rounded-full shadow-[0_0_8px_rgba(16,185,129,0.5)]" /> 基礎命中率: {skillFrameAccuracy(hoveredSkill)}% · 本次命中率: {Math.round(computeHitChance(actElf, actSide === "p1" ? p2 : p1, hoveredSkill, (e) => getStatuses(e), actSide === "p1" ? battle.p2RegistryState : battle.p1RegistryState, actSide === "p1" ? battle.p1RegistryState : battle.p2RegistryState) * 100)}%</span>
                     <span className="flex items-center gap-2 text-cyan-400"><div className="w-2 h-2 bg-cyan-500 rounded-full shadow-[0_0_8px_rgba(6,182,212,0.5)]" /> 先制級: {hoveredSkill.priority || 0}</span>
+                    {hasInnateSureHit(hoveredSkill) && <span className="flex items-center gap-2 text-emerald-300"><div className="w-2 h-2 bg-emerald-300 rounded-full" /> 必中</span>}
+                    {skillFrameCrit(hoveredSkill) && <span className="flex items-center gap-2 text-rose-300"><div className="w-2 h-2 bg-rose-400 rounded-full" /> 暴擊率: {skillFrameCrit(hoveredSkill)}</span>}
                   </div>
                   {hoveredSkill.category !== "屬性" && (
                     <span className="text-amber-400 bg-amber-500/10 px-3 py-1 rounded border border-amber-500/30 shadow-[0_0_10px_rgba(245,158,11,0.1)]">
@@ -2372,7 +2419,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
                   </section>
                   <section className="bt-sub p-4 space-y-3">
                     <h3 className="text-sm font-semibold text-rose-300">異常狀態與效果</h3>
-                    <StatusBadgePanel elf={elf} registryState={isActive ? (selectedElfDetail.side === 'p1' ? battle.p1RegistryState : battle.p2RegistryState) : (selectedElfDetail.side === 'p1' ? battle.p1ElfState : battle.p2ElfState)?.[elf.battleId || elf.id]?.registry} emptyHint="無任何異常狀態或效果" disguiseAbnormalStatuses={disguiseBattleStates} />
+                    <Suspense fallback={detailLoading}><StatusBadgePanel elf={elf} registryState={isActive ? (selectedElfDetail.side === 'p1' ? battle.p1RegistryState : battle.p2RegistryState) : (selectedElfDetail.side === 'p1' ? battle.p1ElfState : battle.p2ElfState)?.[elf.battleId || elf.id]?.registry} emptyHint="無任何異常狀態或效果" disguiseAbnormalStatuses={disguiseBattleStates} /></Suspense>
                   </section>
                   {marks.length > 0 && <section className="bt-sub p-4 space-y-3">
                     <h3 className="text-sm font-semibold text-amber-300">目前印記</h3>

@@ -30,8 +30,15 @@ export function reductionPolicy(state: Pick<BattleState, 'p1Timers' | 'p2Timers'
 }
 
 /** 只取消持有者的受傷上限；輸出上限、抵擋、減傷、護盾及真實傷害規則不變。 */
-export function limitIncomingDamage(comp:Pick<DamageComputation,'limit'|'reductionPolicy'>,amount:number):number {
-  return comp.limit!==undefined&&!comp.reductionPolicy?.incomingDamageLimitDisabled?Math.min(amount,comp.limit):amount;
+export function settleIncomingLimit(comp:Pick<DamageComputation,'incomingLimitReceipts'>,amount:number,limit:number):number {
+  const after=Math.min(amount,limit);
+  const hooks=comp.incomingLimitReceipts||[];
+  comp.incomingLimitReceipts=[];
+  for(const hook of hooks)hook(amount,after,limit);
+  return after;
+}
+export function limitIncomingDamage(comp:Pick<DamageComputation,'limit'|'reductionPolicy'|'incomingLimitReceipts'>,amount:number):number {
+  return settleIncomingLimit(comp,amount,comp.limit!==undefined&&!comp.reductionPolicy?.incomingDamageLimitDisabled?comp.limit:Infinity);
 }
 
 export function effectiveReduction(comp: ReductionComp, rate: number, incoming = true): number {
@@ -64,13 +71,19 @@ export function addDamageReduction(comp: ReductionComp, rate: number, incoming =
 
 export function multiplyDamageReduction(comp: ReductionComp, multiplier: number, incoming = true): number {
   const effective = effectiveReduction(comp, 1 - multiplier, incoming);
-  if(incoming&&effective===1)comp.incomingDamageImmunity=true;
-  // 記錄正式減傷乘區；100%改以decreasePercent表示，保留非減傷乘區供結算回執讀取。
-  // 舊的純資料呼叫者未啟用trackReduction時維持既有表示。
-  if(comp.trackReduction && effective===1) comp.decreasePercent=1;
+  let retained=1-effective;
+  // Preserve tiny positive retention directly: 1-(1-1e-20) rounds to zero and falsely
+  // marks multiplicative reduction as damage immunity. Overrides retain their own semantics.
+  if(multiplier>0&&multiplier<1&&!comp.pure&&normalizeDamageType({damageType:comp.damageCategory})!=='true'
+    && (!incoming||comp.reductionPolicy?.override===undefined)){
+    const attenuation=incoming?comp.reductionPolicy?.attenuation??1:1;
+    retained=Math.min(1,Math.max(0,1-attenuation+attenuation*multiplier));
+  }
+  if(incoming&&retained===0)comp.incomingDamageImmunity=true;
+  if(comp.trackReduction&&retained===0)comp.decreasePercent=1;
   else {
-    comp.multiplier *= 1 - effective;
-    if(comp.trackReduction)comp.multiplierReductionProduct=(comp.multiplierReductionProduct??1)*(1-effective);
+    comp.multiplier*=retained;
+    if(comp.trackReduction)comp.multiplierReductionProduct=(comp.multiplierReductionProduct??1)*retained;
   }
   return effective;
 }

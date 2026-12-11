@@ -37,6 +37,8 @@ export interface Reward {
   beans: number; /** 本次獲得的永久生命（首領獎勵） */ lives?: number; /** 本次獲得的星晶（已入帳） */ shards?: number; /** 本次獲得的招募令（已入帳） */ tokens?: RecruitToken[]; potions: number; exp: number;
   /** 舊存檔：系統給的 3 選 1 */ relicChoices: string[]; recruitChoices: string[];
   relicTaken?: string; recruitTaken?: string; isBoss?: boolean; isFinal?: boolean;
+  /** 已自動入庫的首領必得收藏品；不必再點選領取。 */
+  guaranteedRelics?: string[];
 }
 export type Scene =
   | { kind: "draft"; offer: string[]; picks: string[] }
@@ -127,10 +129,10 @@ export function createRun(opts: CreateRunOpts): RunV2 {
     schemaVersion: 2, runId: `run-${seed.toString(36)}-${nLevel}`, revision: 0, seed, nonce: dice.nonce, nLevel, bans, poolSig: poolSigOf(opts.pool),
     lives: startLivesFor(nLevel) + (perk?.lives ?? 0), tempLives: perk?.tempLifePerAct ?? 0, lifeBought: 0, lastLifeLoss: null,
     act: 1, map, at: map.nodes.find(n => n.col === 0)!.id, team: [], relics: [], beans: Math.max(0, 120 + n.startBeans + (perk?.beans ?? 0)),
-    shards: Math.max(0, opts.startingShards + n.startShards), recruitCount: 0, shardsV3: true, tokens: [], tokenSeq: 0, potions, eclipse: 0,
+    shards: Math.max(0, opts.startingShards + n.startShards + (perk?.shards??0)), recruitCount: 0, shardsV3: true, tokens: [], tokenSeq: 0, potions, eclipse: 0,
     equipType: opts.equipType, equipId: opts.equipId, modifiers: opts.modifiers,
     scene: { kind: "draft", offer, picks: [] }, pendingBattle: null, exp: 0,
-    stats: { fights: 0, elites: 0, bosses: 0, steps: 0 }, chronicle: ["你點燃了第一盞燈。星蝕回廊的門在背後關上。"],
+    stats: { fights: 0, elites: 0, bosses: 0, steps: 0 }, chronicle: ["你點燃了第一盞燈，勘測隊的艙門在背後合上。"],
   });
   // 起始星晶＝開局數量＋N 等級；起始招募令：套裝特權附贈的任意／指定屬性／雙屬性／重複令
   const lead = (spec: Omit<TokenSpec, "tier">, count = 1) => { for (let i = 0; i < count; i++) run = mintToken(run, spec); };
@@ -595,7 +597,7 @@ export function confirmDraft(run: RunV2, pool: Elf[]): RunV2 {
   if (run.scene.kind !== "draft" || run.scene.picks.length !== 3) return run;
   const team = run.scene.picks.map((id, i) => ({ ...findElf(pool, id)!, battleId: `run-${run.seed}-${i}-${id}` })).filter(e => e.id !== undefined) as Elf[];
   const slots = Math.max(1, Math.min(team.length, lineupSlots(run)));
-  return syncTeam(log({ ...run, team, lineup: team.slice(0, slots).map(bid), bench: team.slice(slots).map(bid).slice(0, benchSlots(run)), scene: { kind: "map" } }, `持燈者：${team.map(e => e.name).join("、")}。`));
+  return syncTeam(log({ ...run, team, lineup: team.slice(0, slots).map(bid), bench: team.slice(slots).map(bid).slice(0, benchSlots(run)), scene: { kind: "map" } }, `持燈者名單確認：${team.map(e => e.name).join("、")}。`));
 }
 
 /* ───────── 地圖移動 ───────── */
@@ -616,7 +618,7 @@ export function moveTo(run: RunV2, nodeId: string, pool: Elf[]): RunV2 {
   let next: RunV2 = { ...run, nonce, at: target.id, stats: { ...run.stats, steps: run.stats.steps + 1 },
     map: { ...run.map, nodes: run.map.nodes.map(n => n.id === target.id ? { ...n, visited: true, revealed: n.kind === "mystery" ? kind : n.revealed } : n) },
     eclipse: Math.max(0, run.eclipse + 3 + m.eclipsePerMove + (kind === "elite" ? 3 : 0)) };
-  // 全蝕：每步全隊失去 5% 最大體力（不致死）
+  // 永夜：每步全隊失去 5% 最大體力（不致死）
   if (next.eclipse >= 100) next = { ...next, team: next.team.map(e => isAlive(e) ? { ...e, currentHp: Math.max(1, e.currentHp - Math.floor(e.maxHp * .05)) } : e) };
   return enterNode(next, kind, pool);
 }
@@ -644,7 +646,7 @@ function rollRelics(run: RunV2, d: Dice, n: number, w: Partial<Record<RelicRarit
   const out: string[] = [];
   for (let i = 0; i < n * 6 && out.length < n; i++) {
     const rarity = d.weighted((Object.entries(w) as [RelicRarity, number][]).map(([item, ww]) => ({ item, w: ww })));
-    const cands = relicPool(rarity).filter(r => !owned.has(r.id) && !out.includes(r.id));
+    const cands = relicPool(rarity).filter(r => !r.bossGuaranteed && !owned.has(r.id) && !out.includes(r.id));
     if (cands.length) out.push(d.pick(cands).id);
   }
   return out;
@@ -751,7 +753,8 @@ export function startBattle(run: RunV2, pool: Elf[], battleId: string): { run: R
   if (!p1.length) return null;
   const ordered = p1;
   const p2 = buildEnemies(enc, pool, enemyHpFloor(run, enc));
-  const relics = [...run.relics.map(id => id === "eclipse_crown" ? `eclipse_crown:${run.eclipse}` : id), fixedMulEntry(L)];
+  // 妖精王冠只對夢魘與首領生效（參數 1）。
+  const relics = [...run.relics.map(id => id === "eclipse_crown" ? `eclipse_crown:${run.eclipse}` : id === "fairy_crown" ? `fairy_crown:${enc.kind === "combat" ? 0 : 1}` : id), fixedMulEntry(L)];
   // 逆時沙漏：記下戰前狀態（含首領戰前回滿、尚未加護盾），戰敗將結算時回溯
   const pre: PreBattle | undefined = run.relics.includes("reverse_hourglass") ? { team: run.team, lineup: run.lineup, bench: run.bench, potions: run.potions, eclipse: run.eclipse, shieldAct: run.shieldAct, lives: run.lives, tempLives: run.tempLives } : undefined;
   return { run: { ...run, lastRescue: null, lastLifeLoss: null, shieldAct: openShield ? run.act : run.shieldAct, pendingBattle: { id: battleId, nodeId: run.at, encounter: enc, battleSeed: battleSeedOf(run), ...(pre ? { pre } : {}) } }, p1: ordered, p2, relics, enemyRelics: [...enemyAffixRelics(enc), ...(enc.kind === "boss" ? [BOSS_MYTH_RELIC] : []), fixedMulEntry(L)], battleSeed: battleSeedOf(run) };
@@ -759,7 +762,7 @@ export function startBattle(run: RunV2, pool: Elf[], battleId: string): { run: R
 /** 撤離（只限一般遭遇）：失去 15% 賽爾豆，蝕度 +5 */
 export function fleeEncounter(run: RunV2): RunV2 {
   if (run.scene.kind !== "prelude" || run.scene.encounter.kind === "boss") return run;
-  return backToMap(log({ ...run, beans: Math.floor(run.beans * .85), eclipse: run.eclipse + 5 }, "你撤退了。黑暗記住了你的背影。"), "撤離成功：失去 15% 賽爾豆，蝕度 +5。");
+  return backToMap(log({ ...run, beans: Math.floor(run.beans * .85), eclipse: run.eclipse + 5 }, "你撤回船上。航道記下了你們的熱源與航跡。"), "撤離成功：失去 15% 賽爾豆，蝕度 +5。");
 }
 
 /* ───────── 戰鬥結算 ───────── */
@@ -806,7 +809,7 @@ function rescueRun(next: RunV2, pb: NonNullable<RunV2["pendingBattle"]>, win: bo
   const after = (r: RunV2): { run: RunV2; then: RescueThen; id: string } => win ? { run: r, then: "reward", id: src } : enc.kind === "boss" ? { run: retry(r), then: "retry", id: src } : { run: r, then: "map", id: src };
   if (src === "perk:fate_defier") {
     // 套裝特權「致命時不扣生命」：每局一次，全隊 30% 體力，蝕度 +6
-    return after(mark({ ...next, team: healTo(next.team, .3), lifelineUsed: true, eclipse: next.eclipse + 6 }, src, "逆命者：燈幾乎熄了，又被誰護住。本場不扣生命，全隊 30% 體力，蝕度 +6。"));
+    return after(mark({ ...next, team: healTo(next.team, .3), lifelineUsed: true, eclipse: next.eclipse + 6 }, src, "逆命者：燈只剩火星，套裝的保險絲自己接上了。本場不扣生命，全隊 30% 體力，蝕度 +6。"));
   }
   if (src === "substitute_doll") {
     // 替身人偶：本場不扣生命；失去一半賽爾豆與一件隨機遺物，全隊 80% 體力
@@ -815,17 +818,17 @@ function rescueRun(next: RunV2, pb: NonNullable<RunV2["pendingBattle"]>, win: bo
     r = { ...r, nonce: d.nonce, beans: Math.floor(r.beans / 2) };
     if (lost) r = drop(r, lost);
     r = { ...r, team: healTo(r.team, .8) };
-    return after(mark(r, src, `替身人偶碎了：本場不扣生命；失去一半賽爾豆${lost ? `與【${RELIC_BY_ID[lost]?.name ?? lost}】` : ""}，全隊 80% 體力。`));
+    return after(mark(r, src, `替身人偶替你挨了那一下，碎成一把木屑：本場不扣生命；代價是半袋賽爾豆${lost ? `與【${RELIC_BY_ID[lost]?.name ?? lost}】` : ""}，全隊回到 80% 體力。`));
   }
   if (src === "undying_core") {
     // 不滅星核：本場不扣生命，全隊回滿；戰敗則留在原節點重戰（勝利照常結算）
-    const r = mark({ ...drop(next, src), team: healTo(next.team, 1) }, src, "不滅星核碎裂：本場不扣生命，全隊回復至 100% 體力。");
+    const r = mark({ ...drop(next, src), team: healTo(next.team, 1) }, src, "不滅星核燒盡最後一格，整隊被拉回滿血：本場不扣生命，全隊回復至 100% 體力。");
     return win ? { run: r, then: "reward", id: src } : { run: retry(r), then: "retry", id: src };
   }
   // 逆時沙漏：回到戰前狀態（體力、PP、藥劑、生命、背包編排），蝕度 +10，可改隊重戰（只在打輸時倒轉，勝利不觸發）
   const pre = pb.pre;
   if (!pre) return null;
-  const r = mark({ ...drop(next, src), team: pre.team, lineup: pre.lineup, bench: pre.bench, potions: pre.potions, shieldAct: pre.shieldAct, lives: pre.lives ?? next.lives, tempLives: pre.tempLives ?? next.tempLives, eclipse: pre.eclipse + 10 }, src, "逆時沙漏倒轉：回到戰前，蝕度 +10。可改隊重戰。");
+  const r = mark({ ...drop(next, src), team: pre.team, lineup: pre.lineup, bench: pre.bench, potions: pre.potions, shieldAct: pre.shieldAct, lives: pre.lives ?? next.lives, tempLives: pre.tempLives ?? next.tempLives, eclipse: pre.eclipse + 10 }, src, "逆時沙漏倒轉：整隊回到開戰前的狀態，蝕度 +10。可以改隊重打。");
   return { run: retry(r), then: "retry", id: src };
 }
 
@@ -854,7 +857,7 @@ export function settleBattleV2(run: RunV2, battleId: string, winner: string, tea
       reward0 = { run: withLoss, then: "reward" };
     } else {
       const loss: LifeLoss = { lost: livesOf(next), fromTemp: next.tempLives, fromPerm: next.lives, fallen, fights: run.stats.fights };
-      return log({ ...next, lives: 0, tempLives: 0, lastLifeLoss: loss, lastRescue: null, scene: { kind: "end", result: "wiped", cause: "lives", by: pb.encounter.title } }, `敗北：${DEFEAT_TEXT.lives}（${pb.encounter.title}；${fallen.join("、")}倒下）。燈熄了。`);
+      return log({ ...next, lives: 0, tempLives: 0, lastLifeLoss: loss, lastRescue: null, scene: { kind: "end", result: "wiped", cause: "lives", by: pb.encounter.title } }, `敗北：${DEFEAT_TEXT.lives}（${pb.encounter.title}；${fallen.join("、")}倒下）。燈熄了，紀錄留了下來。`);
     }
   }
   if (reward0) next = reward0.run;
@@ -863,7 +866,7 @@ export function settleBattleV2(run: RunV2, battleId: string, winner: string, tea
     if (r.loss.lost > 0) next = log(next, `${lifeLossText(r.loss)}。剩餘生命 ${next.lives}${next.tempLives ? `＋臨時 ${next.tempLives}` : ""}。`);
   }
   // 全隊（含待命與倉庫）倒下但生命未歸 0：以生命換回隊伍，全員 30% 體力復甦
-  if (!next.team.some(isAlive)) next = log({ ...next, team: healTo(next.team, .3) }, "全隊倒下，生命換回了隊伍：全員以 30% 體力復甦。");
+  if (!next.team.some(isAlive)) next = log({ ...next, team: healTo(next.team, .3) }, "全隊倒下，生命把隊伍換了回來：全員以 30% 體力復甦。");
   if (!win) {
     const reformed = ensureFighters(next), enc0 = pb.encounter;
     if (enc0.kind === "boss") {
@@ -871,16 +874,19 @@ export function settleBattleV2(run: RunV2, battleId: string, winner: string, tea
       return log({ ...reformed, nonce: reformed.nonce + 1, eclipse: reformed.eclipse + 6, scene: { kind: "prelude", encounter: enc0 } }, `${winner === "exit" ? "放棄" : "敗於"}首領戰【${enc0.title}】。`);
     }
     // 撤退／失敗（非首領）：蝕度 +6，回到地圖；出戰名單全滅時由存活者補上
-    return backToMap(log({ ...reformed, eclipse: reformed.eclipse + 6 }, `敗走於【${enc0.title}】。`), `戰敗撤離：蝕度 +6。${next.lastLifeLoss ? lifeLossText(next.lastLifeLoss) + "。" : ""}${reformed !== next ? "出戰全滅，已由存活者補位。" : ""}`);
+    return backToMap(log({ ...reformed, eclipse: reformed.eclipse + 6 }, `敗走於【${enc0.title}】。`), `戰敗撤離：蝕度 +6。${next.lastLifeLoss ? lifeLossText(next.lastLifeLoss) + "。" : ""}${reformed !== next ? "出戰名單全滅，已由待命與倉庫的存活者補上。" : ""}`);
   }
   const enc = pb.encounter; const a = run.act; const m = mods(run);
+  const guaranteedRelics = enc.kind === 'boss'
+    ? RELICS.filter(def => def.bossGuaranteed && !next.relics.includes(def.id)).map(def => def.id) : [];
+  for (const id of guaranteedRelics) next = gainRelic(next, id);
   const eclipseBonus = run.eclipse >= 100 ? 1.5 : run.eclipse >= 50 ? 1.25 : 1;
   const baseBeans = enc.kind === "boss" ? 180 + a * 50 : enc.kind === "elite" ? 90 + a * 30 : 40 + a * 15;
   const modMult = (1 + next.modifiers.length * .1) * m.expMult;
   const reward: Reward = {
-    beans: Math.floor(baseBeans * m.beansMult * eclipseBonus), tokens: [], lives: enc.kind === "boss" ? BOSS_LIFE_REWARD : 0,
+    beans: Math.floor(baseBeans * m.beansMult * eclipseBonus * (enc.kind==='combat'?1:1+(perkFor(next.equipType,next.equipId,levelOf(next))?.eliteBeansMult??0))), tokens: [], lives: enc.kind === "boss" ? BOSS_LIFE_REWARD : 0,
     potions: 0, exp: Math.floor((enc.kind === "boss" ? 150 : enc.kind === "elite" ? 60 : 20) * modMult),
-    relicChoices: [], recruitChoices: [], isBoss: enc.kind === "boss", isFinal: enc.kind === "boss" && a >= FINAL_ACT,
+    relicChoices: [], recruitChoices: [], guaranteedRelics, isBoss: enc.kind === "boss", isFinal: enc.kind === "boss" && a >= FINAL_ACT,
   };
   const [rolled, nonce] = withDice(next, d => {
     const r = { ...reward };
@@ -912,7 +918,7 @@ export function settleBattleV2(run: RunV2, battleId: string, winner: string, tea
   rolled.tokens = next.tokens.slice(next.tokens.length - (rolled.tokens?.length ?? 0));
   next = { ...next, nonce, lives: next.lives + (rolled.lives ?? 0), beans: next.beans + rolled.beans, shards: next.shards + (rolled.shards ?? 0), potions: next.potions + rolled.potions, exp: next.exp + rolled.exp,
     stats: { ...next.stats, fights: next.stats.fights + 1, elites: next.stats.elites + (enc.kind === "elite" ? 1 : 0), bosses: next.stats.bosses + (enc.kind === "boss" ? 1 : 0) } };
-  return log({ ...next, scene: { kind: "reward", reward: rolled, title: enc.kind === "boss" ? "王座傾倒" : enc.kind === "elite" ? "夢魘消散" : "戰鬥結束" } }, `擊敗【${enc.title}】。`);
+  return log({ ...next, scene: { kind: "reward", reward: rolled, title: enc.kind === "boss" ? "王座傾倒" : enc.kind === "elite" ? "夢魘消散" : "戰鬥結束" } }, `擊敗【${enc.title}】，回收它的殘骸。`);
 }
 export function settleStoredBattleV2(storage: Storage, runId: string, battleId: string, winner: string, team: Elf[] | undefined, pool: Elf[]): RunV2 | null {
   const run = loadRunV2(storage); if (!run || run.runId !== runId) return null;
@@ -942,12 +948,12 @@ function addMember(run: RunV2, id: string, pool: Elf[], _replaceIdx = -1): RunV2
   const elf = snapshotElf(run, { ...base, battleId: `run-${run.seed}-${run.nonce}-${id}` } as Elf);
   const joined = autoJoin({ ...run, team: [...run.team, elf] }, elf);
   const place = bagPlace(joined, elf);
-  return log({ ...joined, nonce: run.nonce + 1 }, `【${base.name}】加入了隊伍${place === "bench" ? "（待命）" : place === "storage" ? "（背包已滿，送入倉庫）" : ""}。`);
+  return log({ ...joined, nonce: run.nonce + 1 }, `【${base.name}】加入了勘測隊${place === "bench" ? "（待命）" : place === "storage" ? "（背包已滿，送入倉庫）" : ""}。`);
 }
 /** 離開獎勵：首領之後進入下一章（全隊回復、陣亡者以 50% 復甦） */
 export function leaveReward(run: RunV2, pool: Elf[]): RunV2 {
   if (run.scene.kind !== "reward") return run;
-  if (run.scene.reward.isFinal) return log({ ...run, exp: run.exp + 500, scene: { kind: "end", result: "victory" } }, "太陽重新升起。");
+  if (run.scene.reward.isFinal) return log({ ...run, exp: run.exp + 500, scene: { kind: "end", result: "victory" } }, "太陽重新升起，蝕帶從背面一節一節散開。");
   if (!run.scene.reward.isBoss) return backToMap(run);
   return advanceAct(run, pool);
 }
@@ -960,7 +966,7 @@ function advanceAct(run: RunV2, _pool: Elf[]): RunV2 {
   const tempLives = mods(run).tempLivesPerAct + (runPerk(run)?.tempLifePerAct ?? 0);
   const next = prerollMysteries({ ...run, act, map, nonce, tempLives, at: map.nodes.find(n => n.col === 0)!.id, team, potions, eclipse: Math.max(0, run.eclipse - 15), scene: { kind: "map", note: `第 ${act} 章：${ACTS[act - 1]?.name}・背包 ${Math.min(6, 3 + (act - 1) + mods(run).lineupBonus)} 出戰＋${Math.min(6, 3 + (act - 1) + mods(run).lineupBonus)} 待命` } });
   // 出戰上限提高：以待命中的夥伴依序補上空位
-  return log(refillBag(next), `進入【${ACTS[act - 1]?.name}】。`);
+  return log(refillBag(next), `勘測隊推進到【${ACTS[act - 1]?.name}】。`);
 }
 
 /* ───────── 事件 ───────── */
@@ -1132,16 +1138,16 @@ export function restAction(run: RunV2, action: "mend" | "revive" | "temper", tar
     const p = .35 * m.restHealMult;
     const bag = new Set([...lineupOf(run), ...benchOf(run)]);
     const team = run.team.map(e => bag.has(e) && isAlive(e) ? { ...e, currentHp: Math.min(e.maxHp, e.currentHp + Math.floor(e.maxHp * p)), skills: e.skills.map(s => ({ ...s, pp: s.maxPp ?? s.pp })) } as Elf : e);
-    return { ...run, team, potions: run.potions + 1, scene: { kind: "rest", done: `火光裡，傷口合上了。背包精靈恢復 ${Math.round(p * 100)}% 體力，技能 PP 回滿，藥劑 +1。` } };
+    return { ...run, team, potions: run.potions + 1, scene: { kind: "rest", done: `爐火掃過背包裡的名單，傷口收口了。背包精靈恢復 ${Math.round(p * 100)}% 體力，技能 PP 回滿，藥劑 +1。` } };
   }
   if (action === "revive") {
     const t = run.team[targetIdx]; if (!t || isAlive(t)) return run;
     const team = run.team.map((e, i) => i === targetIdx ? { ...e, currentHp: Math.floor(e.maxHp * .5), skills: e.skills.map(s => ({ ...s, pp: s.maxPp ?? s.pp })) } as Elf : e);
-    return log({ ...run, team, scene: { kind: "rest", done: `【${t.name}】從灰裡坐了起來。` } }, `【${t.name}】復甦。`);
+    return log({ ...run, team, scene: { kind: "rest", done: `【${t.name}】從灰燼裡坐起來，燭燈使者把它的名字重新劃回名單上。` } }, `【${t.name}】復甦。`);
   }
   const t = run.team[targetIdx]; if (!t) return run;
   const team = run.team.map((e, i) => i === targetIdx ? { ...e, runBoost: (Number((e as any).runBoost) || 0) + .08 } as Elf : e);
-  return syncTeam(log({ ...run, team, scene: { kind: "rest", done: `【${t.name}】被星火淬鍊，全能力 +8%。` } }, `淬鍊【${t.name}】。`));
+  return syncTeam(log({ ...run, team, scene: { kind: "rest", done: `【${t.name}】被星爐淬過一輪，全能力 +8%。` } }, `淬鍊【${t.name}】。`));
 }
 
 /* ───────── 祭壇 ───────── */
@@ -1157,11 +1163,11 @@ export function altarPact(run: RunV2, pact: "blood" | "curse" | "dark" | "leave"
   let next: RunV2 = run; let text = "";
   if (pact === "blood") {
     next = { ...run, team: run.team.map(e => isAlive(e) ? { ...e, currentHp: Math.max(1, e.currentHp - Math.floor(e.maxHp * .2)) } : e) };
-    const id = rollRelics(next, d, 1, { rare: 1 })[0]; next = id ? gainRelic(next, id) : next; text = `血滲進石縫。祭壇吐出【${RELIC_BY_ID[id]?.name}】。`;
+    const id = rollRelics(next, d, 1, { rare: 1 })[0]; next = id ? gainRelic(next, id) : next; text = `血滲進石縫，祭壇把【${RELIC_BY_ID[id]?.name}】推了出來。`;
   } else if (pact === "curse") {
     const c = rollRelics(run, d, 1, { cursed: 1 })[0]; const id = rollRelics(run, d, 1, { legendary: 1 })[0];
-    if (c) next = gainRelic(next, c); if (id) next = gainRelic(next, id); text = `你接下了【${RELIC_BY_ID[c]?.name}】，也接下了【${RELIC_BY_ID[id]?.name}】。`;
-  } else { next = { ...run, eclipse: run.eclipse + 15, shards: run.shards + 3 }; text = "月影爬上你的手臂。三枚星晶落在掌心。"; }
+    if (c) next = gainRelic(next, c); if (id) next = gainRelic(next, id); text = `你接下了【${RELIC_BY_ID[c]?.name}】，也接下了【${RELIC_BY_ID[id]?.name}】；兩件都收下了。`;
+  } else { next = { ...run, eclipse: run.eclipse + 15, shards: run.shards + 3 }; text = "蝕影爬上你的手臂，三枚星晶落進掌心。"; }
   if (rollRepeatDrop(next, d, "altar")) { next = mintToken(next, rollTokenSpec(next, [], d, "repeat")); text += "　一枚重複招募令從石縫滑出。"; }
   return { ...next, nonce: d.nonce, scene: { kind: "altar", done: text } };
 }
@@ -1172,7 +1178,7 @@ export function takeTreasure(run: RunV2, id: string): RunV2 {
   let next = gainRelic(run, id);
   let done = RELIC_BY_ID[id]?.name ?? "";
   const d = new Dice(run.seed, next.nonce);
-  if (rollRepeatDrop(next, d, "treasure")) { next = mintToken(next, rollTokenSpec(next, [], d, "repeat")); done += "　匣底還壓著一枚重複招募令。"; }
+  if (rollRepeatDrop(next, d, "treasure")) { next = mintToken(next, rollTokenSpec(next, [], d, "repeat")); done += "　匣底還壓著一枚重複招募令，一起帶走。"; }
   return { ...next, nonce: d.nonce, scene: { ...run.scene, done } } as RunV2;
 }
 

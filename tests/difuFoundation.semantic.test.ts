@@ -7,6 +7,8 @@ try{
  const {DIFU_READY_SKILLS:skills}=await h.server.ssrLoadModule('/src/data/difuSkills.ts');
  const {sequenceIssue,skillPropertyIssue}=await h.server.ssrLoadModule('/src/effects/sequenceContract.ts');
  const {statusRepeatCombatOperations, statusRepeatCombatIssue}=await h.server.ssrLoadModule('/src/blocks/ops/statusRepeatCombat.ts');
+ // 重複結算分流（2026-12-05）：穩態後剩餘份數合併為一次，該次推入的傷害／恢復由引擎 ×份數；以 repeatHits() 計份數。
+ const {repeatHits}=await h.server.ssrLoadModule('/src/battle/repeatSettlement.ts');
  defineCustomBlocks();
  for(const s of skills){h.assertKitOnly(s);for(const entry of s.kit){
   assert.equal(entry.codeId==='effect_sequence'?sequenceIssue(entry.params.clause,entry.node):skillPropertyIssue(entry),null,JSON.stringify(entry));
@@ -19,7 +21,7 @@ try{
  for(const [turns,want] of [[0,1],[1,16],[3,46]]){
   const hits:number[]=[],heals:number[]=[];
   const ctx:any={actor:'p1',targetSide:'p2',p1:{battleStatuses:{平靜:turns}},p2:{maxHp:10000,battleStatuses:{}},getStatuses:(e:any)=>e.battleStatuses,
-   applyPinkDamage:(_side:any,n:number,_label:any,_a:any,_b:any,type:string)=>{assert.equal(type,'percent');hits.push(n);return Math.min(n,20);},applyHeal:(_side:any,n:number)=>heals.push(n)};
+   applyPinkDamage:(_side:any,n:number,_label:any,_a:any,_b:any,type:string)=>{assert.equal(type,'percent');for(let k=repeatHits();k>0;k--)hits.push(n);return Math.min(n,20);},applyHeal:(_side:any,n:number)=>{for(let k=repeatHits();k>0;k--)heals.push(n);}};
   ops.status_turn_drains(ctx,{ratio:.01,perTurn:15});
   assert.equal(hits.length,want);assert.ok(hits.every(n=>n===100));assert.equal(heals.length,want);assert.ok(heals.every(n=>n===20),'每次獨立受20上限，恢復每次實際結算20');
  }

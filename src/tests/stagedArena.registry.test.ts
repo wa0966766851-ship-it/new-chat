@@ -77,8 +77,16 @@ for (const e of STAGED_ARENA_ELVES) {
   const { MIGRATED_ARENA16_MONSTER_SKILL_KIT } = await import('../data/migratedArena16MonsterKit');
   const migrated = [...MIGRATED_ARENA16_SKILL_KITS, ...MIGRATED_ARENA13_SKILL_KITS, ...MIGRATED_POWER_TIMING_SKILL_KITS,
     ...MIGRATED_ARENA12_SKILL_KITS, ...MIGRATED_ARENA13_FENGHAO_SKILL_KIT, ...MIGRATED_ARENA16_YOUMO_SKILL_KIT, ...MIGRATED_ARENA16_AIDA_SKILL_KIT, ...MIGRATED_ARENA16_YARAN_SKILL_KIT, ...MIGRATED_ARENA16_MONSTER_SKILL_KIT].filter(k => k.elfIds.includes(e.id));
-  for (const s of e.skills) assert.ok(STAGED_ARENA_SKILLS[s.name]
-    || migrated.some(k => k.name === s.name && k.description === s.description), s.name);
+  for (const s of e.skills) {
+    // 原始資料保留欄位行；Kit 描述不再重複顯示威力／PP，先驗證該行的數字確實來自技能欄位。
+    const description = s.description.split('\n').filter(line => {
+      const m = line.match(/^■ 威力 (\d+)、PP (\d+)$/);
+      if (!m) return true;
+      assert.equal(Number(m[1]), s.power); assert.equal(Number(m[2]), s.maxPp);
+      return false;
+    }).join('\n');
+    assert.ok(STAGED_ARENA_SKILLS[s.name] || migrated.some(k => k.name === s.name && k.description === description), s.name);
+  }
 }
 assert.equal(invertPP(1, 8), 7);
 assert.equal(wuweiPower(0, 6, false), 470);
@@ -219,11 +227,19 @@ assert.equal(wuweiPower(0, 6, false), 470);
   assert.equal(extras.length, 1, '真龍：排入一個額外行動節點');
   target.currentHp = 99999; target.maxHp = 99999;
   extras[0].run(c);
-  assert.equal(damage.filter(d => d.kind === 'extra').length, 4, '額外使用 4 次');
+  // 2026-12-04：4 次額外使用合併為一次傷害結算（比照六刃碎界斷連擊慣例）。
+  assert.equal(damage.filter(d => d.kind === 'extra').length, 1, '額外使用 4 次合併為 1 筆');
   c.skill = self.skills[1]; // 屬性技能
   const before = damage.length;
+  const extraBefore = extras.length;
   STAGED_ARENA_SOULS[self.name](c, EffectTiming.AFTER_ACTION);
-  assert.deepEqual(damage.slice(before).map(d => d.kind), ['percent', 'typed:龍', 'typed:龍', 'typed:龍', 'typed:龍'], '真龍：蒼龍 50% 百分比吸取＋屬性技能每條龍 150 龍系');
+  // 2026-12-05：屬性技能的「每條龍 150 龍系」改由額外行動統一結算（避免與 triggerTrueDragonEffects 重複計算），
+  // AFTER_ACTION 本身只產生蒼龍 50% 百分比吸取；龍系傷害在額外行動內以「額外使用 4 次合併」送出。
+  assert.deepEqual(damage.slice(before).map(d => d.kind), ['percent'], '真龍：AFTER_ACTION 只有蒼龍百分比吸取');
+  assert.equal(extras.length, extraBefore + 1, '屬性技能也排入一個額外行動');
+  const extraCount = damage.length;
+  extras[extras.length - 1].run(c);
+  assert.deepEqual(damage.slice(extraCount).map(d => d.kind), ['extra'], '屬性技能龍系傷害合併為 1 筆（額外使用 4 次）');
 }
 {
   // 無極聖武：砥礪 → 亮節／威怯；三者為印記（官方定義）
@@ -261,10 +277,11 @@ assert.equal(wuweiPower(0, 6, false), 470);
   c.setPlayerState(`arena.${self.battleId}.soulMark`, 2);
   (c as any).target.maxHp = 99999; (c as any).target.currentHp = 99999;
   triggerDragonSoulMarks(c);
-  assert.deepEqual(damage.map(d => [d.amount, d.kind]), Array(4).fill([150, 'typed:龍']), '2 層 × 2 條龍 = 4 次 150 龍系');
+  // 2026-12-04：2 層 × 2 條龍 = 4 次 × 150 = 600，合併為一筆。
+  assert.deepEqual(damage.map(d => [d.amount, d.kind]), [[600, 'typed:龍']], '2 層 × 2 條龍 = 4 次 150 合併為 600');
   c.setPlayerState(`arena.${self.battleId}.dragonSoulSource`, 1);
   triggerDragonSoulMarks(c);
-  assert.equal(damage.at(-1)!.amount, 250, '龍魂之源：每條已喚醒龍 +50');
+  assert.equal(damage.at(-1)!.amount, 1000, '龍魂之源：每條已喚醒龍 +50（(150+2×50)×4=1000，合併）');
 }
 for (const [name, id] of Object.entries({ '無為龍者': 4661, '龍錄天鋒': 4903, '無極聖武': 4800, '命運龍輪 莫伊萊': 4275 })) {
   assert.equal(SEER_ID_OVERRIDES[name], id);

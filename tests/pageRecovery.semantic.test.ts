@@ -47,10 +47,11 @@ try {
     const html = renderToStaticMarkup(React.createElement(PageErrorBoundary, { onBack: () => {}, children: React.createElement('p', {}, '正常頁面') }));
     assert.match(html, /正常頁面/); assert.doesNotMatch(html, /重新載入應用程式/);
   });
-  await check('載入提示只有單一動畫且尊重減少動畫，不偽造進度與記憶體', () => {
+  // 2026-11-30：使用者要求載入動畫，改為軌道光環＋掃描線；仍須尊重減少動畫、不偽造進度與記憶體。
+  await check('載入動畫尊重減少動畫，不偽造進度與記憶體', () => {
     const html = renderToStaticMarkup(React.createElement(TechLoadingScreen));
-    assert.match(html, /role="status"/); assert.match(html, /motion-reduce:animate-none/);
-    assert.equal((html.match(/animate-spin/g) || []).length, 1);
+    assert.match(html, /role="status"/); assert.match(html, /prefers-reduced-motion: reduce\)\{[^}]*animation:none/);
+    assert.doesNotMatch(html, /\d+\s*%<|aria-valuenow/);
     assert.doesNotMatch(html, /1024MB|Kernel|Secure_Protocol|backdrop-blur|progressbar/);
   });
   await check('模板規範不再將存在描述誤當已實裝，語意不明保留待確認', () => {

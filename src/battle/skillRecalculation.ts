@@ -13,7 +13,7 @@ export function hasPendingSkillDamageSuppression(ctx:BattleEventContext):boolean
 }
 /** 只重算攻擊主傷害；一般減傷、上限、護盾與傷害轉化仍由原公式處理。 */
 export function shouldRecalculateSuppressedDamage(ctx:BattleEventContext,additionalInvalid:boolean,forced:boolean):boolean {
-  return !!ctx.getPlayerState('skillRecalculationUsedThisAction')||(additionalInvalid&&forced);
+  return !!ctx.getPlayerState('skillRecalculationUsedThisAction')||(additionalInvalid&&forced&&!!ctx.getPlayerState('skillPowerChangedThisAction'));
 }
 /** 無效分支要求重跑攻擊公式；不是保底傷害、額外行動或再次使用技能。 */
 export function requestSkillRecalculation(ctx: BattleEventContext, request: SkillRecalculationRequest): boolean {

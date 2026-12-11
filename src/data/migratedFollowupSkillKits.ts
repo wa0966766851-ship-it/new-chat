@@ -11,7 +11,7 @@ const atHit = (raw: string, body: any[], order: number): KitEntry => ({
 /** 已有通用原子組成的整份技能；保留全文、角色與各句獨立成敗。 */
 export const MIGRATED_FOLLOWUP_SKILL_KITS: ReviewedSequenceSkill[] = [{
   elfIds: ['5026'], name: '四象崩壞砲',
-  description: '■ 必中\n🎯 使自身全屬性+1\n🎯 消除對手回合類效果，消除成功則雙方命中+1\n🎯 消除對手能力提升狀態，消除成功則自身3回合內受到攻擊傷害不超過3\n🎯 2回合內對手攻擊技能無效\n---\n【S級技能石】（PP 2/2）',
+  description: '■ 必中\n🎯 使自身全屬性+1\n🎯 消除對手回合類效果，消除成功則雙方命中+1\n🎯 消除對手能力提升狀態，消除成功則自身3回合內受到攻擊傷害不超過3\n🎯 2回合內對手攻擊技能無效',
   kit: [
     property('■ 必中', 'sure_hit', true, 0),
     sequence('🎯 使自身全屬性+1', [{ acts: [a('stat', { side: 'self', stats: ['全屬性'], v: 1 })] }], 1),

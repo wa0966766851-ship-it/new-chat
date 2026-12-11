@@ -1,3 +1,4 @@
+import { sanitizeEnvironment, ENVIRONMENT_AI_INSTRUCTIONS } from './src/battle/fieldEnvironment';
 import express from "express";
 import path from "path";
 import fs from "fs";
@@ -5,10 +6,12 @@ import https from "https";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
 import { registerLauncherPreferences } from './server/launcherPreferences';
-import { registerLauncherIdentity } from './server/launcherIdentity';
+import { registerLauncherIdentity,launcherStartupProof } from './server/launcherIdentity';
 import { registerPetAnimations } from './server/petAnimations';
+import { createP2PSignalRouter } from './server/p2pSignal';
 import { registerPlayerSaves } from './server/playerSaves';
 import { registerMusicMeta } from './server/musicMeta';
+import { registerNpcAssets } from './server/npcAssets';
 import { registerBattleAI } from './server/battleAI/routes';
 import { registerSpotlightExport } from './server/spotlightExport';
 import { AssetCache } from './electron/update/assetCache.cjs';
@@ -18,9 +21,13 @@ dotenv.config();
 
 const distRoot=path.resolve(process.env.SEER_DIST_DIR || path.join(process.cwd(),'dist'));
 const app = express();
+registerNpcAssets(app,process.cwd(),distRoot);
 const PORT = Number(process.env.PORT || 3000);
 
 registerPlayerSaves(app);
+if (process.env.SEER_P2P_ENABLED === '1') {
+  app.use('/api/p2p', createP2PSignalRouter(process.env, req => `${req.protocol}://${req.get('host')}`));
+}
 app.use('/api/battle-ai/records',express.json({limit:'256kb'}));
 registerSpotlightExport(app);
 app.use(express.json());
@@ -61,7 +68,7 @@ const ai = new GoogleGenAI({
 // 未設定 GEMINI_API_KEY 時，AI 端點直接回報停用（前端改用本地解析）
 const AI_ENABLED = !!process.env.GEMINI_API_KEY;
 app.get("/api/ai-status", (_req, res) => res.json({ enabled: AI_ENABLED }));
-app.use(["/api/generate-elf", "/api/analyze-elf", "/api/parse-effect-text", "/api/dissect-tokens"], (req, res, next) => {
+app.use(["/api/generate-elf", "/api/analyze-elf", "/api/parse-effect-text", "/api/dissect-tokens", "/api/generate-environment"], (req, res, next) => {
   if (AI_ENABLED) return next();
   res.status(503).json({ error: "AI 功能未啟用：專案根目錄 .env 未設定 GEMINI_API_KEY", aiDisabled: true });
 });
@@ -215,6 +222,24 @@ app.post("/api/generate-elf", async (req, res) => {
   } catch (error: any) {
     console.error("AI 生成精靈失敗:", error);
     res.status(500).json({ error: "AI 解析與生成精靈失敗，請重試", details: error.message });
+  }
+});
+
+// 場地管理頁：依描述產生場地環境（2026-12-05）。輸出一律經 sanitizeEnvironment 清理，只收週期表內元素。
+app.post("/api/generate-environment", async (req, res) => {
+  const { prompt } = req.body ?? {};
+  if (!prompt || typeof prompt !== "string" || prompt.length > 600) return res.status(400).json({ error: "請提供 600 字內的場地描述" });
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-3.5-flash",
+      contents: `${ENVIRONMENT_AI_INSTRUCTIONS}\n\n場地描述：${prompt}`,
+      config: { responseMimeType: "application/json", temperature: 0.6 },
+    });
+    const env = sanitizeEnvironment(JSON.parse(String(response.text || "").trim()));
+    if (!env) throw new Error("回傳格式不符");
+    res.json({ success: true, data: env });
+  } catch (error: any) {
+    res.status(500).json({ error: "AI 產生場地失敗，請重試", details: error.message });
   }
 });
 
@@ -486,7 +511,7 @@ app.get("/seer/:kind/:file", async (req, res) => {
     for (const p of [path.join(root, "public", "seer", "xi", file), path.join(root, "系", file)]) if (isPng(p)) return send(p);
     res.status(404).end(); return;
   }
-  if (!["head", "body", "type", "abnormal", "buff", "signbuff", "card"].includes(kind) || !(/^\d+\.png$/.test(file) || (kind === "type" && file === "prop.png"))) { res.status(404).end(); return; }
+  if (!["head", "body", "type", "abnormal", "buff", "signbuff", "card","countermark","gem"].includes(kind) || !(/^\d+\.png$/.test(file) || (kind === "type" && file === "prop.png"))) { res.status(404).end(); return; }
   // 官方資源優先（public/seer → 快取 → 遠端）；使用者 pet/ 資料夾僅在官方取不到時使用（舊版編號可能對不上）
   const cacheFile = path.join(process.env.SEER_CACHE_DIR || path.join(root, ".seer-cache"), kind, file);
   for (const p of [path.join(root, "public", "seer", kind, file), cacheFile]) if (isPng(p)) return send(p);
@@ -494,7 +519,7 @@ app.get("/seer/:kind/:file", async (req, res) => {
   const key = `${kind}/${file}`;
   if (seerMisses.has(key)) { if (userPet && isPng(userPet)) return send(userPet); res.status(404).end(); return; }
   // card：autocard 卡面立繪（星蝕回廊塔羅卡用），路徑在 art/autocard 下
-  const remote = kind === "card" ? `${SEER_REMOTE.replace("/ui/assets", "")}/autocard/texture/cards/card_${file}` : `${SEER_REMOTE}/${kind === "type" ? "pettype" : (kind === "abnormal" || kind === "buff" || kind === "signbuff") ? "battleeffect/" + kind : "pet/" + kind}/${file}`;
+  const remote = kind==='countermark'||kind==='gem'?`https://seerh5.61.com/resource/assets/countermark/${kind==='gem'?'gem':'icon'}/${file}`:kind === "card" ? `${SEER_REMOTE.replace("/ui/assets", "")}/autocard/texture/cards/card_${file}` : `${SEER_REMOTE}/${kind === "type" ? "pettype" : (kind === "abnormal" || kind === "buff" || kind === "signbuff") ? "battleeffect/" + kind : "pet/" + kind}/${file}`;
   const buf = await fetchBuffer(remote);
   if (!buf || buf[0] !== 0x89 || buf[1] !== 0x50) { seerMisses.add(key); if (userPet && isPng(userPet)) return send(userPet); res.status(404).end(); return; }
   try { fs.mkdirSync(path.dirname(cacheFile), { recursive: true }); fs.writeFileSync(cacheFile, buf); } catch {}
@@ -523,7 +548,8 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = distRoot;
-    app.use(express.static(distPath,{setHeaders(res,file){if(/(?:\.html|(?:^|[\\/])sw\.js)$/.test(file))res.setHeader('Cache-Control','no-store');}}));
+    // 2026-11-29 效能：assets/ 底下是內容雜湊檔名（內容變就換檔名），可長期快取，省掉每次開啟的重新驗證。
+    app.use(express.static(distPath,{setHeaders(res,file){if(/(?:\.html|(?:^|[\\/])sw\.js)$/.test(file))res.setHeader('Cache-Control','no-store');else if(/[\\/]assets[\\/][^\\/]+-[\w-]{8}\.(?:js|css)$/.test(file))res.setHeader('Cache-Control','public, max-age=31536000, immutable');}}));
     app.get("*", (req, res) => {
       res.sendFile(path.join(distPath, "index.html"));
     });
@@ -535,6 +561,9 @@ async function startServer() {
     new Promise((resolve, reject) => {
       const server = app.listen(port, process.env.SEER_HOST || "0.0.0.0", () => {
         console.log(`Server running on http://localhost:${port}`);
+        if(process.env.SEER_VERIFY_STARTUP==='1'&&process.send){
+          try{process.send(launcherStartupProof(app));}catch(error){process.send({type:'seer-startup-proof-error',message:String(error)});}
+        }
         resolve(port);
       });
       server.on("error", (err: any) => {

@@ -1,6 +1,6 @@
 import type { Elf } from '../types';
 import {soulDefinition} from '../effects/soulDefinitionSource';
-import legacySignatures from './legacyBuiltinSignatures.json';
+import {legacyBuiltinSignatures as legacySignatures} from './legacyCorrectionData';
 
 type Definition = { name: string; kit?: unknown[]; [key: string]: any };
 // 只更新效果定義，不能把 PP、配裝、戰鬥狀態及實例身分當成資料庫欄位覆寫。
@@ -27,8 +27,16 @@ function signature(d: Definition): string {
 }
 const savedSignature=(key:string,value:Definition,elf:Elf)=>signature(key==='soul'?{...value,kit:soulDefinition(elf).kit}:value);
 /** Git 歷史中逐版出現過的內建定義指紋（scripts/generate_legacy_builtin_signatures.ts 產生）；存檔從未記錄基準時，完全相同才視為「未改過的舊內建」。 */
-const knownLegacy=(elf:Elf,key:string,current:string):boolean=>
-  !!(legacySignatures.elves as Record<string,Record<string,string[]>>)[String(elf.id)]?.[key]?.includes(current);
+/**
+ * 出戰槽 skill: 與替換池 pool: 是同一份技能定義的兩個位置；技能在兩者間搬移（備選技能換上主列）時，
+ * 基準與歷史指紋要跟著技能走，否則搬過的舊版內建永遠不會升級（2026-12-01 王.黎明前奏 攜帶效果停在舊版）。
+ */
+const sibling=(key:string)=>key.startsWith('skill:')?'pool:'+key.slice(6):key.startsWith('pool:')?'skill:'+key.slice(5):key;
+const baseOf=(baseline:Record<string,string>,key:string):string|undefined=>baseline[key]??baseline[sibling(key)];
+const knownLegacy=(elf:Elf,key:string,current:string):boolean=>{
+  const table=(legacySignatures.elves as Record<string,Record<string,string[]>>)[String(elf.id)];
+  return !!(table?.[key]?.includes(current)||table?.[sibling(key)]?.includes(current));
+};
 /** 以精靈自身為來源計算每個定義的指紋（產生歷史指紋表用）。 */
 export function definitionSignatures(elf:Elf):Record<string,string>{
   const result:Record<string,string>={};
@@ -81,7 +89,7 @@ function changedPaths(a:any,b:any,path='kit',result:string[]=[]):string[]{
 export function modifiedBuiltinDefinitions(elf: Elf, defaults: Elf[]): Set<object> {
   const result=new Set<object>(),source=sourceFor(elf,defaults);if(!source)return result;
   const baseline=baselineFor(elf);
-  mapDefinitions(elf,source,(key,value)=>{if(baseline[key] && baseline[key]!==savedSignature(key,value,elf))result.add(value);return value;});
+  mapDefinitions(elf,source,(key,value)=>{const base=baseOf(baseline,key);if(base && base!==savedSignature(key,value,elf))result.add(value);return value;});
   return result;
 }
 export function inspectBuiltinEffectBindings(elf: Elf, defaults: Elf[]): BindingDiagnostic[] {
@@ -90,7 +98,7 @@ export function inspectBuiltinEffectBindings(elf: Elf, defaults: Elf[]): Binding
   const result: BindingDiagnostic[] = [];
   mapDefinitions(elf, source, (key, value, canonical) => {
     if (!canonical?.kit?.length) { result.push({key, name:value.name, status:'source-missing'}); return value; }
-    const current = savedSignature(key,value,elf), latest = signature(canonical), previous = baseline[key];
+    const current = savedSignature(key,value,elf), latest = signature(canonical), previous = baseOf(baseline,key);
     const effective=key==='soul'?{...value,kit:soulDefinition(elf).kit}:value;
     result.push({key, name:value.name, status: current === latest ? 'current' : previous === current || !previous && knownLegacy(elf,key,current) ? 'upgradeable' : previous ? 'modified' : 'untracked',
       ...(current===latest?{}:{differences:fields.filter(field=>stable(effective[field]??null)!==stable(canonical[field]??null)),
@@ -110,7 +118,8 @@ export function synchronizeBuiltinEffectBindings(elf: Elf, defaults: Elf[]): Elf
     if (!canonical?.kit?.length) return value;
     const current = savedSignature(key,value,elf), latest = signature(canonical);
     if (current === latest) { next[key] = latest; return value; }
-    if (baseline[key] !== current && !(!baseline[key] && knownLegacy(elf,key,current))) return value;
+    const base = baseOf(baseline,key);
+    if (base !== current && !(!base && knownLegacy(elf,key,current))) return value;
     const replacement = {...value};
     for (const field of fields) delete replacement[field];
     Object.assign(replacement, structuredClone(projection(canonical)));

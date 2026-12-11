@@ -14,7 +14,7 @@ const STAT_LINE = /(?:物理|特殊|屬性)攻擊.*(?:PP\s*[:：]\s*\d|威力\s*
 const INVALID_LEAD = /^\s*(?:[■🎯◇]\s*)?技能無效時/u;
 const textOf = (e: KitEntry) => String(e.customText || (e.params as any)?.clause?.raw || '');
 
-export const isSkillStatLine = (line: string) => STAT_LINE.test(line);
+export const isSkillStatLine = (line: string) => STAT_LINE.test(line) || /^\s*■\s*威力\s+\d+、PP\s+\d+\s*$/u.test(line);
 
 function statLabel(line: string): string {
   const crit = line.match(/爆擊率\s*[:：]\s*([\d/]+)/);
@@ -28,6 +28,7 @@ function invalidInsideInnate(description: string) {
 
 export function normalizeSkillText<T extends Partial<Skill>>(skill: T): T {
   if (!skill) return skill;
+  if (skill.descriptionPolicy === 'verbatim') return skill;
   const description = String(skill.description || '');
   const keepInvalidInnate = invalidInsideInnate(description);
   let changed = false;

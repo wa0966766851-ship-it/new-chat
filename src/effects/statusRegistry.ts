@@ -1,6 +1,8 @@
 // src/effects/statusRegistry.ts
 import { StatusCategory } from './statusTypes';
 import { BOSS_TRAIT_STATUSES } from './bossTraitStatuses';
+import {statuses as authoredStatuses} from '../data/hathawaySource.json';
+import dreamStatuses from '../data/hermesStatusDescriptions.json';
 
 export interface StatusRegistryEntry {
   name: string;
@@ -10,12 +12,15 @@ export interface StatusRegistryEntry {
   noDuration?: true;
   // 綁定的核心機制處理器
   mechanics: {
-    type: 'CANT_ACT' | 'CANT_SWITCH' | 'EVOLUTION_TRANSFORM' | 'DAMAGE_TICK' | 'MODIFIER_LIMIT' | 'SPECIAL_BUFF' | 'TYPE_MATCHUP_OVERRIDE' | 'STATUS_HIT_RELEASE';
+    type: 'CANT_ACT' | 'CANT_SWITCH' | 'EVOLUTION_TRANSFORM' | 'DAMAGE_TICK' | 'MODIFIER_LIMIT' | 'SPECIAL_BUFF' | 'TYPE_MATCHUP_OVERRIDE' | 'STATUS_HIT_RELEASE' | 'DAMAGE_TARGET_TRANSFER';
     params?: Record<string, any>;
   }[];
 }
 
 export const StatusRegistry: Record<string, StatusRegistryEntry> = {
+  '驚醒':{name:'驚醒',categories:['AUXILIARY','EVOLUTIONARY'],description:dreamStatuses['驚醒'],mechanics:[{type:'SPECIAL_BUFF',params:{deferredAttackPp:true,powerPerPp:25}},{type:'EVOLUTION_TRANSFORM',params:{conditional:true}}]},
+  '夢囈':{name:'夢囈',categories:['AUXILIARY'],description:dreamStatuses['夢囈'],mechanics:[{type:'SPECIAL_BUFF',params:{nonTrueDamageTransform:'睡眠',expireTransform:'沉睡'}}]},
+  '噩夢':{name:'噩夢',categories:['WEAKENING','EVOLUTIONARY'],description:authoredStatuses['噩夢'],mechanics:[{type:'DAMAGE_TARGET_TRANSFER',params:{targets:'random_alive_allies',withoutReplacement:true,cap:'alive_ally_count'}},{type:'EVOLUTION_TRANSFORM',params:{randomPool:['沉睡','睡眠'],nextDuration:3}}]},
   // ==========================================
   // 1. 【控制類異常】 (CONTROL)
   // ==========================================
@@ -137,10 +142,10 @@ export const StatusRegistry: Record<string, StatusRegistryEntry> = {
   '沉睡': {
     name: '沉睡',
     categories: ['CONTROL', 'EVOLUTIONARY'],
-    description: '控制類異常狀態；衍化類異常；處於該異常狀態無法行動且期間受到致命一擊傷害時轉化為睡眠；異常結束後轉化為睡眠 3 回合',
+    description: authoredStatuses['沉睡'],
     mechanics: [
       { type: 'CANT_ACT' },
-      { type: 'EVOLUTION_TRANSFORM', params: { nextStatus: '睡眠', nextDuration: 3, transformOnCrit: true } }
+      { type: 'EVOLUTION_TRANSFORM', params: { nextStatus: '睡眠', nextDurationMin:1, nextDuration: 3, transformOnCrit: true } }
     ]
   },
 
@@ -481,3 +486,18 @@ export const StatusRegistry: Record<string, StatusRegistryEntry> = {
   // 原廠 BOSS 特性（資料表：src/data/bossTraits.ts；效果：src/blocks/ops/bossTraits.ts）
   ...BOSS_TRAIT_STATUSES,
 };
+/**
+ * 強化類異常（2026-12-05）：對承受者有利的異常，與原分類並列（分類可複數）。
+ * 判斷標準：處於該異常時自身變強（增傷、減傷、免疫、先制、恢復、PP 不受限、重生）或對手被削弱的光環。
+ * - 星附屬：星佑、星護、星賜、星哲、星贖。
+ * - 附屬：狂暴（攻擊傷害翻倍）、平靜（PP 不受限）、砥礪（真傷轉恢復）、雷解（追加真傷）、山神守護（技能傷害降至 1/10）。
+ * - 雙面：入魔（克制倍數重算，可超過 4 倍；有代價）、驚醒（耗盡 PP 換威力，結束後轉疲憊）、超頻（先制 +1、回滿 PP）。
+ * - BOSS 類：神話、免疫與全部「特性·」（皆為持有者的優勢）。
+ * 不列入：詛咒三種、夢囈、漸凍、異常抵抗（無效果）。
+ */
+export const STRENGTHENING_STATUSES = ['星佑', '星護', '星賜', '星哲', '星贖', '狂暴', '平靜', '砥礪', '雷解', '山神守護', '入魔', '驚醒', '超頻', '神話', '免疫'] as const;
+for (const [name, entry] of Object.entries(StatusRegistry)) {
+  if (((STRENGTHENING_STATUSES as readonly string[]).includes(name) || name.startsWith('特性·')) && !entry.categories.includes('STRENGTHENING'))
+    StatusRegistry[name] = { ...entry, categories: [...entry.categories, 'STRENGTHENING'] };
+}
+export const isStrengtheningStatus = (name: string) => !!StatusRegistry[name]?.categories.includes('STRENGTHENING');

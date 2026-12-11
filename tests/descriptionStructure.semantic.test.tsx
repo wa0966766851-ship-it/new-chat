@@ -110,7 +110,9 @@ check('描述預設文字；積木仍保留手動切換', () => {
   assert.ok(doc.body.textContent!.includes('預設原文'));
   assert.ok(doc.querySelector('[data-active="false"]')?.textContent?.includes('積木'));
   assert.ok(!markup.includes('載入語意積木'));
-  const start = readFileSync(new URL('../src/components/StartScreen.tsx', import.meta.url), 'utf8');
+  // 2026-11-30：背包頁狀態抽到 useBackpackController（新舊畫面共用），兩個檔案一起檢查。
+  const start = readFileSync(new URL('../src/components/StartScreen.tsx', import.meta.url), 'utf8')
+    + readFileSync(new URL('../src/components/useBackpackController.tsx', import.meta.url), 'utf8');
   assert.ok(start.includes('[blockView, setBlockView] = useState(false)'));
   assert.ok(start.includes('setBlockView(false)'));
 });

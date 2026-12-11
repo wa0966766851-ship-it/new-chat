@@ -78,6 +78,7 @@ function loadSharedMaterials(){
  }).catch(error=>{materialsRequest=undefined;throw error;});
 }
 
+import {registerPurger} from '../utils/memoryGovernor';
 // 共用的是 CPU 圖集，各個 WebGL 畫布仍需各自上傳。
 let parsing:Promise<unknown>=Promise.resolve();
 const pool=createPetClipPool<PlaybackKey,SwfClipData>({
@@ -107,6 +108,8 @@ const pool=createPetClipPool<PlaybackKey,SwfClipData>({
  },
  dispose:async clip=>{const {disposeSwfClipData}=await import('@seer-pet-anim/swf-bundle');disposeSwfClipData(clip);},
 });
+// 離開戰鬥／背景／記憶體吃緊時釋放閒置圖集（見 utils/memoryGovernor）。
+registerPurger('pet-clips',()=>pool.purgeIdle());
 export function acquirePetClip(id:PetAnimationAssetId='rey70'){
  const preference=readPerfPreference();
  const memory=typeof navigator==='undefined'?0:Number((navigator as Navigator&{deviceMemory?:number}).deviceMemory);

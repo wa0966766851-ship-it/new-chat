@@ -1,5 +1,6 @@
 import { activeAlienTrait } from '../data/elfGroups';
 import { resolveGeneralTrait } from '../data/generalTraitKits';
+import {runInscriptionGems} from './inscriptionGems';
 import type { Elf, Skill } from '../types';
 import type { BattleEventContext } from './types';
 import { EffectTiming } from './types';
@@ -8,9 +9,13 @@ import { effectRoute, kitEntryIssue, type EffectDefinition } from './effectConne
 import { runNode } from './effectRunner';
 import { eventEffectNode } from './effectNodes';
 import { checkElfDead } from '../battle/elfAlive';
+import { innateAllowed } from './additionalGate';
+import {hasForcedHitEffects} from '../battle/forcedHitRules';
 import { isPpConsumption, claimPpCarriedSlot } from './ppConsumptionChain';
 import { TEAM_KIT_TRIGGERS } from './teamKitContract';
 import { soulDefinition } from './soulDefinitionSource';
+import {usesAuthoredSoul,usesAuthoredSkill} from './effectDefinitionPolicy';
+export {usesAuthoredSoul,usesAuthoredSkill} from './effectDefinitionPolicy';
 export { soulDefinition } from './soulDefinitionSource';
 let skillHandlerProvider: (name: string) => boolean = () => false;
 export function setConnectedSkillHandlerProvider(provider: (name: string) => boolean) { skillHandlerProvider = provider; }
@@ -20,13 +25,6 @@ export function hasOpponentDamageObserver(elf:Elf):boolean{
   const definitions=[soulDefinition(elf),elf.trait,elf.alienTraits?.gen2Trait,elf.alienTraits?.exclusiveTrait,...(elf.alienTraits?.exclusiveTraits||[]),activeAlienTrait(elf),elf.alienTraits?.generalTrait];
   return definitions.some(d=>d?.effectMode==='kit'&&d.kit?.some(e=>e.node==='on_opponent_damaged'&&!kitEntryIssue(e)))||elf.skills.some(s=>s.effectMode==='kit'&&s.kit?.some(e=>e.node==='on_opponent_damaged'&&e.role==='carried'&&!kitEntryIssue(e)));
 }
-export function usesAuthoredSoul(elf: Elf, hasHandler: boolean): boolean {
-  return !!elf.soulMark?.effectMode && elf.soulMark.effectMode !== 'auto' || !hasHandler && !!elf.isCustom &&
-    (!!soulDefinition(elf).kit?.length || !elf.soulMark?.effectType || ['custom','none'].includes(elf.soulMark.effectType));
-}
-export function usesAuthoredSkill(skill: Skill, hasHandler: boolean, elf?: Elf): boolean {
-  return !!skill.effectMode && skill.effectMode !== 'auto' || !hasHandler && (!!skill.kit?.length || !!elf?.isCustom);
-}
 export function runConnectedKit(node: Node, definition: EffectDefinition, ctx: BattleEventContext) {
   const runnable: KitEntry[] = [];
   for (const entry of definition.kit || []) {
@@ -35,9 +33,10 @@ export function runConnectedKit(node: Node, definition: EffectDefinition, ctx: B
     if((ctx as any).failedUseOnly&&(entry.codeId!=='effect_sequence'||entry.params?.clause?.trig!=='self_after_use'))continue;
     if (!!TEAM_KIT_TRIGGERS[entry.params?.clause?.trig] !== !!(ctx as any).teamKitObserver) continue;
     if (entry.source === 'skill') {
-      if (entry.role === 'innate' && ctx.self.isInherentInvalid) continue;
+      const forcedOwn = entry.role!=='carried'&&((ctx as any).forcedHitEffects||(['before_skill','modify_power','on_skill_use','on_hit'].includes(node)&&hasForcedHitEffects(ctx)));
+      if (entry.role === 'innate' && !forcedOwn && !innateAllowed(ctx)) continue;
       // 技能無效時的附加效果：技能本身無效不等於附加效果失效（仍受附加效果失效／封印限制）。
-      if ((entry.role || 'attached') === 'attached' && !(ctx as any).forcedHitEffects && (((ctx as any).additionalEffectsEnabled === false && entry.node !== 'on_invalid') || ctx.self.isAdditionalInvalid || ctx.getPlayerState?.('additionalEffectsSealed') || ctx.getPlayerState?.(`${ctx.actor}_sealSkillAdditionalEffects`))) continue;
+      if ((entry.role || 'attached') === 'attached' && !forcedOwn && (((ctx as any).additionalEffectsEnabled === false && entry.node !== 'on_invalid') || ctx.self.isAdditionalInvalid || ctx.getPlayerState?.('additionalEffectsSealed') || ctx.getPlayerState?.(`${ctx.actor}_sealSkillAdditionalEffects`))) continue;
     }
     const issue = kitEntryIssue(entry);
     if (issue) ctx.addLog(`【效果待接通】${definition.name}：${entry.customText || entry.codeId}；${issue}`, 'effect');
@@ -56,6 +55,8 @@ export function connectedEventNodes(event: EffectTiming, data: any, battleStart 
   if(event===EffectTiming.ACTION_FAILED)nodes.push('after_action');
   if (event === EffectTiming.PP_CHANGED && isPpConsumption(event,data)) nodes.push('pp_consumed');
   if(event===EffectTiming.PP_CHANGED&&data?.reason==='clear'&&data.emptied?.length)nodes.push('pp_cleared');
+  // PP 實際減少（含消耗／清除／削PP；回復 removed=0 不觸發）→ 在場／場下持有者皆可收，供 PP 回響被動。
+  if(event===EffectTiming.PP_CHANGED&&Number(data?.removed)>0)nodes.push('pp_changed');
   if (event === EffectTiming.ON_PP_CONSUME && !isPpConsumption(event,data)) return [];
   if (battleStart&&!nodes.includes('battle_start')) nodes.unshift('battle_start');
   if (event === EffectTiming.BEFORE_DAMAGE) nodes.push('passive_always');
@@ -77,6 +78,7 @@ export function runConnectedLifecycle(ctx: BattleEventContext, event: EffectTimi
   const incomingToOwner=event===EffectTiming.BEFORE_DAMAGE && (data?.damageComp?.isIncoming || data?.isIncoming);
   if(event===EffectTiming.RESOURCE_CHANGED&&!resourceChanged)return;
   if(bench && !teamRound && !teamStart && !recipientEvent && !incomingToOwner && !instantGuard && !resourceChanged)return;
+  if(!bench&&!acquired)runInscriptionGems(ctx,event,data);
   const nodes = connectedEventNodes(event, { ...data, holderSide: ctx.actor }, battleStart);
   if (!nodes.length) return false;
   // ActionResultInfo.actor 是原行動方，不是事件持有方；不可蓋掉 ctx.actor／即時 self getter。

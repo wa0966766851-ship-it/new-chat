@@ -2,6 +2,8 @@ import {recipientPrdChance} from '../battle/recipientEffectChance';
 import { addDamageReduction } from '../battle/damageReduction';
 import { BattleEventContext, EffectTiming } from "./types";
 import { isStatusActive } from "../utils/statusManager";
+import { armFatalSeal } from '../battle/fatalSeal';
+import { TacticalRelicRegistry } from './tacticalRelicRegistry';
 
 /**
  * 星際探索（星蝕回廊）遺物與敵方詞綴的戰鬥效果。
@@ -35,6 +37,12 @@ const roundStartStatus = (chance: number, status: string, label: string, turns =
 };
 
 export const RelicEffectRegistry: Record<string, RelicHandler> = {
+  ...TacticalRelicRegistry,
+  blake_cloak: (ctx, event) => {
+    if (event !== EffectTiming.ON_ENTRANCE || !alive(ctx)) return;
+    armFatalSeal(ctx, ctx.actor, ctx.self, '布萊克的披風');
+    armFatalSeal(ctx, ctx.targetSide, ctx.target, '布萊克的披風');
+  },
   // ── 既有藏品 ──
   dmg_reduction_bead: (_c, event, extra) => { const comp = incomingAny(event, extra); if (comp && comp.damageCategory !== "true") addDamageReduction(comp, 0.2); },
   justin_arm: dmgOut(0.3),

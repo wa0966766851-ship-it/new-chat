@@ -1,3 +1,4 @@
+import { repeatAgainst } from '../../battle/repeatSettlement';
 import { EffectTiming, type BattleEventContext } from '../../effects/types';
 import type { RunState } from '../runtime';
 import { markAppliesToElf } from '../../battle/marks';
@@ -15,6 +16,8 @@ export const STATUS_PAIR_FIELDS: Record<string, readonly string[]> = {
   reward_cured_statuses: ['healRatio', 'damageMultiplier'], halve_next_damage: ['ratio'],
   recovery_checked_then: ['ratio', 'noHealBody'], status_count_priority: ['side', 'amount'],
   status_count_snapshot: ['side', 'includeApplications'], status_count_damage: ['ratio'],
+  // 二維（精靈 × 異常／印記）計數快照：通用容器，數值與來源由 Kit 給，寫扁平 playerState 鍵供 c('player_state') 讀取。
+  tagged_count_snapshot: ['side', 'source', 'tag', 'keyBy', 'setKey', 'setRound'],
   clear_both_protections: ['statuses', 'fallback', 'turns'],
   balance_paired_marks: ['first', 'second', 'uses', 'programs'],
   paired_mark_enemy_entry: ['first', 'second', 'statuses', 'ratio', 'turns'],
@@ -42,6 +45,14 @@ export function statusPairIssue(op: string, p: any, trig: string) {
   if (op === 'paired_mark_followup' && (!['attack', 'utility'].includes(p.mode) || !count(p.freeAt) || !StatusRegistry[p.status])) return '配對次數效果需有效條件與異常';
   if (op === 'paired_mark_pass' && (!Array.isArray(p.programs) || p.programs.length !== 2)) return '轉贈需兩個印記程式';
   if (op === 'paired_mark_status_convert' && (!['AUXILIARY', 'WEAKENING'].includes(p.category) || !StatusRegistry[p.status])) return '狀態轉化需有效分類與目標';
+  if (op === 'tagged_count_snapshot') {
+    if (!['self', 'opp', 'both'].includes(p.side)) return '二維計數需明確陣營';
+    if (!['status', 'mark'].includes(p.source)) return '二維計數來源需為異常或印記';
+    if (typeof p.tag !== 'string' || !p.tag) return '二維計數需明確異常／印記名稱';
+    if (p.keyBy !== undefined && !['elfId', 'tag'].includes(p.keyBy)) return '二維計數鍵類型需為精靈或標籤';
+    if (typeof p.setKey !== 'string' || !p.setKey) return '二維計數需明確寫入鍵前綴';
+    return null;
+  }
   return null;
 }
 
@@ -172,11 +183,47 @@ export function statusPairOperations(deps: {
       ctx.setPlayerState('action_status_count', { actionId: ctx.actionId, targetId: id(opp(ctx)), count });
       return count > 0;
     },
+    /** 二維（精靈 × 異常／印記）計數快照（通用容器）。
+     *  逐精靈檢查 source=status|mark 的 tag 是否存在，把每隻的次數寫成扁平 playerState 鍵
+     *  `${setKey}:${elfId}|${tag}`（供 c('player_state',{key,equals:N}) 讀），並把總數寫 st.lastAmount。
+     *  keyBy='tag' 時改以 tag 聚合（跨精靈同標籤累加）。setRound=true 時附帶回合戳記供 thisRound 查詢。
+     *  數值／來源／標籤全由 Kit 給；op 只提供計數與寫入機制（AGENTS.md 通用 op 判準）。 */
+    tagged_count_snapshot: (ctx: Ctx, p: any, st: RunState) => {
+      const side = p.side === 'self' ? ctx.actor : p.side === 'opp' ? ctx.targetSide : undefined;
+      if (!side) return false;
+      const team = (ctx.getFullTeam?.(side) || []).filter((e: any) => !e.isVanished && !e.isExtra);
+      const marks = p.source === 'mark' ? (ctx.getMarks?.(side) || []) : [];
+      let total = 0;
+      const perElf: Record<string, number> = {};
+      for (const elf of team) {
+        const elfId = id(elf as any);
+        let count = 0;
+        if (p.source === 'status') {
+          const statuses = ctx.getStatuses?.(elf) || {};
+          count = Number((statuses as any)[p.tag] ?? (statuses as any)[StatusRegistry[p.tag]?.name ?? '']) > 0 ? 1 : 0;
+          if (!count) count = Object.entries(statuses).filter(([name, turns]) => Number(turns) > 0 && name === p.tag).length;
+        } else {
+          count = marks.filter((m: any) => m.id === p.tag && markAppliesToElf(m, elf as any)).reduce((s: number, m: any) => s + (m.count || 0), 0);
+        }
+        perElf[elfId] = count;
+        total += count;
+      }
+      const byTag: Record<string, number> = {};
+      for (const [elfId, count] of Object.entries(perElf)) {
+        ctx.setPlayerState(`${p.setKey}:${elfId}|${p.tag}`, count);
+        if (p.keyBy === 'tag') byTag[p.tag] = (byTag[p.tag] || 0) + count;
+        else if (p.setRound) ctx.setPlayerState(`${p.setKey}:${elfId}|${p.tag}:round`, ctx.roundNumber);
+      }
+      if (p.keyBy === 'tag') for (const [tag, count] of Object.entries(byTag)) ctx.setPlayerState(`${p.setKey}:tag|${tag}`, count);
+      ctx.setPlayerState(`${p.setKey}:total`, total);
+      st.lastAmount = total;
+      return true;
+    },
     status_count_damage: (ctx: Ctx, p: any) => {
       const enemy = opp(ctx), snapshot = ctx.getPlayerState('action_status_count');
       if (!snapshot || snapshot.actionId !== ctx.actionId || snapshot.targetId !== id(enemy)) return false;
       ctx.setPlayerState('action_status_count', undefined);
-      for (let n = 0; n < snapshot.count; n++) ctx.applyPinkDamage(ctx.targetSide, Math.floor(enemy.maxHp * p.ratio), undefined, undefined, undefined, 'percent');
+      repeatAgainst(ctx, ctx.targetSide, snapshot.count, () => ctx.applyPinkDamage(ctx.targetSide, Math.floor(enemy.maxHp * p.ratio), undefined, undefined, undefined, 'percent'), id(enemy));
       return snapshot.count > 0;
     },
     clear_both_protections: (ctx: Ctx, p: any, st: RunState) => {

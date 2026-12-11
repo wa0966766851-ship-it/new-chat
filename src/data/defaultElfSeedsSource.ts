@@ -1,4 +1,4 @@
-﻿import { ELF_TEXT } from "./elfDescriptions";
+import { ELF_TEXT } from "./elfDescriptions";
 import { SOURCE_TEXT, SKILL_REFERENCES } from './descriptionSources';
 import { ELF_ID_MAPPING } from "./elfRegistry";
 import { Elf, Skill, StatChange } from "../types";
@@ -848,7 +848,7 @@ export const SEED_ELVES: (Omit<Elf, "id" | "calculatedStats" | "currentHp" | "ma
         pp: 5,
         priority: 0,
         isSureHit: true,
-        description: "必中；全屬性+1，對手處於冰封狀態時強化效果翻倍；下2回合對手受到的傷害提高100%；下2回合自身所有技能先制+2；下2回合對手無法主動切換精靈",
+        description: "必中；全屬性+1，對手處於冰封狀態時強化效果翻倍；下2回合對手受到的技能傷害提高100%；下2回合自身所有技能先制+2；下2回合對手無法主動切換精靈",
         effectType: "stat_up",
         effectDetail: "all+1"
       },
@@ -911,7 +911,7 @@ export const SEED_ELVES: (Omit<Elf, "id" | "calculatedStats" | "currentHp" | "ma
         pp: 5,
         priority: 0,
         isSureHit: true,
-        description: "必中；全屬性+1，對手處於冰封狀態時強化效果翻倍；下2回合對手受到的傷害提高100%；下2回合自身所有技能先制+2；下2回合對手無法主動切換精靈",
+        description: "必中；全屬性+1，對手處於冰封狀態時強化效果翻倍；下2回合對手受到的技能傷害提高100%；下2回合自身所有技能先制+2；下2回合對手無法主動切換精靈",
         effectType: "stat_up",
         effectDetail: "all+1"
       },
@@ -1004,7 +1004,7 @@ export const SEED_ELVES: (Omit<Elf, "id" | "calculatedStats" | "currentHp" | "ma
         pp: 5,
         priority: 0,
         isSureHit: true,
-        description: "必中；4回合免疫並反彈所有異常；命中後100%令對手害怕，若未觸發則減少對手最大體力1/3；下2回合對手受到傷害提升100%",
+        description: "必中；4回合免疫並反彈所有異常；命中後100%令對手害怕，若未觸發則減少對手最大體力1/3；下2回合對手受到技能傷害提升100%",
         effectType: "none",
         effectDetail: ""
       },
@@ -1067,7 +1067,7 @@ export const SEED_ELVES: (Omit<Elf, "id" | "calculatedStats" | "currentHp" | "ma
         pp: 5,
         priority: 0,
         isSureHit: true,
-        description: "必中；4回合免疫並反彈所有異常；命中後100%令對手害怕，若未觸發則減少對手最大體力1/3；下2回合對手受到傷害提升100%",
+        description: "必中；4回合免疫並反彈所有異常；命中後100%令對手害怕，若未觸發則減少對手最大體力1/3；下2回合對手受到技能傷害提升100%",
         effectType: "none",
         effectDetail: ""
       },
@@ -2110,7 +2110,7 @@ export const SEED_ELVES: (Omit<Elf, "id" | "calculatedStats" | "currentHp" | "ma
         pp: 5,
         priority: 0,
         accuracy: 100,
-        description: "下2回合對手受到的傷害提高150%；5回合內免疫並反彈異常狀態；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
+        description: "下2回合對手受到的技能傷害提高150%；5回合內免疫並反彈異常狀態；2回合內反彈對手致命一擊的傷害；2回合內受到的傷害不超過260",
         effectType: "buff",
         effectDetail: "wujin_ruqin"
       },
@@ -2797,3 +2797,36 @@ export const SEED_ELVES: (Omit<Elf, "id" | "calculatedStats" | "currentHp" | "ma
 const zhakesi=SEED_ELVES.find(e=>e.id==='5024')!;
 SEED_ELVES.find(e=>e.id==='5025')!.skillPool=structuredClone(zhakesi.skillPool);
 for(let i=0;i<SEED_ELVES.length;i++)SEED_ELVES[i]=fillElfPhysicalMeasurements(SEED_ELVES[i]);
+
+/**
+ * 底層邏輯精靈（原始內建基底）唯讀投影（2026-12-04）。
+ *
+ * SEED_ELVES 是內建基底：玩家覆寫、刪除隱藏與封裝校正之前的原始資料，
+ * 提供預設值、舊存檔校正與新精靈種子的來源。它「不是」畫面名冊（DEFAULT_ELVES）。
+ * 這裡只回傳展示用投影，不回寫、不進戰鬥、不進存檔，也不套用 hidden 清單。
+ */
+export interface BaseElfEntry {
+  key: string;
+  id: string;
+  name: string;
+  type: string;
+  level: number;
+  baseStats: Elf['baseStats'];
+  skillNames: string[];
+  hasSoulMark: boolean;
+  source: 'builtin';
+}
+
+export function baseElfCatalog(): BaseElfEntry[] {
+  return SEED_ELVES.map(e => ({
+    key: `base:${e.id ?? e.name}`,
+    id: String(e.id ?? ''),
+    name: String(e.name ?? ''),
+    type: String(e.type ?? ''),
+    level: Number(e.level) || 0,
+    baseStats: { ...e.baseStats },
+    skillNames: [...(e.skills || []), ...(e.skillPool || [])].map((s: Skill) => String(s.name ?? '')).filter((n, i, a) => n && a.indexOf(n) === i),
+    hasSoulMark: !!e.soulMark,
+    source: 'builtin' as const,
+  }));
+}

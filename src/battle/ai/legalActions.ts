@@ -5,7 +5,7 @@ import { checkElfDead } from '../elfAlive';
 import { listBagElves } from '../bagTargets';
 import { activeConstraints } from '../timedConstraints';
 import { hasBattleItem } from '../itemInventory';
-import { itemRestrictions, switchRestrictions } from '../actionRestrictions';
+import { itemRestrictions, switchRestrictions, switchTargetRestriction } from '../actionRestrictions';
 import { BATTLE_ITEMS, getMaxPp, getNoSwitchTurns, isElfItemDisabled, isElfSkillSelectionDisabled, isElfSwitchDisabled } from '../../utils/battleHelpers';
 import { isZeroPpExempt } from '../ppExemptions';
 import { visibleSkills } from '../viewerPerspective';
@@ -63,7 +63,7 @@ export function legalActions(state: BattleState, side: AISide, forced = false, p
     }
   }
   if (canSwitch) state[`${side}Team`].forEach((elf, index) => {
-    if (index !== state[`${side}ActiveIndex`] && !elf.isExtra && !checkElfDead(elf)) actions.push({ kind: 'switch', index });
+    if (index !== state[`${side}ActiveIndex`] && !elf.isExtra && !checkElfDead(elf) && !switchTargetRestriction(state, side, elf, { forcedReplace: forced })) actions.push({ kind: 'switch', index });
   });
   // 普通選擇無合法行動時等待，絕不把無PP技能0當成可用攻擊。
   if (!actions.length && !forced) actions.push({ kind: 'wait' });

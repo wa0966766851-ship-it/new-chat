@@ -29,6 +29,8 @@ export function createSecretStore(root: string) {
   let queue = Promise.resolve();
   const loaded = (async () => { try { key = await protectSecret(await fs.readFile(file,'utf8'),true); remembered = !!key; } catch { /* 空白配置或憑證不可用 */ } })();
   return {
+    /** 金鑰檔所在的本機資料夾（決策紀錄也放這裡；不含金鑰內容）。 */
+    directory: path.dirname(file),
     async get() { await loaded; return key; },
     async status() { await loaded; return {configured:!!key,remembered,canRemember:process.platform === 'win32'}; },
     set(value?: string, remember = false) {

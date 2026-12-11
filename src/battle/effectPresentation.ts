@@ -65,7 +65,7 @@ export function payloadPresentation(payload: Record<string, any> = {}): EffectPr
     `每回合開始吸取${payload.roundPpAbsorb.amount}點PP${payload.roundPpAbsorb.doubleWhenLostHalf ? '，損失半血時翻倍' : ''}。`);
   if (payload.incomingPhysicalSkillMultiplier !== undefined) add('physical_received_multiplier', `受到物理技能傷害×${payload.incomingPhysicalSkillMultiplier}`, payload.incomingPhysicalSkillMultiplier < 1 ? '減傷' : '增傷');
   if (payload.nonTrueOutputLimit !== undefined) add('non_true_output_cap', `非真實傷害上限${payload.nonTrueOutputLimit}`, '傷害限制');
-  if (payload.inherentInvalid) add('inherent_invalid', '固有效果無效', '技能無效');
+  if (payload.inherentInvalid) add('inherent_invalid', payload.inherentInvalid === true ? '固有效果無效' : `${payload.inherentInvalid}技能固有效果失效`, '技能無效');
   if (payload.preventAction) add('prevent_action', '禁止行動');
   if (payload.banish) add('banish', '放逐', '切換限制', '對手背包中的精靈無法主動切換上場。');
   else if (payload.lockSwitch) add('switch_lock', '禁止主動切換', '切換限制');
@@ -133,7 +133,7 @@ export function baseText(base?: string): string {
 
 /** 觸發時點的顯示前綴；涵蓋 Trigger 全部值，未知者不加前綴（不輸出籠統的「觸發時」）。 */
 export const TRIGGER_CAPTIONS: Record<string, string> = {
-  team_before_damage:'受到傷害前（全隊）',team_action_failed:'技能使用失敗時（全隊）',
+  team_before_damage:'受到傷害前（全隊）',team_action_failed:'技能使用失敗時（全隊）', team_before_skill:'技能使用前（全隊）',
   team_battle_start: '戰鬥開始時（全隊）', team_entrance: '精靈登場時（全隊）', team_after_action: '行動結束後（全隊）', team_round_end: '回合結束時（全隊）',
   team_before_status: '受到異常前（全隊）', team_status_received: '受到異常時（全隊）', team_defeated: '精靈被擊敗時（全隊）', team_phase_end: '戰鬥階段結束時（全隊）',
   team_opponent_skill: '對手使用技能時（全隊）', team_action_end: '行動結束時（全隊）', team_round_start: '回合開始時（全隊）',
@@ -150,7 +150,7 @@ export const TRIGGER_CAPTIONS: Record<string, string> = {
   damaged_attack: '受到攻擊傷害後', damaged_true: '受到真實傷害後', damaged_fixed: '受到固定傷害後', damaged_percent: '受到百分比傷害後', damaged_nontrue: '受到非真實傷害後',
   incoming: '受到傷害時', incoming_skill: '受到技能傷害時', incoming_attack: '受到攻擊傷害時', incoming_nontrue: '受到非真實傷害時', outgoing: '造成傷害時',
   outgoing_skill: '造成技能傷害時', outgoing_attack: '造成攻擊傷害時', defeated: '被擊敗時', kill: '擊敗對手時', not_killed: '行動結束仍未擊敗時', fatal: '受到致命傷害時',
-  before_status: '受到異常前', pp_consumed: 'PP被消耗時', pp_cleared: 'PP被清空時', turn_effects_cleared: '回合類效果被消除時', stat_boost_cleared: '能力提升被消除時',
+  before_status: '受到異常前', pp_consumed: 'PP被消耗時', pp_cleared: 'PP被清空時', pp_changed: 'PP實際減少時', turn_effects_cleared: '回合類效果被消除時', stat_boost_cleared: '能力提升被消除時',
   status_end: '異常結束時', status_immune: '免疫異常時', status_tick: '異常回合遞減前', switch_out: '下場時', opponent_switch_out: '對手下場時', status_received: '受到異常時', bench: '位於背包時',
   action_phase_enter:'進入出手階段（含受控）',team_action_phase_enter:'雙方進入出手階段（全隊觀察，含受控）',
   team_opponent_status_received:'敵方受到異常後（全隊觀察）',

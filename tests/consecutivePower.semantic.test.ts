@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {parseSkill} from '../src/blocks/parse';
+import {sequenceIssue} from '../src/effects/sequenceContract';
+import {consecutivePowerOperations,capActionPower,consecutivePowerIssue} from '../src/blocks/ops/consecutivePower';
+import {recordConsecutiveUse} from '../src/effects/sequenceClosureOperations';
+import {switchBattleSide} from '../src/battle/stateScopes';
+const clauses=parseSkill('累積威力','連續使用每次威力增加20，最高威力150').clauses;
+const {rest,...clause}=clauses[0];
+assert.equal(clause.parsed,true);assert.deepEqual(clause.body[0].acts[0].p,{step:20,cap:150});assert.equal(sequenceIssue(clause),null);
+assert.ok(sequenceIssue({...clause,trig:'after_hit'}));
+for(const p of [{step:0,cap:150},{step:20,cap:0},{step:1.2,cap:150},{step:Infinity,cap:150}])assert.ok(consecutivePowerIssue(p,'use'));
+const op=consecutivePowerOperations().consecutive_power;
+for(const side of ['p1','p2'] as const){
+ const skills:any[]=[{name:'同名',battleSlot:0,power:90},{name:'同名',battleSlot:1,power:90}];
+ const elf:any={id:'source',battleId:side+'source',skills},bank:any={};
+ const ctx:any={actor:side,self:elf,skill:skills[0],actionId:0,getPlayerState:(k:string)=>bank[k],setPlayerState:(k:string,v:any)=>bank[k]=v,addLog(){}};
+ const use=(id:number,slot=0)=>{ctx.actionId=id;ctx.skill=skills[slot];bank.powerAddThisAction=0;recordConsecutiveUse(ctx);assert.equal(op(ctx,{step:20,cap:150}),true);op(ctx,{step:20,cap:150});return capActionPower(90+bank.powerAddThisAction,bank,elf,id);};
+ assert.deepEqual([use(1),use(2),use(3),use(4),use(5)],[90,110,130,150,150]);
+ assert.equal(bank.skillUseSequence.count,5,'固有與附加入口不重複計數');
+ assert.equal(capActionPower(1000,bank,elf,5),150,'所有額外威力倍率後仍套最終上限');
+ assert.equal(capActionPower(1000,bank,elf,6),1000,'不跨行動');
+ assert.equal(capActionPower(1000,bank,{...elf,battleId:'other'},5),1000,'不跨個體');
+ assert.equal(use(6,1),90,'同名另一槽也會重置');assert.equal(use(7),90,'換回第一槽重置');
+ const bench:any={id:'bench',battleId:'bench',skills:[]},other:any={id:'opponent',battleId:'opponent',skills:[]};
+ const state:any={p1:side==='p1'?elf:other,p2:side==='p2'?elf:other,p1Team:side==='p1'?[elf,bench]:[other],p2Team:side==='p2'?[elf,bench]:[other],p1ActiveIndex:0,p2ActiveIndex:0,p1Timers:[],p2Timers:[],p1Marks:[],p2Marks:[],p1RegistryState:{},p2RegistryState:{},p1ElfState:{},p2ElfState:{}};
+ state[`${side}RegistryState`]=bank;
+ const returned=switchBattleSide(switchBattleSide(state,side,1),side,0);
+ assert.equal(returned[`${side}RegistryState`].skillUseSequence,undefined,'下場回來重置');
+}
+console.log('連續威力：首次原值、遞增與上限、同名槽／換招／下場重置、雙側與行動隔離通過');

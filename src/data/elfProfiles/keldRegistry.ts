@@ -30,7 +30,7 @@ export const KeldDeconstructedProfile: ElfDeconstructedProfile = {
         effectClass: 'INNATE',
         flavor: {
           name: '傲視千川特效',
-          description: '必中；全屬性+1，對手處於冰封狀態時強化效果翻倍；下2回合對手受到的傷害提高100%；下2回合自身所有技能先制+2；下2回合對手無法主動切換精靈'
+          description: '必中；全屬性+1，對手處於冰封狀態時強化效果翻倍；下2回合對手受到的技能傷害提高100%；下2回合自身所有技能先制+2；下2回合對手無法主動切換精靈'
         },
         mechanics: { priority: 0, alwaysHit: true, allStatUp: 1, damageTakenBonusTurns: 2, damageTakenBonus: 1.0, nextPriorityTurns: 2, priorityBonus: 2, lockSwitchTurns: 2 }
       }

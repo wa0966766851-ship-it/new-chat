@@ -17,7 +17,7 @@ export const FEAR_SEED_ACTION_FIELDS: Record<string, readonly string[]> = {
 
 /** 條件欄位（登記於 sequenceContract）。 */
 export const FEAR_SEED_CONDITION_FIELDS: Record<string, readonly string[]> = {
-  event_on_opp: ['afterOpening'],
+  event_on_opp: ['afterOpening','neg'],
 };
 
 /**
@@ -31,7 +31,7 @@ export function fearSeedCondition(ctx: BattleEventContext, c: any): boolean | un
   // afterOpening：開局首發登場（與戰鬥開始同一開局序列，登場事件帶 opening 旗標）不算「事後登場」。
   if (c.p?.afterOpening && d.opening) return false;
   const subject = d.enteredSide ?? d.targetSide;
-  return !!subject && subject !== ctx.actor;
+  return !!subject && (c.p?.neg ? subject === ctx.actor : subject !== ctx.actor);
 }
 
 /** 契約補充檢查；回傳 null 代表通過。 */

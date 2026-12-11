@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {scaleDamageByPowerOfTwo as scale} from '../src/battle/damageBinaryScale';
+import {resolveDamageBlocking} from '../src/battle/damageBlocking';
+import type {DamageComputation} from '../src/effects/types';
+assert.equal(scale(7,3),56);assert.equal(scale(7,0),7);
+assert.equal(scale(0,1000000),0,'immunity remains zero, not NaN');
+assert.equal(scale(1,2073),Number.MAX_VALUE);assert.equal(Math.min(100,scale(1,2073)),100,'later damage cap still applies');
+assert.ok(Number.isFinite(scale(1e-100,1000))&&scale(1e-100,1000)>1e200);
+const base=()=>({damageCategory:'fixed',base:100,multiplier:1,increasePercent:0,decreasePercent:0}) as DamageComputation;
+const comp=base(),converted:number[]=[];comp.partialDamageConversions=new Map([['test',{ratio:.5,apply:n=>converted.push(n)}]]);
+assert.equal(resolveDamageBlocking(comp,101),51);assert.deepEqual(converted,[50]);assert.equal(comp.incomingDamageImmunity,undefined);
+assert.equal(resolveDamageBlocking(comp,101),101,'conversion is consumed for this damage evaluation');
+const immune=base();immune.conditionalImmunities=[()=>true];immune.partialDamageConversions=new Map([['test',{ratio:.5,apply:n=>converted.push(n)}]]);assert.equal(resolveDamageBlocking(immune,100),0);assert.equal(immune.incomingDamageImmunity,true);
+assert.deepEqual(converted,[50],'immune damage cannot create partial conversion resources');
+console.log('Binary damage scaling and partial conversion: finite huge values, zero immunity, later caps, floor rounding and independent conversion/immune semantics passed.');

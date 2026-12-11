@@ -1,23 +1,17 @@
 import { hasAlienGroup } from '../data/elfGroups';
-import { prepareSavedBattleRoster } from '../data/prepareSavedBattleRoster';
-import { slimTeamRecord, slimTeamPresets } from '../data/savedTeamCompact';
-import { asRosterMember } from '../battle/rosterIdentity';
+import { PoolUsageBar } from './PoolBadges';
 import { fifthSkillSlot } from '../battle/skillSlot';
-import {ElfSkinPicker} from './ElfSkinPicker';
+import { ElfSkinPicker } from './ElfSkinPicker';
 import { TeamSetupTools } from "./TeamSetupTools";
-import { bindInitialCounterparts } from '../battle/illusionPresentation';
-import React, { useState, useEffect, useMemo, lazy, Suspense } from "react";
+import React, { lazy, Suspense, useState } from "react";
 import { ElfGroupEditor } from "./ElfGroupEditor";
-import { ElfFilterBar, useElfFilter } from './shared/ElfPicker';
-const ElfSpotlight = lazy(() => import('./ElfSpotlight').then(m=>({default:m.ElfSpotlight})));
-import { withAnnualBonus } from '../utils/elfStats';
-import { readAnnualBonus, writeAnnualBonus } from '../battle/annualBonusPreference';
-import { swapSlots } from '../utils/slotSwap';
+import { ElfFilterBar } from './shared/ElfPicker';
 import { createPortal } from 'react-dom';
-import { Elf, BattleMode, Inscription } from "../types";
-import { SEER_TYPES, calculateElfStats, getDefaultEvs, getAttributeBadgeColor } from "../utils/statCalculator";
+import { Elf, Inscription } from "../types";
+import { getDefaultEvs, getAttributeBadgeColor } from "../utils/statCalculator";
 import { ElfAvatar, TypeIcon, SkillTypeIcon } from "./SeerImages";
-import { skillDisplayType, skillDisplayTypeLabel } from '../utils/skillPresentation';
+import { skillDisplayType, skillFrameAccuracy } from '../utils/skillPresentation';
+import { hasInnateSureHit } from '../utils/skillDescription';
 import { isStoneThrower, validateSkillStoneLoadout, skillConfigurationKey } from "../data/skillStones";
 import { plainDescription } from "../utils/descFormat";
 import { EffectDescription } from './EffectDescription';
@@ -32,12 +26,16 @@ import { GENERAL_TRAITS } from "../data/generalTraits";
 import { ALIEN_TRAITS } from "../data/alienTraits";
 import { InscriptionSlot } from "./InscriptionSlot";
 import { motion, AnimatePresence } from "motion/react";
-import { Swords, Plus, Bot, User, Trash2, Crown, Sparkles, Check, HelpCircle, AlertCircle, Copy, Shuffle, Cpu, Edit3, Eye, Zap, MessageSquare, X, Search, Briefcase, Save, FolderOpen, Bookmark, CheckCircle2, Shield, RotateCcw, ShieldAlert, Flame, ArrowUp, ArrowDown, ArrowUpDown, ArrowLeftRight, Move, Layers, BookOpen, Disc, Dice5, ChevronRight, Rocket, Filter, ChevronUp, ChevronDown } from "lucide-react";
+import { Globe2, Medal, Swords, Plus, Bot, User, Trash2, Crown, Sparkles, Check, AlertCircle, Copy, Shuffle, Cpu, Edit3, Eye, Zap, MessageSquare, X, Briefcase, Save, FolderOpen, Bookmark, Shield, RotateCcw, ShieldAlert, ArrowUpDown, ArrowLeftRight, Layers, BookOpen, Disc, Rocket } from "lucide-react";
 import { EffectBlockToggle } from './EffectBlockToggle';
+import { useBackpackController, type StartScreenProps } from "./useBackpackController";
+
+const ElfSpotlight = lazy(() => import('./ElfSpotlight').then(m=>({default:m.ElfSpotlight})));
 const EvNaturePanel = lazy(() => import("./EvNaturePanel"));
 const TypeMatchupPanel = lazy(() => import("./TypeMatchupPanel").then(m => ({ default: m.TypeMatchupPanel })));
 const ResistancePanel = lazy(() => import("./ResistancePanel"));
 const InscriptionModal = lazy(() => import("./InscriptionModal").then(m => ({ default: m.InscriptionModal })));
+const AegisInscriptionEditor=lazy(()=>import('../shell/scenes/AegisInscriptionEditor').then(m=>({default:m.AegisInscriptionEditor})));
 const LazyBlockProgramView = lazy(() => import("./LazyBlockProgramView"));
 const BattleAIQuickSettings = lazy(() => import('./BattleAIQuickSettings').then(m=>({default:m.BattleAIQuickSettings})));
 const EffectLibraryModal = lazy(() => import("./EffectLibraryModal").then(m => ({ default: m.EffectLibraryModal })));
@@ -47,64 +45,25 @@ const SkillStonePicker = lazy(() => import('./SkillStonePicker'));
 const ElfPicker = lazy(() => import("./shared/ElfPicker").then(m => ({ default: m.ElfPicker as React.ComponentType<any> })));
 /** Aegis 殼的「背包與編成」獨立版面（2026-10-22 重建） */
 const LegacyTeamWorkspace = lazy(() => import("../shell/scenes/LegacyTeamWorkspace").then(m => ({ default: m.LegacyTeamWorkspace })));
+/** 雙人連線（2026-11-29）：用同一個背包；只在打開時才載入連線模組。 */
+const OnlineFromBackpack = lazy(() => import("../online/OnlineFromBackpack").then(m => ({ default: m.OnlineFromBackpack })));
+/** 新版背包頁的巔峰選禁（2026-11-30）：用目前背包；舊版殼仍用原本的選禁畫面。 */
+// 巔峰規則與段位卡延後載入（首頁初次載入預算）。
+const PeakRulesPanel = lazy(() => import("./PeakRulesPanel").then(m => ({ default: m.PeakRulesPanel })));
+const RankedCard = lazy(() => import("./RankedCard").then(m => ({ default: m.RankedCard })));
+const FieldManager = lazy(() => import("./fields/FieldManager"));
+const AegisPeakDraftView = lazy(() => import("../shell/scenes/AegisPeakDraft").then(m => ({ default: m.AegisPeakDraftView })));
+const AegisElfPickerSheet = lazy(() => import("../shell/art/AegisElfPickerSheet").then(m => ({ default: m.AegisElfPickerSheet })));
 const detailLoading = <p role="status" className="p-3 text-sm text-slate-400">載入效果資料…</p>;
 const detailPanelLoading = <p role="status" className="ios-card min-h-24 p-4 text-sm text-slate-400">載入詳細面板…</p>;
-
-interface StartScreenProps {
-  /** Aegis 殼：背包與編成頁用自己的版面（2026-10-22） */
-  presentation?: "legacy" | "aegis";
-  /** 返回首頁（Aegis 的背包與編成頁需要自己的返回鈕） */
-  onBackToLobby?: () => void;
-  /** 2026-10-22 補回：沒這個 prop 時巔峰/3V3 進背包會被重設成自由戰 */
-  initialBattleFormat?: "normal_6v6" | "solo_1v1" | "peak_6v6" | "peak_3v3";
-  initialBattleMode?: BattleMode;
-  allElves?: Elf[];
-  onStartBattle: (
-    mode: BattleMode,
-    team1: Elf[],
-    team2: Elf[],
-    starter1Id: string,
-    starter2Id: string,
-    p1Suit?: string,
-    p1Eyewear?: string,
-    p2Suit?: string,
-    p2Eyewear?: string,
-    p1Title?: string,
-    p2Title?: string,
-    format?: "normal_6v6" | "solo_1v1" | "peak_6v6" | "peak_3v3"
-  ) => void;
-  hostPlayer?: "p1" | "p2";
-  onHostPlayerChange?: (host: "p1" | "p2") => void;
-  onNavigateToCustom: () => void;
-  onNavigateToDestinyWheel?: (mode?: BattleMode) => void;
-  onNavigateToInterstellar?: () => void;
-  onEditElf?: (elf: Elf) => void;
-}
 
 interface TeamInstance extends Elf {
   battleId: string;
 }
 
-import { useGameData } from "../contexts/GameDataContext";
-import {applySavedSkillCorrections} from '../data/savedSkillCorrections';
-
-/** 已保存陣容的預設精靈：技能 PP／PP上限以目前資料為準（避免舊存檔的 PP 值殘留） */
-function syncSavedSkillPp(e: any) {
-  Object.assign(e,applySavedSkillCorrections(e,DEFAULT_ELVES));
-  const def: any = DEFAULT_ELVES.find((d: any) => d.name === e?.name);
-  if (!def || !Array.isArray(e?.skills)) return;
-  const all = [...(def.skills || []), ...(def.skillPool || [])];
-  e.skills.forEach((s: any) => {
-    const d = all.find((x: any) => x.name === s.name);
-    if (!d) return;
-    s.pp = d.pp;
-    s.maxPp = d.maxPp !== undefined ? d.maxPp : d.pp;
-    if (d.category === "屬性" && d.type) s.type = d.type; // 屬性技能圖示以目前資料為準（無屬性）
-  });
-}
-
-
-export default function StartScreen({
+export default function StartScreen(props: StartScreenProps) {
+  const [fieldManagerOpen, setFieldManagerOpen] = useState(false), [rankedOpen, setRankedOpen] = useState(false);
+  const {
   presentation = "legacy",
   onBackToLobby,
   initialBattleFormat,
@@ -116,1155 +75,18 @@ export default function StartScreen({
   onNavigateToDestinyWheel,
   onNavigateToInterstellar,
   onEditElf,
-}: StartScreenProps) {
-  const { allElves, customElves, updateElf, deleteCustomElf, restoreDeletedElves, deletedCount, clearLocalCache, forceReloadData } = useGameData();
-  
-  // Map context functions to old prop names used in the file
-  const onUpdateElf = updateElf;
-  const onDeleteCustomElf = deleteCustomElf;
-  const onRestoreDeletedElves = restoreDeletedElves;
-
-  const [battleMode, setBattleMode] = useState<BattleMode>(initialBattleMode ?? "PVE");
-  const [showOriginalManagement, setShowOriginalManagement] = useState(false);
-  const libraryFilter = useElfFilter();
-  const filteredLibrary = useMemo(()=>libraryFilter.filter(allElves),[libraryFilter.filter,allElves]);
-  const [showIntroduction,setShowIntroduction] = useState(false);
-  const [isAnalyzing, setIsAnalyzing] = useState<string | null>(null);
-  const [replacingSlotIndex, setReplacingSlotIndex] = useState<number | null>(null);
-  const [deleteConfirmState, setDeleteConfirmState] = useState<Record<string, number>>({});
-
-  const [p1Suit, setP1Suit] = useState<string>(() => localStorage.getItem("seer_p1_suit") || "");
-  const [p1Eyewear, setP1Eyewear] = useState<string>(() => localStorage.getItem("seer_p1_eyewear") || "");
-  const [p2Suit, setP2Suit] = useState<string>(() => localStorage.getItem("seer_p2_suit") || "");
-  const [p2Eyewear, setP2Eyewear] = useState<string>(() => localStorage.getItem("seer_p2_eyewear") || "");
-  const [p1Title, setP1Title] = useState<string>(() => localStorage.getItem("seer_p1_title") || "");
-  const [p2Title, setP2Title] = useState<string>(() => localStorage.getItem("seer_p2_title") || "");
-
-  const handleSetP1Suit = (val: string) => {
-    setP1Suit(val);
-    localStorage.setItem("seer_p1_suit", val);
-  };
-  const handleSetP1Eyewear = (val: string) => {
-    setP1Eyewear(val);
-    localStorage.setItem("seer_p1_eyewear", val);
-  };
-  const handleSetP2Suit = (val: string) => {
-    setP2Suit(val);
-    localStorage.setItem("seer_p2_suit", val);
-  };
-  const handleSetP2Eyewear = (val: string) => {
-    setP2Eyewear(val);
-    localStorage.setItem("seer_p2_eyewear", val);
-  };
-  const handleSetP1Title = (val: string) => {
-    setP1Title(val);
-    localStorage.setItem("seer_p1_title", val);
-  };
-  const handleSetP2Title = (val: string) => {
-    setP2Title(val);
-    localStorage.setItem("seer_p2_title", val);
-  };
-
-  const handleClearCacheWithConfirm = () => {
-    if (window.confirm("這會清除所有自訂精靈與修改記錄，確定要繼續嗎？")) {
-      clearLocalCache();
-      alert("本地緩存已清空，精靈資料已重置！");
-    }
-  };
-
-  const handleForceReload = () => {
-    forceReloadData();
-    alert("資料重新載入與清理流程執行成功！");
-  };
-
-  const [analyzeText, setAnalyzeText] = useState<string>("");
-  const [showAnalyzeModal, setShowAnalyzeModal] = useState<Elf | null>(null);
-  const [showDetailModal, setShowDetailModal] = useState<Elf | null>(null);
-  useEffect(()=>{if(!showDetailModal)setShowIntroduction(false);},[showDetailModal]);
-  const detailStats = useMemo(() => showDetailModal ? calculateElfStats(
-    showDetailModal.baseStats, showDetailModal.level || 100, showDetailModal.ivs,
-    showDetailModal.evs, showDetailModal.natureModifiers,
-    showDetailModal.inscriptions as Inscription[], showDetailModal.guildBonuses,
-    showDetailModal.hasAnnualBonus
-  ) : null, [showDetailModal]);
-
-  const updateTraining = (changes: Pick<Elf, "evs" | "natureModifiers">) => {
-    if (!showDetailModal) return;
-    const nextElf = { ...showDetailModal, ...changes };
-    const stats = calculateElfStats(nextElf.baseStats, nextElf.level || 100, nextElf.ivs,
-      nextElf.evs, nextElf.natureModifiers, nextElf.inscriptions as Inscription[],
-      nextElf.guildBonuses, nextElf.hasAnnualBonus);
-    nextElf.calculatedStats = stats;
-    nextElf.maxHp = stats.hp;
-    nextElf.currentHp = stats.hp;
-    setShowDetailModal(nextElf);
-    onUpdateElf(nextElf);
-  };
-  // Esc 關閉：先關技能替換庫，再關詳情
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (replacingSlotIndex !== null) setReplacingSlotIndex(null);
-      else if (showDetailModal) setShowDetailModal(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [replacingSlotIndex, showDetailModal]);
-  const [isEffectModalOpen, setIsEffectModalOpen] = useState<boolean>(false);
-  const [editingModalInscIndex, setEditingModalInscIndex] = useState<number | null>(null);
-
-  // Multi-Elf teams states
-  const [p1Team, setP1Team] = useState<TeamInstance[]>([]);
-  const [p2Team, setP2Team] = useState<TeamInstance[]>([]);
-  const [p1StarterId, setP1StarterId] = useState<string>("");
-  const [p2StarterId, setP2StarterId] = useState<string>("");
-  const [p1SelectedIdx, setP1SelectedIdx] = useState<number | null>(null);
-  const [p2SelectedIdx, setP2SelectedIdx] = useState<number | null>(null);
-  const [showSelectionModal, setShowSelectionModal] = useState<{ player: "p1" | "p2"; slotIndex: number } | null>(null);
-  const [p1AnnualBonus, setP1AnnualBonus] = useState<boolean>(() => readAnnualBonus('p1'));
-  const [p2AnnualBonus, setP2AnnualBonus] = useState<boolean>(() => readAnnualBonus('p2'));
-  useEffect(() => writeAnnualBonus('p1', p1AnnualBonus), [p1AnnualBonus]);
-  useEffect(() => writeAnnualBonus('p2', p2AnnualBonus), [p2AnnualBonus]);
-  const p1Preview = useMemo(() => p1Team.map(e => withAnnualBonus(e, p1AnnualBonus)), [p1Team, p1AnnualBonus]);
-  const p2Preview = useMemo(() => p2Team.map(e => withAnnualBonus(e, p2AnnualBonus)), [p2Team, p2AnnualBonus]);
-  const [draggedSlot, setDraggedSlot] = useState<{ player: "p1" | "p2"; index: number } | null>(null);
-
-  const handleSwapTeams = () => {
-    const tempP1 = [...p1Team];
-    const tempP2 = [...p2Team];
-    const tempP1Starter = p1StarterId;
-    const tempP2Starter = p2StarterId;
-    const tempP1Bonus = p1AnnualBonus;
-    const tempP2Bonus = p2AnnualBonus;
-    const tempP1Suit = p1Suit;
-    const tempP2Suit = p2Suit;
-    const tempP1Eye = p1Eyewear;
-    const tempP2Eye = p2Eyewear;
-    const tempP1Title = p1Title;
-    const tempP2Title = p2Title;
-
-    setP1Team(tempP2);
-    setP2Team(tempP1);
-    setP1StarterId(tempP2Starter);
-    setP2StarterId(tempP1Starter);
-    setP1AnnualBonus(tempP2Bonus);
-    setP2AnnualBonus(tempP1Bonus);
-    handleSetP1Suit(tempP2Suit);
-    handleSetP2Suit(tempP1Suit);
-    handleSetP1Eyewear(tempP2Eye);
-    handleSetP2Eyewear(tempP1Eye);
-    handleSetP1Title(tempP2Title);
-    handleSetP2Title(tempP1Title);
-  };
-
-  // Peak Arena BP & Format States
-  const [battleFormat, setBattleFormat] = useState<"normal_6v6" | "solo_1v1" | "peak_6v6" | "peak_3v3">(initialBattleFormat ?? "normal_6v6");
-  // 2026-11-14：預設改為原廠傳統 ban 3（巔峰 3V3 為 2）。
-  const [banCount, setBanCount] = useState<number>(() => initialBattleFormat === "peak_3v3" ? 2 : 3);
-  const [pickCount, setPickCount] = useState<number>(6);
-  const [bpPhase, setBpPhase] = useState<"closed" | "ban_p1" | "ban_p2" | "pick_p1" | "pick_p2" | "pick_standby_p1" | "pick_standby_p2">("closed");
-  const [p1BannedIds, setP1BannedIds] = useState<string[]>([]);
-  const [p2BannedIds, setP2BannedIds] = useState<string[]>([]);
-  const [p1PickedIds, setP1PickedIds] = useState<string[]>([]);
-  const [p2PickedIds, setP2PickedIds] = useState<string[]>([]);
-  const [p1StandbyIds, setP1StandbyIds] = useState<string[]>([]);
-  const [p2StandbyIds, setP2StandbyIds] = useState<string[]>([]);
-  const [p1BpStarterId, setP1BpStarterId] = useState<string>("");
-  const [p2BpStarterId, setP2BpStarterId] = useState<string>("");
-
-  // Loadout Backpack & Last Used Record State
-  const [lastUsedRecord, setLastUsedRecord] = useState<{ team: TeamInstance[]; starterId: string; timestamp?: string } | null>(() => {
-    try {
-      const sanitizeTeam = (team: any[]) => {
-        return team.map((e: any) => {
-          if (e.skills) {
-            e.skills.forEach((s: any) => {
-              if (s.category === '屬性') s.type = '無屬性';
-            });
-            syncSavedSkillPp(e);
-          }
-          return e;
-        });
-      };
-
-      const stored = localStorage.getItem("seer_last_used_p1_team");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed && parsed.team) {
-          parsed.team = sanitizeTeam(parsed.team);
-        }
-        return parsed;
-      }
-    } catch (e) {}
-    return null;
-  });
-
-  const [lastUsedRecordP2, setLastUsedRecordP2] = useState<{ team: TeamInstance[]; starterId: string } | null>(() => {
-    try {
-      const record = JSON.parse(localStorage.getItem("seer_last_used_p2_team") || "null");
-      if (!Array.isArray(record?.team)) return null;
-      record.team = record.team.filter((e: any) => e?.calculatedStats && Array.isArray(e.skills));
-      record.team.forEach(syncSavedSkillPp);
-      return record;
-    } catch { return null; }
-  });
-  const handleSaveLastUsedP2 = () => {
-    if (!p2Team.length) { alert("請先在 P2 加入至少 1 隻精靈才能保存紀錄！"); return; }
-    const record = structuredClone({ team: p2Team, starterId: p2StarterId });
-    localStorage.setItem("seer_last_used_p2_team", JSON.stringify(slimTeamRecord(record)));
-    setLastUsedRecordP2(record);
-    setSaveSuccessMsg("已保存 P2 陣容紀錄");
-    setTimeout(() => setSaveSuccessMsg(""), 3500);
-  };
-  const handleLoadLastUsedP2 = () => {
-    if (!lastUsedRecordP2?.team.length) return;
-    const team = lastUsedRecordP2.team.map(e => createInstance(e, true));
-    const index = lastUsedRecordP2.team.findIndex(e => e.battleId === lastUsedRecordP2.starterId);
-    setP2Team(team); setP2StarterId(team[Math.max(0, index)]?.battleId || "");
-  };
-
-  const [backpackPresets, setBackpackPresets] = useState<Record<number, { name: string; team: TeamInstance[]; starterId: string }>>(() => {
-    try {
-      const sanitizeTeam = (team: any[]) => {
-        return team.map((e: any) => {
-          if (e.skills) {
-            e.skills.forEach((s: any) => {
-              if (s.category === '屬性') s.type = '無屬性';
-            });
-            syncSavedSkillPp(e);
-          }
-          return e;
-        });
-      };
-
-      const stored = localStorage.getItem("seer_p1_backpack_presets");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        for (const key in parsed) {
-          if (parsed[key] && parsed[key].team) {
-            parsed[key].team = sanitizeTeam(parsed[key].team);
-          }
-        }
-        return parsed;
-      }
-    } catch (e) {}
-    return {
-      1: { name: "配裝壹·巔峰競技隊", team: [], starterId: "" },
-      2: { name: "配裝貳·特化測試隊", team: [], starterId: "" },
-      3: { name: "配裝參·自定娛樂隊", team: [], starterId: "" }
-    };
-  });
-
-  const [backpackPresetsP2, setBackpackPresetsP2] = useState<Record<number, { name: string; team: TeamInstance[]; starterId: string }>>(() => {
-    try {
-      const sanitizeTeam = (team: any[]) => {
-        return team.map((e: any) => {
-          if (e.skills) {
-            e.skills.forEach((s: any) => {
-              if (s.category === '屬性') s.type = '無屬性';
-            });
-            syncSavedSkillPp(e);
-          }
-          return e;
-        });
-      };
-
-      const stored = localStorage.getItem("seer_p2_backpack_presets");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        for (const key in parsed) {
-          if (parsed[key] && parsed[key].team) {
-            parsed[key].team = sanitizeTeam(parsed[key].team);
-          }
-        }
-        return parsed;
-      }
-    } catch (e) {}
-    return {
-      1: { name: "配裝壹·巔峰競技隊", team: [], starterId: "" },
-      2: { name: "配裝貳·特化測試隊", team: [], starterId: "" },
-      3: { name: "配裝參·自定娛樂隊", team: [], starterId: "" }
-    };
-  });
-
-  const [showBackpackModal, setShowBackpackModal] = useState(false);
-  const [showBackpackModalP2, setShowBackpackModalP2] = useState(false);
-  const [saveSuccessMsg, setSaveSuccessMsg] = useState("");
-
-  // 雙方各自還原保存的配裝及首發；沒有紀錄才建立預設陣容。
-  useEffect(() => {
-    if (!allElves.length) return;
-    const initialize = (side: "p1" | "p2") => {
-      const team = side === "p1" ? p1Team : p2Team;
-      if (team.length) return;
-      const record = side === "p1" ? lastUsedRecord : lastUsedRecordP2;
-      const setTeam = side === "p1" ? setP1Team : setP2Team;
-      const setStarter = side === "p1" ? setP1StarterId : setP2StarterId;
-      if (record?.team?.length) {
-        const restored = record.team.map(e => createInstance(e, true));
-        const index = record.team.findIndex(e => e.battleId === record.starterId);
-        setTeam(restored); setStarter(restored[Math.max(0, index)]?.battleId || "");
-      } else {
-        const initial = allElves.slice(0, 12).map((_, i) => createInstance(allElves[(i + (side === "p2" ? 1 : 0)) % allElves.length]));
-        setTeam(initial); setStarter(initial[0]?.battleId || "");
-      }
-    };
-    initialize("p1"); initialize("p2");
-  }, [allElves]);
-
-  // Dynamically sync p1Team and p2Team when allElves changes (e.g. inscriptions or skills updated)
-  useEffect(() => {
-    const syncTeam = (
-      team: TeamInstance[],
-      setTeam: React.Dispatch<React.SetStateAction<TeamInstance[]>>,
-      teamKey: "p1" | "p2",
-      starterId: string,
-      setStarterId: (id: string) => void
-    ) => {
-      if (team.length === 0) return;
-      const validTeam = team.filter((inst) =>
-        allElves.some((e) => e && ((e.id && e.id === inst.id) || e.name === inst.name))
-      );
-
-      let changed = validTeam.length !== team.length;
-      const synced = prepareSavedBattleRoster(validTeam, allElves, teamKey === 'p1' ? p1AnnualBonus : p2AnnualBonus, teamKey).map((latest, i) => {
-        const inst = validTeam[i];
-        // 定義與配置取目前倉庫；只保留此隊伍實例的身分及準備畫面狀態。
-        const next = {
-          ...latest,
-          currentHp: Math.min(inst.currentHp, latest.maxHp),
-          skills: latest.skills.map(skill => ({ ...skill,
-            currentPp: inst.skills?.find(old => old.name === skill.name)?.currentPp ?? skill.pp,
-          })),
-        } as TeamInstance;
-        if (JSON.stringify(next) === JSON.stringify(inst)) return inst;
-        changed = true;
-        return next;
-      });
-
-      if (changed) {
-        setTeam(synced);
-        if (starterId && !synced.some((e) => e.battleId === starterId)) {
-          setStarterId(synced[0]?.battleId || "");
-        }
-      }
-    };
-
-    syncTeam(p1Team, setP1Team, "p1", p1StarterId, setP1StarterId);
-    syncTeam(p2Team, setP2Team, "p2", p2StarterId, setP2StarterId);
-  }, [allElves, p1Team, p2Team, p1AnnualBonus, p2AnnualBonus]);
-
-  const createInstance = (elf: Elf, preserveConfiguration = false): TeamInstance => {
-    const source = preserveConfiguration
-      ? prepareSavedBattleRoster([elf], allElves, elf.hasAnnualBonus ?? true, "roster")[0]
-      : allElves.find((e) => e && ((e.id && e.id === elf.id) || e.name === elf.name)) || elf;
-    const latest = asRosterMember(JSON.parse(JSON.stringify(source)) as Elf);
-    return {
-      ...latest,
-      battleId: `${elf.id}_inst_${Math.random().toString(36).substr(2, 9)}`,
-      statStages: { atk: 0, def: 0, spatk: 0, spdef: 0, speed: 0, accuracy: 0 },
-      battleStatus: "normal",
-      battleStatusDuration: 0,
-      shield: 0,
-      currentHp: latest.calculatedStats.hp,
-      skills: latest.skills.map(s => ({ ...s, currentPp: s.pp }))
-    };
-  };
-
-  const handleSaveModalInscription = (updated?: Inscription) => {
-    if (!showDetailModal || editingModalInscIndex === null) return;
-    const nextInsc = [
-      showDetailModal.inscriptions?.[0],
-      showDetailModal.inscriptions?.[1],
-      showDetailModal.inscriptions?.[2],
-    ];
-    nextInsc[editingModalInscIndex] = updated;
-    
-    const nextStats = calculateElfStats(
-      showDetailModal.baseStats,
-      showDetailModal.level || 100,
-      showDetailModal.ivs,
-      showDetailModal.evs,
-      showDetailModal.natureModifiers,
-      nextInsc as Inscription[], showDetailModal.guildBonuses, showDetailModal.hasAnnualBonus
-    );
-
-    const nextElf: Elf = {
-      ...showDetailModal,
-      inscriptions: nextInsc as Inscription[],
-      calculatedStats: nextStats,
-      maxHp: nextStats.hp,
-      currentHp: nextStats.hp,
-    };
-
-    setShowDetailModal(nextElf);
-    onUpdateElf?.(nextElf);
-
-    // Immediately sync matching instances in p1Team and p2Team
-    const syncInstant = (team: TeamInstance[], setTeam: React.Dispatch<React.SetStateAction<TeamInstance[]>>, teamKey: "p1" | "p2") => {
-      let changed = false;
-      const next = team.map(inst => {
-        if ((inst?.id === nextElf?.id || inst?.name === nextElf?.name)) {
-          changed = true;
-          return {
-            ...inst,
-            inscriptions: nextElf.inscriptions,
-            calculatedStats: nextStats,
-            maxHp: nextStats.hp,
-            currentHp: Math.min(inst.currentHp, nextStats.hp)
-          };
-        }
-        return inst;
-      });
-      if (changed) {
-        setTeam(next);
-      }
-    };
-    syncInstant(p1Team, setP1Team, "p1");
-    syncInstant(p2Team, setP2Team, "p2");
-
-    setEditingModalInscIndex(null);
-  };
-
-  const handleAddP1 = (elf: Elf) => {
-    if (p1Team.length >= 12) return;
-    const inst = createInstance(elf);
-    setP1Team((prev) => {
-      const next = [...prev, inst];
-      if (!p1StarterId || prev.length === 0) {
-        setP1StarterId(inst.battleId);
-      }
-      return next;
-    });
-  };
-
-  const handleReplaceSlot = (player:'p1'|'p2',index:number,elf:Elf) => {
-    if(!Number.isInteger(index)||index<0||index>=12)return;
-    const nextElf=createInstance(elf),team=player==='p1'?p1Team:p2Team;
-    // 空格只能接在現有隊伍末端，避免稀疏陣列壓縮後換錯欄位。
-    if(index>team.length)return;
-    const next=[...team];next[index]=nextElf;
-    if(player==='p1'){
-      setP1Team(next);
-      if(!p1StarterId||team[index]?.battleId===p1StarterId)setP1StarterId(nextElf.battleId);
-    }else{
-      setP2Team(next);
-      if(!p2StarterId||team[index]?.battleId===p2StarterId)setP2StarterId(nextElf.battleId);
-    }
-  };
-
-  const handleAddP2 = (elf: Elf) => {
-    if (p2Team.length >= 12) return;
-    const inst = createInstance(elf);
-    setP2Team((prev) => {
-      const next = [...prev, inst];
-      if (!p2StarterId || prev.length === 0) {
-        setP2StarterId(inst.battleId);
-      }
-      return next;
-    });
-  };
-
-  const handleRemoveP1 = (battleId: string) => {
-    setP1Team((prev) => {
-      const next = prev.filter((e) => e.battleId !== battleId);
-      if (p1StarterId === battleId) {
-        setP1StarterId(next[0]?.battleId || "");
-      }
-      return next;
-    });
-  };
-
-  const handleRemoveP2 = (battleId: string) => {
-    setP2Team((prev) => {
-      const next = prev.filter((e) => e.battleId !== battleId);
-      if (p2StarterId === battleId) {
-        setP2StarterId(next[0]?.battleId || "");
-      }
-      return next;
-    });
-  };
-
-  const handleSetP1Starter = (battleId: string) => {
-    setP1StarterId(battleId);
-  };
-
-  const handleSetP2Starter = (battleId: string) => {
-    setP2StarterId(battleId);
-  };
-
-  const handleSlotSwap = (player: "p1" | "p2", fromIdx: number, toIdx: number) => {
-    if (fromIdx === toIdx) return;
-    const team = player === "p1" ? p1Team : p2Team;
-    const setTeam = player === "p1" ? setP1Team : setP2Team;
-    const starterId = player === "p1" ? p1StarterId : p2StarterId;
-    const setStarterId = player === "p1" ? setP1StarterId : setP2StarterId;
-
-    if (fromIdx >= team.length) return;
-
-    const newTeam = swapSlots<TeamInstance>(team, fromIdx, toIdx);
-    setTeam(newTeam);
-
-    const newStarterIdx = newTeam.findIndex(e => e.battleId === starterId);
-    if (newStarterIdx >= 6 || newStarterIdx === -1) {
-      if (newTeam[0]) setStarterId(newTeam[0].battleId);
-    }
-  };
-
-  const handleSwapAllActiveStandby = (player: "p1" | "p2") => {
-    const team = player === "p1" ? p1Team : p2Team;
-    const setTeam = player === "p1" ? setP1Team : setP2Team;
-    const starterId = player === "p1" ? p1StarterId : p2StarterId;
-    const setStarterId = player === "p1" ? setP1StarterId : setP2StarterId;
-
-    if (team.length <= 6) {
-      alert("目前精靈數量未超過 6 隻，全部於【出戰背包】，無【待命背包】精靈可對調！");
-      return;
-    }
-    const active = team.slice(0, 6);
-    const standby = team.slice(6, 12);
-    const newTeam = [...standby, ...active];
-    setTeam(newTeam);
-
-    const newStarterIdx = newTeam.findIndex(e => e.battleId === starterId);
-    if (newStarterIdx >= 6 || newStarterIdx === -1) {
-      if (newTeam[0]) setStarterId(newTeam[0].battleId);
-    }
-  };
-
-  // Automated AI configuration functions
-  const handleRandomizeAI = () => {
-    if (allElves.length === 0) return;
-    const tempTeam: TeamInstance[] = [];
-    const shuffled = [...allElves].sort(() => Math.random() - 0.5);
-    const size = Math.min(12, Math.max(12, allElves.length));
-    for (let i = 0; i < 12; i++) {
-      const randElf = shuffled[i % shuffled.length];
-      tempTeam.push(createInstance(randElf));
-    }
-    setP2Team(tempTeam);
-    setP2StarterId(tempTeam[0]?.battleId || "");
-  };
-
-  const handleRandomizeP1 = () => {
-    if (allElves.length === 0) return;
-    const tempTeam: TeamInstance[] = [];
-    const shuffled = [...allElves].sort(() => Math.random() - 0.5);
-    const size = Math.min(12, Math.max(12, allElves.length));
-    for (let i = 0; i < 12; i++) {
-      const randElf = shuffled[i % shuffled.length];
-      tempTeam.push(createInstance(randElf));
-    }
-    setP1Team(tempTeam);
-    setP1StarterId(tempTeam[0]?.battleId || "");
-  };
-
-  const handleSaveLastUsed = () => {
-    if (p1Team.length === 0) {
-      alert("請先在 PLAYER 1 加入至少 1 隻精靈才能保存紀錄！");
-      return;
-    }
-    const record = {
-      team: structuredClone(p1Team),
-      starterId: p1StarterId,
-      timestamp: new Date().toLocaleTimeString()
-    };
-    localStorage.setItem("seer_last_used_p1_team", JSON.stringify(slimTeamRecord(record)));
-    setLastUsedRecord(record);
-    setSaveSuccessMsg("✅ 已成功保存當前陣容至「上次使用紀錄」！(需點保存成功)");
-    setTimeout(() => setSaveSuccessMsg(""), 3500);
-  };
-
-  const handleLoadLastUsed = () => {
-    if (!lastUsedRecord || !lastUsedRecord.team || lastUsedRecord.team.length === 0) {
-      alert("目前尚無儲存的上次使用紀錄！");
-      return;
-    }
-    const restoredTeam = lastUsedRecord.team.map(e => {
-      return createInstance(e, true);
-    });
-    const sIdx = lastUsedRecord.team.findIndex(e => e.battleId === lastUsedRecord.starterId);
-    setP1Team(restoredTeam);
-    setP1StarterId(restoredTeam[sIdx >= 0 ? sIdx : 0]?.battleId || "");
-    setSaveSuccessMsg("📂 已成功載入上次使用的精靈隊伍！");
-    setTimeout(() => setSaveSuccessMsg(""), 3500);
-  };
-
-  const handleSavePreset = (slot: number) => {
-    if (p1Team.length === 0) {
-      alert("請先配置至少 1 隻精靈才能儲存背包插槽！");
-      return;
-    }
-    const updated = {
-      ...backpackPresets,
-      [slot]: {
-        ...backpackPresets[slot],
-        team: structuredClone(p1Team),
-        starterId: p1StarterId
-      }
-    };
-    setBackpackPresets(updated);
-    localStorage.setItem("seer_p1_backpack_presets", JSON.stringify(slimTeamPresets(updated)));
-    setSaveSuccessMsg(`💾 已成功保存隊伍至【背包插槽 #${slot}】！`);
-    setTimeout(() => setSaveSuccessMsg(""), 3500);
-  };
-
-  const handleLoadPreset = (slot: number) => {
-    const preset = backpackPresets[slot];
-    if (!preset || !preset.team || preset.team.length === 0) {
-      alert(`【背包插槽 #${slot}】目前是空的，請先配置精靈並保存！`);
-      return;
-    }
-    const restoredTeam = preset.team.map(e => {
-      return createInstance(e, true);
-    });
-    const sIdx = preset.team.findIndex(e => e?.battleId === preset?.starterId);
-    setP1Team(restoredTeam);
-    setP1StarterId(restoredTeam[sIdx >= 0 ? sIdx : 0]?.battleId || "");
-    setSaveSuccessMsg(`📂 已成功載入【背包插槽 #${slot}: ${preset.name}】！`);
-    setTimeout(() => setSaveSuccessMsg(""), 3500);
-  };
-
-  const handleSavePresetP2 = (slot: number) => {
-    if (p2Team.length === 0) {
-      alert("請先配置至少 1 隻精靈才能儲存背包插槽！");
-      return;
-    }
-    const updated = {
-      ...backpackPresetsP2,
-      [slot]: {
-        ...backpackPresetsP2[slot],
-        team: structuredClone(p2Team),
-        starterId: p2StarterId
-      }
-    };
-    setBackpackPresetsP2(updated);
-    localStorage.setItem("seer_p2_backpack_presets", JSON.stringify(slimTeamPresets(updated)));
-    setSaveSuccessMsg(`💾 已成功保存隊伍至【P2 背包插槽 #${slot}】！`);
-    setTimeout(() => setSaveSuccessMsg(""), 3500);
-  };
-
-  const handleLoadPresetP2 = (slot: number) => {
-    const preset = backpackPresetsP2[slot];
-    if (!preset || !preset.team || preset.team.length === 0) {
-      alert(`【P2 背包插槽 #${slot}】目前是空的，請先配置精靈並保存！`);
-      return;
-    }
-    const restoredTeam = preset.team.map(e => {
-      return createInstance(e, true);
-    });
-    const sIdx = preset.team.findIndex(e => e?.battleId === preset?.starterId);
-    setP2Team(restoredTeam);
-    setP2StarterId(restoredTeam[sIdx >= 0 ? sIdx : 0]?.battleId || "");
-    setSaveSuccessMsg(`📂 已成功載入【P2 背包插槽 #${slot}: ${preset.name}】！`);
-    setTimeout(() => setSaveSuccessMsg(""), 3500);
-  };
-
-  const handleCopyP1ToAI = () => {
-    if (p1Team.length === 0) return;
-    const tempTeam = p1Team.map((e) => {
-      const cloned = createInstance(e, true);
-      return cloned;
-    });
-    setP2Team(tempTeam);
-    // Try to match starter index
-    const sIndex = p1Team.findIndex((e) => e.battleId === p1StarterId);
-    setP2StarterId(tempTeam[sIndex >= 0 ? sIndex : 0]?.battleId || "");
-  };
-
-  const handleCopyAIToP1 = () => {
-    if (p2Team.length === 0) return;
-    const tempTeam = p2Team.map((e) => {
-      const cloned = createInstance(e, true);
-      return cloned;
-    });
-    setP1Team(tempTeam);
-    // Try to match starter index
-    const sIndex = p2Team.findIndex((e) => e.battleId === p2StarterId);
-    setP1StarterId(tempTeam[sIndex >= 0 ? sIndex : 0]?.battleId || "");
-  };
-
-  const handleClearP1Team = () => {
-    if (window.confirm("確定要清空 Player 1 的所有精靈嗎？")) {
-      setP1Team([]);
-      setP1StarterId("");
-    }
-  };
-
-  const handleClearP2Team = () => {
-    if (window.confirm("確定要清空 Player 2 的所有精靈嗎？")) {
-      setP2Team([]);
-      setP2StarterId("");
-    }
-  };
-
-  const renderTeamGrid = (player: "p1" | "p2", team: TeamInstance[], starterId: string, startIndex: number, type: "active" | "standby") => {
-    const selectedIdx = player === "p1" ? p1SelectedIdx : p2SelectedIdx;
-    const setSelectedIdx = player === "p1" ? setP1SelectedIdx : setP2SelectedIdx;
-    const handleSetStarter = player === "p1" ? handleSetP1Starter : handleSetP2Starter;
-    const handleRemove = player === "p1" ? handleRemoveP1 : handleRemoveP2;
-
-    return (
-      <div className="grid grid-cols-2 gap-3 mb-2">
-        {Array.from({ length: 6 }).map((_, idx) => {
-          const index = startIndex + idx;
-          const elf = team[index];
-          if (elf) {
-            const isStarter = elf.battleId === starterId;
-            return (
-              <div
-                key={`${elf.battleId}_${player}_${index}`}
-                draggable={true}
-                onDragStart={() => setDraggedSlot({ player, index })}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  if (draggedSlot && draggedSlot.player === player) {
-                    handleSlotSwap(player, draggedSlot.index, index);
-                    setDraggedSlot(null);
-                  }
-                }}
-                onClick={() => {
-                  if (selectedIdx === null) {
-                    setSelectedIdx(index);
-                  } else if (selectedIdx === index) {
-                    setSelectedIdx(null);
-                  } else {
-                    handleSlotSwap(player, selectedIdx, index);
-                    setSelectedIdx(null);
-                  }
-                }}
-                onDoubleClick={() => setShowSelectionModal({ player, slotIndex: index })}
-                className={`relative bg-white/[0.045] border ${
-                  selectedIdx === index
-                    ? "border-amber-400 shadow-[0_0_15px_rgba(251,191,36,0.3)] ring-1 ring-amber-400"
-                    : isStarter
-                    ? "border-amber-500 shadow-[0_0_12px_rgba(245,158,11,0.08)]"
-                    : "border-white/[0.08]"
-                } rounded-[18px] p-3 flex flex-col justify-between min-h-[150px] transition-all duration-200 group cursor-pointer hover:border-slate-600`}
-              >
-                <div className="flex justify-between items-start gap-1">
-                  <div className="flex items-center gap-1 truncate max-w-[70%]">
-                    <span className="text-[10.5px] text-slate-500 font-mono font-bold shrink-0">#{index + 1}</span>
-                    {elf && <span className="w-6 h-6 shrink-0 rounded-full overflow-hidden border border-slate-700 bg-slate-900"><ElfAvatar elf={elf} kind="head" className="w-full h-full object-cover" fallbackClassName="w-full h-full flex items-center justify-center text-[10px] font-black text-slate-400" /></span>}
-                    <span className="font-bold text-slate-200 text-xs truncate" title={elf?.name}>
-                      {elf?.name}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setShowSelectionModal({ player, slotIndex: index });
-                      }}
-                      className="p-1 hover:bg-slate-800 rounded text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity"
-                      title="更換精靈"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                    </button>
-                    <span className={`text-[10.5px] px-1 py-0.5 rounded ${getAttributeBadgeColor(elf.type)} font-bold shrink-0 inline-flex items-center gap-0.5`}>
-                      <TypeIcon type={elf.type} size={14} showLabelWhenMissing={false} />{elf.type}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-1.5 space-y-1.5">
-                  <div className="flex justify-between items-center text-[10px] font-mono font-bold">
-                    <span className="text-slate-500">HP</span>
-                    <span className={elf.currentHp <= 0 ? "text-rose-500" : "text-emerald-400"}>
-                      {Math.max(0, Math.floor(elf.currentHp))} / {elf.calculatedStats.hp}
-                    </span>
-                  </div>
-                  <div className="w-full h-1 bg-slate-800 rounded-full overflow-hidden border border-slate-700/50">
-                    <div 
-                      className={`h-full transition-all duration-300 ${
-                        (elf.currentHp / elf.calculatedStats.hp) > 0.5 ? "bg-emerald-500" : 
-                        (elf.currentHp / elf.calculatedStats.hp) > 0.2 ? "bg-amber-500" : "bg-rose-500"
-                      }`}
-                      style={{ width: `${Math.min(100, Math.max(0, (elf.currentHp / elf.calculatedStats.hp) * 100))}%` }}
-                    />
-                  </div>
-                  <div className="grid grid-cols-3 gap-1 text-[10px] font-mono text-slate-500">
-                    <div className="flex flex-col">
-                      <span>攻 {elf.calculatedStats.atk}</span>
-                      <span>特攻 {elf.calculatedStats.spatk}</span>
-                    </div>
-                    <div className="flex flex-col">
-                      <span>防 {elf.calculatedStats.def}</span>
-                      <span>特防 {elf.calculatedStats.spdef}</span>
-                    </div>
-                    <div className="flex flex-col items-end">
-                      <span className="text-blue-400">速 {elf.calculatedStats.speed}</span>
-                    </div>
-                  </div>
-                </div>
-                
-                <div className="flex items-center justify-between mt-1 select-none">
-                  <div className="flex items-center gap-1">
-                    <span className="text-[10.5px] text-slate-500 font-bold truncate max-w-[40px]">{elf.soulMark.name}</span>
-                    <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-violet-950/50 border border-violet-500/30 text-violet-400 font-black text-[10.5px] cursor-help transition-all shadow-sm" title={elf.soulMark.description}>
-                      {elf.soulMark.badgeChar || elf.soulMark.name?.[0] || "魂"}
-                    </span>
-                  </div>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedIdx(selectedIdx === index ? null : index);
-                    }}
-                    className="text-[10.5px] text-blue-400 hover:text-blue-300 font-bold flex items-center gap-0.5 px-1 py-0.5 rounded bg-blue-950/40 border border-blue-500/20"
-                  >
-                    <Move className="w-2.5 h-2.5" />
-                    {selectedIdx === index ? "取消" : "移動"}
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-white/[0.06]">
-                  {isStarter ? (
-                    <span className="text-[10.5px] text-amber-500 font-bold flex items-center gap-0.5">
-                      <Crown className="w-3 h-3 text-amber-500" />
-                      首發成員
-                    </span>
-                  ) : (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleSetStarter(elf.battleId);
-                      }}
-                      className="text-[10.5px] text-slate-400 hover:text-amber-500 font-bold cursor-pointer transition-all"
-                    >
-                      設為首發
-                    </button>
-                  )}
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleRemove(elf.battleId);
-                    }}
-                    className="text-[10.5px] text-rose-500 hover:text-rose-400 font-bold cursor-pointer transition-all"
-                  >
-                    移出
-                  </button>
-                </div>
-              </div>
-            );
-          }
-          return (
-            <div
-              key={`${player}-empty-${index}`}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault();
-                if (draggedSlot && draggedSlot.player === player) {
-                  handleSlotSwap(player, draggedSlot.index, index);
-                  setDraggedSlot(null);
-                }
-              }}
-              onClick={() => {
-                if (selectedIdx !== null && selectedIdx !== index) {
-                  handleSlotSwap(player, selectedIdx, index);
-                  setSelectedIdx(null);
-                } else {
-                  setShowSelectionModal({ player, slotIndex: index });
-                }
-              }}
-              className={`border border-dashed ${
-                selectedIdx !== null ? "border-amber-500/50 hover:border-amber-400 cursor-pointer bg-amber-500/5" : "border-slate-800 bg-[#050608]/20 hover:border-blue-500/40 hover:bg-blue-500/5 cursor-pointer"
-              } rounded-2xl p-3 flex flex-col items-center justify-center min-h-[140px] text-slate-600 select-none text-[10px] transition-all group`}
-            >
-              <Plus className="w-5 h-5 mb-1 text-slate-700 group-hover:text-blue-500 transition-colors" />
-              <span>位置 #{index + 1} ({type === "active" ? "出戰" : "待命"})</span>
-              <span className="text-[10px] text-slate-700 mt-1">{selectedIdx !== null ? "點擊放置至此" : "點擊加入精靈"}</span>
-            </div>
-          );
-        })}
-      </div>
-    );
-  };
-
-  const ensureBattleTeam = (team: TeamInstance[], defaultStarterId: string, format: string, customPick?: number): { team: TeamInstance[]; starterId: string } => {
-    let result = team.map(asRosterMember);
-    if (result.length === 0 && allElves.length > 0) {
-      result.push(createInstance(allElves[0]));
-    }
-    const activeLimit = customPick !== undefined ? customPick : (format === "solo_1v1" ? 1 : format === "peak_6v6" ? 6 : format === "peak_3v3" ? 3 : 6);
-    const minNeeded = Math.max(activeLimit + banCount + 3, format === "solo_1v1" ? 1 : format === "peak_6v6" ? 12 : format === "peak_3v3" ? 8 : 6);
-    let i = 0;
-    while (result.length < minNeeded && allElves.length > 0) {
-      const source = allElves[i % allElves.length];
-      result.push(createInstance(source));
-      i++;
-    }
-    result = result.map(asRosterMember);
-    const st = result.find(e => e.battleId === defaultStarterId)?.battleId || result[0]?.battleId || "";
-    return { team: result, starterId: st };
-  };
-
-  const handleStart = () => {
-    if (p1Team.length === 0 || p2Team.length === 0 || !p1StarterId || !p2StarterId) return;
-    try { for (const elf of [...p1Team, ...p2Team]) validateSkillStoneLoadout(elf, elf.skills); }
-    catch (error) { alert(`隊伍技能石配置不合法：${(error as Error).message}。請先更換多餘技能石；原背包不會被刪除。`); return; }
-    if (battleFormat === "normal_6v6" || battleFormat === "solo_1v1") {
-      // 舊存檔與待命快照都先清理身分，再綁定背包。
-      let p1Active = p1Team.map(e => {
-        return withAnnualBonus(asRosterMember(e), p1AnnualBonus);
-      });
-      let p2Active = p2Team.map(e => {
-        return withAnnualBonus(asRosterMember(e), p2AnnualBonus);
-      });
-      p1Active = bindInitialCounterparts(p1Active, 6).slice(0, 6);
-      p2Active = bindInitialCounterparts(p2Active, 6).slice(0, 6);
-      const st1 = p1Active.find(e => e.battleId === p1StarterId)?.battleId || p1Active[0]?.battleId || p1StarterId;
-      const st2 = p2Active.find(e => e.battleId === p2StarterId)?.battleId || p2Active[0]?.battleId || p2StarterId;
-      if (battleFormat === "solo_1v1") {
-        p1Active = p1Active.filter(e => e.battleId === st1);
-        p2Active = p2Active.filter(e => e.battleId === st2);
-      }
-      onStartBattle(battleMode, p1Active, p2Active, st1, st2, p1Suit, p1Eyewear, p2Suit, p2Eyewear, p1Title, p2Title, battleFormat);
-    } else {
-      const p1Ready = ensureBattleTeam(p1Team, p1StarterId, battleFormat, pickCount);
-      const p2Ready = ensureBattleTeam(p2Team, p2StarterId, battleFormat, pickCount);
-      setP1Team(p1Ready.team);
-      setP2Team(p2Ready.team);
-      setP1StarterId(p1Ready.starterId);
-      setP2StarterId(p2Ready.starterId);
-
-      setP1BannedIds([]);
-      setP2BannedIds([]);
-      setP1PickedIds([]);
-      setP2PickedIds([]);
-      setP1BpStarterId("");
-      setP2BpStarterId("");
-
-      let aiBans: string[] = [];
-      if (battleMode === "PVE" && banCount > 0) {
-        aiBans = [...p1Ready.team]
-          .sort((a, b) => {
-            const sumA = Object.values(a.baseStats).reduce<number>((acc, val) => acc + (Number(val) || 0), 0);
-            const sumB = Object.values(b.baseStats).reduce<number>((acc, val) => acc + (Number(val) || 0), 0);
-            return Number(sumB) - Number(sumA);
-          })
-          .slice(0, Math.min(banCount, p1Ready.team.length - 1))
-          .map(e => e.battleId);
-        setP2BannedIds(aiBans);
-      }
-
-      if (banCount > 0) {
-        setBpPhase("ban_p1");
-      } else {
-        setBpPhase("pick_p1");
-        if (battleFormat === "peak_6v6" || battleFormat === "peak_3v3") {
-          const pickNum = pickCount;
-          const initialP1 = p1Ready.team.slice(0, pickNum).map(e => e.battleId);
-          setP1PickedIds(initialP1);
-          setP1BpStarterId(initialP1[0] || "");
-          if (battleMode === "PVE") {
-            const sortedAI = [...p2Ready.team].sort((a, b) => {
-              const sumA = Object.values(a.baseStats).reduce<number>((acc, val) => acc + (Number(val) || 0), 0);
-              const sumB = Object.values(b.baseStats).reduce<number>((acc, val) => acc + (Number(val) || 0), 0);
-              return Number(sumB) - Number(sumA);
-            });
-            const aiPicked = sortedAI.slice(0, pickNum).map(e => e.battleId);
-            setP2PickedIds(aiPicked);
-            setP2BpStarterId(aiPicked[0] || "");
-          } else {
-            const initialP2 = p2Ready.team.slice(0, pickNum).map(e => e.battleId);
-            setP2PickedIds(initialP2);
-            setP2BpStarterId(initialP2[0] || "");
-          }
-        }
-      }
-    }
-  };
-
-  const handleConfirmBansAndEnterPick = () => {
-    setBpPhase("pick_p1");
-    const pickNum = pickCount;
-    
-    // P1 initial pick setup
-    const nonBannedP1 = p1Team.filter(e => !p2BannedIds.includes(e.battleId)).map(e => e.battleId);
-    const initialP1 = nonBannedP1.slice(0, pickNum);
-    setP1PickedIds(initialP1);
-    if (!p1BpStarterId || p2BannedIds.includes(p1BpStarterId) || !initialP1.includes(p1BpStarterId)) {
-      setP1BpStarterId(initialP1[0] || "");
-    }
-
-    // P2 initial pick setup
-    const nonBannedP2 = p2Team.filter(e => !p1BannedIds.includes(e.battleId));
-    if (battleMode === "PVE") {
-      const sortedAI = [...nonBannedP2].sort((a, b) => {
-        const sumA = Object.values(a.baseStats).reduce<number>((acc, val) => acc + (Number(val) || 0), 0);
-        const sumB = Object.values(b.baseStats).reduce<number>((acc, val) => acc + (Number(val) || 0), 0);
-        return Number(sumB) - Number(sumA);
-      });
-      const aiPicked = sortedAI.slice(0, pickNum).map(e => e.battleId);
-      setP2PickedIds(aiPicked);
-      setP2BpStarterId(aiPicked[0] || nonBannedP2[0]?.battleId || "");
-    } else {
-      const initialP2 = nonBannedP2.slice(0, pickNum).map(e => e.battleId);
-      setP2PickedIds(initialP2);
-      if (!p2BpStarterId || p1BannedIds.includes(p2BpStarterId) || !initialP2.includes(p2BpStarterId)) {
-        setP2BpStarterId(initialP2[0] || "");
-      }
-    }
-  };
-
-  const handleLaunchPeakBattle = () => {
-    try { for (const elf of [...p1Team, ...p2Team]) validateSkillStoneLoadout(elf, elf.skills); }
-    catch (error) { alert(`隊伍技能石配置不合法：${(error as Error).message}。請先更換多餘技能石；原背包不會被刪除。`); return; }
-    const finalP1Active = p1Team.filter(e => p1PickedIds.includes(e.battleId)).map(e => {
-      return withAnnualBonus({ ...e, isExtra: false }, p1AnnualBonus);
-    });
-
-    const finalP2Active = p2Team.filter(e => p2PickedIds.includes(e.battleId)).map(e => {
-      return withAnnualBonus({ ...e, isExtra: false }, p2AnnualBonus);
-    });
-
-    // 未完成選出時不得把整個候選池送進戰場。
-    if (finalP1Active.length !== pickCount || finalP2Active.length !== pickCount) return;
-    setBpPhase("closed");
-    const starter1 = p1BpStarterId || finalP1Active[0]?.battleId || p1StarterId;
-    const starter2 = p2BpStarterId || finalP2Active[0]?.battleId || p2StarterId;
-    
-    onStartBattle(
-      battleMode,
-      finalP1Active.length > 0 ? bindInitialCounterparts([...finalP1Active, ...p1Team.filter(e => !p1PickedIds.includes(e.battleId) && !p2BannedIds.includes(e.battleId)).map(asRosterMember)], finalP1Active.length).slice(0, finalP1Active.length) : p1Team,
-      finalP2Active.length > 0 ? bindInitialCounterparts([...finalP2Active, ...p2Team.filter(e => !p2PickedIds.includes(e.battleId) && !p1BannedIds.includes(e.battleId)).map(asRosterMember)], finalP2Active.length).slice(0, finalP2Active.length) : p2Team,
-      starter1,
-      starter2,
-      p1Suit,
-      p1Eyewear,
-      p2Suit,
-      p2Eyewear,
-      p1Title,
-      p2Title,
-      battleFormat
-    );
-  };
-
-
-  const [copiedSection, setCopiedSection] = useState<string | null>(null);
-  const [blockView, setBlockView] = useState(false);
-  useEffect(() => { setBlockView(false); }, [showDetailModal?.id]);
-
-  const handleCopyText = (type: 'full' | 'soulMark' | 'skill', data?: any) => {
-    if (!showDetailModal) return;
-    let textToCopy = "";
-
-    if (type === 'full') {
-      textToCopy += `【精靈名稱】：${showDetailModal.name}\n`;
-      textToCopy += `【精靈屬性】：${showDetailModal.type}系\n`;
-      textToCopy += `【基本資料】：身高 ${showDetailModal.height || 0}cm / 體重 ${showDetailModal.weight || 0}kg / 性別 ${showDetailModal.gender || '無性別'}\n`;
-      if (showDetailModal.specialModeRating && showDetailModal.specialModeRating !== '未評級') {
-        textToCopy += `【特殊模式評級】：${showDetailModal.specialModeRating}\n`;
-      }
-      textToCopy += `【基礎種族值】：體力 ${showDetailModal.baseStats.hp} / 攻擊 ${showDetailModal.baseStats.atk} / 防禦 ${showDetailModal.baseStats.def} / 特攻 ${showDetailModal.baseStats.spatk} / 特防 ${showDetailModal.baseStats.spdef} / 速度 ${showDetailModal.baseStats.speed}\n\n`;
-      if (showDetailModal.soulMark) {
-        textToCopy += `【魂印】 - ${showDetailModal.soulMark.name}\n${showDetailModal.soulMark.description.replace(/([；;])\s*/g, '$1\n')}\n\n`;
-      }
-      if (showDetailModal.alienTraits) {
-        if (showDetailModal.alienTraits.gen2Trait) {
-          textToCopy += `【二代特質】 - ${showDetailModal.alienTraits.gen2Trait.name}\n${showDetailModal.alienTraits.gen2Trait.description}\n\n`;
-        }
-        if (showDetailModal.alienTraits.exclusiveTrait) {
-          textToCopy += `【專屬刻印 / 特質】 - ${showDetailModal.alienTraits.exclusiveTrait.name}\n${showDetailModal.alienTraits.exclusiveTrait.description}\n\n`;
-        }
-        for (const trait of showDetailModal.alienTraits.exclusiveTraits || []) {
-          textToCopy += `【專屬刻印 / 特質】 - ${trait.name}\n${plainDescription(trait.description)}\n\n`;
-        }
-        if (showDetailModal.alienTraits.alienTrait) {
-          textToCopy += `【異能】 - ${showDetailModal.alienTraits.alienTrait.name}\n${showDetailModal.alienTraits.alienTrait.description}\n\n`;
-        }
-        if (showDetailModal.alienTraits.generalTrait) {
-          textToCopy += `【通用特性】 - ${showDetailModal.alienTraits.generalTrait.name}\n${showDetailModal.alienTraits.generalTrait.description}\n\n`;
-        }
-      }
-      if (showDetailModal.resistances) {
-        textToCopy += `【抗性配置】：\n`;
-        textToCopy += `- 致命一擊抗性：${showDetailModal.resistances.damageResist.crit}%\n`;
-        textToCopy += `- 固定傷害抗性：${showDetailModal.resistances.damageResist.fixed}%\n`;
-        textToCopy += `- 百分比傷害抗性：${showDetailModal.resistances.damageResist.percent}%\n`;
-        if (showDetailModal.resistances.statusResist.allImmune) {
-           textToCopy += `- 異常抗性：5% 全免抗性開啟\n`;
-        }
-        if (showDetailModal.resistances.statusResist.selectedStatuses?.length > 0) {
-           textToCopy += `- 自選異常抗性：${showDetailModal.resistances.statusResist.selectedStatuses.join('、')}\n`;
-        }
-        textToCopy += `\n`;
-      }
-      if (showDetailModal.skills && showDetailModal.skills.length > 0) {
-        textToCopy += `【核心技能組】\n`;
-        showDetailModal.skills.forEach(sk => {
-          const typeStr = skillDisplayTypeLabel(sk);
-          const fifthStr = sk.isFifthSkill ? ' (第五技能)' : '';
-          textToCopy += `[${sk.name}] ${typeStr} ${sk.category}技能${fifthStr}\n威力：${sk.power} | PP：${sk.pp}\n效果：${sk.description.replace(/([；;])\s*/g, '$1\n')}\n\n`;
-        });
-      }
-    } else if (type === 'soulMark' && showDetailModal.soulMark) {
-      textToCopy = `【魂印】 - ${showDetailModal.soulMark.name}\n${showDetailModal.soulMark.description.replace(/([；;])\s*/g, '$1\n')}`;
-    } else if (type === 'skill' && data) {
-      const typeStr = skillDisplayTypeLabel(data);
-      const fifthStr = data.isFifthSkill ? ' (第五技能)' : '';
-      textToCopy = `[${data.name}] ${typeStr} ${data.category}技能${fifthStr}\n威力：${data.power} | PP：${data.pp}\n效果：${data.description.replace(/([；;])\s*/g, '$1\n')}`;
-    }
-
-    if (textToCopy) {
-      navigator.clipboard.writeText(textToCopy).then(() => {
-        setCopiedSection(type + (data ? '-' + data.name : ''));
-        setTimeout(() => {
-          setCopiedSection(null);
-        }, 2000);
-      });
-    }
-  };
-
-  const handleAnalyzeElf = async () => {
-    if (!showAnalyzeModal || !analyzeText.trim()) return;
-    
-    setIsAnalyzing(showAnalyzeModal.id);
-    try {
-      const res = await fetch("/api/analyze-elf", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ 
-          elf: showAnalyzeModal, 
-          description: analyzeText 
-        }),
-      });
-      
-      const result = await res.json();
-      if (result.success) {
-        const updatedElf: Elf = {
-          ...result.data,
-          id: showAnalyzeModal.id || result.data.id || showAnalyzeModal.name,
-          name: showAnalyzeModal.name || result.data.name,
-          isCustom: true,
-          description: analyzeText
-        };
-
-        if (onUpdateElf) {
-          onUpdateElf(updatedElf);
-        }
-        if (showDetailModal && (showDetailModal.id === updatedElf.id || showDetailModal.name === updatedElf.name)) {
-          setShowDetailModal(updatedElf);
-        }
-
-        alert("精靈邏輯已由 AI 實時修正並重新實裝！資料已自動更新保存至精靈庫。");
-      } else {
-        alert("AI 解析失敗: " + result.error);
-      }
-    } catch (e) {
-      console.error(e);
-      alert("AI 請求失敗，請檢查網絡連線。");
-    } finally {
-      setIsAnalyzing(null);
-      setShowAnalyzeModal(null);
-    }
-  };
+} = props;
+  const { peakRules, setPeakRules, allElves, deletedCount, onUpdateElf, onDeleteCustomElf, onRestoreDeletedElves, battleMode, setBattleMode, libraryFilter, filteredLibrary, showIntroduction, setShowIntroduction, onlineOpen, setOnlineOpen, aegisDraft, setAegisDraft, isAnalyzing, replacingSlotIndex, setReplacingSlotIndex, deleteConfirmState, setDeleteConfirmState, p1Suit, p1Eyewear, p2Suit, p2Eyewear, p1Title, p2Title, handleSetP1Suit, handleSetP1Eyewear, handleSetP2Suit, handleSetP2Eyewear, handleSetP1Title, handleSetP2Title, handleClearCacheWithConfirm, handleForceReload, analyzeText, setAnalyzeText, showAnalyzeModal, setShowAnalyzeModal, showDetailModal, setShowDetailModal, detailStats, updateTraining, isEffectModalOpen, setIsEffectModalOpen, editingModalInscIndex, setEditingModalInscIndex, p1Team, setP1Team, p2Team, setP2Team, p1StarterId, p2StarterId, showSelectionModal, setShowSelectionModal, p1AnnualBonus, setP1AnnualBonus, p2AnnualBonus, setP2AnnualBonus, p1Preview, p2Preview, handleSwapTeams, battleFormat, setBattleFormat, banCount, setBanCount, pickCount, setPickCount, bpPhase, setBpPhase, p1BannedIds, setP1BannedIds, p2BannedIds, setP2BannedIds, p1PickedIds, setP1PickedIds, p2PickedIds, setP2PickedIds, p1BpStarterId, setP1BpStarterId, p2BpStarterId, setP2BpStarterId, lastUsedRecord, lastUsedRecordP2, handleSaveLastUsedP2, handleLoadLastUsedP2, backpackPresets, backpackPresetsP2, showBackpackModal, setShowBackpackModal, showBackpackModalP2, setShowBackpackModalP2, saveSuccessMsg, setSaveSuccessMsg, handleSaveModalInscription, handleAddP1, handleReplaceSlot, handleAddP2, handleRemoveP1, handleRemoveP2, handleSetP1Starter, handleSetP2Starter, handleSlotSwap, handleSwapAllActiveStandby, handleRandomizeAI, handleRandomizeP1, handleSaveLastUsed, handleLoadLastUsed, handleSavePreset, handleLoadPreset, handleSavePresetP2, handleLoadPresetP2, handleCopyP1ToAI, handleCopyAIToP1, handleClearP1Team, handleClearP2Team, renderTeamGrid, handleStart, handleConfirmBansAndEnterPick, launchAegisPeak, pickForSelectionSlot, handleLaunchPeakBattle, copiedSection, blockView, setBlockView, handleCopyText, handleAnalyzeElf } = useBackpackController(props);
 
   /*
     Aegis 殼的「背包與編成」走獨立版面（2026-10-22 重建）。
     賽制由 initialBattleFormat 傳入，不再被重設成自由戰。
   */
+  const aegisDraftOverlay = aegisDraft && createPortal(<div role="dialog" aria-modal="true" aria-label="巔峰選禁" style={{ position: 'fixed', inset: 0, zIndex: 10020, overflow: 'auto', background: '#030b14' }}>
+            <Suspense fallback={<p role="status" className="p-4 text-cyan-200">載入巔峰選禁…</p>}>
+              <AegisPeakDraftView format={battleFormat} mode={battleMode} teams={aegisDraft} library={allElves} rules={{ ban: banCount, pick: pickCount }}
+                onBack={() => setAegisDraft(null)} onLaunch={launchAegisPeak} />
+            </Suspense></div>, document.body);
   const workspace = (
         <Suspense fallback={null}>
           <LegacyTeamWorkspace
@@ -1272,8 +94,19 @@ export default function StartScreen({
             manageLibrary={() => {}}
             elves={allElves ?? []} message={saveSuccessMsg} detail={setShowDetailModal} create={onNavigateToCustom}
             start={handleStart} swapTeams={handleSwapTeams} mode={battleMode} setMode={setBattleMode}
+            heal={() => {
+              const ids=new Set([...p1Team,...p2Team].map(e=>e.id));
+              for(const elf of allElves)if(ids.has(elf.id))onUpdateElf({...elf,startingHp:{mode:'percent',value:100}});
+              const full=(team:TeamInstance[])=>team.map(e=>({...e,startingHp:{mode:'percent' as const,value:100}}));
+              setP1Team(full);setP2Team(full);setSaveSuccessMsg('雙方背包已設為開戰滿血，培養與配裝保留。');
+            }}
+            online={() => setOnlineOpen(true)}
             host={hostPlayer} setHost={h => onHostPlayerChange?.(h)} format={battleFormat} setFormat={setBattleFormat}
             banCount={banCount} setBanCount={setBanCount} pickCount={pickCount} setPickCount={setPickCount}
+            peakRules={battleFormat.startsWith('peak') && peakRules.usePool ? peakRules : undefined}
+            onPeakRulesChange={setPeakRules}
+            allElves={allElves}
+            battleFormat={battleFormat}
             sides={{
               p1: { team:p1Preview, starterId:p1StarterId, annual:p1AnnualBonus, suit:p1Suit, eyewear:p1Eyewear, title:p1Title,
                 presets:backpackPresets, hasRecord:!!lastUsedRecord?.team?.length, setAnnual:setP1AnnualBonus,
@@ -1293,12 +126,17 @@ export default function StartScreen({
                 save:handleSaveLastUsedP2, load:handleLoadLastUsedP2, savePreset:handleSavePresetP2, loadPreset:handleLoadPresetP2, add:handleAddP2 },
             }}
           />
+          {/* 新版巔峰選禁：全螢幕蓋在背包頁上（同舊版選禁的覆蓋方式），返回即回到背包。 */}
+          {aegisDraftOverlay}
+          {onlineOpen && <OnlineFromBackpack team={p1Team} starterBattleId={p1StarterId} annual={p1AnnualBonus}
+            equipment={{ suit: p1Suit, eyewear: p1Eyewear, title: p1Title }} format={battleFormat} onClose={() => setOnlineOpen(false)} />}
         </Suspense>
     );
 
   return (
     <div className={presentation === "aegis" ? "h-full min-h-0 w-full" : "w-full max-w-7xl mx-auto px-4 pb-8 pt-20 sm:px-6 sm:py-8"} id="start-screen-container">
       {presentation === "aegis" ? workspace : <>
+        <Suspense fallback={null}>{aegisDraftOverlay}</Suspense>
       {/* 標題 */}
       <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="mb-6">
         <h1 className="text-[28px] sm:text-[34px] font-bold tracking-tight text-slate-50">賽爾號對戰模擬器</h1>
@@ -1331,6 +169,9 @@ export default function StartScreen({
 
           {battleFormat !== "normal_6v6" && battleFormat !== "solo_1v1" && (
             <>
+              <div className="px-4 py-3 border-b border-white/[0.06]">
+                <Suspense fallback={null}><PeakRulesPanel rules={peakRules} onChange={setPeakRules} elves={allElves} team={p1Team} format={battleFormat} onPreset={p => { if (p !== "custom") { setBanCount(battleFormat === "peak_3v3" ? 2 : 3); setPickCount(battleFormat === "peak_3v3" ? 3 : 6); } }} /></Suspense>
+              </div>
               <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-white/[0.06]">
                 <span className="text-[15px] text-slate-100 pl-4" title="賽前禁用對手精靈數量">禁用</span>
                 <div className="ios-segment">
@@ -1388,7 +229,23 @@ export default function StartScreen({
               >
                 <Rocket className="w-4 h-4" />星際探索
               </button>
+              <button
+                onClick={() => setFieldManagerOpen(true)}
+                className="px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[13px] text-cyan-100 flex items-center gap-1.5"
+                title="檢視、調整與新增場地環境"
+              >
+                <Globe2 className="w-4 h-4" />場地管理
+              </button>
+              <button
+                onClick={() => setRankedOpen(v => !v)}
+                className="px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[13px] text-amber-100 flex items-center gap-1.5"
+                title="段位與戰績；在巔峰規則勾選「計入天梯」後對戰 AI 即計分"
+              >
+                <Medal className="w-4 h-4" />天梯
+              </button>
+              {fieldManagerOpen && <Suspense fallback={null}><FieldManager onClose={() => setFieldManagerOpen(false)} onPick={() => setFieldManagerOpen(false)} /></Suspense>}
             </div>
+            {rankedOpen && <div className="w-full rounded-xl border border-white/10 p-3"><Suspense fallback={null}><RankedCard /></Suspense></div>}
           </div>
         </div>
 
@@ -1467,6 +324,7 @@ export default function StartScreen({
               <span>出戰</span>
               <span className="text-xs text-slate-500 font-normal">拖曳可調整順序</span>
             </div>
+            {battleFormat.startsWith("peak") && peakRules.usePool && <div className="mb-2 px-1"><PoolUsageBar team={p1Team} rules={peakRules} label="限制池" /></div>}
             {renderTeamGrid("p1", p1Preview, p1StarterId, 0, "active")}
 
             {/* Middle Swap Bar */}
@@ -1641,6 +499,7 @@ export default function StartScreen({
               <span>出戰</span>
               <span className="text-xs text-slate-500 font-normal">拖曳可調整順序</span>
             </div>
+            {battleFormat.startsWith("peak") && peakRules.usePool && <div className="mb-2 px-1"><PoolUsageBar team={p2Team} rules={peakRules} label="限制池" /></div>}
             {renderTeamGrid("p2", p2Preview, p2StarterId, 0, "active")}
 
             {/* Middle Swap Bar */}
@@ -2554,7 +1413,7 @@ export default function StartScreen({
                           <div className="flex justify-between items-center text-xs text-slate-500 font-mono w-full border-t border-slate-900 pt-2 mt-auto">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                               <span>類型: <strong className="text-slate-300">{s.category === '物理' ? '物理攻擊' : s.category === '特殊' ? '特殊攻擊' : s.category === '屬性' ? '屬性技能' : s.category}</strong></span>
-                              <span>基礎命中率: <strong className="text-slate-300">{s.accuracy !== undefined ? `${s.accuracy}%` : '100%'}</strong></span>
+                              {s.priority ? <span>先制: <strong className="text-slate-300">{s.priority > 0 ? '+' : ''}{s.priority}</strong></span> : null}{hasInnateSureHit(s) && <strong className="text-emerald-300">必中</strong>}<span>基礎命中率: <strong className="text-slate-300">{skillFrameAccuracy(s)}%</strong></span>
                               <span>威力: <strong className="text-slate-300">{s.power}</strong></span>
                               <span>PP: <strong className="text-slate-300">{s.pp}/{s.maxPp !== undefined ? s.maxPp : s.pp}</strong>{s.isSkillStone && isStoneThrower(showDetailModal) && <strong className="text-amber-300" title="投石者：裝備的技能石 PP 上限 +10（墜星特有）"> +10</strong>}</span>
                             </div>
@@ -2828,12 +1687,11 @@ export default function StartScreen({
             <button type="button" className="ml-4 ios-button" onClick={() => setEditingModalInscIndex(null)}>取消</button>
           </div>
         }>
-        <InscriptionModal
-          slotIndex={editingModalInscIndex}
-          inscription={showDetailModal.inscriptions?.[editingModalInscIndex]}
-          onSave={handleSaveModalInscription}
-          onClose={() => setEditingModalInscIndex(null)}
-        />
+        {React.createElement(presentation==='aegis'?AegisInscriptionEditor:InscriptionModal,{
+            slotIndex:editingModalInscIndex,skills:showDetailModal.skills,
+            inscription:showDetailModal.inscriptions?.[editingModalInscIndex],
+            onSave:handleSaveModalInscription,onClose:()=>setEditingModalInscIndex(null),
+          })}
         </Suspense>
       )}
 
@@ -3481,7 +2339,9 @@ export default function StartScreen({
         onClose={() => setIsEffectModalOpen(false)}
         onSelectModule={(mod) => setAnalyzeText((prev) => prev ? prev + "\n[引用系統庫-" + mod.name + "]: " + mod.standardSyntax : mod.standardSyntax)}
       /></Suspense>}
-      {showSelectionModal && createPortal(
+      {showSelectionModal && presentation === "aegis" && <Suspense fallback={null}><AegisElfPickerSheet elves={allElves} side={showSelectionModal.player} slot={showSelectionModal.slotIndex}
+        onPick={pickForSelectionSlot} onClose={() => setShowSelectionModal(null)} /></Suspense>}
+      {showSelectionModal && presentation !== "aegis" && createPortal(
         <div role="dialog" aria-modal="true" aria-label="選擇替換精靈" className="fixed inset-0 z-[230] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -3509,21 +2369,7 @@ export default function StartScreen({
                 elves={allElves}
                 getKey={(elf, index) => `${elf.id}-${index}`}
                 itemClassName="group bg-[#050608] border border-slate-800 hover:border-blue-500/50 rounded-2xl p-4 text-left transition-all hover:shadow-[0_0_20px_rgba(59,130,246,0.1)] flex items-center gap-4 cursor-pointer"
-                onPick={elf => {
-                  const newElf = createInstance(elf);
-                  if (showSelectionModal.player === "p1") {
-                    const newTeam = [...p1Team];
-                    newTeam[showSelectionModal.slotIndex] = newElf;
-                    setP1Team(newTeam.filter(Boolean));
-                    if (!p1StarterId || p1Team[showSelectionModal.slotIndex]?.battleId === p1StarterId) setP1StarterId(newElf.battleId);
-                  } else {
-                    const newTeam = [...p2Team];
-                    newTeam[showSelectionModal.slotIndex] = newElf;
-                    setP2Team(newTeam.filter(Boolean));
-                    if (!p2StarterId || p2Team[showSelectionModal.slotIndex]?.battleId === p2StarterId) setP2StarterId(newElf.battleId);
-                  }
-                  setShowSelectionModal(null);
-                }}
+                onPick={pickForSelectionSlot}
                 renderItem={elf => (
                   <>
                     <div className="w-12 h-12 rounded-xl bg-slate-900 flex items-center justify-center shrink-0 border border-slate-800 group-hover:border-blue-500/30 overflow-hidden text-slate-500 font-bold">

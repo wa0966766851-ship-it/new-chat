@@ -19,10 +19,10 @@ export interface MonitorMetadata {
   codeSnippet: string;
 }
 
-export const shuffleArray = <T,>(arr: T[]): T[] => {
+export const shuffleArray = <T,>(arr: T[], rng: () => number = Math.random): T[] => {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rng() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
@@ -43,7 +43,8 @@ export const getMaxPp = (sk?: Skill, elf?: Elf): number => {
   const skillOffset = sk.ppMaxOffset || 0;
   const elfOffset = elf?.globalPpMaxOffset || 0;
   const stoneThrowerOffset = elf && isStoneThrower(elf) && isSkillStone(sk) ? 10 : 0;
-  return Math.max(0, baseMax + skillOffset + elfOffset + stoneThrowerOffset);
+  // 百分比／倍率扣除可能留下小數偏移；PP 上限一律無條件捨去。
+  return Math.max(0, Math.floor(baseMax + skillOffset + elfOffset + stoneThrowerOffset));
 };
 
 // PP 界限彈性轉化規範 (將新 PP 值安全限制在 [getMinPp, getMaxPp] 範圍內)
@@ -161,9 +162,9 @@ function EXTENDED_POTIONS(): BattleItem[] {
     // 2026-11-14：補齊其餘異常（每種異常至少一款單一藥劑）。控制類 2 回合、其餘 3 回合。
     ['狂信', 'zealot', '狂信藥劑', 2], ['癱瘓', 'cripple', '癱瘓藥劑', 2], ['詛咒', 'curse', '詛咒藥劑', 2], ['神游', 'trance', '神游藥劑', 2], ['空定', 'stasis', '空定藥劑', 2],
     ['沉睡', 'slumber', '沉睡藥劑', 2], ['神悔', 'repent', '神悔藥劑', 2], ['眩暈', 'dizzy', '眩暈藥劑', 2],
-    ['魘昧', 'nightmare', '魘昧藥劑', 3], ['失溫', 'hypothermia', '失溫藥劑', 3], ['凝滯', 'stagnate', '凝滯藥劑', 3],
+    ['魘昧', 'nightmare', '魘昧藥劑', 3], ['噩夢', 'bad_dream', '噩夢藥劑', 3], ['失溫', 'hypothermia', '失溫藥劑', 3], ['凝滯', 'stagnate', '凝滯藥劑', 3],
     ['易燃', 'flammable', '易燃藥劑', 3], ['失神', 'daze', '失神藥劑', 3], ['臣服', 'submit', '臣服藥劑', 3], ['沸湧', 'boil', '沸湧藥劑', 3],
-    ['腐朽', 'decay', '腐朽藥劑', 3], ['遲鈍', 'sluggish', '遲鈍藥劑', 3], ['窒息', 'suffocate', '窒息藥劑', 3],
+    ['腐朽', 'decay', '腐朽藥劑', 3], ['遲鈍', 'sluggish', '遲鈍藥劑', 3], ['窒息', 'suffocate', '窒息藥劑', 3], ['星贖', 'starredemption', '星贖施予藥劑', 3],
   ];
   for (const [status, key, name, turns] of inflict)
     push({ id: `inflict_${key}`, name, description: `令對手在場精靈進入 ${turns} 回合【${status}】（已處於則重置為 ${turns} 回合）。`, inflictStatuses: [{ name: status, turns }], stock: 5 });
@@ -173,7 +174,7 @@ function EXTENDED_POTIONS(): BattleItem[] {
   push({ id: 'inflict_dmg', name: '腐蝕反噬藥劑', description: '對對手在場精靈造成 100 點藥劑反噬傷害並令其進入 3 回合【中毒】。', oppDamage: 100, inflictStatuses: [{ name: '中毒', turns: 3 }], stock: 3, category: 'inflict' });
   // ── 強化狀態（自身在場精靈的附屬狀態；反噬中改為解除這些狀態）
   const buffs: [string, string, string][] = [['狂暴', 'rage', '狂暴藥劑'], ['平靜', 'calm', '平靜藥劑'], ['砥礪', 'hone', '砥礪藥劑'], ['超頻', 'overclock', '超頻藥劑'],
-    ['星賜', 'stargift', '星賜藥劑'], ['星佑', 'starbless', '星佑藥劑'], ['星護', 'starguard', '星護藥劑'], ['星哲', 'starsage', '星哲藥劑'], ['山神守護', 'mountain', '山神守護藥劑']];
+    ['星賜', 'stargift', '星賜藥劑'], ['星佑', 'starbless', '星佑藥劑'], ['星護', 'starguard', '星護藥劑'], ['星哲', 'starsage', '星哲藥劑'], ['星贖', 'starredemption', '星贖藥劑'], ['山神守護', 'mountain', '山神守護藥劑']];
   for (const [status, key, name] of buffs)
     push({ id: `buff_${key}`, name, description: `自身在場精靈進入 3 回合【${status}】（已處於則重置為 3 回合）。`, selfStatuses: [{ name: status, turns: 3 }], stock: 5 });
   push({ id: 'buff_heal_rage', name: '狂暴復甦藥劑', description: '回復 150 點體力並進入 3 回合【狂暴】。', value: 150, selfStatuses: [{ name: '狂暴', turns: 3 }], stock: 3, category: 'buff' });

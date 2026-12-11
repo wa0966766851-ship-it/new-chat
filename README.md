@@ -1,5 +1,7 @@
 # 對戰模擬器 Battle Simulator
 
+開發與測試請使用本目錄；資料來源與產物分區見 [專案檔案地圖](docs/PROJECT_STRUCTURE.md)，可執行維護入口見 [scripts/README.md](scripts/README.md)。已退役的單次腳本移至 [scripts/retired/](scripts/retired/README.md)，不再與現行建置入口混用。
+
 React + Vite + Express + Electron 製作的對戰模擬器：組隊、戰鬥結算、魂印 Registry、Blockly 技能編輯、圖鑑 Codex、桌面打包。
 
 遠端：https://github.com/wa0966766851-ship-it/new-chat.git。`main`為主線，待驗收修改先保存在`codex/`工作分支。

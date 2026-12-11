@@ -1,5 +1,5 @@
 import { EffectConnectionInspector } from './EffectConnectionInspector';
-import { getSoulMarkRegistry, hasSkillHandler } from '../effects/battleEventRegistry';
+import {hasRegisteredSoul,hasRegisteredSkill as hasSkillHandler} from '../effects/registryMetadata';
 import type { EffectDefinition, EffectExecutionMode } from '../effects/effectConnection';
 import { describeExecution } from '../blocks/audit';
 import type { Elf, Skill } from '../types';
@@ -10,7 +10,7 @@ export default function EffectConnectionControls({ definition, kind, elfName, el
   onModeChange: (mode: EffectExecutionMode) => void;
   onKitChange?: (kit: NonNullable<EffectDefinition['kit']>) => void;
 }) {
-  const hasHandler = kind === 'skill' ? hasSkillHandler(definition.name) : !!getSoulMarkRegistry()[elfName || ''];
+  const hasHandler = kind === 'skill' ? hasSkillHandler(definition.name) : hasRegisteredSoul(elfName || '');
   const legacyExecution = elf ? describeExecution(kind === 'skill' ? { elf, skill: definition as Skill } : {
     elf: { ...elf, soulMark: { ...elf.soulMark!, ...definition }, kit: definition.kit },
   }) : undefined;

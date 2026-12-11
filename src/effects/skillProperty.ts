@@ -1,9 +1,13 @@
 import {portableSkillCapabilities} from '../battle/portableSkillMarks';
+import {gemPriority} from '../training/gems';
+import {SIDE_FIELD_KEY,activeSideField} from '../battle/sideFieldModel';
 import type { KitEntry } from './effectSystem.schema';
 import { fifthPpDiff } from '../blocks/ops/arenaShared';
 import { evalCond } from '../blocks/runtime';
 import { skillPropertyIssue } from './sequenceContract';
 import { additionalAllowed,innateAllowed } from './additionalGate';
+import {hasForcedHitEffects} from '../battle/forcedHitRules';
+const skillInnateAllowed=(ctx:any)=>innateAllowed(ctx)||(!!ctx.getPlayerState&&hasForcedHitEffects(ctx));
 import { prdPercent } from '../utils/prd';
 import { readMarkStacks } from './markQueries';
 import {readStageLevels} from './stageQueries';
@@ -13,8 +17,10 @@ import {getTypeMatchup} from '../utils/statCalculator';
 export { skillPropertyIssue } from './sequenceContract';
 
 export function readAttachedSureHit(skill:any,ctx:any):boolean {
+  const field=activeSideField(ctx.getPlayerState?.(SIDE_FIELD_KEY),ctx.roundNumber);
+  if(field?.remaining>0&&field.sureHit)return true;
   const timers=ctx.actor==='p1'?ctx.p1Timers:ctx.p2Timers;
-  if(skill?.category!=='屬性'&&(timers||[]).some((t:any)=>t.remaining>0&&!t.pendingActivation&&(!t.ownerBattleId||t.ownerBattleId===(ctx.self.battleId||ctx.self.id))&&t.payload?.block?.sureHit))return true;
+  if((timers||[]).some((t:any)=>t.remaining>0&&!t.pendingActivation&&(!t.ownerBattleId||t.ownerBattleId===(ctx.self.battleId||ctx.self.id))&&t.payload?.block?.sureHit&&(t.payload.block.allSkills||skill?.category!=='屬性')))return true;
   // 純命中預覽的pseudoCtx沒有狀態API；正式引擎已在前置轉換讀過完整上下文。
   // 缺少API時不能擅自假定附加封印為0，也不能為不含此屬性的普通Kit拋錯。
   if(skill?.effectMode!=='kit'||typeof ctx.getPlayerState!=='function')return false;
@@ -24,13 +30,14 @@ export function readAttachedSureHit(skill:any,ctx:any):boolean {
 /** 使用前固有查詢：本次連擊次數寫入既有行動計數，其餘只改公式視圖，不改技能原件或能力等級。 */
 export function applyFormulaProperties(skill:any,ctx:any) {
   const hits=readSkillProperty(skill,'attack_hits',ctx);
-  if(hits){const r=hits.min===hits.max?0:(ctx.rng||Math.random)();ctx.setPlayerState('attackHitCountThisAction',hits.min+Math.min(hits.max-hits.min,Math.max(0,Math.floor(r*(hits.max-hits.min+1)))));}
+  if(hits){const r=hits.min===hits.max?0:(ctx.rng||Math.random)();const n=hits.min+Math.min(hits.max-hits.min,Math.max(0,Math.floor(r*(hits.max-hits.min+1))));ctx.setPlayerState('attackHitCountThisAction',n);if(n!==1)ctx.setPlayerState('skillPowerChangedThisAction',true);}
   const extrema=readSkillProperty(skill,'combat_stat_extrema',ctx);
   const values=extrema?[ctx.self,ctx.target].flatMap(e=>['atk','def','spatk','spdef','speed'].map(k=>Number(e.calculatedStats[k]))):[];
   const resolvedCombatStats=extrema?{attack:Math.max(...values)*extrema.attackScale,defense:Math.min(...values)*extrema.defenseScale}:undefined;
   const resolvedTypeMultiplier=readSkillProperty(skill,'fixed_type_multiplier',ctx);
   const accuracy=readSkillProperty(skill,'base_accuracy',ctx);
   const power=readSkillProperty(skill,'base_power',ctx);
+  if(power!==undefined&&power!==skill.power)ctx.setPlayerState('skillPowerChangedThisAction',true);
   const resolvedBaseCritChance=readSkillProperty(skill,'base_crit_chance',ctx);
   const resolvedAttackStats=readSkillProperty(skill,'attack_stat_sum',ctx);
   const timers=ctx.actor==='p1'?ctx.p1Timers:ctx.p2Timers;
@@ -39,7 +46,7 @@ export function applyFormulaProperties(skill:any,ctx:any) {
   const resolvedNeutralStab=readSkillProperty(skill,'force_stab',ctx)==='neutral';
   const preferred=(readSkillProperty(skill,'preferred_type_history',ctx)?ctx.self.typeHistory:readSkillProperty(skill,'preferred_types',ctx)) as string[]|undefined;
   const type=preferred?.reduce((best,next)=>getTypeMatchup(next,ctx.target.type)>getTypeMatchup(best,ctx.target.type)?next:best);
-  const resolvedStageViews=!innateAllowed(ctx)?[]:(skill.kit||[]).filter((e:KitEntry)=>e.codeId==='skill_property'&&e.params.property==='stage_view'&&!skillPropertyIssue(e)&&e.params.conditions.every((c:any)=>evalCond(ctx,c,{last:null,lastAmount:0})===true)).map((e:KitEntry)=>e.params.value);
+  const resolvedStageViews=!skillInnateAllowed(ctx)?[]:(skill.kit||[]).filter((e:KitEntry)=>e.codeId==='skill_property'&&e.params.property==='stage_view'&&!skillPropertyIssue(e)&&e.params.conditions.every((c:any)=>evalCond(ctx,c,{last:null,lastAmount:0})===true)).map((e:KitEntry)=>e.params.value);
   if(resolvedStageViews.includes('opp_up_as_down'))ctx.setPlayerState('oppBoostAsDropThisAction',true);
   if(resolvedStageViews.includes('self_down_as_opp_down'))ctx.setPlayerState('selfDropAsOppDropThisAction',true);
   return {...skill,resolvedBaseCritChance,resolvedCombatStats,resolvedTypeMultiplier,resolvedStageViews,resolvedAttackStats,resolvedForceStab,resolvedNeutralStab,...(type?{type}:{}),...(accuracy===undefined?{}:{accuracy}),...(power===undefined?{}:{power}),...(skillTransformPatch(skill,ctx,evalCond)||{})};
@@ -47,14 +54,14 @@ export function applyFormulaProperties(skill:any,ctx:any) {
 
 /** 「只有…才能命中」先於必中判定；條件不符時不能被必中繞過。 */
 export function skillHitRequirementsMet(skill:any,ctx:any):boolean {
-  if(skill?.effectMode!=='kit'||!innateAllowed(ctx))return true;
+  if(skill?.effectMode!=='kit'||!skillInnateAllowed(ctx))return true;
   return (skill.kit || []).filter((e:KitEntry)=>e.codeId==='skill_property'&&e.params.property==='hit_requirement'&&!skillPropertyIssue(e))
     .every((e:KitEntry)=>e.params.conditions.every((c:any)=>evalCond(ctx,c,{last:null,lastAmount:0})===true));
 }
 
 /** 固有查詢不靠原文再次猜測；來源切成Kit後仍必須在先制／命中判定前讀取。 */
 export function readSkillProperty(skill:any,property:string,ctx:any) {
-  if(skill?.effectMode!=='kit'||!innateAllowed(ctx))return undefined;
+  if(skill?.effectMode!=='kit'||!skillInnateAllowed(ctx))return undefined;
   const entries:KitEntry[]=skill.kit || [];
   const found=entries.filter(e=>e.codeId==='skill_property'&&e.params.property===property&&!skillPropertyIssue(e))
     .sort((a,b)=>a.order-b.order).find(e=>(e.params.conditions || []).every((c:any)=>evalCond(ctx,c,{last:null,lastAmount:0})===true));
@@ -92,9 +99,10 @@ export function readOnceDegraded(skill:any,ctx:any):{v:number}|null {
 
 /** 在真正傷害公式前讀原始能力等級；不借描述、附加動作或上次行動旗標。 */
 export function applyPowerProperties(skill:any,ctx:any){
-  if(skill.effectMode!=='kit'||!innateAllowed(ctx))return skill;
+  if(skill.effectMode!=='kit'||!skillInnateAllowed(ctx))return skill;
   const bonus=(skill.kit||[]).filter((e:KitEntry)=>e.codeId==='skill_property'&&e.params.property==='stage_power'&&!skillPropertyIssue(e))
     .reduce((sum:number,e:KitEntry)=>sum+e.params.value*readStageLevels(ctx,e.params.perStage),0);
+  if(bonus)ctx.setPlayerState('skillPowerChangedThisAction',true);
   return bonus?{...skill,power:(skill.power||0)+bonus}:skill;
 }
 
@@ -108,21 +116,22 @@ export function skillReductionPolicy(ctx:any,skill:any,policy:ReductionPolicy):R
  * 與描述路徑（skill.priority || 無條件先制 + 條件加成）一致，多句可疊加。
  */
 export function readBasePriority(skill:any,ctx:any):number {
-  if(skill.effectMode!=='kit'||ctx.self?.isInherentInvalid)return skill.priority ?? 0;
+  const gem=ctx.self&&ctx.target?gemPriority(ctx.self,ctx.target,skill):0;
+  if(skill.effectMode!=='kit'||ctx.self?.isInherentInvalid)return (skill.priority ?? 0)+gem;
   const entries:KitEntry[]=(skill.kit || []).filter((e:KitEntry)=>e.codeId==='skill_property'&&e.params.property==='base_priority'&&!skillPropertyIssue(e))
     .sort((a:KitEntry,b:KitEntry)=>a.order-b.order);
   const flat=entries.find(e=>!(e.params.conditions || []).length);
   let total=flat?flat.params.value:(skill.priority ?? 0);
   for(const e of entries)if((e.params.conditions || []).length&&e.params.conditions.every((c:any)=>evalCond(ctx,c,{last:null,lastAmount:0})===true))total+=e.params.value;
   for(const e of skill.kit||[])if(e.codeId==='skill_property'&&e.params.property==='mark_priority'&&!skillPropertyIssue(e)&&(e.params.conditions||[]).every((c:any)=>evalCond(ctx,c,{last:null,lastAmount:0})===true))total+=e.params.value*readMarkStacks(ctx,e.params.perMark);
-  return total;
+  return total+gem;
 }
 
 /** 舊編輯／查詢入口的相容投影：只回傳積木所列先制，不擲機率、不借原文。 */
 export function readListedPriority(skill:any,ctx:any,conditionalOnly=false):number {
   return (skill.kit||[]).filter((e:KitEntry)=>e.codeId==='skill_property'&&['base_priority','conditional_priority','mark_priority'].includes(e.params.property)&&!skillPropertyIssue(e))
     .reduce((sum:number,e:KitEntry)=>{
-      if(e.role==='innate'?ctx.self.isInherentInvalid:!additionalAllowed(ctx))return sum;
+      if(e.role==='innate'||e.role==='carried'?ctx.self.isInherentInvalid:!additionalAllowed(ctx))return sum;
       if(conditionalOnly&&!(e.params.conditions||[]).length)return sum;
       const conds = (e.params.conditions || []).every((c: any) => evalCond(ctx, c, { last: null, lastAmount: 0 }) === true);
       const mult = e.params.property === 'mark_priority' ? readMarkStacks(ctx, e.params.perMark) : (e.params as any).perPPDiff ? fifthPpDiff(ctx) : 1;

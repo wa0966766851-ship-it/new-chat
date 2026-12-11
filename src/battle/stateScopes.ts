@@ -1,5 +1,5 @@
 import { StatusRegistry } from '../effects/statusRegistry';
-import {turnEffectPolarity} from './turnEffectPolarity';
+import {matchesTurnEffectFilter,type TurnEffectFilter} from './turnEffectPolarity';
 import { canonicalStatusName } from '../effects/statusIdentity';
 import type { Elf } from "../types";
 import type { BattleState } from "../components/BattleManager";
@@ -102,11 +102,11 @@ export function scopedTimers(state:BattleState,side:Side,elf:Elf):Timer[] {
 }
 
 /** 同一持有者的可消除回合效果（含明確陣營級）才可清除。 */
-export function clearScopedTurnEffects(state:BattleState,side:Side,elf:Elf,polarity?:'positive',exclude?:ReadonlySet<string>):{state:BattleState;removed:Timer[]} {
+export function clearScopedTurnEffects(state:BattleState,side:Side,elf:Elf,polarity?:TurnEffectFilter,exclude?:ReadonlySet<string>):{state:BattleState;removed:Timer[]} {
   const owner=battleIdentity(elf),key=`${side}Timers` as const,bankKey=`${side}ElfState` as const;
   const applicable=(t:Timer)=>t.scope==='team'||!t.ownerBattleId||t.ownerBattleId===owner;
   const flat=state[key],bank={...state[bankKey]},snapshot=bank[owner];
-  const clear=(list:Timer[])=>{const selected=list.filter(t=>!exclude?.has(t.id)&&(!polarity||turnEffectPolarity(t)===polarity));const [kept]=clearTurnEffects(selected);return list.filter(t=>!selected.includes(t)||kept.includes(t));};
+  const clear=(list:Timer[])=>{const selected=list.filter(t=>!exclude?.has(t.id)&&matchesTurnEffectFilter(t,polarity));const [kept]=clearTurnEffects(selected);return list.filter(t=>!selected.includes(t)||kept.includes(t));};
   const kept=clear(flat.filter(applicable));
   const removed=flat.filter(t=>applicable(t)&&!kept.includes(t));
   const nextFlat=flat.filter(t=>!removed.includes(t));
@@ -169,7 +169,8 @@ export function switchBattleSide(state: BattleState, side: Side, index: number):
   const active = { ...incoming, marks: marks.filter(mark => markAppliesToElf(mark, incoming)) };
   const team = [...state[teamKey]];
   // 屬性剝離／暫時改變屬性只在場上有效：下場時恢復原屬性。
-  const peelRestore = (outgoing.typePeeled || outgoing.typeChangedUntilSwitch) ? { type: outgoing.originalType || outgoing.type, typePeeled: false, typeChangedUntilSwitch: false } : {};
+  // 本場永久鎖定屬性（typeLockedForBattle）者不還原，也不可被剝離／再變化。
+  const peelRestore = !outgoing.typeLockedForBattle && (outgoing.typePeeled || outgoing.typeChangedUntilSwitch) ? { type: outgoing.originalType || outgoing.type, typePeeled: false, typeChangedUntilSwitch: false } : {};
   // 原廠設定：下場時異常狀態與能力等級消失。直接清除，不經「異常結束／解除」流程，所以不會響應窒息等結束效果。
   const offFieldReset = { battleStatus: 'normal', battleStatusDuration: 0, battleStatuses: {},
     effects: (outgoing.effects || []).filter((e: any) => !isStatusEffect(e)),

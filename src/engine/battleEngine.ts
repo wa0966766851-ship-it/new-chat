@@ -1,8 +1,10 @@
+import {scaleDamageByPowerOfTwo} from "../battle/damageBinaryScale";
 import {skillDisplayType} from '../utils/skillPresentation';
 import { passSkill, isPassSkill, readPassMode } from '../battle/passAction';
 import {battleResistances} from '../battle/resistances';
 import {dispatchShieldChange,retainShield} from '../battle/markCapabilities';
 import { takeAttachedAttackDamage } from '../battle/attachedAttackDamage';
+import { settleInvalidAttackCompensation } from '../battle/invalidAttackCompensation';
 import {statusSkillSelected,statusSelectionRoundEnd,queryStatusMechanic} from '../effects/statusMechanics';
 import {damageReductionReceipt} from '../battle/damageReductionReceipt';
 import { runNode } from '../effects/effectRunner';
@@ -13,7 +15,7 @@ import {portableSkillCapabilities,redirectedSelectedSkill} from '../battle/porta
 import { matchesDamageTypes } from '../effects/damageChoices';
 import { matchesSkillCategory } from '../battle/skillCategoryMatch';
 import { takeSkillRecalculation, recalculatedSkill,shouldRecalculateSuppressedDamage } from '../battle/skillRecalculation';
-import { reductionPolicy, multiplyDamageReduction, applyStatusDamageModifiers, applyMarkDamageReductions, finalizeDamageReductions } from '../battle/damageReduction';
+import { reductionPolicy, multiplyDamageReduction, applyStatusDamageModifiers, applyMarkDamageReductions, finalizeDamageReductions, settleIncomingLimit } from '../battle/damageReduction';
 import { capCurrentHp, recordDamageHpCeilings } from '../battle/hpCeiling';
 import { applyAdvancedDamageModifiers, applyOutgoingSkillRestriction, applyAlienDoubleDamage } from '../battle/advancedDamageModifiers';
 import { dispatchModeEvent } from '../battle/modeEvents';
@@ -26,10 +28,11 @@ import { createBattleItemInventory, hasBattleItem, itemRetainsStatusDuration } f
 import { runTitleEffects } from '../battle/titleEffects';
 import { findBagElf } from '../battle/bagTargets';
 import { damagePresentationAmount } from '../battle/damagePresentation';
+import {factorial} from "../battle/markDamageReduction";
 import { BattlePresentation, effectivenessLabel, type PresentationKind } from '../battle/presentation';
 import { hiddenFromViewer } from '../battle/viewerPerspective';
 import { BATTLE_ANIMATION_EVENT, readAnimationSettings, effectiveAnimationSettings, animationModeFor, type BattleAnimationSettings } from '../battle/animationSettings';
-import { activeConstraints } from '../battle/timedConstraints';
+import { activeConstraints, timedInnateDisabled } from '../battle/timedConstraints';
 import { mergeRoundEnd } from '../battle/roundEndMerge';
 import { skillSlot } from '../battle/skillSlot';
 import { attackDefenseBypass, bypassesAttackDefense, applyAttackDefenseLimit } from '../battle/attackDefense';
@@ -43,6 +46,7 @@ import { BattleEventContext, EffectTiming, DamageComputation, PriorityComputatio
 import { resolveDamageBlocking } from '../battle/damageBlocking';
 import { statusSkillTransform } from '../battle/statusSkillTransform';
 import { BattleState, BattleAction, battleReducer, EffectItem, TurnDamageStats } from "../components/BattleManager";
+import { gemHas } from '../training/gems';
 import { isSkillStone } from "../data/skillStones";
 import { stonePriorityBonus, stoneAfterHitHandler } from '../effects/skillStoneEffects';
 import { readChancePriority, readSkillProperty,skillReductionPolicy, readOnceDegraded,resolveSelectedPriorityPolicies } from '../effects/skillProperty';
@@ -52,6 +56,9 @@ import { BattleSkillRegistry, SoulMarkRegistry, hasSkillHandler, observesOpponen
 import {innateAllowed} from '../effects/additionalGate';
 import { settlePpChanges, recoverPpByTimers } from '../battle/ppTransitions';
 import { targetedDamageAPI } from '../battle/targetedDamage';
+import { isolationBlocks, isolationNote } from '../battle/isolation';
+import {hasDamageTargetTransfer,transferredDamageTargets} from '../battle/damageTargeting';
+import {createObservedStateTracker} from '../battle/observedState';
 import { endIllusion, illusionSkill } from '../battle/illusion';
 import { skillStageView } from '../battle/skillStageView';
 import { consumeSkillTypeOverride } from '../battle/skillTypeOverride';
@@ -69,10 +76,12 @@ import { skillBasePriority } from "../battle/conditionalPriority";
 import { drainExtraActionQueue } from "../battle/extraActions";
 import { extraActionSkill, extraActionTitle } from "../data/extraActionSkills";
 import { findBlockTimer } from "../blocks/runtime";
-import { modifySkillDamage, afterSkillHit, traitFatalResist, recoverAtCriticalHp, priorityBonus, rollStatusTraitPower } from "../effects/traitEffects";
+import { modifySkillDamage, afterSkillHit, traitFatalResist, recoverAtCriticalHp, priorityBonus, rollStatusTraitPower, critChanceBonus } from "../effects/traitEffects";
 import { settleOutgoingTraitDamage } from '../effects/alienTraitSettlement';
 import { SuitEffectRegistry } from "../effects/suitEffectRegistry";
 import { runRelicEffects } from "../effects/relicEffectRegistry";
+import { runFieldEnvironmentEffects } from '../effects/fieldEnvironmentEffects';
+import { resolveEnvironment, type FieldEnvironment } from '../battle/fieldEnvironment';
 import { runBossTraitEffects, bossTraitEvade, bossTraitInvalidates } from "../blocks/ops/bossTraits";
 import { StatusRegistry } from "../effects/statusRegistry";
 import { canonicalStatusName } from '../effects/statusIdentity';
@@ -92,7 +101,7 @@ import { markRecoveryReduction } from '../battle/markRecovery';
 import { switchBattleSide } from "../battle/stateScopes";
 import { TraitsEngine } from "../utils/traitsEngine";
 import { checkStatusDrivenFatalResist } from "../utils/statusFatalResist";
-import { sharesBattleType } from '../utils/typeQuery';
+import { sameBattleType } from '../utils/typeQuery';
 import { syncAgeMarks } from '../battle/ageMarks';
 import { observeWeightChange } from '../blocks/ops/weightCompanion';
 import { observeWeightEffect } from '../effects/weightEffectLifecycle';
@@ -125,7 +134,7 @@ import {
   settleDamageAbsorption,
 } from "../battle/damageSemantics";
 import { isAliveBySurvivalRule, releaseExpiredSurvivalRule, resolveDamageTransition, resolveHpAdjustment } from "../battle/survivalRules";
-import { itemRestrictions, switchRestrictions, restrictionText } from '../battle/actionRestrictions';
+import { itemRestrictions, switchRestrictions, switchTargetRestriction, restrictionText } from '../battle/actionRestrictions';
 import { DEATH_NODE_ID, type BattleNodeId } from "./nodes";
 import { battleRules, collectActionFlags, type BattleRuleApi } from "./battleRules";
 import "../effects/battleRules.index";
@@ -172,9 +181,11 @@ const hasLivingSummonedExtra = (team: Elf[], elf: Elf) => {
 };
 
 import { checkElfDead, positiveDeathLineSettled } from '../battle/elfAlive';
+import { timerTurn } from '../battle/turnTimer';
 import { currentCauseChain, withCauseChain } from '../battle/reactionChain';
-import { viewedOppExtraDown } from '../battle/stageViewRules';
-import { resolveFatalResist, fatalSealSpent, sealedSurvivalRule, markFatalSealTriggered, settleFatalSeal } from '../battle/fatalHold';
+import { effectHits, repeatHits, scaleEffectForRepeat, suspendRepeatHits } from '../battle/repeatSettlement';
+import { viewedOppExtraDown, ownStageView } from '../battle/stageViewRules';
+import { resolveFatalResist, reportFatalResult, fatalSealSpent, sealedSurvivalRule, markFatalSealTriggered, fatalSealTriggeredByDamage, settleFatalSeal } from '../battle/fatalHold';
 export { checkElfDead };
 
 export interface BattleEngineOptions {
@@ -208,6 +219,8 @@ export interface BattleEngineOptions {
   onBattleEnd?: (winner: "p1" | "p2" | "exit" | "draw", team?: Elf[]) => void;
   preparedTeams?: boolean;
   specialMode?: "destiny" | "interstellar";
+  fieldId?:string;
+  /** 場地環境快照（未給時依 fieldId 解析；連線／重播可直接帶入）。 */ fieldEnvironment?: FieldEnvironment;
   battleFormat?: "normal_6v6" | "solo_1v1" | "peak_6v6" | "peak_3v3";
   interstellarOptions?: {onPotionUse?:()=>boolean;onBattleEnd?:Function;relics?:string[];enemyRelics?:string[];maxPotionUsage?:number};
   /** 戰鬥火焰（data/battleFlames.ts）：雙方各一種，經遺物通道結算。 */
@@ -224,7 +237,26 @@ export interface BattleEngineOptions {
   onPotionUsed?: () => void;
   /** 節點追蹤（測試／除錯）：依實際執行順序呼叫。 */
   onNode?: (node: BattleNodeId, detail?: Record<string, unknown>) => void;
+  /**
+   * 雙人連線（同步回合制）：雙方各跑一份相同種子的引擎，只交換「選擇」。
+   * 本機只能替 localSide 選擇；對手的選擇只能經 applyRemoteSelection 進入。
+   * 本機選擇成功提交後回呼 onLocalSelection（由連線層送給對手）；paired＝對手同一輪也要決定，連線層需「先鎖定、後公開」。
+   * P2 可在 P1 選擇階段（或雙方補位時 P1 補位前）預先鎖定選擇，引擎進到 P2 的階段時自動套用（見 lockstepPreselectPhase）。
+   */
+  lockstep?: {
+    localSide: 'p1' | 'p2';
+    onLocalSelection: (selection: LockstepSelection, meta: { paired: boolean }) => void;
+    /** 預選鎖定／套用／被拒時通知畫面重繪。 */
+    onPendingChange?: () => void;
+  };
 }
+
+/** 同步回合制交換的選擇（以技能槽／背包位置表達，不傳技能物件）。 */
+export type LockstepSelection =
+  | { kind: 'skill'; side: 'p1' | 'p2'; slot: number; turn: number; phase: string }
+  | { kind: 'wait' | 'pass'; side: 'p1' | 'p2'; turn: number; phase: string }
+  | { kind: 'switch'; side: 'p1' | 'p2'; index: number; turn: number; phase: string }
+  | { kind: 'item'; side: 'p1' | 'p2'; id: string; picked?: { side: 'p1' | 'p2'; battleId: string }; turn: number; phase: string };
 
 export interface BattleEngine {
   getState: () => BattleState;
@@ -246,6 +278,14 @@ export interface BattleEngine {
   isAlive: () => boolean;
   /** 等目前排程中的結算、佇列與自我校正都跑完（headless 測試用）。 */
   idle: () => Promise<void>;
+  /** 雙人連線：套用對手的選擇；回傳是否被接受（階段不符時不接受，由連線層稍後重試）。 */
+  applyRemoteSelection: (selection: LockstepSelection) => boolean;
+  /** 雙人連線：本機現在可以決定的那一步（含預選），已鎖定或輪到對手時為 undefined。 */
+  lockstepChoice: () => { side: 'p1' | 'p2'; forced: boolean; phase: string } | undefined;
+  /** 雙人連線：本機可預選時，預選要套用的階段（畫面據此顯示 P2 的操作）。 */
+  lockstepPreselectPhase: () => string | undefined;
+  /** 雙人連線：本機是否已鎖定一個尚未套用的預選。 */
+  lockstepPending: () => boolean;
 }
 export function createBattleEngine(props: BattleEngineOptions): BattleEngine {
   
@@ -265,6 +305,10 @@ export function createBattleEngine(props: BattleEngineOptions): BattleEngine {
   const failedActionRef = ref<Record<'p1' | 'p2', number>>({ p1: -1, p2: -1 });
   const resolutionSkillRef=ref<{side:'p1'|'p2';actionId:number;read:()=>Skill}|null>(null);
   const rng = stable(() => rngRef.current(), []);
+  /** 正在套用對手的連線選擇（略過本機暫停、允許對手側）。 */
+  let lockstepApplying = false;
+  /** 連線：P2 預先鎖定、尚未套用的選擇。 */
+  let lockstepPending: { selection: LockstepSelection; run: () => void } | null = null;
   // AI的候選與隨機風格不得消耗真正戰鬥的亂數串。
   const aiRng = makeRng(seed ^ 0x51a7e);
   const prdInitRef = ref(false);
@@ -305,7 +349,7 @@ export function createBattleEngine(props: BattleEngineOptions): BattleEngine {
     const p2Idx = Math.max(0, p2Team.findIndex(e => (e.battleId || e.id) === p2StarterId || e.id === p2StarterId));
     
     return {
-      p1Suit, p2Suit,
+      p1Suit, p2Suit, fieldId: props.fieldId, fieldEnvironment: props.fieldEnvironment ?? (props.specialMode ? undefined : resolveEnvironment(props.fieldId)),
       p1Relics: [...(props.interstellarOptions?.relics ?? []), ...(props.battleFlames?.p1 ? [props.battleFlames.p1] : [])],
       p2Relics: [...(props.interstellarOptions?.enemyRelics ?? []), ...(props.battleFlames?.p2 ? [props.battleFlames.p2] : [])],
       p1Team, p2Team, p1ActiveIndex: p1Idx, p2ActiveIndex: p2Idx,
@@ -407,10 +451,12 @@ export function createBattleEngine(props: BattleEngineOptions): BattleEngine {
   }
   // 原本 React 型別未安裝，ref 內容為 any；抽出時維持相同的寬鬆型別（之後可逐步收緊）。
   const syncStateRef: Ref<any> = syncBoxRef.current;
+  let onElfStateMutation: (() => void) | undefined;
   const dispatch = stable((action: BattleAction) => {
     if (!battleAliveRef.current) return;
     const prevPhase = syncStateRef.current.phase;
     syncStateRef.current = battleReducer(syncStateRef.current, action);
+    if(action.type==='UPDATE_ELF')onElfStateMutation?.();
     // 進入結算階段時直接排程結算（不依賴 render 後的 effect：若 React 把
     // p1_select→resolving 合併成一次 render，phase 看起來沒變，effect 不會再觸發而卡住）
     if (action.type === 'SET_PHASE' && action.phase === 'resolving' && prevPhase !== 'resolving') {
@@ -434,6 +480,7 @@ export function createBattleEngine(props: BattleEngineOptions): BattleEngine {
   const executingEffectRef = ref(false);
   const presentationPotionRef = ref(false);
   const isResolvingRef = ref(false);
+  const closingFatalRound = ref<number | null>(null);
   const hasInitialEntranceRef = ref(!!props.initialState);
   let pendingAi = 0;
   let forcedAiPending = false;
@@ -566,14 +613,15 @@ export function createBattleEngine(props: BattleEngineOptions): BattleEngine {
                 type: 'effect' } });
             }
           }
+          amount *= effectHits(data); // 重複結算合併：單次值 ×份數後再過護盾／護罩／體力
           const absorbed = settleDamageAbsorption(amount, category, target.shield || 0, target.barrier || 0, !!data.ignoreShield);
           const outcome = resolveDamageTransition(target.currentHp, target.maxHp, absorbed.amount, category === 'true' ? 'true' : 'non_true', sealedSurvivalRule(target),{deathFloorRatio:target.heldDeathFloorRatio});
           const ctx = getBattleEventContext(side, true, 0, target);
 // 2026-10-28：根性需要「該段傷害 vs 當前體力」比較；帶入本次實際傷害與是否為傷害來源。
 Object.assign(ctx as any, { fatalDamage: absorbed.amount, fatalIsDamage: true });
           const immune = (guard?.deathImmuneTurns || 0) > 0 && !fatalSealSpent(target);
-          if (immune && !outcome.alive || outcome.alive && outcome.hp <= 0) markFatalSealTriggered(ctx, side, target);
-          const resisted = !outcome.alive && !immune && resolveFatalResist(ctx, side, target, hpBeforeHit, cur.turnNumber,
+          if (fatalSealTriggeredByDamage(target, outcome, immune)) markFatalSealTriggered(ctx, side, target);
+          const resisted = !outcome.alive && !immune && resolveFatalResist(ctx, side, target, hpBeforeHit, closingFatalRound.current ?? cur.turnNumber,
             () => !!(SoulMarkRegistry[target.name]?.(ctx, EffectTiming.FATAL_RESIST, {damageType:category, fatalDamage:absorbed.amount}) || TraitsEngine.triggerFatalResist(ctx) || traitFatalResist(ctx, side, target, rng) || checkStatusDrivenFatalResist(ctx)),
             () => syncStateRef.current[`${side}Team`].find(e => (e.battleId || e.id) === data.targetId));
           ctx.updateAnyElf(side, data.targetId, { ...(resisted ? {} : {currentHp:outcome.hp}), shield:retainShield(target,absorbed.shield), barrier:absorbed.barrier });
@@ -689,6 +737,7 @@ Object.assign(ctx as any, { fatalDamage: absorbed.amount, fatalIsDamage: true })
           getBattleEventContext(targetSide, true, 0).setPlayerState('teamInterceptPending', true);
           effectiveAmount = 0;
         }
+        effectiveAmount *= effectHits(data); // 重複結算合併：單次值 ×份數後再過護盾／護罩／體力
         // 不可直接改寫 target（它是 React state 物件）；改用區域變數，最後由 UPDATE_ELF 寫回
         const absorption = settleDamageAbsorption(
           effectiveAmount,
@@ -746,14 +795,14 @@ Object.assign(ctx as any, { fatalDamage: absorbed.amount, fatalIsDamage: true })
         const wouldFaint = !survivalTransition.alive;
         let resisted = false;
         // 免死回合或 0 體力存活規則救下封印待觸發的持有者：同樣算作本回合觸發。
-        const sealPatch = (target as any).fatalResistSeal === 'armed' && (wouldFaint && inDeathImmuneWindow || survivalTransition.alive && nextHp <= 0) ? { fatalResistSeal: 'pending' as const } : {};
+        const sealPatch = fatalSealTriggeredByDamage(target, survivalTransition, inDeathImmuneWindow) ? { fatalResistSeal: 'pending' as const } : {};
         
         if (wouldFaint && !inDeathImmuneWindow) {
           const fCtx = getBattleEventContext(targetSide, true, 0);
 // 2026-10-28：同上，帶入實際傷害數值供根性判定。
 Object.assign(fCtx as any, { fatalDamage: effectiveAmount, fatalIsDamage: true });
           // 致死保留窗口：本回合已觸發致死保留 → 直接保留體力，不重跑效果、不再消耗次數。
-          resisted = resolveFatalResist(fCtx, targetSide, target, hpBefore, cur.turnNumber, () => {
+          resisted = resolveFatalResist(fCtx, targetSide, target, hpBefore, closingFatalRound.current ?? cur.turnNumber, () => {
           let resisted = false;
           if (SoulMarkRegistry[target.name]) {
             resisted = !!SoulMarkRegistry[target.name](fCtx, EffectTiming.FATAL_RESIST, { damageType: data.damageType, fatalDamage: effectiveAmount });
@@ -763,6 +812,7 @@ Object.assign(fCtx as any, { fatalDamage: effectiveAmount, fatalIsDamage: true }
           if (!resisted) resisted = checkStatusDrivenFatalResist(fCtx);
           // 隊伍被動規則：超額真實傷害大於護盾且致死 → 100% 重生（每次滿足條件都觸發，無總次數限制）。
           if (!resisted && normalizedDamageType === 'true' && teamRules.excessTrueRebirth && isLethalExcessTrue(effectiveAmount, target.shield || 0, hpBefore)) {
+            reportFatalResult(fCtx, 'rebirth');
             fCtx.updateElf(targetSide, rebirthPatch(target) as any);
             fCtx.addLog(`✨ 【${target.name}】受到超額真實傷害 ${effectiveAmount}（大於護盾 ${target.shield || 0}）致死，100%重生！`, "effect");
             resisted = true;
@@ -1120,7 +1170,7 @@ Object.assign(fCtx as any, { fatalDamage: effectiveAmount, fatalIsDamage: true }
       case 'instant_kill': {
         const target=cur[`${side}Team`].find(e=>(e.battleId||e.id)===data.targetId);
         if(!target)break;
-        const receipt=settleInstantKill(getBattleEventContext(side,true,0,target),data);
+        const receipt=settleInstantKill(getBattleEventContext(side,true,0,target),data,closingFatalRound.current ?? cur.turnNumber);
         if(receipt.hpLost>0){
           damageOriginRef.current[data.targetId]={side:data.sourceSide,id:data.sourceBattleId};
           if(!props.simulation)recordAdjust(ledger,side,-receipt.hpLost);
@@ -1221,6 +1271,7 @@ Object.assign(fCtx as any, { fatalDamage: effectiveAmount, fatalIsDamage: true }
         const targetIdx = data.targetId ? cur[teamKey].findIndex(e => (e.battleId || e.id) === data.targetId) : activeIdx;
         if (targetIdx < 0) break;
         const target = cur[teamKey][targetIdx];
+        SoulMarkRegistry[target.name]?.(getBattleEventContext(targetSide,true,0,target),EffectTiming.POTION_DAMAGE,data);
         const amount = Math.max(0, Math.floor(Number(data.amount) || 0));
         if (!amount || checkElfDead(target)) break;
         const outcome = resolveDamageTransition(target.currentHp, target.maxHp, amount, 'true', sealedSurvivalRule(target),{deathFloorRatio:target.heldDeathFloorRatio});
@@ -1356,6 +1407,10 @@ Object.assign(fCtx as any, { fatalDamage: effectiveAmount, fatalIsDamage: true }
             type: 'heal', amount: val, delta: val, before: target.currentHp, after: nextHp,
             maxHp: target.maxHp, label: data.presentationPotion ? '藥劑回血' : '回血', immediate: !!data.presentationPotion });
         }
+        for(const ownerSide of ['p1','p2'] as const){
+          const owner=syncStateRef.current[ownerSide];
+          if(owner&&!checkElfDead(owner))SoulMarkRegistry[owner.name]?.(getBattleEventContext(ownerSide,true,0),EffectTiming.RECOVERY_RESOLVED,{targetSide,targetBattleId:target.battleId||target.id,active:targetIdx===activeIdx,hpAfter:nextHp,maxHp:target.maxHp,hpGained:val});
+        }
         break;
       }
       case 'log':
@@ -1387,7 +1442,16 @@ case 'switch': {
   // 通用：在場精靈護盾由 >0 變 0（打破或消除）→ SHIELD_BROKEN（每個效果結算後檢查一次）
   const shieldSeenRef = ref(new Map<string, number>());
   const resourceSeenRef=ref(new Map<string,{shield:number,barrier:number}>());
+  const observedStateRef=ref(createObservedStateTracker());
+  observedStateRef.current.collect(syncStateRef.current);
+  const checkObservedTransitions = () => {
+    const observers=(['p1','p2'] as const).flatMap(side=>syncStateRef.current[`${side}Team`].filter(e=>e.soulMark?.observeStateChanges&&!e.isVanished).map(elf=>({side,elf})));
+    if(observers.length)for(const change of observedStateRef.current.collect(syncStateRef.current))for(const {side,elf} of observers)
+      SoulMarkRegistry[elf.name]?.(getBattleEventContext(side,true,0,elf),EffectTiming.ELF_STATE_CHANGED,change);
+  };
+  onElfStateMutation=checkObservedTransitions;
   const checkShieldTransitions = () => {
+    checkObservedTransitions();
     for (const side of ["p1", "p2"] as const) {
       const elf = syncStateRef.current[side];
       if (!elf) continue;
@@ -1395,6 +1459,13 @@ case 'switch': {
       shieldSeenRef.current.set(id, now);
       const previous=resourceSeenRef.current.get(id),current={shield:Number(elf.shield)||0,barrier:Number(elf.barrier)||0};
       resourceSeenRef.current.set(id,current);
+      if(previous)for(const resource of ['shield','barrier'] as const){
+        if(previous[resource]===current[resource])continue;
+        const resourceCtx=getBattleEventContext(side,true,0);
+        const change={side,targetBattleId:id,id:resource,before:previous[resource],after:current[resource]};
+        SoulMarkRegistry[elf.name]?.(resourceCtx,EffectTiming.RESOURCE_CHANGED,change);
+        dispatchModeEvent(resourceCtx,EffectTiming.RESOURCE_CHANGED,change);
+      }
       const delta=previous?current.shield-previous.shield:0;
       if(delta)for(const observerSide of ["p1","p2"] as const){
         if(!checkElfDead(syncStateRef.current[observerSide]))dispatchShieldChange(getBattleEventContext(observerSide,true,0),side,delta);
@@ -1448,9 +1519,10 @@ case 'switch': {
         executingEffectRef.current = true;
         effectChainRef.current = effect.chainId;
         try {
-          checkShieldTransitions();
+          // 效果落地與其引發的反應不受重複結算倍乘（倍乘只作用在合併那一次 step 自己推入的效果）。
+          pending = suspendRepeatHits(() => { checkShieldTransitions();
           // 結算這個效果期間要求的傷害，都是對它的反應：接在它的因果鏈後面。
-          pending = withCauseChain(effect.causeChain, () => executeEffect(effect));
+          return withCauseChain(effect.causeChain, () => executeEffect(effect)); });
         } finally {
           executingEffectRef.current = false;
           effectChainRef.current = undefined;
@@ -1483,6 +1555,8 @@ case 'switch': {
     if (!battleAliveRef.current) return;
     // 因果鏈：新效果繼承目前結算／反應所屬的鏈（battle/reactionChain.ts）。
     effect = { ...effect, chainId: effectChainRef.current ?? ++effectChainSequenceRef.current, causeChain: effect.causeChain ?? currentCauseChain() ?? [] };
+    // 重複結算分流（battle/repeatSettlement）：合併的那一次推入的傷害／恢復依份數放大。
+    const repeatK = repeatHits(); if (repeatK > 1) effect = scaleEffectForRepeat(effect, repeatK);
     const win = skillWindowRef.current;
     if (effect.type === 'damage' && win && !effect.data?.skillName && !effect.data?.ledger && effect.data?.sourceSide === win.side)
       effect = { ...effect, data: { ...effect.data, ledgerOrigin: { skillName: win.skillName } } };
@@ -1524,7 +1598,7 @@ case 'switch': {
       roundNumber: cur.turnNumber,
       actionId: actionSerialRef.current,
       contextForElf:(ownerSide,owner)=>getBattleEventContext(ownerSide,true,moveIndex,owner),
-      specialMode: props.specialMode,
+      specialMode: props.specialMode,fieldId:props.fieldId,fieldEnvironment:cur.fieldEnvironment,
       currentPhase: cur.phase,
       applyDamageToElf: targetedDamageAPI(shared),
       afterDamageChain: run => {
@@ -1539,12 +1613,15 @@ case 'switch': {
         pushEffect({ type: 'switch', side: targetSide, data: { index: candidates[Math.floor(rng() * candidates.length)] } });
         return true;
       },
-      applyTrueDamageToElf:(targetSide, targetId, amount, label)=> {
-        if (targetId === (cur[targetSide].battleId || cur[targetSide].id)) getBattleEventContext(side,true,moveIndex,self).applyTrueDamage(targetSide,amount,label);
-        else pushEffect({type:"damage",side:targetSide,data:{targetId,amount,label,damageType:"true",sourceSide:side,sourceBattleId:self.battleId||self.id}});
+      applyTrueDamageToElf:(targetSide, targetId, amount, label)=>{
+        if(isolationBlocks(syncStateRef.current,side,self,targetSide,targetId,'true')){pushEffect({type:'log',side,data:{text:isolationNote(syncStateRef.current,side,self),type:'effect'}});return;}
+        if(targetSide!==side&&hasDamageTargetTransfer(self))targetedDamageAPI(shared)(targetSide,targetId,amount,'true',{label});
+        else if(targetId===(cur[targetSide].battleId||cur[targetSide].id))getBattleEventContext(side,true,moveIndex,self).applyTrueDamage(targetSide,amount,label);
+        else pushEffect({type:'damage',side:targetSide,data:{targetId,amount,label,damageType:'true',sourceSide:side,sourceBattleId:self.battleId||self.id}});
       },
-      applyHealToElf:(side, targetId, amount, opts)=>pushEffect({type:"heal",side,data:{amount,targetId,...opts}}),
-      adjustHpToElf:(side,targetId,amount)=>pushEffect({type:'adjust_hp',side,data:{amount:Math.trunc(amount),targetId}}),
+      // 孤立標記：場上／場下不能互相指定（battle/isolation）。
+      applyHealToElf:(targetSide, targetId, amount, opts)=>isolationBlocks(syncStateRef.current,side,self,targetSide,targetId,'heal')?pushEffect({type:'log',side,data:{text:isolationNote(syncStateRef.current,side,self),type:'effect'}}):pushEffect({type:"heal",side:targetSide,data:{amount,targetId,...opts}}),
+      adjustHpToElf:(targetSide,targetId,amount)=>isolationBlocks(syncStateRef.current,side,self,targetSide,targetId,'hp')?pushEffect({type:'log',side,data:{text:isolationNote(syncStateRef.current,side,self),type:'effect'}}):pushEffect({type:'adjust_hp',side:targetSide,data:{amount:Math.trunc(amount),targetId}}),
       targetSide,
       self,
       target: opp,
@@ -1582,6 +1659,8 @@ case 'switch': {
       ...buildDamageAPIs(shared),
       ...buildStatusAPIs(shared),
       ...buildStateAPIs(shared),
+      // 隨機挑選一律用戰鬥亂數（可重現；雙人連線雙方結果一致）。
+      shuffleArray: <T,>(items: T[]) => shuffleArray(items, rng),
     }, syncStateRef, side, self, opp);
   }, [pushEffect, dispatch, showPopup]);
 
@@ -1624,6 +1703,7 @@ case 'switch': {
     const relics = side === "p1" ? cur.p1Relics : cur.p2Relics;
     if (relics?.length) runRelicEffects(relics, getBattleEventContext(side), event, extraData);
     runBossTraitEffects(cur[side], () => getBattleEventContext(side), event, extraData); // 異常資料庫的 BOSS 特性狀態（通用讀取端）
+    if (cur.fieldEnvironment) runFieldEnvironmentEffects(getBattleEventContext(side), event, extraData); // 場地環境（自由對戰 env_*）
     // 稱號的登場事件（資料驅動：登場放入道具等），開局首發與換人再登場都經過這裡。
     if (event === EffectTiming.ON_ENTRANCE) runTitleEffects(getBattleEventContext(side), side === "p1" ? p1Title : p2Title, event);
   }, [getBattleEventContext, p1Suit, p2Suit, p1Title, p2Title]);
@@ -1664,6 +1744,15 @@ case 'switch': {
           // 持有者資料經 extraData.enteredId 傳遞，讀取端可用 ctx.effectEventData 拿到。
           const ctx0 = getBattleEventContext(side, false, 0);
           try { runNode('ally_entered', (elf as any).kit.filter((x: any) => x.source !== 'skill'), CODEX, Object.assign(Object.create(ctx0), { enteredSide, enteredId, kitOwner: elf })); } catch (err) { console.error('[ally_entered]', err); }
+        }
+        // 魂印 Kit 也存在 soulMark.kit（非 elf.kit）：隊友出戰的「己方精靈出戰時」條款
+        // （如 5034 竭擇期武裝）必須同構派發，否則只有寫在 elf.kit 的額外精靈才會觸發。
+        if (elf && (elf as any).soulMark?.kit?.length && (elf as any).soulMark.effectMode === 'kit') {
+          const ctx0 = getBattleEventContext(side, false, 0);
+          const clauses = (elf as any).soulMark.kit.filter((x: any) => x.node === 'ally_entered');
+          if (clauses.length) {
+            try { runNode('ally_entered', clauses, CODEX, Object.assign(Object.create(ctx0), { enteredSide, enteredId, kitOwner: elf })); } catch (err) { console.error('[ally_entered:soul]', err); }
+          }
         }
         if (SoulMarkRegistry[elf.name]) {
           const ctx = getBattleEventContext(side, false, 0, elf);
@@ -2052,7 +2141,7 @@ case 'switch': {
     }
   }
 
-  const finalizeTurn = stable(async (force: boolean = false) => {
+  const finalizeTurnEffects = stable(async (force: boolean) => {
     presentation.setInAction(false);
     // 官方回合流程：4.10 戰鬥階段結束 → 4.11 死亡節點二 → 5 回合結束（效果 → 回合扣減） → 5.4 死亡節點三 → 換人。
     // 陣亡精靈仍在場時照常跑回合結束，換人在本函式最後才進行。
@@ -2289,7 +2378,7 @@ case 'switch': {
       const effects = mergeById(midElf.effects || [], tickedEffects || [], liveElf.effects || []);
       const deathImmunity = liveElf.deathImmunity === midElf.deathImmunity ? tickedDI : liveElf.deathImmunity;
       return {
-        ...settleFatalSeal(liveElf),
+        ...liveElf,
         effects,
         battleStatuses: Object.fromEntries(effects.map(e => [e.id, e.duration])),
         deathImmunity,
@@ -2299,9 +2388,10 @@ case 'switch': {
     const finalizeTeam = (side: "p1" | "p2"): Elf[] => {
       const midTeam = side === "p1" ? mid.p1Team : mid.p2Team;
       const tickedTeam = side === "p1" ? nextP1Team : nextP2Team;
-      return (side === "p1" ? live.p1Team : live.p2Team).map(settleFatalSeal).map(e => {
-        const midE = midTeam.find(m => m.id === e.id);
-        const tickedE = tickedTeam.find(t => t.id === e.id);
+      return (side === "p1" ? live.p1Team : live.p2Team).map((e: Elf) => {
+        const battleId = e.battleId || e.id;
+        const midE = midTeam.find(m => (m.battleId || m.id) === battleId);
+        const tickedE = tickedTeam.find(t => (t.battleId || t.id) === battleId);
         if (midE && tickedE && e.deathImmunity === midE.deathImmunity) return { ...e, deathImmunity: tickedE.deathImmunity, survivalRule: releaseExpiredSurvivalRule(e.survivalRule, tickedE.deathImmunity) };
         return e;
       });
@@ -2410,6 +2500,16 @@ case 'switch': {
     // §1: Apply DAMAGE_TICK at round end
     await applyDamageTicks("p1", "END");
     await applyDamageTicks("p2", "END");
+    closingFatalRound.current = null;
+    for (const side of ['p1', 'p2'] as const) {
+      const state = syncStateRef.current;
+      const key = `${side}Team` as const;
+      const team = state[key] as Elf[];
+      if (team.some(elf => elf.fatalResistSeal === 'pending')) {
+        const settled = team.map(settleFatalSeal);
+        syncStateRef.current = { ...state, [key]: settled, [side]: settled[state[`${side}ActiveIndex`]] };
+      }
+    }
     // 直接改體力、沒有留下紀錄的效果：回合末補成淨變化
     presentation.reconcile('p1', syncStateRef.current.p1);
     presentation.reconcile('p2', syncStateRef.current.p2);
@@ -2429,7 +2529,7 @@ case 'switch': {
     // 巔峰 6V6：滿 50 回合依存活精靈數判勝負（額外精靈不計）
     {
       const st = syncStateRef.current;
-      const w = judgeTurnLimit(props.battleFormat, st.turnNumber - 1, st.p1Team, st.p2Team, checkElfDead);
+      const w = judgeTurnLimit(props.fieldId==='peak6'||props.fieldId==='destiny'?'peak_6v6':props.battleFormat, st.turnNumber - 1, st.p1Team, st.p2Team, checkElfDead);
       if (w) {
         const a = countedAlive(st.p1Team, checkElfDead), b = countedAlive(st.p2Team, checkElfDead);
         pushEffect({ type: 'log', side: 'p1', data: { text: `⏱️ 已滿 ${PEAK_TURN_LIMIT} 回合：存活精靈 ${a} 比 ${b}，${w === "p1" ? "玩家一獲勝！" : w === "p2" ? "對手獲勝！" : "平手！"}`, type: "system" } });
@@ -2455,6 +2555,13 @@ case 'switch': {
 
     dispatch({ type: 'SET_PHASE', phase: "p1_select" });
   }, [dispatch, applyDamageTicks, checkFaints]);
+
+  const finalizeTurn = stable(async (force = false) => {
+    // 收尾推進畫面回合編號後，剩餘傷害仍屬於剛結束的回合。
+    closingFatalRound.current = syncStateRef.current.turnNumber;
+    try { await finalizeTurnEffects(force); }
+    finally { closingFatalRound.current = null; }
+  });
     const applyEntranceBlessings = stable((side: "p1" | "p2", elf: Elf, ctx: BattleEventContext) => {
     recordBattleEntrance(ctx);
     dispatchModeEvent(ctx, EffectTiming.ON_ENTRANCE);
@@ -2576,6 +2683,7 @@ case 'switch': {
                 [sideRegKey]: {
                   ...syncStateRef.current[sideRegKey],
                   previousActiveElfId: outgoingElf.id,
+                  previousActiveElfType: outgoingElf.type,
                   switchedThisTurn: true
                 }
               };
@@ -2685,7 +2793,7 @@ case 'switch': {
     const calcPriority = (side: "p1" | "p2", skill: any): { priority: number, forcedFirst: boolean; tieRole?: 'challenger' | 'challenged' } => {
       if (!skill) return { priority: 0, forcedFirst: false };
       skill = illusionSkill(cur[side], skill);
-      const inherentRestricted = portableSkillCapabilities(syncStateRef.current[side],skill).innateDisabled || cur[side].isInherentInvalid || activeConstraints(cur[`${side}Timers`], cur[side]).some(p => p.inherentInvalid);
+      const inherentRestricted = portableSkillCapabilities(syncStateRef.current[side],skill).innateDisabled || cur[side].isInherentInvalid || timedInnateDisabled(cur[`${side}Timers`], cur[side], skill);
       const regState = cur[`${side}RegistryState`] || {};
       const nextPriorityCount = regState.nextPriorityCount || 0;
       const comp: PriorityComputation = {
@@ -2736,7 +2844,7 @@ case 'switch': {
         const oppElf = cur[side === "p1" ? "p2" : "p1"];
         for (const mark of ((cur as any)[`${side}Marks`] || []).filter((m: any) => markAppliesToElf(m, elf))) {
           const b = mark.effects?.priorityBonus;
-          if (b && mark.count > 0 && (!mark.effects?.vsOpponentName || oppElf?.name === mark.effects.vsOpponentName)) comp.bonus += b*(mark.effects?.priorityPerStack?mark.count:1);
+          if (b && mark.count > 0 && (!mark.effects?.vsOpponentName || oppElf?.name === mark.effects.vsOpponentName)) { const f=mark.effects?.priorityFactorial?factorial(mark.count):(mark.effects?.priorityPerStack?mark.count:1); comp.bonus += b*f; }
         }
       }
       // once_used_degrade 讀取端（對手側）：對手選擇已衰變技能（每場一次已用、命中歸0）時，我方當回合先制-v。
@@ -2754,6 +2862,7 @@ case 'switch': {
 
       dispatchModeEvent(getBattleEventContext(side, true, 0), EffectTiming.MODIFY_PRIORITY, {priorityComp:comp});
       runBossTraitEffects(elf, () => getBattleEventContext(side, true, 0), EffectTiming.MODIFY_PRIORITY, { priorityComp: comp });
+      SoulMarkRegistry[elf.name]?.(getBattleEventContext(side,true,0),EffectTiming.FINALIZE_PRIORITY,{skill,priorityComp:comp});
       // 正先制失效涵蓋所有先制來源，包含後續魂印／積木的動態加值；負先制仍保留。
       if ((regState.blkNoPosPrioTurns || 0) > 0) { comp.base = Math.min(0, comp.base); comp.bonus = Math.min(0, comp.bonus); }
       // 「無視自身負先制等級」（5012 王·蒼銀之棺）：最終先制低於 0 時視為 0（負先制歸零）。
@@ -2815,8 +2924,9 @@ case 'switch': {
       oppBoostAsDrop: !!cur.p2RegistryState?.oppBoostAsDropThisAction,
       selfDropAsOppDrop: !!cur.p2RegistryState?.selfDropAsOppDropThisAction,
     };
-    let p1SpeedStage = applyStageViewAsSingle(skillStageView(cur.p1, p1Skill, 'speed'), 'self', p1AsView);
-    let p2SpeedStage = applyStageViewAsSingle(skillStageView(cur.p2, p2Skill, 'speed'), 'self', p2AsView);
+    // 能力視圖規則（潘朵拉）：自身速度下降視為 N 倍同等級提升。
+    let p1SpeedStage = applyStageViewAsSingle(ownStageView(cur.p1, skillStageView(cur.p1, p1Skill, 'speed')), 'self', p1AsView);
+    let p2SpeedStage = applyStageViewAsSingle(ownStageView(cur.p2, skillStageView(cur.p2, p2Skill, 'speed')), 'self', p2AsView);
     // ② 對手的速度提升視為下降：p1 行動時看 p2 的等級，反之亦然。
     p2SpeedStage = applyStageViewAsSingle(p2SpeedStage, 'opp', p1AsView);
     p1SpeedStage = applyStageViewAsSingle(p1SpeedStage, 'opp', p2AsView);
@@ -2877,8 +2987,8 @@ case 'switch': {
         blkIgnoreLimit: false, blkIgnoreBlock: false, blkIgnoreShield: false, ignoreDamageLimitThisAction: false, fixedTypeMultThisAction: 0,
         ignoreAttackImmunityThisAction: false, ignoreShieldThisAction: false, ignoreOppBuffThisAction: false, oppBoostAsDropThisAction: false, oppPriorityCeiling: null, selfDropIgnoredThisAction: false,
         selfDropAsOppDropThisAction: false, selfDownAsUpThisAction: false, noResistedThisAction: false, mercyThisAction: false, blkAtkSpatkSum: false, blkAtkSpAtkSum: false,ignoreDamageConversionThisAction:false,ignoreDamageReductionThisAction:false,
-        grantStabThisAction: false, minimumTypeMultiplierThisAction: undefined, skillRecalculationUsedThisAction: false, skillRecalculationRequest: undefined, forceHitEffectsThisAction: false, forcedHitThisAction: false,
-        blkStageAsBoost: 0, blkTypeOverrideCurrentAction: false };
+        grantStabThisAction: false, minimumTypeMultiplierThisAction: undefined, skillPowerChangedThisAction: false, forceHitReplayDoneThisAction: false, skillRecalculationUsedThisAction: false, skillRecalculationRequest: undefined, forceHitEffectsThisAction: false, forcedHitThisAction: false,
+        blkStageAsBoost: 0, blkTypeOverrideCurrentAction: false, critAsHitForcedThisAction: false, forcedCritOverrideThisAction: false };
       const changed = Object.keys(clean).filter(k => k in rg && JSON.stringify(rg[k]) !== JSON.stringify(clean[k]));
       if (!changed.length) return;
       const patch = Object.fromEntries(changed.map(k => [k, clean[k]]));
@@ -2893,10 +3003,48 @@ case 'switch': {
       }
       if (forced) {
         const c = getBattleEventContext(side, true, idx); c.skill = usedSkill;
-        runForcedHitEffects(c,usedSkill);
+        runForcedHitEffects(c,usedSkill,kind);
       }
       const retry = takeSkillRecalculation(getBattleEventContext(side, true, idx));
       if (retry) return retry; // 共用主傷害流程接手；PP、使用技能效果與無效鉤子不重跑。
+      const actorTimersFail = (syncStateRef.current as any)[`${side}Timers`] || [];
+      const critAsHitTimer = findBlockTimer(actorTimersFail, b => b.critAsHit === true);
+      if (critAsHitTimer && usedSkill?.category !== '屬性') {
+        const oppS = side === 'p1' ? 'p2' : 'p1';
+        const curActor = syncStateRef.current[side];
+        const curOpp = syncStateRef.current[oppS];
+        const oppTimersFail = (syncStateRef.current as any)[`${oppS}Timers`] || [];
+        const critBlockedFail = oppTimersFail.some((t: any) => t.remaining > 0 && !t.pendingActivation && t.payload?.block?.critBlock === true && (!t.ownerBattleId || t.ownerBattleId === (curOpp.battleId || curOpp.id)));
+        if (!critBlockedFail) {
+          const regK = `${side}RegistryState` as 'p1RegistryState' | 'p2RegistryState';
+          const aReg = syncStateRef.current[regK] || {};
+          const blkCritFail = findBlockTimer(actorTimersFail, b => b.crit);
+          const recvCritFail = oppTimersFail.find((t: any) => t.remaining > 0 && !t.pendingActivation && t.payload?.incomingAttackCritical && (!t.ownerBattleId || t.ownerBattleId === (curOpp.battleId || curOpp.id)));
+          const guaranteedFail = !!(recvCritFail || blkCritFail || aReg.nextTurnCrit || aReg.mustCrit || aReg[`${side}_mustCrit`] || gemHas(curActor, usedSkill, 543));
+          let rollsCrit = guaranteedFail;
+          if (!rollsCrit) {
+            const suitId = side === 'p1' ? p1Suit : p2Suit;
+            const suit = suitId ? SUIT_CATALOG[suitId] : undefined;
+            const titleId = side === 'p1' ? p1Title : p2Title;
+            const title = titleId ? TITLE_CATALOG[titleId] : undefined;
+            let suitCrit = suit?.effects?.critRateBonus || 0;
+            if (suit?.effects?.critRateBonusPerStack) {
+              suitCrit += Math.min(suit.effects.maxCritRateStacks || Infinity, aReg.suitCritStacks || 0) * suit.effects.critRateBonusPerStack;
+            }
+            const blkCritBonus = Number(findBlockTimer(actorTimersFail, b => b.critChanceBonus)?.payload?.block?.critChanceBonus || 0);
+            const cc = Math.max(0, Math.min(1, (usedSkill.resolvedBaseCritChance ?? ((curActor.critValue ?? 1) / 16)) + suitCrit + ((title?.critBonus || 0) / 100) + critChanceBonus(curActor, curOpp) + blkCritBonus));
+            rollsCrit = prdChance(`crit:${side}:${curActor.id}`, cc);
+          }
+          if (rollsCrit) {
+            const fCtx = getBattleEventContext(side, true, idx);
+            fCtx.consumeTimer?.(side, critAsHitTimer.id);
+            fCtx.setPlayerState('critAsHitForcedThisAction', true);
+            fCtx.setPlayerState('forcedCritOverrideThisAction', true);
+            pushEffect({ type: 'log', side, data: { text: `✨ 【致命一擊視為命中】：【${usedSkill.name}】視為命中並強制執行命中後／使用成功後效果！`, type: 'effect' } });
+            return { powerMultiplier: 1, forced: true, treatAsHit: true } as any;
+          }
+        }
+      }
       if (!forced) failedActionRef.current[side] = actionSerialRef.current;
       const result = { actor: side, skill: usedSkill, category: usedSkill?.category, damageDealt: 0, isCrit: false, hit: false, additionalEffectsEnabled: false, invalid: kind === "invalid", killed: false, failKind: kind };
       notifyActionResult(side, idx, result, true);
@@ -2984,6 +3132,8 @@ case 'switch': {
         extraAllSkills: 0,
         multiplier: replaying ? 0 : 1,
       };
+      // 通用：N回合內使用技能不消耗PP（stageShieldRules.pp_free_turns 寫入 ppFreeTurns）。
+      if ((Number(ctx.getPlayerState?.('ppFreeTurns')) || 0) > 0) ppCostComp.multiplier = 0;
 
       // ── 3.1 出手流程開始時 ──
       node('3.1', { side: s, order: mIdx });
@@ -3039,6 +3189,7 @@ case 'switch': {
             if (p.infinitePP) {
               ppCostComp.multiplier = 0;
             }
+            if(p.deferredAttackPp&&activeSkill.category!=='屬性')ppCostComp.multiplier=0;
             if (p.restoreSelectedPP) {
                const actElf = syncStateRef.current[s];
                const newSkills = actElf.skills.map(sk => 
@@ -3101,7 +3252,7 @@ case 'switch': {
 
       // PP Consumption Logic
       {
-        const pm = findBlockTimer((syncStateRef.current as any)[`${s}Timers`], b => b.ppMult && (!b.kind || (b.kind === "攻擊") === (skill.category !== "屬性")));
+        const pm = findBlockTimer((syncStateRef.current as any)[`${s}Timers`], b => b.ppMult && (!b.kind || b.kind === "all" || (b.kind === "攻擊") === (skill.category !== "屬性")));
         if (pm) ppCostComp.multiplier *= pm.payload.block.ppMult;
       }
       const noPpCostThisRound = ctx.getPlayerState('ppNoCostRound') === ctx.roundNumber;
@@ -3325,13 +3476,22 @@ case 'switch': {
           SoulMarkRegistry[syncStateRef.current[oppSide].name]?.(getBattleEventContext(oppSide, false, mIdx), EffectTiming.SKILL_INVALID, { skill: activeSkill, reason, kind, isIncoming: true });
         } catch (e) { console.error("[SKILL_INVALID]", e); }
       };
+      // 技能無效時：攻擊傷害歸 0，但保底傷害與合併同一擊的附加技能傷害是另一筆技能傷害，照樣結算（invalidAttackCompensation）。
+      let invalidCompensated = false;
+      const compensateInvalid = () => {
+        if (invalidCompensated) return; invalidCompensated = true;
+        try {
+          const actor = syncStateRef.current[s];
+          settleInvalidAttackCompensation(getBattleEventContext(s, true, mIdx), activeSkill, (amount, callbacks) => pushEffect({ type: 'damage', side: oppSide, data: { marksApplied: true, amount, onSettled: callbacks.length ? (r: any) => callbacks.forEach((fn: any) => fn(r)) : undefined, label: "附加技能傷害", popup: true, sourceElfName: actor.name, sourceSide: s, sourceBattleId: actor.battleId || actor.id, damageType: "skill_attribute", typedSkill: true } }));
+        } catch (e) { console.error("[invalid-compensation]", e); }
+      };
       if (traitInvalid) {
         invalidHooksFired = true;
         SoulMarkRegistry[syncStateRef.current[s].name]?.(getBattleEventContext(s, false, mIdx), EffectTiming.SKILL_INVALID, { skill: activeSkill, reason: traitInvalid.reason, kind: "invalid", isIncoming: false });
         SoulMarkRegistry[syncStateRef.current[oppSide].name]?.(getBattleEventContext(oppSide, false, mIdx), EffectTiming.SKILL_INVALID, { skill: activeSkill, reason: traitInvalid.reason, kind: "invalid", isIncoming: true });
         const h = activeSkill?.name ? getBattleSkillOnInvalidRegistry()[activeSkill.name] : undefined;
         if (h) { try { const c = getBattleEventContext(s, true, mIdx); (c as any).skill = activeSkill; h(c, { reason: traitInvalid.reason, kind: "invalid" }); } catch (e) { console.error("[ON_INVALID]", e); } }
-        try { runSkillBlocks(getBattleEventContext(s, true, mIdx), "on_invalid", hasSkillHandler(activeSkill.name), true); emitSelfInvalid(getBattleEventContext(s, true, mIdx), true); } catch (e) { console.error("[blocks]", e); }
+        try { runSkillBlocks(getBattleEventContext(s, true, mIdx), "on_invalid", hasSkillHandler(activeSkill.name), true); emitSelfInvalid(getBattleEventContext(s, true, mIdx), true); } catch (e) { console.error("[blocks]", e); } compensateInvalid();
       }
       // 競技場：雅髯獅嘯自潔附加的對手命中附加效果失效（回合數制，通用 tick 自動遞減）
       if (!addEffectsInvalid && (syncStateRef.current[myRegKey]?.allHitEffectNullTurns || 0) > 0) {
@@ -3362,7 +3522,7 @@ case 'switch': {
       }
       // 積木：對手下N次（攻擊／屬性）技能無效
       if (!skillIsInvalidated) {
-        const inv = findBlockTimer((syncStateRef.current as any)[`${s}Timers`], b => b.invalid && matchesSkillCategory(b.invalid, activeSkill.category) && (!b.notMatchingType||!sharesBattleType(syncStateRef.current[s].type, activeSkill.type)) && (b.powerAbove === undefined || activeSkill.power > b.powerAbove));
+        const inv = findBlockTimer((syncStateRef.current as any)[`${s}Timers`], b => b.invalid && matchesSkillCategory(b.invalid, activeSkill.category) && (!b.notMatchingType||!sameBattleType(syncStateRef.current[s].type, activeSkill.type)) && (b.powerAbove === undefined || activeSkill.power > b.powerAbove));
         if (inv) {
           skillIsInvalidated = true;
           invalidationReason = `【${inv.payload.block.src || "技能"}】`;
@@ -3392,7 +3552,7 @@ case 'switch': {
       getBattleEventContext(s, true, mIdx).setPlayerState('blkActedThisRound', s);
       pushEffect({ type: 'log', side: s, data: { text: `【${displayName}】使用了【${displaySkill}】！`, type: s, sourceCode: `src/effects/${actor.name}Registry.ts:${activeSkill.name}` } });
       const animCategoryPre = activeSkill.category === "屬性" ? "property" : activeSkill.category === "物理" ? "physical" : "special";
-      pushEffect({ type: 'animation', side: s, data: { anim: { side: s, category: animCategoryPre, skillName: activeSkill.name, skillType: skillDisplayType(activeSkill), targetSide: s === "p1" ? "p2" : "p1", isFifthSkill: !!activeSkill.isFifthSkill }, duration: 400 } });
+      if (!replaying) pushEffect({ type: 'animation', side: s, data: { anim: { side: s, category: animCategoryPre, skillName: activeSkill.name, skillType: skillDisplayType(activeSkill), targetSide: s === "p1" ? "p2" : "p1", isFifthSkill: !!activeSkill.isFifthSkill }, duration: 400 } });
 
       if (skillIsInvalidated) {
         // 技能無效視同未命中
@@ -3400,11 +3560,12 @@ case 'switch': {
         SoulMarkRegistry[syncStateRef.current[oppSide].name]?.(getBattleEventContext(oppSide, false, mIdx), EffectTiming.SKILL_INVALID, { skill: activeSkill, reason: invalidationReason, kind: "invalid", isIncoming: true });
         pushEffect({ type: 'log', side: s, data: { text: `🚫 【技能無效】：受${invalidationReason}限制，【${displayName}】使用的【${displaySkill}】無效！`, type: "info" } });
         showPopup(oppSide, "技能無效-0", "invalid");
-        try { runSkillBlocks(getBattleEventContext(s, true, mIdx), "on_invalid", hasSkillHandler(activeSkill.name), true); emitSelfInvalid(getBattleEventContext(s, true, mIdx), true); } catch (e) { console.error("[blocks]", e); }
+        try { runSkillBlocks(getBattleEventContext(s, true, mIdx), "on_invalid", hasSkillHandler(activeSkill.name), true); emitSelfInvalid(getBattleEventContext(s, true, mIdx), true); } catch (e) { console.error("[blocks]", e); } compensateInvalid();
         const retry = failAction(s, mIdx, activeSkill, "invalid", invalidationReason);
         await processQueue();
         if (!retry) return "partial";
-        activeSkill = recalculatedSkill(activeSkill, retry); retryForced = !!retry.forced; retryFailureKind = 'invalid'; addEffectsInvalid = true;
+        if ((retry as any).treatAsHit) { retryForced = true; retryFailureKind = undefined; addEffectsInvalid = false; }
+        else { activeSkill = recalculatedSkill(activeSkill, retry); retryForced = !!retry.forced; retryFailureKind = 'invalid'; addEffectsInvalid = true; }
       }
 
       // 固有使用條款在公式快照之後、命中／攻擊免疫之前執行；附加條款仍待命中閘門。
@@ -3413,23 +3574,24 @@ case 'switch': {
       if (!retryFailureKind) try { emitSkillUse(getBattleEventContext(s, true, mIdx), getBattleEventContext(oppSide, true, mIdx), activeSkill, false); } catch (e) { console.error("[blocks]", e); }
 
       // ── 命中判定（過去 accuracy／必中／命中等級都只是資料，所有技能必定命中）
-      if (!retryFailureKind) {
+      if (!retryFailureKind && !syncStateRef.current[actorRegKey]?.critAsHitForcedThisAction) {
         const hit = rollSkillHit(syncStateRef.current[s], syncStateRef.current[oppSide], activeSkill, (e) => getEffectiveStatuses(e), rng, syncStateRef.current[oppRegKey], syncStateRef.current[s === "p1" ? "p1RegistryState" : "p2RegistryState"]);
         if (!hit.hit) {
           // 未命中：Miss-保底傷害（目前無保底 → 0）
           const missFloor = 0;
           pushEffect({ type: 'log', side: s, data: { text: `💨 【${displayName}】的【${displaySkill}】沒有命中！`, type: "info" } });
           showPopup(oppSide, `Miss-${missFloor}`, "miss");
-          if (!invalidHooksFired) { notifySkillInvalidSouls("miss", "未命中"); try { runSkillBlocks(getBattleEventContext(s, true, mIdx), "on_invalid", hasSkillHandler(activeSkill.name)); emitSelfInvalid(getBattleEventContext(s, true, mIdx)); } catch (e) { console.error("[blocks]", e); } }
+          if (!invalidHooksFired) { notifySkillInvalidSouls("miss", "未命中"); try { runSkillBlocks(getBattleEventContext(s, true, mIdx), "on_invalid", hasSkillHandler(activeSkill.name)); emitSelfInvalid(getBattleEventContext(s, true, mIdx)); } catch (e) { console.error("[blocks]", e); } compensateInvalid(); }
           const retry = failAction(s, mIdx, activeSkill, "miss", "未命中", invalidHooksFired);
           await processQueue();
           if (!retry) return "partial";
-          activeSkill = recalculatedSkill(activeSkill, retry); retryForced = !!retry.forced; retryFailureKind = 'miss'; addEffectsInvalid = true;
+          if ((retry as any).treatAsHit) { retryForced = true; retryFailureKind = undefined; addEffectsInvalid = false; }
+          else { activeSkill = recalculatedSkill(activeSkill, retry); retryForced = !!retry.forced; retryFailureKind = 'miss'; addEffectsInvalid = true; }
         }
       }
 
       // ── 常駐閃避（積木魂印；必中技能無效）
-      if (!retryFailureKind && !activeSkill.isSureHit && !activeSkill.alwaysHit) {
+      if (!retryFailureKind && !syncStateRef.current[actorRegKey]?.critAsHitForcedThisAction && !activeSkill.isSureHit && !activeSkill.alwaysHit) {
         const evT = findBlockTimer((syncStateRef.current as any)[`${oppSide}Timers`], b => b.evade && !(b.kind === "攻擊" && activeSkill.category === "屬性"));
         const ev = Math.max(soulPassiveEvade(syncStateRef.current[oppSide], activeSkill), evT ? evT.payload.block.evade : 0, bossTraitEvade(syncStateRef.current[oppSide]));
         if (ev > 0 && prdChance(`${oppSide}:blkEvade`, ev / 100)) {
@@ -3437,31 +3599,32 @@ case 'switch': {
           showPopup(oppSide, "Miss-0", "miss");
           // 與無效分支（2603）／Miss分支（2621）一致：閃避也視為未命中，觸發 on_invalid＋self_invalid，
           // 否則 self_invalid timer（深潛者／淨世／sobirat）遇到閃避不會被消耗。
-          if (!invalidHooksFired) { notifySkillInvalidSouls("evade", "閃避"); try { runSkillBlocks(getBattleEventContext(s, true, mIdx), "on_invalid", hasSkillHandler(activeSkill.name)); emitSelfInvalid(getBattleEventContext(s, true, mIdx)); } catch (e) { console.error("[blocks]", e); } }
+          if (!invalidHooksFired) { notifySkillInvalidSouls("evade", "閃避"); try { runSkillBlocks(getBattleEventContext(s, true, mIdx), "on_invalid", hasSkillHandler(activeSkill.name)); emitSelfInvalid(getBattleEventContext(s, true, mIdx)); } catch (e) { console.error("[blocks]", e); } compensateInvalid(); }
           const retry = failAction(s, mIdx, activeSkill, "evade", "閃避", invalidHooksFired);
           await processQueue();
           if (!retry) return "partial";
-          activeSkill = recalculatedSkill(activeSkill, retry); retryForced = !!retry.forced; retryFailureKind = 'evade'; addEffectsInvalid = true;
+          if ((retry as any).treatAsHit) { retryForced = true; retryFailureKind = undefined; addEffectsInvalid = false; }
+          else { activeSkill = recalculatedSkill(activeSkill, retry); retryForced = !!retry.forced; retryFailureKind = 'evade'; addEffectsInvalid = true; }
         }
       }
 
       // ── 失明 blockSureHitDamage（2026-10-29）：必中技能也會「無法造成傷害且附加效果失效」。
       // 原本這個參數只寫在 statusRegistry，引擎完全沒讀取端，導致失明的必中分支無效。
-      if (!retryFailureKind && activeSkill.category !== "屬性" && (activeSkill.isSureHit || activeSkill.alwaysHit)) {
+      if (!retryFailureKind && !syncStateRef.current[actorRegKey]?.critAsHitForcedThisAction && activeSkill.category !== "屬性" && (activeSkill.isSureHit || activeSkill.alwaysHit)) {
         const blindSt = getEffectiveStatuses(syncStateRef.current[s]) || {};
         const blindP = blindSt["失明"] ? StatusRegistry["失明"]?.mechanics?.find(m => m.type === "SPECIAL_BUFF")?.params : undefined;
         if (blindP?.blockSureHitDamage) {
           pushEffect({ type: "log", side: oppSide, data: { text: `🛡️ 【失明】：必中技能【${displaySkill}】無法造成傷害且附加效果失效！`, type: "effect" } });
           showPopup(oppSide, "Miss-0", "miss");
           addEffectsInvalid = true;
-          if (!invalidHooksFired) { notifySkillInvalidSouls("blind", "失明"); try { runSkillBlocks(getBattleEventContext(s, true, mIdx), "on_invalid", hasSkillHandler(activeSkill.name)); emitSelfInvalid(getBattleEventContext(s, true, mIdx)); } catch (e) { console.error("[blocks]", e); } }
+          if (!invalidHooksFired) { notifySkillInvalidSouls("blind", "失明"); try { runSkillBlocks(getBattleEventContext(s, true, mIdx), "on_invalid", hasSkillHandler(activeSkill.name)); emitSelfInvalid(getBattleEventContext(s, true, mIdx)); } catch (e) { console.error("[blocks]", e); } compensateInvalid(); }
           await processQueue();
           return "partial";
         }
       }
 
       // ── 攻擊免疫（攻擊技能未命中；必中無效；可被無視攻擊免疫貫穿；次數型只在擋下時消耗）
-      if (!retryFailureKind && activeSkill.category !== "屬性") {
+      if (!retryFailureKind && !syncStateRef.current[actorRegKey]?.critAsHitForcedThisAction && activeSkill.category !== "屬性") {
         const actorReg0 = syncStateRef.current[actorRegKey] || {};
         const ignoreSrc = ignoresAttackImmunity(syncStateRef.current[s], actorReg0, activeSkill, { addEffectsInvalid }) || ruleFlags.ignoreAttackImmunitySource || null;
         // 「下次攻擊無視」在這次攻擊用掉
@@ -3469,18 +3632,19 @@ case 'switch': {
         syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: regAfterUse };
         const oppReg0 = syncStateRef.current[oppRegKey] || {};
         const imm = getAttackImmunity(oppReg0);
-        if (imm && !ignoreSrc) {
+        if (imm && !ignoreSrc && !hasDamageTargetTransfer(syncStateRef.current[s])) {
           if (imm.kind === "count") {
             syncStateRef.current = { ...syncStateRef.current, [oppRegKey]: { ...oppReg0, [imm.key]: imm.left - 1 } };
           }
           pushEffect({ type: 'log', side: oppSide, data: { text: `🛡️ 【免疫攻擊】：【${syncStateRef.current[oppSide].name}】免疫了【${displaySkill}】！${imm.kind === "count" ? `（剩餘 ${imm.left - 1} 次）` : ""}`, type: "effect" } });
           showPopup(oppSide, "Miss-0", "miss");
           // 攻擊免疫＝未命中：與 Miss／閃避分支一致，觸發技能無效時（on_invalid）
-          if (!invalidHooksFired) { notifySkillInvalidSouls("immune", "攻擊免疫"); try { runSkillBlocks(getBattleEventContext(s, true, mIdx), "on_invalid", hasSkillHandler(activeSkill.name)); emitSelfInvalid(getBattleEventContext(s, true, mIdx)); } catch (e) { console.error("[blocks]", e); } }
+          if (!invalidHooksFired) { notifySkillInvalidSouls("immune", "攻擊免疫"); try { runSkillBlocks(getBattleEventContext(s, true, mIdx), "on_invalid", hasSkillHandler(activeSkill.name)); emitSelfInvalid(getBattleEventContext(s, true, mIdx)); } catch (e) { console.error("[blocks]", e); } compensateInvalid(); }
           const retry = failAction(s, mIdx, activeSkill, "immune", "攻擊免疫", invalidHooksFired);
           await processQueue();
           if (!retry) return "partial";
-          activeSkill = recalculatedSkill(activeSkill, retry); retryForced = !!retry.forced; retryFailureKind = 'immune'; addEffectsInvalid = true;
+          if ((retry as any).treatAsHit) { retryForced = true; retryFailureKind = undefined; addEffectsInvalid = false; }
+          else { activeSkill = recalculatedSkill(activeSkill, retry); retryForced = !!retry.forced; retryFailureKind = 'immune'; addEffectsInvalid = true; }
         }
         if (imm && ignoreSrc) {
           pushEffect({ type: 'log', side: s, data: { text: `⚔️ 【無視攻擊免疫】：【${displaySkill}】無視了對手的攻擊免疫效果！`, type: "effect" } });
@@ -3534,7 +3698,20 @@ case 'switch': {
       let mainIsCrit = false;
       let traced37 = false;
       const minimumAttackDamage = Number(ctx.getPlayerState('minimumAttackDamageThisAction')) || 0;
-      if (activeSkill.category !== "屬性" && (activeSkill.power || minimumAttackDamage > 0 || Number(syncStateRef.current[actorRegKey]?.powerAddThisAction) > 0)) {
+      // 強制重算是候選；公式結算後若技能來源沒有實際變威，仍保留原失敗結果，不因外部增威穿透。
+      const mainAttackAllowed = !retryFailureKind || !retryForced || !!damageCtx.getPlayerState('skillPowerChangedThisAction');
+      const transferred=activeSkill.category!=='屬性'?transferredDamageTargets(syncStateRef.current[s],s,oppSide,syncStateRef.current[`${s}Team`],1,rng):null;
+      if(mainAttackAllowed&&transferred?.length&&(activeSkill.power||minimumAttackDamage>0)){
+        const recipient=transferred[0],source=syncStateRef.current[s];
+        const formula=calculateDamage(source,recipient,activeSkill,s,p1Suit,p2Suit,(217+rng()*38)/255,undefined,mid.p1Team,mid.p2Team,{actionId:actionSerialRef.current,bestTargetOppAndPrev:!!findBlockTimer((syncStateRef.current as any)[`${s}Timers`],b=>b.bestTargetOppAndPrev)},p1Title,p2Title,syncStateRef.current.p1RegistryState,syncStateRef.current.p2RegistryState,syncStateRef.current.p1Marks,syncStateRef.current.p2Marks);
+        mainIsCrit=!!formula.isCrit;
+        node('3.5',{side:s,order:mIdx});node('3.6',{side:s,order:mIdx});
+        mainSettledDamageForAction=damageCtx.applyDamageToElf?.(s,recipient.battleId||recipient.id,formula.damage,'skill_attack',{elem:activeSkill.type,applyTypeMatchup:false,label:displaySkill,formulaSkill:activeSkill,isCrit:!!formula.isCrit,onSettled:r=>{mainDamageDealt=r.hpLost;}})||0;
+        await processQueue();
+        node('3.7',{side:s,order:mIdx});
+        SoulMarkRegistry[source.name]?.(getBattleEventContext(s,true,mIdx),EffectTiming.ON_SKILL_HIT,{skill:activeSkill,damage:mainDamageDealt,finalDamage:mainSettledDamageForAction,killed:checkElfDead(syncStateRef.current[`${s}Team`].find(e=>(e.battleId||e.id)===(recipient.battleId||recipient.id))||recipient),targetSide:s,attackerSide:s});
+      }
+      if (mainAttackAllowed && !transferred && activeSkill.category !== "屬性" && (activeSkill.power || minimumAttackDamage > 0 || Number(syncStateRef.current[actorRegKey]?.powerAddThisAction) > 0)) {
         const hitCount = Math.max(1, Math.floor(syncStateRef.current[actorRegKey]?.attackHitCountThisAction || 1)) +
           Math.max(0, Math.floor(syncStateRef.current[actorRegKey]?.attackBonusHitCountThisAction || 0));
         syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...syncStateRef.current[actorRegKey], attackHitCountThisAction: 0, attackBonusHitCountThisAction: 0 } };
@@ -3611,12 +3788,12 @@ case 'switch': {
           p1Suit,
           p2Suit,
           (217 + rng() * (255 - 217)) / 255,
-          (isCritGuaranteed && !critBlocked) ? true : undefined,
+          critBlocked ? false : (syncStateRef.current[actorRegKey]?.forcedCritOverrideThisAction || isCritGuaranteed) ? true : undefined,
           mid.p1Team,
           mid.p2Team,
           { traitPowerMultiplier: rollStatusTraitPower(damageCtx, activeSkill), ignoreSpDefPercent, ignoreDefPercent, ignoreOppBuff, hitCount, actionId: actionSerialRef.current, inherentInvalid:!innateAllowed(damageCtx),
             actorBoostInvalid: boostInvalidActive((syncStateRef.current as any)[`${s}Timers`]), targetBoostInvalid: boostInvalidActive((syncStateRef.current as any)[`${oppSide}Timers`]),
-            ...(() => { const rr = roundRestrictionOf((syncStateRef.current as any)[`${s}Timers`]); return { stabDisabled: rr.stabDisabled, typeAdvantageDisabled: rr.typeAdvantageDisabled }; })(),
+            ...(() => { const rr = roundRestrictionOf((syncStateRef.current as any)[`${s}Timers`]); return { stabDisabled: rr.stabDisabled, typeAdvantageDisabled: rr.typeAdvantageDisabled, bestTargetOppAndPrev: !!findBlockTimer((syncStateRef.current as any)[`${s}Timers`], b => b.bestTargetOppAndPrev) }; })(),
             critChanceBonus: Number(findBlockTimer((syncStateRef.current as any)[`${s}Timers`], b => b.critChanceBonus)?.payload?.block?.critChanceBonus || 0) },
           p1Title,
           p2Title,
@@ -3627,6 +3804,15 @@ case 'switch': {
         );
         
         mainIsCrit = !!dmgRes.isCrit;
+        if (mainIsCrit && !syncStateRef.current[actorRegKey]?.critAsHitForcedThisAction) {
+          const cah = findBlockTimer((syncStateRef.current as any)[`${s}Timers`], b => b.critAsHit === true);
+          if (cah) {
+            const cCtx = getBattleEventContext(s, true, mIdx);
+            cCtx.consumeTimer?.(s, cah.id);
+            cCtx.setPlayerState('critAsHitForcedThisAction', true);
+            if (addEffectsInvalid) pushEffect({ type: 'log', side: s, data: { text: `✨ 【致命一擊視為命中】：強制執行【${displaySkill}】命中後／使用成功後效果！`, type: 'effect' } });
+          }
+        }
         syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...syncStateRef.current[actorRegKey], blkLastCrit: mainIsCrit } };
         // 通用：本次攻擊不會出現微弱（剋制倍率低於 1 時視為 1）
         if (syncStateRef.current[actorRegKey]?.noResistedThisAction) {
@@ -3831,7 +4017,7 @@ case 'switch': {
         // 原有固定加值與跳過一般減傷的加值使用不同乘區。
         const stage1 = (damageComp.base + (damageComp.bonusFixed || 0)) * (1 + damageComp.increasePercent) * Math.max(0, 1 - damageComp.decreasePercent);
         const protectedBonus = damageComp.multiplier > 0 && !damageComp.incomingDamageImmunity ? damageComp.bonusAfterReduction || 0 : 0;
-        const stage2 = Math.max(0, stage1 * damageComp.multiplier - (damageComp.flatReduction || 0)) + protectedBonus;
+        const stage2 = Math.max(0, scaleDamageByPowerOfTwo(stage1 * damageComp.multiplier,damageComp.binaryExponent) - (damageComp.flatReduction || 0)) + protectedBonus;
         applyAttackDefenseLimit(damageComp);
         const damageLimit200Turns = syncStateRef.current[actorRegKey]?.damageLimit200Turns > 0;
         const disableIncomingLimit=damageComp.reductionPolicy?.incomingDamageLimitDisabled===true;
@@ -3851,7 +4037,7 @@ case 'switch': {
           if (finalLimit !== Infinity) syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...syncStateRef.current[actorRegKey], ignoreDamageLimitSucceededThisAction: true } };
           finalLimit = Infinity;
         }
-        const stage3 = finalLimit !== Infinity ? Math.min(stage2, finalLimit) : stage2;
+        const stage3 = settleIncomingLimit(damageComp,stage2,finalLimit);
         let finalDamage = floorDamage(damageComp.floor !== undefined ? Math.max(stage3, damageComp.floor) : Math.max(0, stage3));
         if (damageComp.outgoingLimit !== undefined) finalDamage = Math.min(finalDamage, damageComp.outgoingLimit);
         // 追加技能傷害已獨立完成克制及增減傷，合併同一擊，不再套用主公式乘區。
@@ -3984,6 +4170,8 @@ case 'switch': {
         node('3.7', { side: s, order: mIdx }); traced37 = true;
         for (let hitIndex = 0; !retryFailureKind && hitIndex < hitCount; hitIndex++) {
           if (checkElfDead(syncStateRef.current[s])) break; // 攻擊方已倒下（如被反擊致死）不再結算每擊效果
+          // 連擊次數無上限：每 256 擊讓出一次執行緒，畫面不凍結（逐擊判定照常、結果不變）。
+          if (hitIndex > 0 && hitIndex % 256 === 0) await new Promise<void>(r => scheduleBattleTask(r, 0));
           const hitCtx = getBattleEventContext(s, true, mIdx);
           // 傷害只記在第一擊（總量），其餘擊只做每擊判定
           SoulMarkRegistry[hitCtx.self.name]?.(hitCtx, EffectTiming.AFTER_ATTACK_HIT, { skill: activeSkill, hitIndex, hitCount, damage: hitIndex === 0 ? finalDamage : 0, totalDamage: finalDamage, additionalEffectsEnabled: !addEffectsInvalid });
@@ -4009,7 +4197,8 @@ case 'switch': {
       await processQueue();
       // ── 3.7 使用技能後（屬性技能／未造成傷害時在此標記） ──
       if (!traced37) node('3.7', { side: s, order: mIdx });
-      if (addEffectsInvalid && !retryFailureKind) {
+      const critForceAfter = !!(mainIsCrit && !retryFailureKind && syncStateRef.current[actorRegKey]?.critAsHitForcedThisAction);
+      if (addEffectsInvalid && !retryFailureKind && !critForceAfter) {
         const sourceCtx = getBattleEventContext(s, true, mIdx);
         sourceCtx.skill = activeSkill;
         sourceCtx.mainSkillHpReduced = mainDamageDealt;
@@ -4018,8 +4207,16 @@ case 'switch': {
         (sourceCtx as any).additionalEffectsEnabled = false;
         runSkillBlocks(sourceCtx, "after_hit", hasSkillHandler(activeSkill.name));
       }
-      if (!addEffectsInvalid) {
+      if (!addEffectsInvalid || critForceAfter) {
+        if (addEffectsInvalid && critForceAfter) {
+          const useForcedCtx = getBattleEventContext(s, true, mIdx);
+          useForcedCtx.skill = activeSkill;
+          (useForcedCtx as any).forcedHitEffects = true;
+          (useForcedCtx as any).additionalEffectsEnabled = true;
+          runSkillBlocks(useForcedCtx, 'use', hasSkillHandler(activeSkill.name), false, 'attached');
+        }
         const ahCtx = getBattleEventContext(s, true, mIdx);
+        if (critForceAfter) { (ahCtx as any).forcedHitEffects = true; (ahCtx as any).additionalEffectsEnabled = true; }
         ahCtx.skill = activeSkill;
         ahCtx.mainSkillHpReduced = mainDamageDealt;
         ahCtx.mainSkillSettledAmount=mainSettledDamageForAction;
@@ -4044,7 +4241,7 @@ case 'switch': {
       try { emitSkillUse(getBattleEventContext(s, true, mIdx), getBattleEventContext(oppSide, true, mIdx), activeSkill, true, {
         actor: s, skill: activeSkill, category: activeSkill.category, damageDealt: mainDamageDealt,
         isCrit: !retryFailureKind && mainIsCrit, hit: !retryFailureKind,
-        additionalEffectsEnabled: !addEffectsInvalid,
+        additionalEffectsEnabled: !addEffectsInvalid || critForceAfter,
         invalid: retryFailureKind === 'invalid', failKind: retryFailureKind,
         killed: checkElfDead(syncStateRef.current[oppSide]),
       }); } catch (e) { console.error("[blocks]", e); }
@@ -4059,11 +4256,11 @@ case 'switch': {
           if (rg.blkTypeOverrideExtend && !checkElfDead(syncStateRef.current[oppSide])) uses = rg.blkTypeOverrideExtend;
           // 通用：attackTypeOverrideUses 以實際出手的攻擊技能計次
           const typeOvUses = (rg.attackTypeOverrideUses || 0) > 0 && activeSkill.category !== "屬性" ? rg.attackTypeOverrideUses - 1 : rg.attackTypeOverrideUses;
-syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attackTypeOverrideUses: typeOvUses, blkIgnoreLimit: false, blkIgnoreBlock: false, blkIgnoreShield: false, ignoreDamageConversionThisAction:false,ignoreDamageReductionThisAction:false, ignoreDamageLimitThisAction: false, fixedTypeMultThisAction: 0, ignoreAttackImmunityThisAction: false, ignoreShieldThisAction: false, ignoreOppBuffThisAction: false, oppBoostAsDropThisAction: false, selfDropAsOppDropThisAction: false, selfDownAsUpThisAction: false, blkAtkSpatkSum: false, blkAtkSpAtkSum: false, grantStabThisAction: false, minimumTypeMultiplierThisAction: undefined, blkLastCrit: false, blkStageAsBoost: 0, blkTypeOverrideUses: uses, blkTypeOverrideExtend: 0, blkTypeOverrideCurrentAction: false } };
+syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attackTypeOverrideUses: typeOvUses, blkIgnoreLimit: false, blkIgnoreBlock: false, blkIgnoreShield: false, ignoreDamageConversionThisAction:false,ignoreDamageReductionThisAction:false, ignoreDamageLimitThisAction: false, fixedTypeMultThisAction: 0, ignoreAttackImmunityThisAction: false, ignoreShieldThisAction: false, ignoreOppBuffThisAction: false, oppBoostAsDropThisAction: false, selfDropAsOppDropThisAction: false, selfDownAsUpThisAction: false, blkAtkSpatkSum: false, blkAtkSpAtkSum: false, grantStabThisAction: false, minimumTypeMultiplierThisAction: undefined, blkLastCrit: false, blkStageAsBoost: 0, blkTypeOverrideUses: uses, blkTypeOverrideExtend: 0, blkTypeOverrideCurrentAction: false, critAsHitForcedThisAction: false, forcedCritOverrideThisAction: false } };
         }
       }
 
-      notifyActionResult(s, mIdx, { actor: s, skill: activeSkill, category: activeSkill.category, isCrit: !retryFailureKind && mainIsCrit, damageDealt: mainDamageDealt, settledDamage:mainSettledDamageForAction, hit: !retryFailureKind, additionalEffectsEnabled: !addEffectsInvalid, invalid: retryFailureKind === 'invalid', failKind: retryFailureKind, killed: checkElfDead(syncStateRef.current[oppSide]) }, !!retryFailureKind);
+      notifyActionResult(s, mIdx, { actor: s, skill: activeSkill, category: activeSkill.category, isCrit: !retryFailureKind && mainIsCrit, damageDealt: mainDamageDealt, settledDamage:mainSettledDamageForAction, hit: !retryFailureKind, additionalEffectsEnabled: !addEffectsInvalid || critForceAfter, invalid: retryFailureKind === 'invalid', failKind: retryFailureKind, killed: checkElfDead(syncStateRef.current[oppSide]) }, !!retryFailureKind);
       if (retryFailureKind) clearPerActionFlags(s);
       triggerSuitEffect(s, EffectTiming.AFTER_ACTION, { skill: activeSkill, hit: !retryFailureKind });
       triggerSuitEffect(oppSide, EffectTiming.AFTER_ACTION, { skill: activeSkill, isIncoming: true });
@@ -4119,11 +4316,13 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
       const replayContext=getBattleEventContext(s,true,mIdx),request=replayContext.getPlayerState('pendingSkillRepeats');
       replayContext.setPlayerState('pendingSkillRepeats',undefined);
       if(request&&request.actionId===actionSerialRef.current&&request.ownerBattleId===(syncStateRef.current[s].battleId||syncStateRef.current[s].id)){
+        const replayWindow = extraWindow(s);
         replayContext.setPlayerState('executingSkillRepeat',true);
         try{for(let i=0;i<Math.min(10,request.times);i++){
           if(checkElfDead(syncStateRef.current[s])||checkElfDead(syncStateRef.current[s==='p1'?'p2':'p1']))break;
+          await replayWindow.begin({label: attempted?.name || '額外使用'});
           await executeSkillUse(s,mIdx,true);await processQueue();
-        }}finally{getBattleEventContext(s,true,mIdx).setPlayerState('executingSkillRepeat',false);}
+        }}finally{replayWindow.end();getBattleEventContext(s,true,mIdx).setPlayerState('executingSkillRepeat',false);}
       }
       resolutionSkillRef.current=null;
       // 3.8 出手流程結束時／3.9 出手流程結束後（額外行動；對手已倒下仍執行＝可鞭屍）
@@ -4264,7 +4463,8 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
       // 若 render 合併導致 effect 沒跑就會永遠停在換人畫面
       const aiSides: ("p1" | "p2")[] = [];
       if (need2 && d2 && battleMode === "PVE") aiSides.push("p2");
-      if (need1 && d1 && st.isAutoBattle) aiSides.push("p1");
+      // 連線對戰不托管：AI 換人會消耗戰鬥亂數，只在一方執行會讓雙方不同步。
+      if (need1 && d1 && st.isAutoBattle && !props.lockstep) aiSides.push("p1");
       for (const side of aiSides) {
         if ((props.selectAi || props.isInputPaused?.()) && !props.simulation) { requestForcedAI(side); return; }
         let idx = pickAiForcedSwitch(st, side, p1Suit, p2Suit, rng);
@@ -4393,8 +4593,8 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
     })();
   };
 
-  const onSkillSelect = (side: "p1" | "p2", skill: Skill) => {
-    if (!battleAliveRef.current || props.isInputPaused?.()) return;
+  const onSkillSelectRaw = (side: "p1" | "p2", skill: Skill) => {
+    if (!battleAliveRef.current || (props.isInputPaused?.() && !lockstepApplying)) return;
     const cur = latestStateRef.current;
     if (cur.phase !== (side === 'p1' ? 'p1_select' : 'p2_select')) return;
     const slot = skillSlot(cur[side],skill);
@@ -4451,15 +4651,15 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
   };
 
   /** 空過：選擇階段隨時可用；不觸發選招、使用技能或符文激活。 */
-  const onPass = (side: "p1" | "p2") => {
-    if (!battleAliveRef.current || props.isInputPaused?.()) return;
+  const onPassRaw = (side: "p1" | "p2") => {
+    if (!battleAliveRef.current || (props.isInputPaused?.() && !lockstepApplying)) return;
     const cur = latestStateRef.current;
     if (cur.phase !== (side === 'p1' ? 'p1_select' : 'p2_select')) return;
     commitSelection(side, passSkill());
   };
 
-  const onSwitchElf = (side: "p1" | "p2", index: number) => {
-    if (!battleAliveRef.current || props.isInputPaused?.()) return;
+  const onSwitchElfRaw = (side: "p1" | "p2", index: number) => {
+    if (!battleAliveRef.current || (props.isInputPaused?.() && !lockstepApplying)) return;
     const cur = latestStateRef.current;
     const expected = side === 'p1' ? 'p1_select' : 'p2_select';
     const forcedForSide = cur.phase === `forced_switch_${side}` || cur.phase === 'forced_switch_both';
@@ -4480,6 +4680,10 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
       pushEffect({ type: 'log', side, data: { text: `🚫 ${why || '受到異常狀態或效果影響'}，此刻無法切換精靈！`, type: "system" } });
       return;
     }
+
+    // 個體放逐：被放逐的背包精靈不能主動切換上場（強制換人不受限）
+    const banished = switchTargetRestriction(cur, side, targetElf, { forcedReplace: isForcedReplace });
+    if (banished) { pushEffect({ type: 'log', side, data: { text: `🚷 【${targetElf.name}】${banished.reason}！`, type: "system" } }); return; }
 
     // Check for lock switch timers
     const timers = side === 'p1' ? cur.p1Timers : cur.p2Timers;
@@ -4518,6 +4722,7 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
           [sideRegKey]: {
             ...syncStateRef.current[sideRegKey],
             previousActiveElfId: outgoingElf.id,
+            previousActiveElfType: outgoingElf.type,
             switchedThisTurn: true
           }
         };
@@ -4574,8 +4779,8 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
     }
   };
 
-  const onUseItem = (side: "p1" | "p2", item: BattleItem) => {
-    if (!battleAliveRef.current || props.isInputPaused?.()) return;
+  const onUseItemRaw = (side: "p1" | "p2", item: BattleItem) => {
+    if (!battleAliveRef.current || (props.isInputPaused?.() && !lockstepApplying)) return;
     const curForItems = latestStateRef.current;
     const expectedPhase = side === 'p1' ? 'p1_select' : 'p2_select';
     const catalogItem = BATTLE_ITEMS.find(candidate => candidate.id === item.id);
@@ -4624,6 +4829,109 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
     }
   };
 
+  // ── 雙人連線（同步回合制）：選擇的入口守門與回報 ──
+  // 本機只能替 localSide 選擇（含計時器、自動空過等內部呼叫）；對手側只能由 applyRemoteSelection 進入。
+  // 選擇成功（階段前進）後才回報給連線層，被拒絕的選擇不會送出。
+  function lockstepRun(side: 'p1' | 'p2', describe: (turn: number, phase: string) => LockstepSelection, run: () => void) {
+    const ls = props.lockstep;
+    if (!ls) { run(); return; }
+    if (side !== ls.localSide && !lockstepApplying) return;
+    const before = syncStateRef.current, phase = before.phase, turn = before.turnNumber;
+    // P2 預選：P1 還在選（或雙方補位時 P1 還沒補）時先鎖定，等引擎進到 P2 的階段再套用。
+    const target = !lockstepApplying && side === ls.localSide ? lockstepPreselectPhase(before) : undefined;
+    if (target) {
+      const selection = describe(turn, target);
+      if (!preselectLegal(before, selection, target === 'forced_switch_p2')) {
+        pushEffect({ type: 'log', side, data: { text: '🚫 此刻無法選擇這個行動！', type: 'system' } });
+        return;
+      }
+      lockstepPending = { selection, run };
+      try { ls.onLocalSelection(selection, { paired: true }); } catch (e) { console.error('[lockstep]', e); }
+      ls.onPendingChange?.();
+      return;
+    }
+    // 雙方同時要補位時固定 P1 先補、P2 後補，兩邊引擎看到的輸入順序才一致。
+    if (side === 'p2' && phase === 'forced_switch_both') return;
+    const selection = describe(turn, phase);
+    run();
+    const after = syncStateRef.current;
+    if (!lockstepApplying && side === ls.localSide && (after.phase !== phase || after.turnNumber !== turn)) {
+      // P1 的一般選招與雙方補位，對手同一輪也要決定 → 需先鎖定；P2 直接選（預選被拒後重選、單邊補位）時 P1 已公開。
+      const paired = side === 'p1' && (phase === 'p1_select' || phase === 'forced_switch_both');
+      try { ls.onLocalSelection(selection, { paired }); } catch (e) { console.error('[lockstep]', e); }
+    }
+  }
+  /** P2 預選視窗：P1 選擇階段 → 預選 p2_select；雙方補位且 P1 尚未補 → 預選 forced_switch_p2。 */
+  function lockstepPreselectPhase(st: BattleState = syncStateRef.current): string | undefined {
+    const ls = props.lockstep;
+    if (!ls || ls.localSide !== 'p2' || lockstepPending || st.winner || !battleAliveRef.current) return;
+    if (st.phase === 'p1_select') return 'p2_select';
+    if (st.phase === 'forced_switch_both' && checkElfDead(st.p2)) return 'forced_switch_p2';
+  }
+  /** 預選時以目前戰況檢查是否可選（與實際套用時同一套規則；P1 的選擇改變戰況導致不可選時，套用時再拒絕）。 */
+  function preselectLegal(st: BattleState, sel: LockstepSelection, forced: boolean): boolean {
+    const legal = legalActions(st, 'p2', forced);
+    if (sel.kind === 'skill') return !forced && !skillSelectionBlock(st, 'p2', st.p2, sel.slot);
+    if (sel.kind === 'switch') return legal.some(a => a.kind === 'switch' && a.index === sel.index);
+    if (sel.kind === 'item') return legal.some(a => a.kind === 'item' && a.id === sel.id && (!sel.picked || (a.picked?.side === sel.picked.side && a.picked?.battleId === sel.picked.battleId)));
+    return !forced; // wait／pass：套用時由原本的規則判斷
+  }
+  /** 引擎進到預選的階段時套用；被拒（P1 的選擇改變了戰況）時清除，讓玩家重選。 */
+  function applyLockstepPending(st: BattleState) {
+    const pending = lockstepPending;
+    if (!pending || st.winner) { if (pending) { lockstepPending = null; props.lockstep?.onPendingChange?.(); } return; }
+    const sel = pending.selection;
+    if (st.turnNumber > sel.turn) { lockstepPending = null; props.lockstep?.onPendingChange?.(); return; }
+    if (st.turnNumber !== sel.turn || st.phase !== sel.phase) return;
+    lockstepPending = null;
+    lockstepApplying = true;
+    try { pending.run(); } finally { lockstepApplying = false; }
+    props.lockstep?.onPendingChange?.();
+  }
+  function lockstepChoice() {
+    const ls = props.lockstep, st = syncStateRef.current;
+    if (!ls || st.winner || lockstepPending || !battleAliveRef.current) return;
+    const pre = lockstepPreselectPhase(st);
+    if (pre) return { side: ls.localSide, forced: pre === 'forced_switch_p2', phase: pre };
+    // 一般選擇只看階段：上回合殘留的選擇欄位（例如換人被擋後的 SwitchIndex）不代表本回合已選。
+    if (st.phase === `${ls.localSide}_select`) return { side: ls.localSide, forced: false, phase: st.phase };
+    const turn = st.phase.startsWith('forced_switch') ? timerTurn(st, 'PVP') : undefined;
+    return turn && turn.side === ls.localSide ? { ...turn, phase: st.phase } : undefined;
+  }
+  const onSkillSelect = (side: "p1" | "p2", skill: Skill) => lockstepRun(side, (turn, phase) => {
+    const slot = skillSlot(syncStateRef.current[side], skill);
+    return slot < 0 ? { kind: 'wait', side, turn, phase } : { kind: 'skill', side, slot, turn, phase };
+  }, () => onSkillSelectRaw(side, skill));
+  const onPass = (side: "p1" | "p2") => lockstepRun(side, (turn, phase) => ({ kind: 'pass', side, turn, phase }), () => onPassRaw(side));
+  const onSwitchElf = (side: "p1" | "p2", index: number) => lockstepRun(side, (turn, phase) => ({ kind: 'switch', side, index, turn, phase }), () => onSwitchElfRaw(side, index));
+  const onUseItem = (side: "p1" | "p2", item: BattleItem) => {
+    // 連線時以目錄定義重建道具，雙方送進引擎的是同一份資料。
+    const catalog = props.lockstep ? BATTLE_ITEMS.find(candidate => candidate.id === item.id) : undefined;
+    const normalized = catalog ? ({ ...catalog, ...(item.picked ? { picked: item.picked } : {}) } as BattleItem) : item;
+    lockstepRun(side, (turn, phase) => ({ kind: 'item', side, id: item.id, ...(item.picked ? { picked: { side: item.picked.side, battleId: item.picked.battleId } } : {}), turn, phase } as LockstepSelection), () => onUseItemRaw(side, normalized));
+  };
+  function applyRemoteSelection(selection: LockstepSelection): boolean {
+    const ls = props.lockstep;
+    if (!ls || selection.side === ls.localSide || !battleAliveRef.current) return false;
+    const before = syncStateRef.current;
+    if (before.turnNumber !== selection.turn || before.phase !== selection.phase) return false;
+    const side = selection.side;
+    lockstepApplying = true;
+    try {
+      if (selection.kind === 'skill') { const skill = before[side].skills[selection.slot]; if (!skill) return false; onSkillSelectRaw(side, skill); }
+      else if (selection.kind === 'wait') onSkillSelectRaw(side, { name: '等待', type: '普通', category: '屬性', power: 0, pp: 0 } as Skill);
+      else if (selection.kind === 'pass') onPassRaw(side);
+      else if (selection.kind === 'switch') onSwitchElfRaw(side, selection.index);
+      else if (selection.kind === 'item') {
+        const catalog = BATTLE_ITEMS.find(candidate => candidate.id === selection.id);
+        if (!catalog) return false;
+        onUseItemRaw(side, { ...catalog, ...(selection.picked ? { picked: selection.picked } : {}) } as BattleItem);
+      }
+    } finally { lockstepApplying = false; }
+    const after = syncStateRef.current;
+    return after.phase !== before.phase || after.turnNumber !== before.turnNumber;
+  }
+
   // ── 狀態提交後的反應（取代原本 React useEffect 依 phase 觸發的驅動）──
   // 原本這些在 render 後依「畫面看到的 phase」觸發；現在依每次整批提交的狀態觸發，順序與條件相同。
   let lastReact: { phase?: string; auto?: boolean; winner?: any } = {};
@@ -4636,8 +4944,15 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
   function reactToCommit() {
     const st = syncStateRef.current;
     const prev = lastReact;
-    const phase = st.phase, auto = !!st.isAutoBattle, winner = st.winner;
+    // 連線對戰不托管（見 validateIdle 的說明）。
+    const phase = st.phase, auto = !!st.isAutoBattle && !props.lockstep, winner = st.winner;
     lastReact = { phase, auto, winner };
+    if (lockstepPending) {
+      applyLockstepPending(st);
+      // 套用後階段已前進：交給下一次提交的反應處理，避免用過期的階段繼續判斷。
+      const now = syncStateRef.current;
+      if (now.phase !== st.phase || now.turnNumber !== st.turnNumber) return;
+    }
     if (props.prepareAi && battleMode==='PVE' && !props.simulation && !props.isInputPaused?.() && !winner && !auto && phase==='p1_select') {
       // 同時選招：P1 尚未選擇時用同一戰局提前評估，不預知選招、不消耗正式亂數。
       const request = aiRequest({...st,phase:'p2_select'},'p2',false,st.turnNumber);
@@ -4668,13 +4983,16 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
     }
     // 自動空過：選擇階段無任何可用行動（全部封鎖）時，依偏好自動空過，避免卡死。
     if (prev.phase !== phase && !winner && (phase === 'p1_select' || (phase === 'p2_select' && battleMode !== 'PVE')) && !props.simulation) {
-      const side = phase === 'p1_select' ? 'p1' : 'p2';
-      if (!(side === 'p1' && auto) && readPassMode() === 'auto' && legalActions(st, side).every(a => a.kind === 'wait')) scheduleBattleTask(async () => {
+      // 連線 P2：P1 選擇階段就是 P2 的預選時間，無可用行動時在這裡預先鎖定空過。
+      const side = phase === 'p1_select' ? (props.lockstep?.localSide === 'p2' ? 'p2' : 'p1') : 'p2';
+      // 連線：對手側的自動空過由對手自己的客戶端決定並送來，本機不代為空過。
+      const remoteSide = !!props.lockstep && side !== props.lockstep.localSide;
+      if (!remoteSide && !(side === 'p1' && auto) && readPassMode() === 'auto' && legalActions(st, side).every(a => a.kind === 'wait')) scheduleBattleTask(async () => {
         await presentation.wait();
         const held = props.actionGate?.();
         if (held) await waitForActionGate(held);
         const now = syncStateRef.current;
-        if (battleAliveRef.current && now.phase === phase && legalActions(now, side).every(a => a.kind === 'wait')) {
+        if (battleAliveRef.current && now.phase === phase && !lockstepPending && legalActions(now, side).every(a => a.kind === 'wait')) {
           pushEffect({ type: 'log', side, data: { text: `⏭ 【${now[side].name}】沒有可用行動，自動空過。`, type: 'info' } });
           onPass(side);
         }
@@ -4709,8 +5027,10 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
   function node(id: BattleNodeId, detail?: Record<string, unknown>) {
     try { props.onNode?.(id, detail); } catch (e) { console.error("[onNode]", e); }
     for(const side of ['p1','p2'] as const){
-      const state=syncStateRef.current,holder=state[side];
-      if(holder&&hasBattleNodeObserver(holder,state[`${side}ItemInventory`]))SoulMarkRegistry[holder.name]?.(getBattleEventContext(side),EffectTiming.BATTLE_NODE,{nodeId:id,detail});
+      const state=syncStateRef.current;
+      for(const holder of state[`${side}Team`] || []) {
+        if(!checkElfDead(holder)&&hasBattleNodeObserver(holder,holder===state[side]?state[`${side}ItemInventory`]:undefined))SoulMarkRegistry[holder.name]?.(getBattleEventContext(side,false,0,holder),EffectTiming.BATTLE_NODE,{nodeId:id,detail});
+      }
     }
   }
 
@@ -4745,5 +5065,9 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
     start, mount, unmount,
     isAlive: () => battleAliveRef.current,
     idle,
+    applyRemoteSelection,
+    lockstepChoice,
+    lockstepPreselectPhase: () => lockstepPreselectPhase(),
+    lockstepPending: () => !!lockstepPending,
   };
 }

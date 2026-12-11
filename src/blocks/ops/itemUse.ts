@@ -1,3 +1,4 @@
+import { repeatAgainst } from '../../battle/repeatSettlement';
 // 戰鬥藥劑通用 op（legacyWrapped 拆解；DSH 20261017）。
 // 「偷取對手藥劑並立即使用」：消耗對手庫存中指定藥劑，效果歸自身；
 // 未配置正式庫存時不可憑空偷取（與 ctx.useBattleItem 的防護一致）。
@@ -132,11 +133,13 @@ export function itemUseOperations(deps: { addBlockTimer?: AddBlockTimer } = {}) 
         changePp(ctx,ctx.targetSide,opponent,s=>Math.min(getMaxPp(s,opponent),s.pp+Math.floor(pp*p.restoreRatio)),true);
       }
       const elf=ctx.getFullTeam(ctx.actor).find(e=>identity(e)===identity(active))||active;
-      changePp(ctx,ctx.actor,elf,s=>Math.max(0,s.pp-pp));
+      // 倍率扣除（2×1.15＝2.3）會出現小數：扣除後的 PP 與 PP 上限一律無條件捨去（2026-12-01 使用者規則）。
+      changePp(ctx,ctx.actor,elf,s=>Math.max(0,Math.floor(s.pp-pp)));
       const now=ctx.getFullTeam(ctx.actor).find(e=>identity(e)===identity(elf))||elf;
       ctx.updateElf(ctx.actor,{skills:now.skills.map(s=>{
-        const max=Math.max(0,getMaxPp(s,now)-pp);
-        return {...s,ppMaxOffset:(s.ppMaxOffset||0)-pp,pp:Math.min(s.pp,max),currentPp:Math.min(s.pp,max)};
+        const before=getMaxPp(s,now),max=Math.max(0,Math.floor(before-pp));
+        const cur=Math.floor(Math.min(s.pp,max));
+        return {...s,ppMaxOffset:(s.ppMaxOffset||0)-(before-max),pp:cur,currentPp:cur};
       })});return true;
     },
     damage_parity_next:(ctx:BattleEventContext,p:any,st:RunState):boolean=>{
@@ -165,10 +168,11 @@ export function itemUseOperations(deps: { addBlockTimer?: AddBlockTimer } = {}) 
       if(!own?.applyDamageToElf)return false;
       const n=Math.max(0,Number(ctx.getStatuses(ctx.self)?.[p.status])||0);
       st.lastAmount=0;
-      for(let i=0;i<1+n*p.perTurn;i++){
+      repeatAgainst(ctx,ctx.targetSide,1+n*p.perTurn,()=>{
         const settled=own.applyDamageToElf(ctx.targetSide,opponent.battleId||opponent.id,amount,p.type,{reaction:true,label:'道具紀錄逐次汲取'});
         if(settled>0){own.applyHeal(ctx.actor,settled);st.lastAmount+=settled;}
-      }
+        return settled;
+      },String(opponent.battleId||opponent.id));
       return st.lastAmount>0;
     },
     item_source_panel_scale:(ctx:BattleEventContext,p:any):boolean=>{

@@ -1,0 +1,698 @@
+[
+  {
+    "path": "docs/下一會話交接_吸血與傷害範圍_20261002.md",
+    "bytes": 10932,
+    "sha256": "8C7180A3BD2B66A4766513C6730AF7B9EA91A04666893677CB01141E68A99064",
+    "kept": false
+  },
+  {
+    "path": "docs/下載與協作說明.md",
+    "bytes": 3827,
+    "sha256": "D7C1DBDE38A02E548F98716713CAB662AF9983F7AC6B6CE2E5DACD05EADF435B",
+    "kept": false
+  },
+  {
+    "path": "docs/幻化外觀與三精靈朝向_哈莫第五技驗收_20261008.md",
+    "bytes": 5608,
+    "sha256": "06E983323DAC8050A8793E31277BB91E8FEB1D9A720177E844AAA448869FAFC8",
+    "kept": false
+  },
+  {
+    "path": "docs/幻化來源隔離與受限網站發布_20261009.md",
+    "bytes": 5655,
+    "sha256": "0CF7CC775BD9B71C3FBD2D60376CA70B8ED1748396F79DFB944F3F81C82292CF",
+    "kept": false
+  },
+  {
+    "path": "docs/幻化取得魂印與下場作用域_20261008.md",
+    "bytes": 4605,
+    "sha256": "D80E7E7FF6DF05F6BC03F0332F418014D0250EACAB67B782D511712B108921D9",
+    "kept": false
+  },
+  {
+    "path": "docs/幻化還原_PP與雙層技能資訊修正_20261008.md",
+    "bytes": 7381,
+    "sha256": "6C179668F87AF51A3649DB31F0553E5B36B15E724486D2651E7B170ED7D56A38",
+    "kept": false
+  },
+  {
+    "path": "docs/手動更新與Electron瘦身實裝_20261004.md",
+    "bytes": 5791,
+    "sha256": "8E1D9D324EE3DF2F5C609CDE140D79A092B907A044D8715B78F76A6F6EDEF541",
+    "kept": false
+  },
+  {
+    "path": "docs/出招動作機制解析_譜尼_20261104.md",
+    "bytes": 7590,
+    "sha256": "9E1B73F00B76398ACCCFC62D077DC64BAAD933A7E2A86DBA3468EB088AAB43BE",
+    "kept": false
+  },
+  {
+    "path": "docs/卡修斯重生與護盾_待套用修正_20261101.md",
+    "bytes": 6724,
+    "sha256": "57B5A9F176CA395B77C4C3082931A4B4F347238F0EC802F2E1255ED0320C6554",
+    "kept": false
+  },
+  {
+    "path": "docs/本地戰鬥AI_模組拆分與驗收_20261011.md",
+    "bytes": 6795,
+    "sha256": "257319265CC65F7AFB608C4F8E6ABF7392370279CA6ECDA28D135A9DE064B0F6",
+    "kept": false
+  },
+  {
+    "path": "docs/本地AI_權重校準與精靈接入_20261011.md",
+    "bytes": 6261,
+    "sha256": "34900270A3372DEC2D402AFE080715E8801955EECACAAFAF35E7BFA692D81855",
+    "kept": false
+  },
+  {
+    "path": "docs/本機音樂播放接手修正_20261004.md",
+    "bytes": 7580,
+    "sha256": "919981AF110F7DC3BE5A25CFC2CE9AF3E0CB19451870A7321E79F9EF2851B981",
+    "kept": false
+  },
+  {
+    "path": "docs/目標_原廠新精靈經系統實裝_20261012.md",
+    "bytes": 10792,
+    "sha256": "BF387B2221405B89205E2A17E931CA2E7BE3822D856E93D1DA8136B892F4B64B",
+    "kept": false
+  },
+  {
+    "path": "docs/立繪復驗與動態素材評估_20261002.md",
+    "bytes": 4564,
+    "sha256": "965539E0315689BAEAF346DC40EBD785CA9F456FD6E3A2ADDCED7120BA90850F",
+    "kept": false
+  },
+  {
+    "path": "docs/立繪朝向盤點與普通對戰介面修正_20261002.md",
+    "bytes": 6533,
+    "sha256": "DDD61802FB8F703142FAE2B5691A1345DA71BC0F5F1CF80C9945097B76AE1773",
+    "kept": false
+  },
+  {
+    "path": "docs/全面kit化實驗_20261209.md",
+    "bytes": 2706,
+    "sha256": "41374750880F4DE3A2C3ED9D4D5E600DB0E42BAFE8174ED7196234FE621DA8E7",
+    "kept": false
+  },
+  {
+    "path": "docs/全精靈效果實裝核對.md",
+    "bytes": 33319,
+    "sha256": "FF577577C48CE0F5038D05A151E6E056803B0F5B09EBC370FEE208617A354C97",
+    "kept": true
+  },
+  {
+    "path": "docs/共同機制與實裝修復計畫_20261004.md",
+    "bytes": 26509,
+    "sha256": "86BD50E82D5A4A31AD06C801DF0E1FEB4D05860968B55549B716A90AEE44AF3E",
+    "kept": false
+  },
+  {
+    "path": "docs/技能文義下一輪修復計畫_20261002.md",
+    "bytes": 4153,
+    "sha256": "0661595DF48FC36EB3449B78EF514A5BB02DD165F9171E773E98AE640822D670",
+    "kept": false
+  },
+  {
+    "path": "docs/技能文義第二輪修復與驗收_20261002.md",
+    "bytes": 7784,
+    "sha256": "0CAE7648E64D7A3DBC3D989E4ADBDE9521C901C694C6027DDA317CE9E7025ADC",
+    "kept": false
+  },
+  {
+    "path": "docs/咤克斯立繪資源備忘.md",
+    "bytes": 3314,
+    "sha256": "F4DE25A2AD3AE0A59A27811F2BBE03B1A1848A2F70460314A06CB71F0F821311",
+    "kept": false
+  },
+  {
+    "path": "docs/建置與載入效能修正_20260930.md",
+    "bytes": 5421,
+    "sha256": "CEF57FE261CD41D96B05CEA269DF9C6B6E0F6AEE01A31865E3AD9CA1554C385D",
+    "kept": false
+  },
+  {
+    "path": "docs/待接手清單_20261002.md",
+    "bytes": 3651,
+    "sha256": "5E97CA1BDB3C1AC41164981D874116D02825546269E6CFFEAB2944FC91F8FF74",
+    "kept": false
+  },
+  {
+    "path": "docs/星蝕迴廊改版設計_20261017.md",
+    "bytes": 45412,
+    "sha256": "AE65B6B77A9FC1C4FB1B2DE8D8FBD945364ED3A1C3CE534263B52812E447F486",
+    "kept": false
+  },
+  {
+    "path": "docs/柯爾霍德霜寒幽光_未實裝部分計畫_20261102.md",
+    "bytes": 7968,
+    "sha256": "6EB75FC8D137933F0C7492CD6F23ADA0B778315407FF29032F2EAF329F33264F",
+    "kept": false
+  },
+  {
+    "path": "docs/重複減半與名詞實裝_20261003.md",
+    "bytes": 3751,
+    "sha256": "399E1C18537358BF5FFAF64F7B3754BCCBA6EE9D90C09036368B7ABC364E23AA",
+    "kept": false
+  },
+  {
+    "path": "docs/首頁打包警告與按需載入修正_20261003.md",
+    "bytes": 4853,
+    "sha256": "C19735B4C58A22668680F178D73F91D83CB3E42976665AE4032E5CAE0CEE142E",
+    "kept": false
+  },
+  {
+    "path": "docs/原網址固定更新鏈路_接通進度_20261004.md",
+    "bytes": 5215,
+    "sha256": "4150648572879D02B9154C3F0F76803F92B1F16029E98FF3C40AA4A847B6ED6E",
+    "kept": false
+  },
+  {
+    "path": "docs/效果顯示契約與印記圖標修正_20261011.md",
+    "bytes": 6793,
+    "sha256": "FE81AD1D6655DC31392B744F3A3D11633EB48E424F701469F82AF02264AEA5CD",
+    "kept": false
+  },
+  {
+    "path": "docs/特殊模式_修正驗證紀錄_20261002.md",
+    "bytes": 6132,
+    "sha256": "E2859DE10817101C5F19C5174B965AF7FAD667034F1CE24D4937C9EEBDC9BE39",
+    "kept": false
+  },
+  {
+    "path": "docs/特殊模式_修復計畫_20261002.md",
+    "bytes": 6466,
+    "sha256": "455E0C5233265DFB98BE8C20ED7589B106E7735864DBE3BB0C11B5BA4E7C9A75",
+    "kept": false
+  },
+  {
+    "path": "docs/特殊模式_問題解析與修理執行計畫_20261002.md",
+    "bytes": 13024,
+    "sha256": "9A3A68BF9EAC985677C3136632009F4326109529FFF224781CC89086C3B8FEA4",
+    "kept": false
+  },
+  {
+    "path": "docs/特殊模式_問題稽核_20261002.md",
+    "bytes": 6016,
+    "sha256": "BC5B54FAFB3E8BAFD63697C8CD20933302F1EE7FD29A786C23FE928B6A236B99",
+    "kept": false
+  },
+  {
+    "path": "docs/真傷數字與體力下限修正_20261002.md",
+    "bytes": 2800,
+    "sha256": "DDEFF316E0F22EE015BFFC912F35D025BC0C131FCD158B29EBF0460C39F93021",
+    "kept": false
+  },
+  {
+    "path": "docs/配陣研究_幻化陣容分析_20261103.md",
+    "bytes": 6712,
+    "sha256": "76B6733FFACB714CC0560CA6CFFF898C8225B6E274F304A869ADCF88E175D991",
+    "kept": false
+  },
+  {
+    "path": "docs/動畫開關與P0修復_20261003.md",
+    "bytes": 3694,
+    "sha256": "E9D99B0E5CF54BD2B9CE34547C2E7981C68AC57E1CBF3BE058CF57DCF67BDD9B",
+    "kept": false
+  },
+  {
+    "path": "docs/動畫順序與場下復活_20261003.md",
+    "bytes": 2000,
+    "sha256": "50E838828269ED5692EC81007EFFF8A4C97808A6DB72E18635C4CBED9064421A",
+    "kept": false
+  },
+  {
+    "path": "docs/動畫製作方案_最終_20261104.md",
+    "bytes": 15341,
+    "sha256": "947C8543A1003D18A64A34D8D79D3924F69675C8EEF5751995D78BBC621A43E1",
+    "kept": false
+  },
+  {
+    "path": "docs/動畫製作流程_重建_20261104.md",
+    "bytes": 5378,
+    "sha256": "3E00E695C51E3BAB7F989050A9BF41D418B677C3CFCF9529D02999967FAD9F39",
+    "kept": false
+  },
+  {
+    "path": "docs/異常狀態圖標盤點與繪製準備_20261003.md",
+    "bytes": 15477,
+    "sha256": "1F8D11BDD62702013C2E0AC60C5B25D9CE605215C1BD8F8E18B5C0F24B39D885",
+    "kept": false
+  },
+  {
+    "path": "docs/視角迷霧與第三輪修正_20261003.md",
+    "bytes": 2536,
+    "sha256": "373D5599FE8E681D2382FA5332B3F5A78F38AF133B78AEBAEC7599D37BFE8ED1",
+    "kept": false
+  },
+  {
+    "path": "docs/第六階段_條件與持續效果修正_20261002.md",
+    "bytes": 6145,
+    "sha256": "47E83767BEA90ED97BD97C71EDC1F29430B82530EA803A68F0D9855393D3469D",
+    "kept": false
+  },
+  {
+    "path": "docs/連擊公式與星蝕回廊_20261003.md",
+    "bytes": 6821,
+    "sha256": "6D7011B39869EC20E4C1A97C7D7165F8EEBE06EAA5E75877DC691C98D8E51AC5",
+    "kept": false
+  },
+  {
+    "path": "docs/描述階層與啟動器修正_20261012.md",
+    "bytes": 7410,
+    "sha256": "7E1CAE69CC928BE5DEF8D2CBF292ABD4458C19F11DD9D5AB3F7A24A80B53251C",
+    "kept": false
+  },
+  {
+    "path": "docs/減傷機制修復與驗收_20261004.md",
+    "bytes": 9667,
+    "sha256": "2126CD12B1C6CFDA012490B2031866F30B094F02EC7FA5191BDA4637C6724B11",
+    "kept": false
+  },
+  {
+    "path": "docs/開發文檔治理_20261209.md",
+    "bytes": 41217,
+    "sha256": "3789891625E6758AF433DED20B195BA7ACF0EE5526C95F931C665DFEB3D9EB65",
+    "kept": false
+  },
+  {
+    "path": "docs/開發日誌.md",
+    "bytes": 13777,
+    "sha256": "FF3AA4C5043BEE106E0AFD24ADA97BDAC029542F46CB4580FFD9EC4696D7CDC7",
+    "kept": false
+  },
+  {
+    "path": "docs/開發紀錄索引.md",
+    "bytes": 29296,
+    "sha256": "B1C1F7364211F05332FA1F3569B184BA50AC7FC382E48369E8671B9E15B956A0",
+    "kept": false
+  },
+  {
+    "path": "docs/雲端AI更新指令_貼上版.md",
+    "bytes": 3072,
+    "sha256": "30E5E15BC3813CEECA715CEE23A76B86EA0BDA55A18EAF3B192C2F544FCC7CF4",
+    "kept": false
+  },
+  {
+    "path": "docs/傷害範圍與吸血_實作驗證_20261002.md",
+    "bytes": 5094,
+    "sha256": "E39CBA5DE570C29BFFCF0E5004C7E585359AE6DEA154F4FA7D6BC75EE15919BC",
+    "kept": false
+  },
+  {
+    "path": "docs/傷害顯示檢測與未實裝缺口_20261002.md",
+    "bytes": 6750,
+    "sha256": "6CD8421C681E2C3FC745BA18D761D4FC7BBD16B2D7B33FC98ABBC93072DE6C6C",
+    "kept": false
+  },
+  {
+    "path": "docs/新精靈描述標記與名詞確認_20261003.md",
+    "bytes": 3761,
+    "sha256": "EA258A6A5163F582A57D9A486288D1313354B65019D584178D60F15FDC021280",
+    "kept": false
+  },
+  {
+    "path": "docs/新精靈實裝排程_20261005.md",
+    "bytes": 13194,
+    "sha256": "2EF8495D03045E199E15987764A0455121BEF78522F53A1D769F0931FC107B1D",
+    "kept": false
+  },
+  {
+    "path": "docs/新精靈與共同修正集中驗收計畫_20261005.md",
+    "bytes": 2737,
+    "sha256": "C3422AC4496DD778E4E3190DD8C649920B3EBAB8EE1095C1323B3942C1F762AF",
+    "kept": false
+  },
+  {
+    "path": "docs/新精靈與技能石_集中驗收結果_20261005.md",
+    "bytes": 10656,
+    "sha256": "B37C756DAE669F5B4A3514FC4D18EC5F21EB9F60C8CB696E0634D1D4B3C5D92C",
+    "kept": false
+  },
+  {
+    "path": "docs/聖光斯嘉麗實裝_20261004.md",
+    "bytes": 8997,
+    "sha256": "8B715A839A9241186C258BA03649DD62039FCFE901C36A0CE895E2B5D0E6CFB0",
+    "kept": false
+  },
+  {
+    "path": "docs/零Token網站更新_原網址與權限研究_20261004.md",
+    "bytes": 6969,
+    "sha256": "4DDBC4C4F95DD29BAAC8F2F684110B4FE06B72D7C99B694896433ED85A902738",
+    "kept": false
+  },
+  {
+    "path": "docs/雷伊描述_蝕言哈莫與新精靈批次修正_20261008.md",
+    "bytes": 8224,
+    "sha256": "30D2D4E27F2F2DCBFB9595957BD8AD51D5BF3983C87235DC2C2A7620378CE051",
+    "kept": false
+  },
+  {
+    "path": "docs/對戰面板改版_20261003.md",
+    "bytes": 2446,
+    "sha256": "7141439E3E905AD7641F823B87D704ED380EC675FC5403BBFB03E4D301B2FFDB",
+    "kept": false
+  },
+  {
+    "path": "docs/對戰動畫整理實作與驗收_20261002.md",
+    "bytes": 4105,
+    "sha256": "DA3AFB9608FC85F8EEDEE654A6E4EE57A3968A804B9A3ED3863A61F391C4CB09",
+    "kept": false
+  },
+  {
+    "path": "docs/對戰動畫機制盤點_20261002.md",
+    "bytes": 7586,
+    "sha256": "262C74DDA8BCC0FDCF464B6FD6A171C99A936632BB75119BB5D10EA401E2E454",
+    "kept": false
+  },
+  {
+    "path": "docs/疑慮清單.md",
+    "bytes": 4066,
+    "sha256": "391A398BEF6C8A47A22DFCCFDE5A164FCCA341BBB14F0154DF01B478D27E26AF",
+    "kept": false
+  },
+  {
+    "path": "docs/網站手動更新_驗收紀錄_20261004.md",
+    "bytes": 6350,
+    "sha256": "2973691CA0AA0F26CF59B8BAB9D4FFCFFD1ADC1F4EBCD40D0638B8B41B06C524",
+    "kept": false
+  },
+  {
+    "path": "docs/戰鬥引擎分離與節點順序_20261010.md",
+    "bytes": 7086,
+    "sha256": "195BE8251C1967751BB600F825B3C21FFCCD400AA87D38C572A560CD4B654401",
+    "kept": false
+  },
+  {
+    "path": "docs/戰鬥效果模組導覽_20261004.md",
+    "bytes": 5778,
+    "sha256": "4405B5C7D2DF7B8AD697007F90CADAA5A4C70F6D1993CBEB820111D4631B747F",
+    "kept": false
+  },
+  {
+    "path": "docs/積木化續作與時點規則_20261012.md",
+    "bytes": 17517,
+    "sha256": "2D60C381DF3E887625166E1BC5C673DAA18BF0466173D583D34F7A2471D36D17",
+    "kept": false
+  },
+  {
+    "path": "docs/積木包裝拆解規則_20261017.md",
+    "bytes": 5817,
+    "sha256": "52DE4C0EB5F4BEE8017C6929CBD0B591E3D4287121187952380D799888846037",
+    "kept": false
+  },
+  {
+    "path": "docs/賽爾號立繪動畫機制解析_20261104.md",
+    "bytes": 6456,
+    "sha256": "D752783974A27E4151BFCACA82A0CE71B73B2561FA1C52972702FFF21C223603",
+    "kept": false
+  },
+  {
+    "path": "docs/屬性技能圖標與回廊存檔同步_20261011.md",
+    "bytes": 5336,
+    "sha256": "E4773031C604DE496E93C6884AEE1B119F51F90B5991324C46F1CE8E7711A3C5",
+    "kept": false
+  },
+  {
+    "path": "docs/體力與狀態作用域修正計畫_20260930.md",
+    "bytes": 5541,
+    "sha256": "DE70EACFB1B7ADF31CA2CE8356FE72CF16CFB2838F14794E9D3E12065F0700AE",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-09/31隻總體檢.md",
+    "bytes": 13934,
+    "sha256": "BC8AA3487FE8703D6487A63312E57F1566464BA120CC8738907D21F71F876A8C",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-09/implementation-audit.md",
+    "bytes": 10427,
+    "sha256": "8E19617E7DA7BBDE37F1777434E3AE64565D496AE42FE0D636E4BDB549F34C22",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/下一位AI接手指南_342效果定義與發布_20261009.md",
+    "bytes": 11186,
+    "sha256": "B14E92079E32063AA912DA733E28549AB9F3018445268660DF013ED078858175",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/交接_DSH三精靈積木化_20261015.md",
+    "bytes": 8342,
+    "sha256": "7CC4233C1E72D99CFA136914CF01E5F1FF3D1D1F9B2EE67AAE55F3A74CDB5457",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/低成本積木代理工作規則_20261013.md",
+    "bytes": 10687,
+    "sha256": "AF83CF8DFF3F1B9811D9EBB4B74DA06E85E1AE830EE0DCA1BA051311ED02308C",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/技能文義與替代實裝盤點_20261002.md",
+    "bytes": 7833,
+    "sha256": "72D671A8642D515BC5311C1174E4E9916A58035CA86A4F573F4330AD85FAC3E0",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/協作_DeepSeek盾_20261015.md",
+    "bytes": 11328,
+    "sha256": "91BA2D656273CF015F6332DD3C9FA356700EF01D18ECEBF503249B11CE1E9676",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/協作分工_20261015.md",
+    "bytes": 362402,
+    "sha256": "362AC8B03A5A266452E1930EECA05E64198BE465A65D0A6A2AE4CAEAA8EB104E",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/協作指揮接手_20261015.md",
+    "bytes": 22230,
+    "sha256": "F96B8C9601DF6D299E961A94BDDA320D789F2E4666E20FD4657DC115800E6095",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/協作指揮接手_DeepSeek_20261015.md",
+    "bytes": 3837,
+    "sha256": "AC14122E2884A2134D0E6208029C7B45986BA72A8DDFE56D7BB94E1016B58FC6",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/待套用_接線補丁_20261015.md",
+    "bytes": 2823,
+    "sha256": "7410B421C1A682A1484613DB35260CA2D90BAA9EBAD84831869C658CFEFF59F0",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/馬爾修斯顯示修正與積木遷移第一批_20261009.md",
+    "bytes": 9586,
+    "sha256": "F6254E9044D7D333EE7B4490163D95FC2DCD01BABDBD9D150FCB42473B033077",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/註冊表整理與哈莫後台核對_20261008.md",
+    "bytes": 6724,
+    "sha256": "D535036AC71EF6CE8E6EDF87DDAF9D5E345F877A82D41E119376A4DFAA9374CA",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/傷害公式與體力調整盤點_20261011.md",
+    "bytes": 84924,
+    "sha256": "1837451D46BC38695F6F9E8800CCE48A4A7081EAA2891566216E3B6975522B57",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/傷害算式分層分析_20261011.md",
+    "bytes": 18193,
+    "sha256": "600CE1A5BD00B3BE3E34572E32D4E111FAE48ACA05ECDF2008122A8F529E8323",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/新精靈後手時點與藥劑庫存修正_20261008.md",
+    "bytes": 5725,
+    "sha256": "8F03024F8645F36C2728ABE9810EB938AB797835833E5FC105DDADADCEF9E984",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/監督_astral接線試驗_20261015.md",
+    "bytes": 3756,
+    "sha256": "D6B8E47F7BDFBCCB6F7D77A49913D747A021CF7010F038D3C302EA4A9F834760",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/稽核重建與檔案整理_20261008.md",
+    "bytes": 4592,
+    "sha256": "C11143A980475816CE0A918A0DA434019EE04CC59248A8228B43B0A623894F69",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/積木工作室_預設效果與組合驗收_20261009.md",
+    "bytes": 8369,
+    "sha256": "11B788278A6FBA5C0ABD9D77C0F246FA90A9ACE785C319485FCEE62E06077946",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/積木化接手_給Sonnet_20261012.md",
+    "bytes": 37198,
+    "sha256": "EBAEEDC914A040CFE4991F70149E8F926BC1799BDF21E815F4395369DFEC4EAA",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/積木化接續記錄_20261012.md",
+    "bytes": 244252,
+    "sha256": "258D540830C752EF37F20162299052BC84D17DE9CC6809BECA1EFF1ED2DAA772",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/積木化第三批_魔焰與巴弗洛_20261012.md",
+    "bytes": 5322,
+    "sha256": "44A663D300F069E6444E0931A9657DA90DB030150D2FF0B81778597374601599",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/積木系統大翻新計畫_20261010.md",
+    "bytes": 13368,
+    "sha256": "252F5ABBC53298C17F3DF3CF2B8C107B0390CA4696A769A193BC4BE7489F4639",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/積木系統重建_操作與內部合約_20261009.md",
+    "bytes": 8231,
+    "sha256": "A853363A5B96908FA3229BACA1825FFBB17837C26AA156A35B800499AFC04F2B",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/積木遷移進度_20261013.md",
+    "bytes": 175854,
+    "sha256": "858D2CF65C595E5A531E43F9F4E56A37666CACE982FE6BE43575FFBE65AEDE16",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/積木遷移盤點_5032_20261015.md",
+    "bytes": 1776,
+    "sha256": "F8802E10A1D57B672F2686D03615652F896471989A54A80A69077E85416B3706",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/UI第二階段_編輯分類與模板稽核_20261001.md",
+    "bytes": 5263,
+    "sha256": "B03D97A9FFF228AB2F3EED843E358BB98DA97A37E0C4008AAE384A28F06849EC",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/UI第三階段_草稿完整性與頁面恢復_20261001.md",
+    "bytes": 6826,
+    "sha256": "4E487B47C449B5D9BB94136F4070E2BAE2E3D3742663E669993473352EDCDB76",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/UI第五階段_驗收追蹤_20261001.md",
+    "bytes": 9081,
+    "sha256": "BD4010F70577BEB737B5F910B7007FA573C93742F80ED775947768A0813A1C54",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/UI第四階段_效果明確化與積木核對_20261001.md",
+    "bytes": 8679,
+    "sha256": "8193B4C26C745290FD9CD9992E7208ED110C490DFD613F9591BEBACECD6E90EF",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/UI統一與效能更新計畫_20261001.md",
+    "bytes": 12210,
+    "sha256": "D3A30258599EC432A66099D1A64411EE18E3E4A179FEE559AD66ECFF8F7DF4CB",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-10/UI整理與替代實裝稽核_20261003.md",
+    "bytes": 4847,
+    "sha256": "CE0C423892FBD73A608CF8543269DA90AEF3F6CB280D798A3020E982F930F125",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-11/次元龍積木接線修正_20261023.md",
+    "bytes": 3600,
+    "sha256": "A16715BBF43AE4FE7C27905459893A514A9808F2B08204BCA8C7109306AFEF27",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-11/戰鬥節點與精靈機制分析_20261102.md",
+    "bytes": 8494,
+    "sha256": "2147811E428029D0C9B56F0874DE7C1CEEDCC0E4A058E897A925558136223ECE",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-11/AI_精靈效果稽核修復與EXE發佈指南.md",
+    "bytes": 17862,
+    "sha256": "5EE55C830DC8E1BA1FC996095D067AAFC63E0727F1971EB138B7724652A17795",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-12-10-文件入口舊版.md",
+    "bytes": 6905,
+    "sha256": "108B33213977107643E2ED6C748CCF45396BD90BAAAD7DFABF67B65B4832BCE7",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/2026-12-10-邏輯封存索引.md",
+    "bytes": 6910,
+    "sha256": "CC5874688E7B69A3739125B26370E9A27516DD30F16E8B66B1D7C9A2AEBFC0C0",
+    "kept": false
+  },
+  {
+    "path": "docs/archive/註冊表模式_完整舊版_AGENTS_826f5cc.md",
+    "bytes": 10939,
+    "sha256": "14EAD5E3F9FF3A9FD9DFD0F34D6B2D3C5D068A5A814B4074350D4DBE7A2E8390",
+    "kept": true
+  },
+  {
+    "path": "docs/Codex自動更新網站指令.md",
+    "bytes": 2908,
+    "sha256": "B5C15DF78C97EA586D394CF792A0F338C6DC4AD61B45BF627A1F72FF7A1FC812",
+    "kept": false
+  },
+  {
+    "path": "docs/Electron_EXE產出與驗收_20261003.md",
+    "bytes": 5116,
+    "sha256": "D164DBFBECB8F63D773622207020D8D833AB941D39E3F507C28E4086DCEDC3E0",
+    "kept": false
+  },
+  {
+    "path": "docs/EXE瘦身實測與GitHub按需下載方案_20261003.md",
+    "bytes": 11725,
+    "sha256": "BCD9B36382A4C3C86B8FA0DDDE7B4C966E47C72E594122427EDA9E5DA95DF497",
+    "kept": false
+  },
+  {
+    "path": "docs/GitHub手動更新與體積研究_20261003.md",
+    "bytes": 11179,
+    "sha256": "247350679BC53B0315FDF3CF5F6106990452BD6257327F0452DA0EC8C3C964CC",
+    "kept": false
+  },
+  {
+    "path": "docs/kit_only_最終結案_20261210.md",
+    "bytes": 6381,
+    "sha256": "F0B31136022C22D785C50BBC73B4041242E1FF35AA6E31482FE8785DD087674A",
+    "kept": false
+  },
+  {
+    "path": "docs/kit_only_剩餘缺口評估_20261210.md",
+    "bytes": 9376,
+    "sha256": "368D47899E14F52299CE9B4FF5703896850577656C47C72227151A9A6C7AF5D8",
+    "kept": false
+  },
+  {
+    "path": "docs/P0-P2_修復工單_20261001.md",
+    "bytes": 6751,
+    "sha256": "8E19C805CC6A58098381517CAC8870913570948EE347409EA4D6C12E4A9CC1AC",
+    "kept": false
+  },
+  {
+    "path": "docs/Roguelike_Phase4_修復計畫_20261002.md",
+    "bytes": 3501,
+    "sha256": "07BB38DF6407F94256871056AA86009254796AFA40704B413811F99734CA7182",
+    "kept": false
+  }
+]

@@ -2,9 +2,15 @@
 // 獨立檔案；sequenceContract 僅 import 展開（協作分工 20261015 預先核准追加）。
 // 原則：只登記通用機制；body 內動作由 sequenceIssue 統一遞迴驗證（ASTRAL_ACTION_FIELDS 展開後自動納入）。
 export const ASTRAL_ACTION_FIELDS: Record<string, readonly string[]> = {
+  attachment_scaled_stat:['prefix','stats','v'],mark_step_power:['id','step','ratio'],skill_attachment_followup:['prefix','index','active','requireHit','body'],
+  hp_step_snapshot:['key','steps'],hp_step_damage_reduce:['key','base','ratio'],hp_step_priority:['key','allBelow'],advance_skill_attachments:['prefix','names','list','text','pp'],clear_skill_attachments:['prefix','key'],complete_attachments_boost:['prefix','boost'],equalize_hp_and_mark_loss:['cap','id','name','displayChar','description'],
+  roster_banish_mark:['id','name','displayChar','description','maxCount','label','largeThreshold','largeMax','smallMax','min'],source_mark_active:['id','name','displayChar','description','maxCount'],source_mark_round_drain:['id','ratios','ppPerStack'],clear_roster_banish:['label'],
+  roster_ward_grant:['id','name','displayChar','description'],roster_ward_guard:['id','pp'],cure_ward_to_team_immunity:['id'],
+  grant_revival_marks:['id','name','displayChar','description'],
+  consume_revival_mark:['id','clearTurn','clearBoost','immunityTurns'],
   // 位置/條件選取（relation 未填＝既有 orderBy/direction 行為）。
-  astral_select: ['side', 'scope', 'state', 'orderBy', 'direction', 'relation', 'anchor', 'body'],
-  pp_max_offset_selected: ['delta', 'overflowDamage', 'overflowFlat', 'overflowType', 'elem'],
+  astral_select: ['side', 'scope', 'state', 'orderBy', 'direction', 'relation', 'anchor', 'filter', 'pick', 'fallback', 'body'],
+  pp_max_offset_selected: ['delta', 'ppDelta', 'overflowDamage', 'overflowFlat', 'overflowType', 'elem'],
   pp_slot_steal: ['from', 'to', 'amount', 'zeroThen'],
   damage_selected: ['type', 'elem', 'flat', 'perNonFullPp'],
   heal_selected_pp: ['perLostPp'],
@@ -16,6 +22,8 @@ export const ASTRAL_ACTION_FIELDS: Record<string, readonly string[]> = {
   effect_turns: ['keys', 'turns', 'side', 'label'],
   // 能力值拉平（差值總和寫 lastAmount）與技能傷害¼反彈（殞星衝擊；引擎 reflectSkillQuarter 讀取端）。
   stat_match: ['stats'],
+  // 六項能力總和比例分攤＋逐項下限（H3）：share = floor(sum×ratio/6)，每項 max(floor, 原值±share)。
+  stat_ratio_share: ['ratio','stats','floor','direction'],
   reflect_skill_quarter: ['turns'],
   // 場下已損PP總和（×mult 寫 lastAmount）與重複執行容器（寰宇幻影閃）。
   bench_pp_lost_sum: ['mult'],
@@ -41,6 +49,8 @@ export const ASTRAL_ACTION_FIELDS: Record<string, readonly string[]> = {
     'chaosElem', 'chaosPhase', 'abundancePhase', 'abundanceFlag'],
   orb_query: ['phase', 'neg', 'fatalUsed'],
   orb_phase_set: ['targetPhase', 'fatalUsed', 'remaining', 'decrementRemaining', 'remove'],
+  orb_convert_arm: ['orbPhase'],
+  orb_attack_convert: ['orbPhase', 'body'],
   orb_mark_add: ['id', 'name', 'displayChar', 'count', 'max', 'unit', 'markedSide', 'consumer', 'healMult', 'typeExchange', 'description', 'effects'],
   drain_fixed_overflow: ['flat', 'doubleBelowRatio', 'doubleMultiplier', 'turns', 'id', 'label'],
   stat_scale: ['ratio', 'includeMaxHp'],
@@ -52,23 +62,51 @@ export const ASTRAL_ACTION_FIELDS: Record<string, readonly string[]> = {
   clear_faith_target: ['side'],
   expel: ['side', 'deferToDamageChain', 'keepHp'],
   sure_hit: [],
+  // 依前一句已造成傷害反推互補真／固定傷害：(cap − 本次傷害) × ratio（Qiling 神遊／Weiershi 溢出／Hathaway 原基數）。
+  damage_complement_from_last: ['cap', 'ratio', 'type', 'elem'],
+  // 致死後重生回收：消耗雙方第五 PP→重置自身 HP/PP→標記 rebirth→傷害鏈尾驅逐雙方（通用容器）。
+  fatal_rebirth_recycle: ['resetHpRatio', 'restorePp', 'consumeFifth', 'expelSelf', 'expelOpp'],
+  // PP 回響：讀 PP_CHANGED 事件的 consumedSlots/removed，回復自身同槽 PP（通用容器）。
+  pp_restore_from_event: ['side', 'amount', 'cap', 'fromSlots', 'maxPpRatio'],
   round_once: ['key'],
   field_pp_zero: [],
   field_status: ['status'],
 };
 
 export function astralActionIssue(op: string, p: any, _trig: string, inMark: boolean): string | null {
+  if(op==='attachment_scaled_stat')return !inMark&&_trig==='use'&&typeof p.prefix==='string'&&Array.isArray(p.stats)&&p.stats.length>0&&p.stats.every(k=>['atk','def','spatk','spdef','speed','accuracy'].includes(k))&&Number.isInteger(p.v)&&p.v>0&&p.v<=6?null:'附著能力強化需技能使用及能力值';
+  if(op==='mark_step_power')return !inMark&&_trig==='outgoing_power'&&typeof p.id==='string'&&Number.isFinite(p.step)&&p.step>0&&p.ratio>0?null:'印記每步威力需公式前入口';
+  if(op==='skill_attachment_followup')return !inMark&&_trig==='self_after_skill'&&typeof p.prefix==='string'&&Number.isInteger(p.index)&&p.index>=0&&p.index<=4&&typeof p.active==='boolean'&&typeof p.requireHit==='boolean'&&Array.isArray(p.body)&&p.body.length>0?null:'技能附著後果需出手後、目前階段與子句';
+  if(op==='hp_step_snapshot')return !inMark&&_trig==='round_start'&&typeof p.key==='string'&&Number.isInteger(p.steps)&&p.steps>0&&p.steps<=20?null:'體力快照需回合初及步數';
+  if(op==='hp_step_damage_reduce')return !inMark&&_trig==='incoming_nontrue'&&typeof p.key==='string'&&Number.isInteger(p.base)&&p.base>=0&&p.base<=20&&p.ratio>0&&p.ratio<=1?null:'快照減傷需非真傷入口';
+  if(op==='hp_step_priority')return !inMark&&_trig==='modify_priority'&&typeof p.key==='string'&&p.allBelow>0&&p.allBelow<=1?null:'快照先制需正式先制入口';
+  if(op==='advance_skill_attachments')return !inMark&&_trig==='recovery_resolved'&&typeof p.prefix==='string'&&Array.isArray(p.names)&&p.names.length>0&&p.names.length<=5&&Array.isArray(p.list)&&p.names.length===p.list.length&&p.names.every(v=>typeof v==='string')&&p.list.every(v=>typeof v==='string')&&typeof p.text==='string'&&Number.isInteger(p.pp)&&p.pp>=0&&p.pp<=99?null:'技能附著需回血結算、名稱/圖示/PP';
+  if(op==='clear_skill_attachments')return !inMark&&['switch_out','defeated'].includes(_trig)&&typeof p.key==='string'&&typeof p.prefix==='string'?null:'技能附著清除需離場';
+  if(op==='complete_attachments_boost')return !inMark&&_trig==='outgoing'&&typeof p.prefix==='string'&&p.boost>0&&p.boost<=100?null:'完整附著增傷需造成傷害前';
+  if(op==='equalize_hp_and_mark_loss')return !inMark&&_trig==='round_end'&&Number.isInteger(p.cap)&&p.cap>0&&['id','name','displayChar','description'].every(k=>typeof p[k]==='string'&&p[k].length>0)?null:'體力上限轉印記需回合末與明確值';
+  if(['roster_banish_mark','source_mark_active'].includes(op)){const valid=['id','name','displayChar','description'].every(k=>typeof p[k]==='string'&&p[k].length>0&&p[k].length<=1000)&&Number.isSafeInteger(p.maxCount)&&p.maxCount>0&&p.maxCount<=100;return !inMark&&_trig==='team_round_start'&&valid&&(op==='source_mark_active'||typeof p.label==='string'&&['largeThreshold','largeMax','smallMax','min'].every(k=>Number.isSafeInteger(p[k])&&p[k]>0&&p[k]<=100)&&p.min<=p.smallMax&&p.min<=p.largeMax)?null:'放逐及來源印記需回合開始、有效層數／範圍及識別碼';}
+  if(op==='source_mark_round_drain')return !inMark&&_trig==='team_round_end'&&typeof p.id==='string'&&p.id.length>0&&Array.isArray(p.ratios)&&p.ratios.length>0&&p.ratios.length<=100&&p.ratios.every(v=>Number.isFinite(v)&&v>0&&v<=1)&&Number.isSafeInteger(p.ppPerStack)&&p.ppPerStack>0?null:'來源印記汲取需回合結束、比例及PP係數';
+  if(op==='clear_roster_banish')return !inMark&&_trig==='team_round_end'&&typeof p.label==='string'&&p.label.length>0?null:'回合末解除指定來源放逐';
+  if(op==='roster_ward_grant')return !inMark&&_trig==='entrance'&&['id','name','displayChar','description'].every(k=>typeof p[k]==='string'&&p[k].length>0&&p[k].length<=1000)?null:'免疫印記需登場事件與完整名稱';
+  if(op==='roster_ward_guard')return !inMark&&_trig==='team_before_status'&&typeof p.id==='string'&&p.id.length>0&&Number.isSafeInteger(p.pp)&&p.pp>=0&&p.pp<=100?null:'免疫印記需異常前事件與明確PP值';
+  if(op==='cure_ward_to_team_immunity')return !inMark&&_trig==='use'&&typeof p.id==='string'&&p.id.length>0?null:'解除異常並封鎖需正式使用入口與印記ID';
+  if(op==='grant_revival_marks')return !inMark&&_trig==='team_defeated'&&['id','name','displayChar','description'].every(k=>typeof p[k]==='string'&&p[k].length>0&&p[k].length<=1000)?null:'重生印記發放需陣亡事件與完整識別資料';
+  if(op==='consume_revival_mark')return !inMark&&_trig==='team_entrance'&&typeof p.id==='string'&&p.id.length>0&&typeof p.clearTurn==='boolean'&&typeof p.clearBoost==='boolean'&&Number.isSafeInteger(p.immunityTurns)&&p.immunityTurns>=0&&p.immunityTurns<=1000?null:'重生印記消耗需登場事件及明確清除／免疫參數';
   if (op === 'astral_select') {
     if (!['self', 'opp'].includes(p.side)) return '星核選取需明確陣營';
     if (!['team', 'bench'].includes(p.scope ?? 'team')) return '星核選取需明確範圍';
     if (!['any', 'alive', 'dead'].includes(p.state ?? 'any')) return '星核選取需明確存活範圍';
     if (p.relation !== undefined && !['active', 'adjacent', 'separated', 'first', 'last'].includes(p.relation)) return '位置關係不明';
     if (p.anchor !== undefined && p.anchor !== 'active') return '星核選取僅支援在場參照錨點';
+    if (p.filter!==undefined && (p.filter!=='banished'||p.scope!=='team'||p.state!=='alive'||p.relation!==undefined)) return '放逐選取需全隊存活且不可混用位置查詢';
+    if (p.pick!==undefined && p.pick!=='random_one') return '選取模式不明';
+    if (p.fallback!==undefined && (p.fallback!=='active'||p.filter!=='banished'||p.pick!=='random_one')) return '放逐選取備援需隨機一隻及在場目標';
     if (!Array.isArray(p.body) || !p.body.length) return '星核選取需子流程';
     return null;
   }
   if (op === 'pp_max_offset_selected') {
     if (!Number.isInteger(p.delta) || p.delta === 0) return 'PP上限偏移需非零整數';
+    if (p.ppDelta!==undefined && (!Number.isInteger(p.ppDelta)||p.ppDelta===0||p.overflowDamage)) return '同時偏移當前PP需非零整數且不可與溢出傷害混用';
     if (p.overflowType !== undefined && !['skill_extra_action', 'fixed', 'percent', 'true'].includes(p.overflowType)) return '溢出傷害類型不明';
     if (p.overflowFlat !== undefined && !(p.overflowFlat > 0)) return '溢出傷害需正數值';
     return null;
@@ -162,6 +200,13 @@ export function astralActionIssue(op: string, p: any, _trig: string, inMark: boo
     if (!Array.isArray(p.body) || !p.body.length) return '重複容器需子流程';
     return null;
   }
+  if (op === 'stat_ratio_share') {
+    if (!Number.isFinite(p.ratio) || p.ratio <= 0 || p.ratio > 1) return '比例分攤需 0 至 1 比例';
+    if (p.floor !== undefined && (!Number.isFinite(p.floor) || p.floor < 0)) return '逐項下限需非負數';
+    if (p.direction !== undefined && !['add', 'sub'].includes(p.direction)) return '分攤方向需 add 或 sub';
+    if (p.stats !== undefined && (!Array.isArray(p.stats) || p.stats.some((k: string) => !['hp','atk','def','spatk','spdef','speed'].includes(k)))) return '分攤需明確六項能力清單（不含命中/閃避）';
+    return null;
+  }
   if (op === 'stat_match') {
     if (!Array.isArray(p.stats) || !p.stats.length || p.stats.some((k: string) => !['hp','atk','def','spatk','spdef','speed'].includes(k))) return '拉平需明確六項能力清單';
     return null;
@@ -177,6 +222,8 @@ export function astralActionIssue(op: string, p: any, _trig: string, inMark: boo
       if (!ALLOWED_KEYS.includes(k as any)) return `持續效果鍵 ${k} 尚未接通引擎讀取端`;
       if (['nonTrueOutputLimit', 'nextAttackHalves'].includes(k)) {
         if (!Number.isInteger(p.keys[k]) || p.keys[k] < 1) return `持續效果鍵 ${k} 需正整數`;
+      } else if (k === 'inherentInvalid' && ['屬性', '物理', '特殊', '攻擊'].includes(p.keys[k])) {
+        continue;
       } else if (p.keys[k] !== true) return `持續效果鍵 ${k} 僅接受布林 true`;
     }
     if (!Number.isInteger(p.turns) || p.turns <= 0) return '持續效果需正整數期限';
@@ -209,6 +256,15 @@ export function astralActionIssue(op: string, p: any, _trig: string, inMark: boo
     if (p.decrementRemaining !== undefined && (!Number.isInteger(p.decrementRemaining) || p.decrementRemaining < 1)) return '魂珠遞減需正整數';
     return null;
   }
+  if (op === 'orb_convert_arm') {
+    if (p.orbPhase !== undefined && !['豐腴期', '竭擇期', '混沌期'].includes(p.orbPhase)) return '魂珠武裝期別不明';
+    return null;
+  }
+  if (op === 'orb_attack_convert') {
+    if (p.orbPhase !== undefined && !['豐腴期', '竭擇期', '混沌期'].includes(p.orbPhase)) return '魂珠轉化期別不明';
+    if (p.body !== undefined && (!Array.isArray(p.body) || !p.body.length)) return '魂珠轉化後續需非空子流程';
+    return null;
+  }
   if (op === 'orb_mark_add') {
     if (typeof p.id !== 'string' || !p.id) return '魂珠印記需明確識別';
     if (typeof p.name !== 'string' || !p.name) return '魂珠印記需明確名稱';
@@ -232,6 +288,28 @@ export function astralActionIssue(op: string, p: any, _trig: string, inMark: boo
   }
   if (op === 'sure_hit') {
     if (inMark) return '必中不可在印記程式內執行';
+    return null;
+  }
+  if (op === 'damage_complement_from_last') {
+    if (!Number.isFinite(p.cap) || p.cap <= 0) return '互補傷害需正基數';
+    if (p.ratio !== undefined && (!Number.isFinite(p.ratio) || p.ratio <= 0 || p.ratio > 100)) return '互補倍率需 0 至 100';
+    if (p.type !== undefined && !['true', 'fixed', 'percent'].includes(p.type)) return '互補傷害類型需真實／固定／百分比';
+    return null;
+  }
+  if (op === 'pp_restore_from_event') {
+    if (p.side !== undefined && !['self', 'opp'].includes(p.side)) return 'PP 回響需明確陣營';
+    if (p.amount !== undefined && (!Number.isFinite(p.amount) || p.amount <= 0)) return 'PP 回響量需正數';
+    if (p.maxPpRatio !== undefined && (!Number.isFinite(p.maxPpRatio) || p.maxPpRatio <= 0 || p.maxPpRatio > 1)) return 'PP 回響上限比例需大於 0 且不超過 1';
+    if (p.amount !== undefined && p.maxPpRatio !== undefined) return 'PP 回響固定量與上限比例不可同時設定';
+    return null;
+  }
+  if (op === 'fatal_rebirth_recycle') {
+    if (p.resetHpRatio !== undefined && (!Number.isFinite(p.resetHpRatio) || p.resetHpRatio <= 0 || p.resetHpRatio > 1)) return '重生體力比例需 0 至 1';
+    if (p.restorePp !== undefined && typeof p.restorePp !== 'boolean') return '重生 PP 重置需布林';
+    if (p.consumeFifth !== undefined && typeof p.consumeFifth !== 'boolean') return '第五 PP 消耗需布林';
+    if (p.expelSelf !== undefined && typeof p.expelSelf !== 'boolean') return '自身驅逐需布林';
+    if (p.expelOpp !== undefined && typeof p.expelOpp !== 'boolean') return '對手驅逐需布林';
+    if (inMark) return '致死重生不可在印記程式內執行';
     return null;
   }
   if (op === 'field_status') {
@@ -277,3 +355,4 @@ export function astralActionIssue(op: string, p: any, _trig: string, inMark: boo
   }
   return null;
 }
+

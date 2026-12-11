@@ -1,3 +1,4 @@
+import { repeatAgainst } from '../../../battle/repeatSettlement';
 import type { BattleEventContext as C, BattleSkillHandler, BattleSkillAfterHitHandler } from '../../types';
 import { EffectTiming as E } from '../../types';
 import type { Elf, Skill, BaseStats } from '../../../types';
@@ -202,7 +203,7 @@ export const ASTRAL_SKILLS: Record<string, BattleSkillHandler> = {
     if (clearStages(c, c.targetSide, true)) restorePp(c, c.actor, c.self);
     const count = STAR_STATUSES.filter(s => getStatuses(c.self)[s]).length;
     const lost = [...c.getFullTeam(c.actor).filter(e => identity(e) !== identity(c.self)), ...c.getFullTeam(c.targetSide).filter(e => identity(e) !== identity(c.target))].reduce((n, e) => n + lostPp(e), 0);
-    for (let i = 0; i < count; i++) c.applyTrueDamage(c.targetSide, lost * 10);
+    repeatAgainst(c, c.targetSide, count, () => c.applyTrueDamage(c.targetSide, lost * 10));
     purge(c, c.actor);
     if (!hasStatus(c.self)) { c.setPlayerState('astralForceMemoryThisAction', true); queueActionDamageModifier(c, 2, '非真實'); }
   },

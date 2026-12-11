@@ -1,3 +1,4 @@
+import { modelDecisionSummary } from '../battle/ai/modelSummary';
 import React, { useEffect, useState } from 'react';
 import { AI_DECISION_EVENT, AI_SETTINGS_EVENT, DEFAULT_AI_SETTINGS, readAISettings, writeAISettings, latestDecisions } from '../battle/ai/settings';
 import { POSITION_WEIGHTS, WEIGHT_LABELS } from '../battle/ai/evaluation';
@@ -51,6 +52,7 @@ export function BattleAISettingsPanel() {
     {settings.explain && (Object.values(reports) as DecisionReport[]).map(report => report && <details key={report.side} className="rounded-lg border border-slate-800 p-3">
       <summary className="cursor-pointer">{report.side.toUpperCase()} 第 {report.turn} 回合 · {report.candidates.find(c => actionKey(c.action) === actionKey(report.action))?.label || '等待'}</summary>
       <p className="my-2 text-slate-400">{report.mode === 'planner' ? '引擎推演' : '快速評估'}{report.style?` · ${AI_STYLES[report.style].label}`:''}{report.risk?` · ${AI_RISKS[report.risk].label}`:''} · {Math.round(report.elapsedMs)}ms · {report.simulations} 分支 · {report.completedSweeps} 輪完整比較{report.timedOut ? ' · 已達上限' : ''}</p>
+      {modelDecisionSummary(report) && <p className={`mb-2 ${report.model?.status === 'used' || report.model?.status === 'agreed' ? 'text-cyan-300' : 'text-amber-300'}`}>{modelDecisionSummary(report)}</p>}
       {report.fallbackReason && <p className="mb-2 text-amber-300">{report.fallbackReason}</p>}
       {report.assumptions.map(a => <p key={a} className="mb-2 text-slate-500">{a}</p>)}
       <div className="space-y-2">{report.candidates.map(c => <details key={actionKey(c.action)} className="rounded bg-slate-950 p-2">

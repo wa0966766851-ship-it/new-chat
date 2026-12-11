@@ -26,18 +26,22 @@ export const CTHYAAT_SELF_KIT: any[] = [
   { codeId: 'effect_sequence', source: 'soulmark', role: 'innate', node: 'ally_entered', order: 0,
     customText: '克塔亞特：己方精靈每次出戰時令其漸凍1回合，未觸發則3回合內造成非真實傷害減半n次（n=本次在場期間所受到真實傷害次數）',
     params: { clause: { raw: '克塔亞特：己方精靈每次出戰時令其漸凍1回合，未觸發則3回合內造成非真實傷害減半n次', trig: 'ally_entered', parsed: true, body: [
-      { acts: [{ op: 'status', p: { side: 'self', status: '漸凍', turns: 1, chance: 100 } }] },
+      { cond:[{c:'entered_not_owner',p:{includeOwner:true}}], acts: [{ op: 'status', p: { side: 'self', status: '漸凍', turns: 1, chance: 100 } }] },
+      { chain:'fail', acts:[{op:'dmg_mod_turns',p:{side:'self',dir:'out_reduce',kind:'非真實',reduce:0.5,turns:3,countDamageType:'true'}}]},
     ] } } },
-  { codeId: 'effect_sequence', source: 'soulmark', role: 'innate', node: 'battle_phase_end', order: 1,
+  { codeId: 'effect_sequence', source: 'soulmark', role: 'innate', node: 'battle_node', order: 1,
     customText: '克塔亞特：己方精靈任意戰鬥階段節點結算時自身額外汲取己方在場精靈當前體力¼',
-    params: { clause: { raw: '克塔亞特：己方精靈任意戰鬥階段節點結算時自身額外汲取己方在場精靈當前體力¼', trig: 'phase_end', parsed: true, body: [
+    params: { clause: { raw: '克塔亞特：己方精靈任意戰鬥階段節點結算時自身額外汲取己方在場精靈當前體力¼', trig: 'battle_node', parsed: true, body: [
       { acts: [{ op: 'extra_elf_heal_owner', p: { ratio: 0.25, side: 'self' } }] },
     ] } } },
   { codeId: 'effect_sequence', source: 'soulmark', role: 'innate', node: 'self_fatal', order: 2,
-    customText: '克塔亞特：被擊敗時將自身最大體力上限的50%平均分給己方存活精靈',
-    params: { clause: { raw: '克塔亞特：被擊敗時將自身最大體力上限的50%平均分給己方存活精靈', trig: 'fatal', parsed: true, body: [
-      { acts: [{ op: 'vanish_on_death_maxhp_share', p: { ratio: 0.5, side: 'opp' } }] },
+    customText: '自身死亡時消逝，並令己方所有精靈失去自身當前體力上限⅛的體力上限',
+    params: { clause: { raw: '自身死亡時消逝，並令己方所有精靈失去自身當前體力上限⅛的體力上限', trig: 'fatal', parsed: true, body: [
+      { acts: [{ op: 'vanish_on_death_maxhp_share', p: { ratio: 0.125, side: 'self', base: 'holder' } }] },
     ] } } },
+  { codeId:'effect_sequence',source:'soulmark',role:'innate',node:'battle_end',order:3,
+    customText:'本場戰鬥結束時，令己方所有已死亡精靈與隨機1隻背包內存活精靈消逝',
+    params:{clause:{raw:'本場戰鬥結束時，令己方所有已死亡精靈與隨機1隻背包內存活精靈消逝',trig:'battle_end',parsed:true,body:[{acts:[{op:'vanish_team_selection',p:{side:'self',dead:true,benchCount:1,excludeSelf:true}}]}]}}},
 ];
 // 模組載入即註冊（同模組常數，無順序問題）。
 EXTRA_ELF_KITS.set('克塔亞特', CTHYAAT_SELF_KIT);
@@ -51,7 +55,8 @@ export const BRINKK_ACTION_FIELDS: Record<string, readonly string[]> = {
   true_damage_stack: ['key', 'stackStep', 'maxStacks', 'dir', 'kind'],
   off_field_hp_drain: ['ratio', 'key', 'maxStacks'],
   extra_elf_heal_owner: ['ratio', 'side'],
-  vanish_on_death_maxhp_share: ['ratio', 'side'],
+  vanish_on_death_maxhp_share: ['ratio', 'side', 'base'],
+  vanish_team_selection: ['side','dead','benchCount','excludeSelf'],
 };
 
 export function brinkkActionIssue(op: string, p: any): string | null {
@@ -87,7 +92,9 @@ export function brinkkActionIssue(op: string, p: any): string | null {
     if (!(p.ratio > 0 && p.ratio <= 1)) return '額外精靈汲取需0至100%比例';
     return null;
   }
+  if(op==='vanish_team_selection')return !['self','opp'].includes(p.side)||typeof p.dead!=='boolean'||!Number.isInteger(p.benchCount)||p.benchCount<0||p.benchCount>6||typeof p.excludeSelf!=='boolean'?'Invalid team selection':null;
   if (op === 'vanish_on_death_maxhp_share') {
+    if(p.base!==undefined&&p.base!=='holder')return 'Invalid max HP base';
     if (!(p.ratio > 0 && p.ratio <= 1)) return '死亡消逝需0至100%體力上限比例';
     return null;
   }
@@ -96,6 +103,16 @@ export function brinkkActionIssue(op: string, p: any): string | null {
 
 export function brinkkOperations(helpers: { liveElf: (ctx: BattleEventContext, side: S) => any }) {
   return {
+    vanish_team_selection:(ctx:BattleEventContext,p:any):boolean=>{
+      const side:S=p.side==='self'?ctx.actor:ctx.targetSide;
+      const active=helpers.liveElf(ctx,side);
+      const candidates=(ctx.getFullTeam?.(side)||[]).filter((e:any)=>!e.isVanished&&(!p.excludeSelf||idOf(e)!==idOf(ctx.self)));
+      const selected=p.dead?candidates.filter((e:any)=>e.currentHp<=0):[];
+      const bench=candidates.filter((e:any)=>e.currentHp>0&&idOf(e)!==idOf(active));
+      for(let i=0;i<p.benchCount&&bench.length;i++)selected.push(bench.splice(Math.min(bench.length-1,Math.floor((ctx.rng?.()??Math.random())*bench.length)),1)[0]);
+      for(const e of selected)ctx.vanishElf?.(side,e);
+      return selected.length>0;
+    },
     summon_extra_elf: (ctx: BattleEventContext, p: any): boolean => {
       if (typeof (ctx as any).addExtraElf !== 'function') return false;
       const side: S = p.side === 'self' ? ctx.actor : ctx.targetSide;
@@ -189,10 +206,11 @@ export function brinkkOperations(helpers: { liveElf: (ctx: BattleEventContext, s
       const team = ((ctx as any).getFullTeam?.(ownerSide) || []) as any[];
       for (const e of team) {
         if (!e || e.isVanished) continue;
-        const cut = Math.floor((Number(e.maxHp) || 0) * p.ratio);
-        if (cut > 0) (ctx as any).updateAnyElf?.(ownerSide, idOf(e), { maxHp: Math.max(1, (Number(e.maxHp) || 1) - cut) });
+        if (p.base==='holder' && idOf(e)===idOf(ctx.self)) continue;
+        const cut = Math.floor((Number(p.base==='holder'?ctx.self.maxHp:e.maxHp) || 0) * p.ratio);
+        if (cut > 0) (ctx as any).updateAnyElf?.(ownerSide, idOf(e), { maxHp: Math.max(1, (Number(e.maxHp) || 1) - cut), currentHp: Math.min(e.currentHp,Math.max(1,(Number(e.maxHp)||1)-cut)) });
       }
-      (ctx as any).vanishElf?.(ownerSide, idOf((ctx as any).self));
+      ctx.vanishElf?.(ownerSide, ctx.self);
       return true;
     },
   };

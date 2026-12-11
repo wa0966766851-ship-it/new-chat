@@ -1,3 +1,4 @@
+import {scaleDamageByPowerOfTwo} from "./damageBinaryScale";
 import { itemRestrictions } from './actionRestrictions';
 import {retainShield} from './markCapabilities';
 import { runExtraElfNode, killExtraElf } from './extraElfKit';
@@ -5,7 +6,7 @@ import { queueAttachedAttackDamage } from './attachedAttackDamage';
 import {portableSkillCapabilities,portableShieldPatch} from './portableSkillMarks';
 import { applyAlienDoubleDamage } from './advancedDamageModifiers';
 import { modifySkillDamage } from '../effects/traitEffects';
-import { createDamageComp, floorDamage } from './damagePipeline';
+import { createDamageComp, floorDamage, equipmentDamageFactors, addDamageIncrease } from './damagePipeline';
 import { resolveDamageBlocking } from './damageBlocking';
 import { matchesDamageTypes } from '../effects/damageChoices';
 import { trackIllusionStatWrite } from './illusionStats';
@@ -41,6 +42,7 @@ import { BattleState, BattleAction, EffectItem } from "../components/BattleManag
 import { BattleEventContext, EffectTiming, DamageComputation, PriorityComputation } from "../effects/types";
 import { Timer } from "./timers";
 import { readScopedRegistry, writeScopedRegistry, addScopedTimer, consumeScopedTimer, clearScopedTurnEffects, scopedTimers, setBattleSideMarks } from "./stateScopes";
+import { matchesTurnEffectFilter } from "./turnEffectPolarity";
 import { getTypeMatchup } from "../utils/statCalculator";
 import { emitStatusApplied, blockStatusGuard, statusInClass } from "../blocks/registry";
 import { SoulMarkRegistry } from "../effects/battleEventRegistry";
@@ -48,6 +50,7 @@ import { notifyTeamKitObservers } from '../effects/teamKitObservers';
 import { enforceMaximumHealthLock } from '../blocks/ops/finalOdinDeluBeliente';
 import { SuitEffectRegistry } from "../effects/suitEffectRegistry";
 import { runRelicEffects, fixedValueMul } from "../effects/relicEffectRegistry";
+import { runFieldEnvironmentEffects, shiftEnvironmentStatus } from '../effects/fieldEnvironmentEffects';
 import { runBossTraitEffects } from "../blocks/ops/bossTraits";
 import { applyStatChanges } from "../utils/statChangeManager";
 import { TraitsEngine } from "../utils/traitsEngine";
@@ -57,6 +60,7 @@ import { canonicalStatusName } from '../effects/statusIdentity';
 import { patchesStatuses, removedStatusEvents } from './statusTransitionEvents';
 import { hasStoneThrowerMythic } from '../data/skillStones';
 import { applyActiveGateTimersToDamage } from './damageGates';
+import {hasDamageTargetTransfer,transferredDamageTargets} from './damageTargeting';
 export { applyActiveGateTimersToDamage } from './damageGates';
 import { clearTurnEffects, hasTurnEffect, addTimer } from "./timers";
 import { setMark as setMarkUtil, clearMark as clearMarkUtil } from "./marks";
@@ -76,6 +80,7 @@ let _reflectHookDepth = 0; // >0 代表目前正在「反彈／攔截」流程�
 // 2026-11-15：過去被反彈的異常整段跳過這些防護，導致魂印型免疫（例：譜尼【聖】）對反彈來的異常失效。
 let _reflectedGuardDepth = 0;
 let _statusApplyDepth = 0;
+let _statusInflictHookDepth=0;
 let _secondaryDamageDepth = 0;
 let _immunizedNotifyDepth = 0;
 
@@ -109,6 +114,7 @@ export type StateAPIs = Pick<BattleEventContext,
 /** 附加傷害也通知造成者；兩個方向使用同一分類。 */
 function runDamageHooks(shared: SharedContextDeps, targetSide: 'p1' | 'p2', comp: DamageComputation): void {
   comp.sourceSide = shared.side;
+  comp.sourceBattleId=shared.self.battleId||shared.self.id;
   if(targetSide!==shared.side && readScopedRegistry(shared.syncStateRef.current,shared.side,shared.self,'blkIgnoreBlock'))comp.ignoreDamageBlocking=true;
   if (targetSide !== shared.side) comp.attackDefenseBypass = attackDefenseBypass(shared.self, {
     ignoreDamageConversionThisAction: readScopedRegistry(shared.syncStateRef.current,shared.side,shared.self,'ignoreDamageConversionThisAction'),
@@ -134,20 +140,22 @@ function runDamageHooks(shared: SharedContextDeps, targetSide: 'p1' | 'p2', comp
     for (const [owner, incoming] of [[shared.side, false], [targetSide, true]] as const) {
       if (incoming) {
         applyMarkDamageReductions(comp, shared.syncStateRef.current, targetSide, shared.syncStateRef.current[targetSide]);
-        applyAdvancedDamageModifiers(comp, state[shared.side], state[targetSide]);
+        applyAdvancedDamageModifiers(comp, shared.self, state[targetSide]);
         applyOutgoingSkillRestriction(comp, state[`${shared.side}RegistryState`] || {});
       }
       comp.isIncoming = incoming;
-      const handler = SoulMarkRegistry[state[owner].name];
+      const holder=incoming?state[targetSide]:(state[`${shared.side}Team`]?.find(e=>(e.battleId||e.id)===(shared.self.battleId||shared.self.id))||shared.self);
+      const handler = SoulMarkRegistry[holder.name];
       const suit = state[owner === 'p1' ? 'p1Suit' : 'p2Suit'];
       const relics = owner === 'p1' ? state.p1Relics : state.p2Relics;
-      if (handler || (suit && SuitEffectRegistry[suit]) || relics?.length) {
+      if (handler || (suit && SuitEffectRegistry[suit]) || relics?.length || state.fieldEnvironment) {
         const beforeMultiplier=comp.multiplier,beforeDecrease=comp.decreasePercent;
-        const ctx = shared.getBattleEventContext(owner, true, shared.moveIndex);
+        const ctx = shared.getBattleEventContext(owner, true, shared.moveIndex,holder);
         handler?.(ctx, EffectTiming.BEFORE_DAMAGE, withSelfRef(comp));
         if (suit) SuitEffectRegistry[suit]?.(ctx, EffectTiming.BEFORE_DAMAGE, withSelfRef(comp));
         runRelicEffects(relics, ctx, EffectTiming.BEFORE_DAMAGE, withSelfRef(comp));
-        runBossTraitEffects(state[owner], ctx, EffectTiming.BEFORE_DAMAGE, withSelfRef(comp));
+        runFieldEnvironmentEffects(ctx, EffectTiming.BEFORE_DAMAGE, comp);
+        runBossTraitEffects(holder, ctx, EffectTiming.BEFORE_DAMAGE, withSelfRef(comp));
         if(incoming&&!comp.incomingDamageCancellation&&((beforeMultiplier>0&&comp.multiplier<=0)||(beforeDecrease<1&&comp.decreasePercent>=1)))comp.incomingDamageImmunity=true;
       }
     }
@@ -156,6 +164,15 @@ function runDamageHooks(shared: SharedContextDeps, targetSide: 'p1' | 'p2', comp
 
 export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
   const { side, moveIndex, syncStateRef, pushEffect, getBattleEventContext, self } = shared;
+  const sourceElf=()=>syncStateRef.current[`${side}Team`]?.find(e=>(e.battleId||e.id)===(self.battleId||self.id))||self;
+  const transfer=(targetSide:'p1'|'p2',amount:number,type:import('../effects/types').DamageCategory,label?:string,opts?:any):number|undefined=>{
+    const c=syncStateRef.current,source=sourceElf();
+    if(side===targetSide||!hasDamageTargetTransfer(source))return;
+    const targets=transferredDamageTargets(source,side,targetSide,c[`${side}Team`]||[source],1,getBattleEventContext(side,true,moveIndex,self).rng||Math.random);
+    if(targets===null)return;
+    const target=targets[0];if(!target)return 0;
+    return getBattleEventContext(side,true,moveIndex,self).applyDamageToElf?.(side,target.battleId||target.id,amount,type,{...opts,label})??0;
+  };
   // 2026-10-28：真正 100% 免傷時派發通用事件，供四龍（金／玄／蒼）等「免疫成功後追加效果」使用。
   // 2026-11-15：固定傷害與百分比傷害過去不派發，導致「免疫固定／百分比傷害成功時」條款永遠不觸發（例：龍之治癒【玄龍】）。
   const notifyDamageImmunized = (tSide: 'p1' | 'p2', damageComp: any, amt: number, finalDamage: number) => {
@@ -169,6 +186,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
   
   const apis: DamageAPIs = {
     applyPinkDamage: (tSide, amt, label, aP1, aP2, dmgType, opts?: { pure?: boolean } & DamageCalculationOptions) => {
+      const redirected=transfer(tSide,amt,normalizeDamageType({damageType:dmgType||'fixed'}) as any,label,opts);if(redirected!==undefined)return redirected;
       const c = syncStateRef.current;
       const tOpp = tSide === "p1" ? c.p1 : c.p2;
       if (['fixed', 'percent'].includes(normalizeDamageType({ damageType: dmgType || 'fixed' })) && activeConstraints(c[`${tSide}Timers`], tOpp).some(p => p.fixedPercentAsTrue)) return buildDamageAPIs(shared).applyTrueDamage(tSide, amt, label, undefined, undefined, opts);
@@ -181,6 +199,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
 
       const damageComp: DamageComputation = createDamageComp({
         base: baseVal,
+        ...(opts?.percentBasis?{percentBase:opts.percentBasis.base,percentRatio:opts.percentBasis.ratio,percentFlat:opts.percentBasis.flat||0}:{}),
         increasePercent: 0,
         decreasePercent: 0,
         multiplier: 1.0,
@@ -195,8 +214,8 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
       } as any);
 
       runDamageHooks(shared, tSide, damageComp);
-      applyStatusDamageModifiers(damageComp, syncStateRef.current[side], syncStateRef.current[tSide]);
-      applyHeldDamageModifiers(damageComp,syncStateRef.current,side,tSide,syncStateRef.current[side],syncStateRef.current[tSide]);
+      applyStatusDamageModifiers(damageComp, sourceElf(), syncStateRef.current[tSide]);
+      applyHeldDamageModifiers(damageComp,syncStateRef.current,side,tSide,sourceElf(),syncStateRef.current[tSide]);
 
       // Scan actor's marks for nonTrueDamageDealtMultiplier
       const actorSide = side;
@@ -253,7 +272,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
       applyAttackDefenseLimit(damageComp);
       finalizeDamageReductions(damageComp, syncStateRef.current, tSide, syncStateRef.current[tSide]);
       const stage1 = damageComp.base * (1 + damageComp.increasePercent) * Math.max(0, 1 - damageComp.decreasePercent);
-      const stage2 = Math.max(0, stage1 * damageComp.multiplier - (damageComp.flatReduction || 0));
+      const stage2 = Math.max(0, scaleDamageByPowerOfTwo(stage1 * damageComp.multiplier,damageComp.binaryExponent) - (damageComp.flatReduction || 0));
       const stage3 = limitIncomingDamage(damageComp,stage2);
       const finalDamage = resolveDamageBlocking(damageComp,Math.min(damageComp.outgoingLimit ?? Infinity, floorDamage(damageComp.floor !== undefined ? Math.max(stage3, damageComp.floor) : Math.max(0, stage3))));
 
@@ -263,6 +282,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
       return finalDamage;
     },
     applySkillTypeDamage: (tSide, amt, label, opts) => {
+      const redirected=transfer(tSide,amt,opts?.category||'skill_attribute',label,opts);if(redirected!==undefined)return redirected;
       const c = syncStateRef.current;
       const tOpp = tSide === "p1" ? c.p1 : c.p2;
       let baseVal = Math.floor(amt);
@@ -287,15 +307,22 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
         damageCategory,
         damageNode,
         skillType: elemType,
+        skillCategory:opts?.formulaSkill?.category,
+        isCrit:opts?.isCrit,
         isTypedSkill: damageCategory === "skill_attribute", // X系技能傷害（非攻擊公式）
         isIncoming: true,
         // 保底類獨立乘區（opts.pure）：克制照吃，通用增減傷段全部跳過
         pure: !!(opts as any)?.pure,
       } as any);
 
+      if(opts?.formulaSkill){
+        const eq=equipmentDamageFactors({actor:sourceElf(),target:tOpp,skill:opts.formulaSkill,side,isCrit:!!opts.isCrit,p1Suit:c.p1Suit,p2Suit:c.p2Suit,p1Title:c.p1Title,p2Title:c.p2Title});
+        for(const x of eq.increases)addDamageIncrease(damageComp,x.rate,x.group);
+        for(const r of eq.reductions)multiplyDamageReduction(damageComp,1-r);
+      }
       runDamageHooks(shared, tSide, damageComp);
-      applyStatusDamageModifiers(damageComp, syncStateRef.current[side], syncStateRef.current[tSide]);
-      applyHeldDamageModifiers(damageComp,syncStateRef.current,side,tSide,syncStateRef.current[side],syncStateRef.current[tSide]);
+      applyStatusDamageModifiers(damageComp, sourceElf(), syncStateRef.current[tSide]);
+      applyHeldDamageModifiers(damageComp,syncStateRef.current,side,tSide,sourceElf(),syncStateRef.current[tSide]);
 
       // 2026-10-31：無序·蝕言「對手選擇特殊攻擊時…每次造成技能傷害減少1%」。
       // 額外行動／附加技能傷害不走 calculateDamage，需在此套用同一條減傷。
@@ -368,7 +395,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
 
       finalizeDamageReductions(damageComp, syncStateRef.current, tSide, syncStateRef.current[tSide]);
       const stage1 = damageComp.base * (1 + damageComp.increasePercent) * Math.max(0, 1 - damageComp.decreasePercent);
-      const stage2 = Math.max(0, stage1 * damageComp.multiplier - (damageComp.flatReduction || 0));
+      const stage2 = Math.max(0, scaleDamageByPowerOfTwo(stage1 * damageComp.multiplier,damageComp.binaryExponent) - (damageComp.flatReduction || 0));
       const stage3 = limitIncomingDamage(damageComp,stage2);
       const finalDamage = resolveDamageBlocking(damageComp,Math.min(damageComp.outgoingLimit ?? Infinity, floorDamage(damageComp.floor !== undefined ? Math.max(stage3, damageComp.floor) : Math.max(0, stage3))));
 
@@ -382,6 +409,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
     },
 
     applyTrueDamage: (tSide, amt, label, p1Override, p2Override, opts) => {
+      const redirected=transfer(tSide,amt,'true',label,opts);if(redirected!==undefined)return redirected;
       const cur = syncStateRef.current;
       const tOpp = tSide === "p1" ? (p1Override || cur.p1) : (p2Override || cur.p2);
       const baseVal = Math.floor(amt);
@@ -396,8 +424,8 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
       } as any);
 
       runDamageHooks(shared, tSide, damageComp);
-      applyStatusDamageModifiers(damageComp, syncStateRef.current[side], syncStateRef.current[tSide]);
-      applyHeldDamageModifiers(damageComp,syncStateRef.current,side,tSide,syncStateRef.current[side],syncStateRef.current[tSide]);
+      applyStatusDamageModifiers(damageComp, sourceElf(), syncStateRef.current[tSide]);
+      applyHeldDamageModifiers(damageComp,syncStateRef.current,side,tSide,sourceElf(),syncStateRef.current[tSide]);
 
       const actorSide = side;
       applyActiveGateTimersToDamage(actorSide, tSide, damageComp, pushEffect, syncStateRef, { side, moveIndex });
@@ -429,6 +457,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
       const c = syncStateRef.current;
       const target = tSide === 'p1' ? c.p1 : c.p2;
       const baseVal = Math.floor(target.maxHp * p);
+      const redirected=transfer(tSide,baseVal,'percent',undefined,{percentBasis:{base:target.maxHp,ratio:p}});if(redirected!==undefined)return redirected;
       if (activeConstraints(c[`${tSide}Timers`], target).some(p => p.fixedPercentAsTrue)) return buildDamageAPIs(shared).applyTrueDamage(tSide, baseVal);
 
       const damageComp: DamageComputation = createDamageComp({
@@ -437,12 +466,14 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
         decreasePercent: 0,
         multiplier: 1.0,
         damageCategory: "percent",
+        percentBase:target.maxHp,
+        percentRatio:p,
         isIncoming: true
       } as any);
 
       runDamageHooks(shared, tSide, damageComp);
-      applyStatusDamageModifiers(damageComp, syncStateRef.current[side], syncStateRef.current[tSide]);
-      applyHeldDamageModifiers(damageComp,syncStateRef.current,side,tSide,syncStateRef.current[side],syncStateRef.current[tSide]);
+      applyStatusDamageModifiers(damageComp, sourceElf(), syncStateRef.current[tSide]);
+      applyHeldDamageModifiers(damageComp,syncStateRef.current,side,tSide,sourceElf(),syncStateRef.current[tSide]);
 
       // Scan actor's marks for nonTrueDamageDealtMultiplier
       const actorSide = side;
@@ -505,7 +536,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
 
       finalizeDamageReductions(damageComp, syncStateRef.current, tSide, syncStateRef.current[tSide]);
       const stage1 = damageComp.base * (1 + damageComp.increasePercent) * Math.max(0, 1 - damageComp.decreasePercent);
-      const stage2 = Math.max(0, stage1 * damageComp.multiplier - (damageComp.flatReduction || 0));
+      const stage2 = Math.max(0, scaleDamageByPowerOfTwo(stage1 * damageComp.multiplier,damageComp.binaryExponent) - (damageComp.flatReduction || 0));
       const stage3 = limitIncomingDamage(damageComp,stage2);
       const finalDamage = resolveDamageBlocking(damageComp,Math.min(damageComp.outgoingLimit ?? Infinity, floorDamage(damageComp.floor !== undefined ? Math.max(stage3, damageComp.floor) : Math.max(0, stage3))));
 
@@ -514,6 +545,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
       return finalDamage;
     },
     applyFixedDamage: (tSide, amt, label, opts) => {
+      const redirected=transfer(tSide,amt,'fixed',label,opts);if(redirected!==undefined)return redirected;
       const c = syncStateRef.current;
       const target = tSide === 'p1' ? c.p1 : c.p2;
       if (activeConstraints(c[`${tSide}Timers`], target).some(p => p.fixedPercentAsTrue)) return buildDamageAPIs(shared).applyTrueDamage(tSide, amt, label);
@@ -530,8 +562,8 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
       } as any);
 
       runDamageHooks(shared, tSide, damageComp);
-      applyStatusDamageModifiers(damageComp, syncStateRef.current[side], syncStateRef.current[tSide]);
-      applyHeldDamageModifiers(damageComp,syncStateRef.current,side,tSide,syncStateRef.current[side],syncStateRef.current[tSide]);
+      applyStatusDamageModifiers(damageComp, sourceElf(), syncStateRef.current[tSide]);
+      applyHeldDamageModifiers(damageComp,syncStateRef.current,side,tSide,sourceElf(),syncStateRef.current[tSide]);
 
       // Scan actor's marks for nonTrueDamageDealtMultiplier
       const actorSide = side;
@@ -594,7 +626,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
 
       finalizeDamageReductions(damageComp, syncStateRef.current, tSide, syncStateRef.current[tSide]);
       const stage1 = damageComp.base * (1 + damageComp.increasePercent) * Math.max(0, 1 - damageComp.decreasePercent);
-      const stage2 = Math.max(0, stage1 * damageComp.multiplier - (damageComp.flatReduction || 0));
+      const stage2 = Math.max(0, scaleDamageByPowerOfTwo(stage1 * damageComp.multiplier,damageComp.binaryExponent) - (damageComp.flatReduction || 0));
       const stage3 = limitIncomingDamage(damageComp,stage2);
       const finalDamage = resolveDamageBlocking(damageComp,Math.min(damageComp.outgoingLimit ?? Infinity, floorDamage(damageComp.floor !== undefined ? Math.max(stage3, damageComp.floor) : Math.max(0, stage3))));
 
@@ -620,6 +652,13 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
   
   return {
     applyStatusWithImmunityCheck: (tSide, s, d, _ignoreDeluImmune, targetBattleId,statusOrigin) => {
+      if(_statusInflictHookDepth===0){
+        const sourceCtx=getBattleEventContext(side,true,moveIndex,self);
+        const request={status:s,duration:d,targetSide:tSide,targetBattleId,transformed:false};
+        _statusInflictHookDepth++;
+        try{SoulMarkRegistry[self.name]?.(sourceCtx,EffectTiming.BEFORE_STATUS_INFLICT,request);}finally{_statusInflictHookDepth--;}
+        s=request.status;d=request.duration;tSide=request.targetSide;targetBattleId=request.targetBattleId;
+      }
       // 在免疫、反彈、分類及入庫之前統一歷史代號；不能把 poisoned 等當未知異常。
       s = canonicalStatusName(s);
       // 反彈／轉嫁類效果互相觸發時的遞迴保護（雙方都有「反彈異常」會無限互彈直到堆疊溢位）
@@ -636,7 +675,7 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
         syncStateRef.current = writeScopedRegistry(c0, side, self, { statusAttachTurn: c0.turnNumber });
       }
       _statusApplyDepth++;
-      try { return ((): { success: boolean; immune: boolean; status?: string } => {
+      try { const result=((): { success: boolean; immune: boolean; status?: string } => {
       const c = syncStateRef.current;
       const target = targetBattleId?c[`${tSide}Team`].find(e=>(e.battleId||e.id)===targetBattleId):recipient(c,tSide);
       if(!target)return {success:false,immune:false};
@@ -646,6 +685,9 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
       const sovereignOf = (name: string) => (readScopedRegistry(c, tSide, target, 'blkStatusImmunityBypass') || []).some((n: string) => canonicalStatusName(n) === name);
       let sovereignStatus = sovereignOf(s);
       const source=recipient(c,side);
+      const sourceGemContext=getBattleEventContext(side,true,shared.moveIndex||0,source);
+      const statusResistanceReduction=sourceGemContext.getPlayerState('inscriptionGemStatusBypass');
+      if(statusResistanceReduction)sourceGemContext.setPlayerState('inscriptionGemStatusBypass',undefined);
       const blockedThisAction = statusOrigin?.kind === 'skill' && statusOrigin.skillCategory === '屬性' &&
         shared.actionId !== undefined && c.phase === 'resolving' && readScopedRegistry(c, side, source, 'utilityStatusBlockedAction') === shared.actionId;
       const applicationBlocked = blockedThisAction || blocksStatusInfliction(scopedTimers(c,side,source),source,side,statusOrigin);
@@ -664,6 +706,10 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
       const statusData: { [key:string]:any; status:string; duration:number; prevented:boolean; prevent?:boolean; immunized?:boolean; targetSide:'p1'|'p2'; sourceSide:'p1'|'p2' } = {status:s,duration:d,prevented:false,targetSide:tSide,sourceSide:side,targetBattleId:targetId,sourceMoveIndex:shared.moveIndex,teamObserverPhase:'beforeImmunity',applicationBlocked};
       notifyTeamKitObservers(targetContext(),EffectTiming.BEFORE_STATUS_APPLY,statusData);
       delete statusData.teamObserverPhase;
+      { // 場地環境：免疫判定前把異常換成環境強化版本（只在環境場地）。
+        const before=statusData.status,reason=shiftEnvironmentStatus(c.fieldEnvironment,statusData);
+        if(reason)pushEffect({type:'log',side:tSide,data:{text:`🌋 【${reason}】：【${target.name}】的【${before}】改為【${statusData.status}】${statusData.duration} 回合！`,type:'status'}});
+      }
       if (applicationBlocked) {
         pushEffect({type:'log',side,data:{text:`🚫 【異常附加受限】：【${source.name}】本次無法附加【${s}】！`,type:'info'}});
         return {success:false,immune:false};
@@ -712,6 +758,10 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
       }
 
       // 通用異常免疫／反彈（immuneStatusTurns 過去只有寫入、從未被讀取，導致各精靈的「免疫異常」效果全部無效）
+      // 2026-12-11：次數型資料提前定義，供「反彈優先於回合型免疫」判定使用。
+      const filterCtx = targetContext();
+      const reflectCount = filterCtx.getPlayerState('blkReflectStatusCount') || 0;
+      const countTimers = targetTimers.filter(t => t.remaining > 0 && !t.pendingActivation && t.payload?.statusImmunityCount);
       if (tSide !== side && !sovereignStatus) {
         const targetRegState = {reflectStatusTurns:readScopedRegistry(c,tSide,target,'reflectStatusTurns'),immuneStatusTurns:readScopedRegistry(c,tSide,target,'immuneStatusTurns')};
         const protectionTimers = targetTimers.filter(t => t.remaining > 0 && !t.pendingActivation &&
@@ -735,6 +785,21 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
           if(reflectedSuccess)targetContext().emitElfEvent?.(tSide,target,EffectTiming.STATUS_REFLECTED,{status:s,sourceSide:tSide,targetSide:side,targetBattleId:self.battleId||self.id});
           return { success: false, immune: true };
         }
+        // 2026-12-11 使用者裁定：技能「次數型反彈」優先於魂印「回合型永久免疫」；
+        // 反彈次數耗盡後才由魂印免疫保底。此段只處理 reflect 次數，純 immune 仍走下方原有順序。
+        const _countReflectTimer = countTimers.find(t => t.payload!.statusImmunityCount.reflect && acceptsStatus(t));
+        if (!sovereignStatus && tSide !== side && !_reflectingStatus && _reflectHookDepth === 0 &&
+            (_countReflectTimer || (filterCtx.getPlayerState('blkReflectStatusCount') || 0) > 0)) {
+          if (_countReflectTimer) filterCtx.consumeTimer?.(tSide, _countReflectTimer.id);
+          else filterCtx.setPlayerState('blkReflectStatusCount', (filterCtx.getPlayerState('blkReflectStatusCount') || 0) - 1);
+          pushEffect({ type: 'log', side: tSide, data: { text: `🔁 【反彈異常】：【${target.name}】將【${s}】反彈給對手！`, type: "effect" } });
+          _reflectingStatus = true; _reflectHookDepth++;
+          let reflectedSuccess = false;
+          try { reflectedSuccess = filterCtx.applyStatusWithImmunityCheck(side, s, d, undefined, self.battleId || self.id)?.success === true; }
+          finally { _reflectingStatus = false; _reflectHookDepth--; }
+          if (reflectedSuccess) filterCtx.emitElfEvent?.(tSide, target, EffectTiming.STATUS_REFLECTED, { status: s, sourceSide: tSide, targetSide: side, targetBattleId: self.battleId || self.id });
+          return { success: false, immune: true };
+        }
         const immunityTimer = protectionTimers.find(t => (t.payload?.immuneStatus || t.payload?.reflectStatus) && acceptsStatus(t));
         if (blkGuard || (targetRegState.immuneStatusTurns || 0) > 0 || (targetRegState.reflectStatusTurns || 0) > 0 || immunityTimer) {
           if (immunityTimer?.kind === 'use_counter') targetContext().consumeTimer?.(tSide, immunityTimer.id);
@@ -749,11 +814,8 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
         return { success: false, immune: true };
       }
 
-      const filterCtx = targetContext();
-      const reflectCount = filterCtx.getPlayerState('blkReflectStatusCount') || 0;
       // 2026-10-28 觸發順序：單人（不可傳承）先消耗，己方全隊（可傳承）最後消耗。
       // 反彈型（reflect）仍優先於純免疫，避免反彈被純免疫吃掉。
-      const countTimers = targetTimers.filter(t => t.remaining > 0 && !t.pendingActivation && t.payload?.statusImmunityCount);
       const scopeRank = (t: any) => (t.scope === 'team' ? 1 : 0);   // 0＝單人（先），1＝全隊（後）
       const reflectRank = (t: any) => (t.payload!.statusImmunityCount.reflect ? 0 : 1);
       const countTimer = countTimers.slice().sort((a: any, b: any) =>
@@ -839,6 +901,7 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
         }
       }
 
+      if(statusResistanceReduction)filterCtx.statusResistanceReduction=statusResistanceReduction;
       const filtered = sovereignStatus ? { handled: false } : TraitsEngine.filterStatusInflict(filterCtx, tSide, s, d);
       if (filtered.handled) {
         if ("resistanceTriggered" in filtered && filtered.resistanceTriggered) notifyImmunized("resistance");
@@ -910,7 +973,12 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
       }
 
       return { success: true, immune: false, status: s };
-      })(); } finally { _statusApplyDepth--; }
+      })();
+      const latestSource=syncStateRef.current[`${side}Team`].find(e=>(e.battleId||e.id)===(self.battleId||self.id))||self;
+      SoulMarkRegistry[latestSource.name]?.(getBattleEventContext(side,true,moveIndex,latestSource),EffectTiming.AFTER_STATUS_INFLICT,
+        {...result,status:result.status||s,duration:d,targetSide:tSide,targetBattleId,sourceSide:side});
+      return result;
+      } finally { _statusApplyDepth--; }
     },
     getStatuses: (e) => getStatuses(e),
     clearTurnEffectsOf: (s,elf,polarity) => {
@@ -927,6 +995,11 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
         pushEffect({ type: 'log', side: s, data: { text: `🛡️ 【${protectedElf?.name}】的回合類效果無法被消除！`, type: 'effect' } });
         return false;
       }
+      // 「回合類效果無法被對手消除」：只擋對手發動的消除，自身或己方效果仍可消除（turnEffectsUnclearableByOppTurns）。
+      if (s !== side && (readScopedRegistry(c,s,protectedElf,'turnEffectsUnclearableByOppTurns') || 0) > 0 && hasTurnEffect(ownTimers)) {
+        pushEffect({ type: 'log', side: s, data: { text: `🛡️ 【${protectedElf?.name}】的回合類效果無法被對手消除！`, type: 'effect' } });
+        return false;
+      }
       const concealed = s !== side ? new Set<string>(readScopedRegistry(c,s,protectedElf,'concealedTurnEffectIds') || []) : undefined;
       const result=clearScopedTurnEffects(c,s,protectedElf,polarity,concealed),removed=result.removed,cleared=removed.length;
       const zeroKeys: Record<string, any> = {};
@@ -941,11 +1014,11 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
       }
       return cleared > 0;
     },
-    hasTurnEffectOn: (s) => {
+    hasTurnEffectOn: (s, polarity) => {
       const c = syncStateRef.current;
       const owner = recipient(c,s);
       const hidden = s !== side ? readScopedRegistry(c,s,owner,'concealedTurnEffectIds') || [] : [];
-      return hasTurnEffect(scopedTimers(c,s,owner).filter(timer => !hidden.includes(timer.id)));
+      return hasTurnEffect(scopedTimers(c,s,owner).filter(timer => !hidden.includes(timer.id) && matchesTurnEffectFilter(timer, polarity)));
     },
     applyStatChange: (tSide, changes, ppChanges) => {
       const interception = { changes: { ...changes }, prevented: false, sourceSide: side };
@@ -1257,7 +1330,7 @@ export function buildStateAPIs(shared: SharedContextDeps): StateAPIs {
       const targetIndex = foundIndex;
       const target = team[targetIndex] || c[tSide];
       elfUpdates=guardHeldMaximumHp(c,tSide,target,elfUpdates);
-      elfUpdates = normalizePpPatch(trackIllusionStatWrite(target, portableShieldPatch(target,elfUpdates)));
+      elfUpdates = normalizePpPatch(trackIllusionStatWrite(target, portableShieldPatch(target,elfUpdates)),target);
       if(elfUpdates.shield!==undefined)elfUpdates={...elfUpdates,shield:retainShield(target,elfUpdates.shield)};
       if((target as any).maximumHealthLock){
         const locked={...target,...elfUpdates,maximumHealthLock:(target as any).maximumHealthLock,calculatedStats:{...target.calculatedStats,...elfUpdates.calculatedStats}};
@@ -1317,7 +1390,7 @@ export function buildStateAPIs(shared: SharedContextDeps): StateAPIs {
       const c = syncStateRef.current;
       const patchTarget = c[`${tSide}Team`].find(e => (e.battleId || e.id) === battleId || e.id === battleId);
       if(patchTarget)patch=guardHeldMaximumHp(c,tSide,patchTarget,patch);
-      if (patchTarget) patch = normalizePpPatch(trackIllusionStatWrite(patchTarget, portableShieldPatch(patchTarget,patch)));
+      if (patchTarget) patch = normalizePpPatch(trackIllusionStatWrite(patchTarget, portableShieldPatch(patchTarget,patch)),patchTarget);
       if(patchTarget&&patch.shield!==undefined)patch={...patch,shield:retainShield(patchTarget,patch.shield)};
       if((patchTarget as any)?.maximumHealthLock){
         const locked={...patchTarget,...patch,maximumHealthLock:(patchTarget as any).maximumHealthLock,calculatedStats:{...patchTarget?.calculatedStats,...patch.calculatedStats}};
@@ -1499,6 +1572,11 @@ export function attachLiveElfAccessors(ctx: BattleEventContext, syncStateRef: Mu
   define("p2Timers", () => syncStateRef.current.p2Timers || []);
   // 持有者自己的計時器（在場讀活動清單、場下讀其銀行），供致死抵抗等需要「場下仍生效」的讀取端使用。
   define("ownTimers", () => () => { const live = (ctx as any).self || selfSnapshot; return scopedTimers(syncStateRef.current, side, live); });
+  // 重複結算的「是否還有變化」判定（battle/repeatSettlement）：該方全隊體力／護盾／異常、計時器、印記與個體狀態。
+  define("sideSignature", () => (s: 'p1' | 'p2') => { const c: any = syncStateRef.current; return JSON.stringify([
+    (c[`${s}Team`] || []).map((e: any) => [e.battleId || e.id, e.currentHp, e.maxHp, e.shield || 0, e.barrier || 0, e.battleStatuses || {}]),
+    (c[`${s}Timers`] || []).map((t: any) => [t.id, t.remaining]), (c[`${s}Marks`] || []).map((m: any) => [m.id, m.ownerBattleId, m.count]),
+    c[`${s}RegistryState`] || {}, c[`${s}ElfState`] || {}]); });
   define("p1FullTeam", () => syncStateRef.current.p1Team);
   define("p2FullTeam", () => syncStateRef.current.p2Team);
   return ctx;

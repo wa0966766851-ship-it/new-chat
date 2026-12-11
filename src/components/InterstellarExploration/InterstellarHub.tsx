@@ -17,12 +17,25 @@ import { encodeRunCode, parseSeedInput } from "../../modes/interstellar/v2/seed"
 import { clampN, nEffects, startLivesFor } from "../../modes/interstellar/v2/levels";
 import { perkOf } from "../../modes/interstellar/v2/suitPerks";
 
+// 舊版星際探索（v1：燃料／賽爾豆／六層地圖）獨立 lazy chunk，不進首頁；只在首頁下半部「遠航航道」提供入口。
+const LegacyInterstellarHub = React.lazy(() => import("./legacy/LegacyInterstellarHub"));
+import { classicCollectibles,CLASSIC_STATUS_LABEL } from "../../modes/interstellar/legacy/classicCollectibles";
+import { loadLegacyMeta,hasLegacyBattleReturn } from "../../modes/interstellar/legacy/meta";
+import {usePageBack} from '../../shell/pageBack';
+import VoyageEntrance from './legacy/VoyageEntrance';
+import './expeditionDirectory.css';
+import './legacy/voyageUi.css';
+import ExpeditionDirectory from './ExpeditionDirectory';
+
+// 遠航航道藏品：與星蝕迴廊故事觀無關的經典藏品，只在舊版玩法生效（2026-12-04）。
+const CLASSIC_COLLECTIBLES = classicCollectibles();
+
 interface InterstellarHubProps {
   allElves: Elf[];
   onBack: () => void;
   onStartBattle: (p1: Elf[], p2: Elf[], mode: any, options?: any) => void;
 }
-type Menu = "title" | "gear" | "setup" | "in_run" | "codex";
+type Menu = "title" | "gear" | "setup" | "in_run" | "codex" | "legacy-collectibles";
 interface Meta { exp: number; level: number; bestAct: number; wins: number; runs: number }
 
 function readMeta(): Meta {
@@ -62,6 +75,7 @@ class RunRecoveryBoundary extends React.Component<RecoveryProps, { error: Error 
 export default function InterstellarHub({ allElves, onBack, onStartBattle }: InterstellarHubProps) {
   const shellBack = useShellBack();
   const rootRef = useEclRootRef();
+  const [showLegacy, setShowLegacy] = React.useState(()=>hasLegacyBattleReturn(localStorage));
   const [active, setActive] = React.useState(() => E.loadRunV2(localStorage));
   // 從戰鬥返回（有待結算或剛結算）直接進入回廊
   const [menu, setMenu] = React.useState<Menu>(() => {
@@ -69,6 +83,9 @@ export default function InterstellarHub({ allElves, onBack, onStartBattle }: Int
     return active && (active.pendingBattle || back) ? "in_run" : "title";
   });
   const [meta, setMeta] = React.useState<Meta>(readMeta);
+  // 遠航航道統計：只讀 v1 meta（寫入由舊版 Hub 自己負責），切換分頁時重新讀取。
+  const legacyMeta = React.useMemo(() => loadLegacyMeta(localStorage), [menu,showLegacy]);
+  usePageBack(()=>{setActive(E.loadRunV2(localStorage));setMenu(menu==='setup'?'gear':'title');},!showLegacy&&menu!=='title');
   const [equipType, setEquipType] = React.useState<"suit" | "title">("suit");
   const [equipId, setEquipId] = React.useState<string>(() => Object.keys(SUIT_CATALOG)[0] ?? "");
   const [pacts, setPacts] = React.useState<string[]>([]);
@@ -114,6 +131,13 @@ export default function InterstellarHub({ allElves, onBack, onStartBattle }: Int
     setMenu("title");
   };
 
+  // 舊版星際探索：完全獨立的玩法入口與存檔，不經過星蝕迴廊的 menu／meta。
+  if (showLegacy) {
+    return <React.Suspense fallback={<div className="ecl-root min-h-screen flex items-center justify-center" role="status">載入舊版星際探索…</div>}>
+      <LegacyInterstellarHub allElves={allElves} onBack={() => setShowLegacy(false)} onStartBattle={onStartBattle} />
+    </React.Suspense>;
+  }
+
   if (menu === "in_run") {
     return (
       <RunRecoveryBoundary
@@ -131,21 +155,23 @@ export default function InterstellarHub({ allElves, onBack, onStartBattle }: Int
       <div className="ecl-sky" />
       <div className="ecl-stars" />
       <div className="ecl-grain" />
-      <img src="/eclipse/bg_throne.webp" alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover opacity-40 -z-[1] pointer-events-none" />
+      {menu!=='title'&&<img src="/eclipse/bg_throne.webp" alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover opacity-40 -z-[1] pointer-events-none" />}
 
-      <div className="relative z-10 mx-auto px-6 pt-16 ecl-md:pt-8 pb-24 ecl-md:pb-10 max-w-[1680px] ecl-md:pr-24">
-        {!(shellBack && menu === "title") && <button className="ecl-btn ecl-btn-ghost text-xs px-4 py-2" onClick={() => menu === "title" ? onBack() : menu === "setup" ? setMenu("gear") : setMenu("title")}>{menu === "title" ? "返回首頁" : "返回"}</button>}
+      <div className={menu==='title'?'expedition-directory-content':'relative z-10 mx-auto px-6 pt-16 ecl-md:pt-8 pb-24 ecl-md:pb-10 max-w-[1680px] ecl-md:pr-24'}>
+        {!(shellBack && menu === "title") && <button className={`ecl-btn ecl-btn-ghost text-xs px-4 py-2 ${menu==='title'?'expedition-directory-back':''}`} onClick={() => menu === "title" ? onBack() : menu === "setup" ? setMenu("gear") : setMenu("title")}>{menu === "title" ? "返回首頁" : "返回"}</button>}
 
         <AnimatePresence mode="wait">
           {menu === "title" && (
+            <motion.div key="expedition-themes">
+            <ExpeditionDirectory entries={[{id:'eclipse',title:'星蝕迴廊',art:'upper',content:(
             <motion.section key="title" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-10 grid ecl-md:grid-cols-[1fr_auto] gap-10 items-center">
               <div>
                 <div className="ecl-roman text-xs ecl-muted">Interstellar Expedition</div>
                 <h1 className="ecl-title text-5xl ecl-md:text-7xl ecl-gilt mt-2 leading-tight">星蝕回廊</h1>
                 <Ornament className="my-5" />
                 <p className="max-w-xl leading-8 text-[15px]">
-                  某一天，太陽開始被什麼東西一口一口地吃掉。航道扭曲成一條回廊，六個章節，六張王座。
-                  帶上三盞燈，走到太陽背面——每一步都會讓黑暗更近一點。
+                  賽爾號的勘測隊在邊境發現一條不該存在的航道：太陽正在被啃掉，被吃掉的部分留下六段回廊、六座王座。
+                  帶三盞燈進去，把觀測資料帶回太陽背面——燈燒得越久，能照到的範圍越大，黑暗也跟得越近。
                 </p>
                 <div className="flex flex-wrap gap-4 mt-8">
                   {active ? (
@@ -157,12 +183,13 @@ export default function InterstellarHub({ allElves, onBack, onStartBattle }: Int
                   <button className="ecl-btn ecl-btn-ghost" onClick={() => setMenu("codex")}>圖錄</button>
                 </div>
                 {confirmAbandon && (
-                  <div className="mt-5 ecl-frame ecl-frame-blood p-4 max-w-md">
+                  <div className="mt-5 ecl-frame ecl-frame-blood p-4 max-w-md" role="alertdialog" aria-label="放棄旅程確認">
                     <div className="font-black mb-1">放棄這段旅程？</div>
                     <div className="text-sm ecl-muted mb-3">隊伍、遺物與進度都會消失，不會獲得經驗。</div>
                     <div className="flex gap-3">
+                      {/* 取消紐先聚焦，避免誤按「熄滅」把存檔清掉。 */}
+                      <button autoFocus className="ecl-btn ecl-btn-ghost text-sm" onClick={() => setConfirmAbandon(false)}>再想想</button>
                       <button className="ecl-btn ecl-btn-blood text-sm" onClick={() => { localStorage.removeItem(E.RUN_KEY_V2); E.pruneRunBackups(localStorage); setActive(null); setConfirmAbandon(false); }}>熄滅</button>
-                      <button className="ecl-btn ecl-btn-ghost text-sm" onClick={() => setConfirmAbandon(false)}>再想想</button>
                     </div>
                   </div>
                 )}
@@ -184,6 +211,8 @@ export default function InterstellarHub({ allElves, onBack, onStartBattle }: Int
                 </div>
               </div>
             </motion.section>
+            )},{id:'voyage',title:'遠航航道',art:'lower',content:<VoyageEntrance meta={legacyMeta} collectibles={CLASSIC_COLLECTIBLES.length} onStart={()=>setShowLegacy(true)} onCollectibles={()=>setMenu("legacy-collectibles")}/>}]} />
+            </motion.div>
           )}
 
           {menu === "gear" && (
@@ -205,7 +234,7 @@ export default function InterstellarHub({ allElves, onBack, onStartBattle }: Int
                 </div>
                 <div className="ecl-frame p-6 text-sm leading-7" title="最深抵達第 3 章後星晶 +1；曾迎接黎明再 +1；N 等級另計。招募令只來自套裝特權">
                   {(() => { const perk = lv.perksOff ? null : perkOf(equipType, equipId); return (
-                    <div>初始：<span title={E.LIFE_RULE}>生命 <b className="ecl-gilt">{startLivesFor(nLevel) + (perk?.lives ?? 0)}{perk?.tempLifePerAct ? `＋臨時 ${perk.tempLifePerAct}` : ""}</b>・</span>賽爾豆 <b className="ecl-gilt">{Math.max(0, 120 + lv.startBeans + (perk?.beans ?? 0))}</b>・星晶 <b className="ecl-gilt">{Math.max(0, startingShards + lv.startShards)}</b>・招募令 <b className="ecl-gilt">{(perk?.anyTokens ?? 0) + (perk?.typeToken ? 1 : 0) + (perk?.dualToken ? 1 : 0) + (perk?.repeatTokens ?? 0)}</b>・藥劑 <b className="ecl-gilt">{Math.max(0, 3 - (pacts.includes("no_potions") ? 2 : 0) + lv.startPotions + (perk?.potions ?? 0))}</b></div>
+                    <div>初始：<span title={E.LIFE_RULE}>生命 <b className="ecl-gilt">{startLivesFor(nLevel) + (perk?.lives ?? 0)}{perk?.tempLifePerAct ? `＋臨時 ${perk.tempLifePerAct}` : ""}</b>・</span>賽爾豆 <b className="ecl-gilt">{Math.max(0, 120 + lv.startBeans + (perk?.beans ?? 0))}</b>・星晶 <b className="ecl-gilt">{Math.max(0, startingShards + lv.startShards + (perk?.shards??0))}</b>・招募令 <b className="ecl-gilt">{(perk?.anyTokens ?? 0) + (perk?.typeToken ? 1 : 0) + (perk?.dualToken ? 1 : 0) + (perk?.repeatTokens ?? 0)}</b>・藥劑 <b className="ecl-gilt">{Math.max(0, 3 - (pacts.includes("no_potions") ? 2 : 0) + lv.startPotions + (perk?.potions ?? 0))}</b></div>
                   ); })()}
                 </div>
                 </div>
@@ -247,6 +276,28 @@ export default function InterstellarHub({ allElves, onBack, onStartBattle }: Int
                 ))}
               </div>
               <CodexRelics />
+            </motion.section>
+          )}
+
+          {/* 遠航藏品：與「圖錄」同構的獨立分頁，從主頁移出，不破壞首頁視覺。 */}
+          {menu === "legacy-collectibles" && (
+            <motion.section key="legacy-collectibles" data-battle-theme="default" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-8 space-y-8 font-sans text-slate-200">
+              <div>
+                <h2 className="bt-title text-4xl">遠航藏品</h2>
+                <Ornament className="my-4" color="var(--bt-accent)" />
+                <p className="bt-muted text-sm">共 {CLASSIC_COLLECTIBLES.length} 件；依遠航目前的實際效果標示。其他玩法的對照藏品會標為「未接入遠航」。</p>
+              </div>
+              <div className="grid ecl-sm:grid-cols-2 ecl-lg:grid-cols-3 ecl-xl:grid-cols-4 gap-2" data-testid="classic-collectibles">
+                {CLASSIC_COLLECTIBLES.map(item => <div key={item.key} data-classic-collectible={item.key}
+                  className="bt-sub px-3 py-2 flex items-center gap-2" title={item.description}>
+                  <span className="bt-accent font-black">{item.name.slice(0, 1)}</span>
+                  <div className="min-w-0">
+                    <div className="font-black text-sm truncate">{item.name}</div>
+                    <div className="text-[11px] bt-muted leading-snug">{item.description}</div>
+                  </div>
+                  <span className={`ml-auto shrink-0 text-[9px] ${item.effective ? 'bt-accent' : 'bt-muted'}`}>{CLASSIC_STATUS_LABEL[item.status]}</span>
+                </div>)}
+              </div>
             </motion.section>
           )}
         </AnimatePresence>

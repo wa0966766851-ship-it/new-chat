@@ -1,0 +1,75 @@
+/* 遠航航道（經典星際探索 v1）：復古航海風（深海藍黑、黃銅、海圖青、羊皮紙）。
+ * 與星蝕迴廊的 ecl- 黑漆鎏金、主頁的 ios- 科技風各自獨立；按鈕「行為」沿用 ecl-btn，只換配色。
+ * 所有 class 以 vy- 開頭，避免與全域／ecl 主題覆寫衝突。 */
+@layer components {
+.vy-root {
+  --vy-ink: #08121c;
+  --vy-ink-2: #0e2030;
+  --vy-parchment: #ece0c4;
+  --vy-parchment-dim: #b9ad92;
+  --vy-brass: #d9a441;
+  --vy-brass-hi: #f5d98a;
+  --vy-brass-lo: #7a5418;
+  --vy-chart: #5cc8bd;
+  --vy-serif: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+  --vy-roman: "Cinzel", "Trajan Pro", "Noto Serif TC", serif;
+  color: var(--vy-parchment);
+  background:
+    radial-gradient(80% 60% at 20% 10%, rgba(92,200,189,.10), transparent 70%),
+    radial-gradient(70% 60% at 85% 80%, rgba(217,164,65,.10), transparent 70%),
+    linear-gradient(180deg, var(--vy-ink-2), var(--vy-ink));
+  font-family: var(--vy-serif);
+}
+
+/* 標題字 */
+.vy-title { font-family: var(--vy-serif); font-weight: 900; letter-spacing: .1em; }
+.vy-roman { font-family: var(--vy-roman); letter-spacing: .2em; text-transform: uppercase; }
+.vy-gilt {
+  background: linear-gradient(180deg, var(--vy-brass-hi) 0%, var(--vy-brass) 48%, var(--vy-brass-lo) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0,0,0,.6));
+}
+.vy-muted { color: var(--vy-parchment-dim); }
+.vy-chart { color: var(--vy-chart); }
+/* 首頁下半部-inline 容器：只提供字色，不包背景，避免與上方 ecl 版面衝突。 */
+.vy-root-inline { color: var(--vy-parchment); }
+
+/* 遠航進度條（對應 ecl-hp） */
+.vy-hp { height: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
+.vy-hp > i { display: block; height: 100%; background: linear-gradient(90deg, #7a5418, #f5d98a); box-shadow: 0 0 6px rgba(245,217,138,.5); }
+
+/* 羊皮紙框：雙線＋四角黃銅羅盤點（不透明底遮住背景插圖） */
+:where(.vy-frame) { position: relative; }
+.vy-frame {
+  background: linear-gradient(180deg, rgba(14,32,48,.96), rgba(8,18,28,.98));
+  border: 1px solid rgba(217,164,65,.55);
+  box-shadow: inset 0 0 0 3px rgba(8,18,28,.95), inset 0 0 0 4px rgba(217,164,65,.22), 0 16px 44px rgba(0,0,0,.6);
+}
+.vy-frame::before, .vy-frame::after {
+  content: ""; position: absolute; width: 8px; height: 8px; background: var(--vy-brass); transform: rotate(45deg);
+  box-shadow: 0 0 8px rgba(245,217,138,.5);
+}
+.vy-frame::before { top: -4px; left: calc(50% - 4px); }
+.vy-frame::after { bottom: -4px; left: calc(50% - 4px); }
+
+.vy-rule { height: 1px; background: linear-gradient(90deg, transparent, var(--vy-brass) 20%, var(--vy-brass) 80%, transparent); opacity: .5; }
+
+/* 按鈕：行為與 ecl-btn 一致（ hover/active/disabled transition），配色為黃銅航海。 */
+.vy-btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  padding: .7rem 1.4rem; font-family: var(--vy-serif); font-weight: 900; letter-spacing: .18em;
+  color: var(--vy-brass-hi); background: linear-gradient(180deg, #163043, #07131e);
+  border: 1px solid rgba(217,164,65,.7); clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+  transition: filter .2s, transform .15s, color .2s;
+}
+.vy-btn:hover:not(:disabled) { filter: brightness(1.35); color: #fff6d8; }
+.vy-btn:active:not(:disabled) { transform: translateY(1px); }
+.vy-btn:disabled { opacity: .35; cursor: not-allowed; }
+.vy-btn-ghost { background: transparent; border-color: rgba(185,173,146,.35); color: var(--vy-parchment-dim); }
+
+/* 藏品輕框（27 個卡片用，避免完整 vy-frame 裝飾過度） */
+.vy-slot {
+  border: 1px solid rgba(217,164,65,.35);
+  background: rgba(8,18,28,.9);
+}
+}

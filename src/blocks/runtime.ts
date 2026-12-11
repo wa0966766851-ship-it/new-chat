@@ -1,3 +1,7 @@
+import { reportFatalResult } from '../battle/fatalHold';
+import { pickByRelation } from '../effects/rosterRelation';
+import {sideFieldOperations} from './ops/sideField';
+import {monikaMechanismOperations} from './ops/monikaMechanismOps';
 import {instantKillChance} from '../battle/instantKillChance';
 ﻿import {ownerLinkOperations,ownerLinkCondition} from './ops/ownerLinks';
 import {extraElfLifecycleOperations,extraElfLifecycleCondition} from './ops/extraElfLifecycle';
@@ -7,6 +11,7 @@ import {supportOperations,consumedHealthAmount} from '../effects/mechSupportLife
 import {portableSkillCapabilities} from '../battle/portableSkillMarks';
 import { addDamageReduction, multiplyDamageReduction } from '../battle/damageReduction';
 import {stageOperationBlocked} from '../effects/stageProtection';
+import { hasStoneThrowerMythic } from '../data/skillStones';
 import {hasAllStageDirection} from '../effects/stageQueries';
 import {grantAttackTypeView} from '../effects/attackTypeView';
 import {grantCountedStatusImmunity} from '../battle/statusImmunityCount';
@@ -28,6 +33,8 @@ import {armConditionalRebirth} from '../effects/conditionalRebirth';
 import {setIncomingPanelAttack} from '../battle/panelAttack';
 import {floorStagesAtOpponent,loseBodyMaximumAndResource} from '../effects/bodyResourceOperations';
 import {grantTypeDamageFloor,applyTypeDamageFloor} from '../effects/typeDamageFloor';
+import {formulaDamageFloorOperations} from './ops/formulaDamageFloor';
+import {consecutivePowerOperations} from './ops/consecutivePower';
 import {checkedPercentDrain} from '../effects/checkedDrain';
 import {snapshotNextPowerForNonfullTeam} from '../effects/teamPowerSnapshot';
 import {readStageLevels,readStageKinds} from '../effects/stageQueries';
@@ -46,6 +53,7 @@ const matchCondText = (t?: string) => { const c = t ? matchCond(String(t).replac
 import { CUSTOM } from "./custom";
 import { getTypeMatchup, calculateEffectiveStat } from "../utils/statCalculator";
 import { statusChanceBlocked } from '../battle/statusChanceRules';
+import {takeGemStatusBoost} from '../training/gemStatusChance';
 import {recipientEffectChance} from '../battle/recipientEffectChance';
 import { settleDamageAbsorption } from '../battle/damageSemantics';
 import { StatusRegistry } from '../effects/statusRegistry';
@@ -74,11 +82,12 @@ import { applyStatusCollection,increasingStatusChance,statusDurationSum,applyOrE
 import { timerProgramIdentity } from './timerProgramIdentity';
 import { groupBOperations, groupBCounters } from './ops/groupB';
 import { itemUseOperations, itemUseCondition } from './ops/itemUse';
-import { powerStatOperations, powerStatEvalCond } from './ops/powerStat';
+import { powerStatOperations, powerStatEvalCond, statStepMultiplier } from './ops/powerStat';
 import { entranceStackOperations, entranceStackEvalCond } from './ops/entranceStack';
 import { stageDamageOperations, stageDamageEvalCond } from './ops/stageDamage';
 import { keldSoulOperations, keldSoulEvalCond } from './ops/keldSoul';
 import { linkedTeamOperations, linkedTeamEvalCond } from './ops/linkedTeam';
+import { stageShieldOperations, stageShieldEvalCond } from './ops/stageShieldRules';
 import { statusSovereigntyOperations } from './ops/statusSovereignty';
 import { priorityBonusOperations } from './ops/priorityBonus';
 import { fifthPpDiff, arenaDrainAmount } from './ops/arenaShared';
@@ -122,11 +131,12 @@ import { bossTraitOperations,bossTraitsOf } from './ops/bossTraits';
 import { encyclopediaTermOperations } from './ops/encyclopediaTerms';
 import { selectionRuleOperations, evalSelectionRuleCondition } from './ops/selectionRules';
 import { thunderGodOperations, thunderGodEvalCond } from './ops/thunderGod';
+import { battleQueryOperations, battleQueryEvalCond } from './ops/battleQueries';
 import { switchRestrictions } from '../battle/actionRestrictions';
 import { group5Operations } from './ops/group5';
 import {guaranteedRecipientActs} from './recipientConditionGate';
 import { resourceOppStageFloor } from '../battle/resourceQueryRules';
-import { viewsOppAsDown } from '../battle/stageViewRules';
+import { viewsOppAsDown, hidesDownFromOpponent } from '../battle/stageViewRules';
 
 type S = "p1" | "p2";
 export interface RunState {
@@ -200,6 +210,27 @@ function resetStages(ctx: BattleEventContext, side: S, pick: (v: number) => bool
   return changed && (!ctx.getFullTeam || Object.keys(stages).some(k=>Number(liveElf(ctx,side)?.statStages?.[k] || 0)!==Number(before[k] || 0)));
 }
 
+function isStatDownImmune(ctx: BattleEventContext, side: S, elf?: any): boolean {
+  const target = elf || liveElf(ctx, side);
+  if (!target) return false;
+  const ownerId = String(target.battleId || target.id || '');
+  const immuneStatDownTurns = Number(
+    ctx.contextForElf
+      ? ctx.contextForElf(side, target)?.getPlayerState('immuneStatDownTurns')
+      : (side === ctx.actor ? ctx.getPlayerState : ctx.getOpponentState)?.('immuneStatDownTurns')
+  ) || 0;
+  const timers = (side === 'p1' ? ctx.p1Timers : ctx.p2Timers) || [];
+  const immuneStatDownTimer = timers.some((t: any) =>
+    t.remaining > 0 && !t.pendingActivation &&
+    (t.scope === 'team' || !t.ownerBattleId || String(t.ownerBattleId) === ownerId) &&
+    t.payload?.immuneStatDown
+  );
+  const statusImmune = Object.keys(ctx.getStatuses?.(target) || {}).some(name =>
+    StatusRegistry[name]?.mechanics?.some(m => m.params?.immuneStatDebuff)
+  );
+  return immuneStatDownTurns > 0 || immuneStatDownTimer || hasStoneThrowerMythic(target) || statusImmune;
+}
+
 function cmp(a: number, op: string, b: number): boolean {
   if (/不高於|不大於/.test(op)) return a <= b;
   if (/不低於|不小於/.test(op)) return a >= b;
@@ -252,6 +283,8 @@ export function evalCond(ctx: BattleEventContext, c: Cond, st: RunState): boolea
         if (timers?.some(timer => timer.remaining > 0 && !timer.pendingActivation && timer.payload?.hideNegativeStages && (!timer.ownerBattleId || timer.ownerBattleId === idOf(opp)))) return !!p.neg;
       }
       const viewedDown = p.side === 'opp' && (resourceOppStageFloor(ctx.self, ctx.getMarks?.(ctx.actor) || []) > 0 || viewsOppAsDown(liveElf(ctx, ctx.actor)));
+      // 受方免疫「是否處於能力下降」的判定（潘朵拉）：對手的效果判定時視為不處於能力下降。
+      if (p.side === 'opp' && p.kind === 'down' && !viewedDown && hidesDownFromOpponent(liveElf(ctx, ctx.targetSide))) return !!p.neg;
       const r = viewedDown ? p.kind !== 'up' : hasStage(pick(p.side), p.kind === "up"); return p.neg ? !r : r; }
     case 'stage_value': {const value=pick(p.side)?.statStages?.[p.stat]??0;return Number.isFinite(value)&&cmp(value,p.op,p.amount);}
     case 'stage_all': {const r=hasAllStageDirection(pick(p.side),p.kind);return p.neg?!r:r;}
@@ -260,9 +293,17 @@ export function evalCond(ctx: BattleEventContext, c: Cond, st: RunState): boolea
     case 'alive':return !checkElfDead(pick(p.side));
     case "hp_cmp": { const a = pick(p.side), b = p.side === "self" ? opp : self; return cmp(a.currentHp, p.op, b.currentHp*(p.ratio??1)); }
     case "field_shield": return p.absent ? [self,opp].every(e => !(Number(e?.shield)>0)) : [self,opp].some(e => Number(e?.shield)>0); // absent＝雙方都沒有護盾（原本「任一方沒有」會在對手沒盾時誤判）
-    case "shield": { const e = pick(p.side); const r = ((e?.shield || 0) + (e?.barrier || 0)) > 0; return p.neg ? !r : r; }
+    case "shield": { const e = pick(p.side); const r = (p.kind === "shield" ? (e?.shield || 0) : p.kind === "barrier" ? (e?.barrier || 0) : ((e?.shield || 0) + (e?.barrier || 0))) > 0; return p.neg ? !r : r; }
     case "hp_full": { const e = pick(p.side); return !!e && e.currentHp >= e.maxHp; }
     case "no_skill_dmg": return ctx.getPlayerState(p.kind === "攻擊" ? "blkAttackDmgTakenRound" : "blkSkillDmgTakenRound") !== (ctx.roundNumber ?? 0);
+    case 'previous_round_event': {
+      const r=(ctx.roundNumber??0)-1;
+      if(r<1)return false;
+      if(p.event==='true_damage')return ctx.getPlayerState('teamReceivedTrueDamageRound')===r||ctx.getOpponentState('teamReceivedTrueDamageRound')===r;
+      return ctx.getPlayerState('receivedPpClearRound')===r;
+    }
+    case 'weak_to_type': { const multiplier=getTypeMatchup(p.type,opp.type); return multiplier>0&&multiplier<1; }
+    case 'received_attack_previous': { const round=ctx.roundNumber??0; return (round>1&&ctx.getPlayerState('receivedAttackDamageRound')===round-1)!==!!p.neg; }
     case 'no_skill_dealt_previous':return (p.side==='self'?ctx.getPlayerState:ctx.getOpponentState)('lastSkillDamageDealtRound')!==(ctx.roundNumber??0)-1;
     // 當回合未受到指定類（固定／百分比）傷害（殞星衝擊；recordBattleFacts 寫入）。
     case "no_damage_kind": return ctx.getPlayerState(p.kind === "百分比" ? "blkPercentDmgTakenRound" : "blkFixedDmgTakenRound") !== (ctx.roundNumber ?? 0);
@@ -303,7 +344,7 @@ export function evalCond(ctx: BattleEventContext, c: Cond, st: RunState): boolea
       const et = String(elf.type || ''), st = String(sk.type || '');
       if (!et || !st) return false;
       const parts = et.split(/[·.、／/]/).map((x: string) => x.trim()).filter(Boolean);
-      return parts.some((x: string) => st.includes(x)) || et === st;
+      return (parts.some((x: string) => st.includes(x)) || et === st) !== !!p.neg;
     }
     case "opp_pp_changed": return ctx.getOpponentState('fieldPpChanged') === true;
     case "invalid": return st.event?.trig === "on_invalid" || st.event?.trig === "self_invalid";
@@ -316,6 +357,7 @@ export function evalCond(ctx: BattleEventContext, c: Cond, st: RunState): boolea
     case "pp_full": { const e=liveElf(ctx,ctx.actor),slot=skillSlot(e,ctx.skill),sk=slot>=0?e.skills[slot]:ctx.skill; const r = !!sk && (sk.pp ?? 0) >= getMaxPp(sk,e); return p.neg ? !r : r; }
     case 'pp_not_full': {const e=pick(p.side);return (e?.skills||[]).some((s:any)=>(s.pp??0)<getMaxPp(s,e));}
     case 'is_boss': {const e=pick(p.side),r=bossTraitsOf(e).length>0;return p.neg?!r:r;}
+    case 'gender': {const e=pick(p.side),r=!!e&&(e.gender||'none')===(p.gender||'');return p.neg?!r:r;}
     case 'selected_charge':{
       const elf=pick(p.side),selected=p.side==='self'?ctx.skill:ctx.opponentSkill;
       const slot=skillSlot(elf,selected);if(slot<0)return false;
@@ -374,6 +416,12 @@ export function evalCond(ctx: BattleEventContext, c: Cond, st: RunState): boolea
       return result?.hit===true&&(!p.requireAdditional||result.additionalEffectsEnabled===true);
     }
     case 'mark_count':return cmp(readMarkStacks(ctx,p as any),p.op,p.amount);
+    case 'damage_above_hp_per_mark': {
+      const count=readMarkStacks(ctx,{side:p.side,id:p.id});
+      const data=st.event?.data?.effectEventData || st.event?.data;
+      const amount=Number(data?.receipt?.settledAmount ?? data?.settledDamage ?? data?.damage ?? 0);
+      return count>0 && Number.isFinite(amount) && amount>self.maxHp/count;
+    }
     case 'mark_chance':return chance(ctx,`mark:${p.side}:${p.id}:${p.pct}`,markChancePercent(ctx,p as any));
     case 'death_node':return (st.event?.data?.effectEventData||st.event?.data)?.node===p.node;
     case 'elf_group': {
@@ -418,13 +466,31 @@ export function evalCond(ctx: BattleEventContext, c: Cond, st: RunState): boolea
     case 'mark_locked':return resourceMarkLocked(ctx,sideOf(ctx,p.side),p.id);
     // 5032 變思遷憶/星核脈衝：「處於回合類效果」＝該側存在 turn_effect/round_counter 類計時器（含 pending）。
     case 'has_skill_invalid': return hasSkillInvalidEffect(ctx,p.side);
-    case "has_turn_effect": { const r = !!ctx.hasTurnEffectOn?.(p.side === "self" ? ctx.actor : ctx.targetSide); return p.neg ? !r : r; }
+    case "has_turn_effect": { const r = !!ctx.hasTurnEffectOn?.(p.side === "self" ? ctx.actor : ctx.targetSide, p.polarity); return p.neg ? !r : r; }
     case 'either_turn_effect':return !!ctx.hasTurnEffectOn?.(ctx.actor)||!!ctx.hasTurnEffectOn?.(ctx.targetSide);
     // 5032 空間躍遷反擊：本次行動技能傷害被擋下（引擎 blockSkillDamage 生效時寫入）。
     case "damage_blocked": return ctx.getPlayerState('blockedSkillDamageThisAction') === true;
     // 「無視成功時→…」：讀引擎寫入的無視成功旗標（本次行動結束重置）；與免疫／傷害限制的無視鍵對稱。
     case "ignore_success": return p.what === '攻擊免疫' ? ctx.getPlayerState('attackImmunityIgnoredThisAction') === true
       : p.what === '傷害限制' ? ctx.getPlayerState('ignoreDamageLimitSucceededThisAction') === true : false;
+    // 背包位置×存活條件（Weiershi）：用共用 pickByRelation 判斷該側是否存在符合 relation×state 的精靈。
+    case "roster_relation": {
+      const sides:S[]=p.side==='both'?[ctx.actor,ctx.targetSide]:[p.side==='opp'?ctx.targetSide:ctx.actor];
+      const candidates=sides.flatMap(side=>pickByRelation(ctx,side,p));
+      const predicate=(e:any)=>p.state==='alive'?!!e&&!checkElfDead(e):p.state==='dead'?!!e&&checkElfDead(e):true;
+      const hit=candidates.length>0&&(p.match==='all'?candidates.every(predicate):candidates.some(predicate));
+      return p.neg ? !hit : hit;
+    }
+    // PP 實際減少事件（Hermes PP 回響）：讀 PP_CHANGED payload；side 指定監看方，排除自身造成的遞迴。
+    case "pp_changed": {
+      const d = st.event?.data || (ctx as any).effectEventData || {};
+      if (!(Number(d.removed) > 0)) return false;
+      const source = d.sourceSide, holder = ctx.actor;
+      // 排除自身造成的遞迴：自己出招扣自己 PP 不該觸發自身回響。
+      if (p.side === 'opp') return source === holder;
+      if (p.side === 'both') return true;
+      return source !== holder || source === undefined; // self：他人造成或來源不明時觸發
+    }
     // 白名單 payload 布林鍵的計時器存在查詢（如 spaceShift）。
     case "timer_active": { const ts = (ctx.actor === 'p1' ? ctx.p1Timers : ctx.p2Timers) || []; return ts.some((t: any) => t.payload?.[p.key] === true && (t.remaining ?? 0) > 0 && !t.pendingActivation); }
     case "stab": {
@@ -441,7 +507,7 @@ export function evalCond(ctx: BattleEventContext, c: Cond, st: RunState): boolea
       const hit = (ctx.getMarks(p.side === "self" ? ctx.actor : ctx.targetSide) || []).some((m: any) => markAppliesToElf(m,pick(p.side)) && (m.name === p.name || m.id === p.name || m.id === `blk_${p.name}`) && (m.count || 0) > 0);
       return p.neg ? !hit : hit;
     }
-    default: return entranceStackEvalCond(ctx, c) ?? keldSoulEvalCond(ctx, c) ?? linkedTeamEvalCond(ctx, c, liveElf) ?? stageDamageEvalCond(ctx, c) ?? powerStatEvalCond(ctx, c) ?? groupAEvalCond(ctx, c) ?? thunderGodEvalCond(ctx, c, liveElf);
+    default: return entranceStackEvalCond(ctx, c) ?? keldSoulEvalCond(ctx, c) ?? linkedTeamEvalCond(ctx, c, liveElf) ?? stageShieldEvalCond(ctx, c) ?? stageDamageEvalCond(ctx, c) ?? powerStatEvalCond(ctx, c) ?? groupAEvalCond(ctx, c) ?? thunderGodEvalCond(ctx, c, liveElf) ?? battleQueryEvalCond(ctx, c);
   }
 }
 
@@ -449,6 +515,8 @@ export function evalCond(ctx: BattleEventContext, c: Cond, st: RunState): boolea
 /** kind：攻擊＝攻擊技能公式傷害；技能＝技能傷害（攻擊＋X系技能傷害）；非真實；空＝全部 */
 export function compMatchesKind(comp: any, kind?: string): boolean {
   if(kind==='全部')return true;
+  // 物理／特殊：攻擊傷害再依本次技能分類篩選（引擎在主攻擊 damageComp 寫入 skillCategory；附加 X 系技能傷害不算）。
+  if(kind==='物理'||kind==='特殊')return comp?.damageCategory==='skill_attack'&&!comp.isTypedSkill&&comp.skillCategory===kind;
   const scopes: Record<string, string> = { 攻擊: 'attack', 技能: 'skill', 非真實: 'non_true', 固定: 'fixed', 百分比: 'percent', 真實: 'true' };
   return kind ? !!scopes[kind] && matchesDamageTypes([scopes[kind]], comp.damageCategory) : true;
 }
@@ -456,7 +524,8 @@ export function compMatchesKind(comp: any, kind?: string): boolean {
 // ───────── 動作 ─────────
 type OpFn = (ctx: BattleEventContext, p: any, st: RunState) => boolean | void;
 
-function applyStatus(ctx: BattleEventContext, side: S, status: string, turns?: number): boolean {
+function applyStatus(ctx: BattleEventContext, side: S, status: string, turns?: number,boost=true): boolean {
+  if(boost){const gem=takeGemStatusBoost(ctx,100);if(gem.bypass)ctx.setPlayerState('inscriptionGemStatusBypass',gem.bypass);}
   const r = ctx.applyStatusWithImmunityCheck(side, status, turns ?? STATUS_DURATION[status] ?? DEFAULT_STATUS_TURNS);
   // 實際進入的異常可能被替換（狂暴→平靜）或被抗性骰成「異常抵抗」佔位；日誌照實際結果寫。
   const actual = (r as any).status || status;
@@ -467,24 +536,24 @@ function applyStatus(ctx: BattleEventContext, side: S, status: string, turns?: n
 const RT_TYPE: Record<string, string> = { 真實: "true", 固定: "fixed", 百分比: "percent", 技能: "skill_attribute" };
 /** 造成傷害：回傳實際結算量（引擎回傳的最終傷害；0 就是 0，不以名目值代替）。
  *  st.lastDealt＝扣除護盾／護罩吸收後的預估扣血量（「對手體力未減少」）。 */
-function dealDamage(ctx: BattleEventContext, side: S, amt: number, type: string, elem?: string, st?: RunState): number {
+function dealDamage(ctx: BattleEventContext, side: S, amt: number, type: string, elem?: string, st?: RunState,basis?:import('../battle/damageCalculation').DamageCalculationOptions['percentBasis']): number {
   const before = liveElf(ctx, side);
   if (st?.deferNoDmg) registerNoDmgFollowUp(ctx, side, type, st);
   if(st){st.lastDamageImmune=false;st.lastRequestedDamage=Math.max(0,Math.floor(amt));}
-  const r = dealDamage0(ctx, side, amt, type, elem,st);
+  const r = dealDamage0(ctx, side, amt, type, elem,st,basis);
   if (st) st.lastDealt = Math.min(Math.max(0, before?.currentHp ?? r), settleDamageAbsorption(r, RT_TYPE[type] as any || "percent", before?.shield || 0, before?.barrier || 0).amount);
   return r;
 }
-function dealDamage0(ctx: BattleEventContext, side: S, amt: number, type: string, elem?: string,st?:RunState): number {
+function dealDamage0(ctx: BattleEventContext, side: S, amt: number, type: string, elem?: string,st?:RunState,basis?:import('../battle/damageCalculation').DamageCalculationOptions['percentBasis']): number {
   amt = Math.max(0, Math.floor(amt));
   if (amt <= 0) return 0;
   const num = (v: any) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
   const recipient=liveElf(ctx,side),active=elfOf(ctx,side);
-  if(recipient && active && idOf(recipient)!==idOf(active))return num(ctx.applyDamageToElf?.(side,idOf(recipient),amt,(RT_TYPE[type] || 'percent') as any,{elem,label:`${type}傷害`,onCalculated:r=>{if(st)st.lastDamageImmune=r.incomingImmune;}}));
+  if(recipient && active && idOf(recipient)!==idOf(active))return num(ctx.applyDamageToElf?.(side,idOf(recipient),amt,(RT_TYPE[type] || 'percent') as any,{elem,label:`${type}傷害`,percentBasis:basis,onCalculated:r=>{if(st)st.lastDamageImmune=r.incomingImmune;}}));
   if (type === "真實") return num(ctx.applyTrueDamage(side, amt, "真實傷害"));
   if (type === "固定") return num(ctx.applyFixedDamage(side, amt, "固定傷害"));
   if (type === "技能") return num(ctx.applySkillTypeDamage(side, amt, `${elem || ""}系技能傷害`, { elem, node: "attack_damage" }));
-  return num(ctx.applyPinkDamage(side, amt, "百分比傷害", undefined, undefined, "percent",{onCalculated:r=>{if(st)st.lastDamageImmune=r.incomingImmune;}}));
+  return num(ctx.applyPinkDamage(side, amt, "百分比傷害", undefined, undefined, "percent",{percentBasis:basis,onCalculated:r=>{if(st)st.lastDamageImmune=r.incomingImmune;}}));
 }
 
 /** 實際恢復量（預估）：禁療為 0；不超過已損失體力；扣除印記的恢復減少 */
@@ -587,9 +656,15 @@ export const OPS: Record<string, OpFn> = {
   attack_type_view_uses:(ctx,p)=>grantAttackTypeView(ctx,p),
   damage_reduction_steps:(ctx,p,st)=>{st.lastAmount=Math.floor(Math.max(0,ctx.mainSkillReduction?.reduced||0)/p.unit);return st.lastAmount>0;},
   match_max_hp:(ctx,p,st)=>{const side=sideOf(ctx,p.side),e=liveElf(ctx,side),source=liveElf(ctx,sideOf(ctx,p.source)),n=Math.max(0,source.maxHp-e.maxHp);st.lastAmount=n;if(!n)return false;const stats={...e.calculatedStats,hp:source.maxHp};if(p.reduceStats)for(const k of ['atk','def','spatk','spdef','speed'])stats[k]=Math.max(1,stats[k]-n);ctx.updateElf(side,{maxHp:source.maxHp,calculatedStats:stats});return true;},
-  peel_types:(ctx,p,st)=>{const side=sideOf(ctx,p.side),elf=liveElf(ctx,side);const n=elf.typePeeled?0:String(elf.type||'').split(/[.·・]/).filter((t:string)=>t&&t!=='普通'&&t!=='無屬性').length;(st as any).peeledTypes=n;st.lastAmount=n;if(!n)return false;ctx.updateElf(side,{type:'普通',typePeeled:true,originalType:elf.originalType||elf.type,typeChangedUntilSwitch:true} as any);return true;},
+  peel_types:(ctx,p,st)=>{const side=sideOf(ctx,p.side),elf=liveElf(ctx,side);
+    // 本場永久鎖定屬性者不可被任何形式剝離（暴亂·格勞瑞 6 層狂怒之雷）。
+    if((elf as any).typeLockedForBattle)return false;
+    const n=elf.typePeeled?0:String(elf.type||'').split(/[.·・]/).filter((t:string)=>t&&t!=='普通'&&t!=='無屬性').length;(st as any).peeledTypes=n;st.lastAmount=n;if(!n)return false;ctx.updateElf(side,{type:'普通',typePeeled:true,originalType:elf.originalType||elf.type,typeChangedUntilSwitch:true} as any);return true;},
   change_type:(ctx,p)=>{
     const side=sideOf(ctx,p.side),elf=liveElf(ctx,side);
+    // 本場永久鎖定：下場不還原、不可再被剝離／變化；需仍有 originalType 供顯示追溯。
+    if(p.permanentBattle){ctx.updateElf(side,{type:p.type,originalType:elf.originalType||elf.type,typeChangedUntilSwitch:false,typePeeled:false,typeLockedForBattle:true} as any);return true;}
+    if((elf as any).typeLockedForBattle)return false;
     ctx.updateElf(side,{type:p.type,originalType:elf.originalType||elf.type,typeChangedUntilSwitch:true} as any);
     return true;
   },
@@ -761,15 +836,16 @@ export const OPS: Record<string, OpFn> = {
     const sides: S[] = p.side === "both" ? [ctx.targetSide, ctx.actor] : [sideOf(ctx, p.side)];
     let ok = false;
     // chanceHpRatio：以自身體力當前百分比作為機率（「有等同於自身體力當前百分比機率…」）；100% 不消耗亂數。
-    const pct = Math.max(markCapability(liveElf(ctx,ctx.actor),'statusChanceFloor'),p.chanceHpRatio === true
+    const originalPct = Math.max(markCapability(liveElf(ctx,ctx.actor),'statusChanceFloor'),p.chanceHpRatio === true
       ? Math.max(0, Math.min(100, ((liveElf(ctx, ctx.actor)?.currentHp ?? 0) / (liveElf(ctx, ctx.actor)?.maxHp || 1)) * 100))
       : increasingStatusChance(ctx, p));
+    const gemBoost=takeGemStatusBoost(ctx,originalPct),pct=gemBoost.percent;
     let normalRoll:boolean|undefined;
     for (const s of sides) {
       const actual=recipientEffectChance(ctx,s,pct,liveElf(ctx,s));
       if(statusChanceBlocked(ctx,actual))continue;
       const passes=actual>=100||(normalRoll??=chance(ctx,`st:${p.status}`,pct));
-      if(passes)ok=applyStatus(ctx,s,p.status,p.turns)||ok;
+      if(passes){if(gemBoost.bypass)ctx.setPlayerState('inscriptionGemStatusBypass',gemBoost.bypass);ok=applyStatus(ctx,s,p.status,p.turns,false)||ok;}
     }
     return ok;
   },
@@ -781,12 +857,13 @@ export const OPS: Record<string, OpFn> = {
   status_chance_turns: (ctx, p, st) => OPS.status(ctx, p, st),
   status_seq: (ctx, p, st) => {
     const candidates:S[]=p.side==='both'?[ctx.actor,ctx.targetSide]:[p.side==='self'?ctx.actor:ctx.targetSide];
+    const gemBoost=takeGemStatusBoost(ctx,p.chance??100),pct=gemBoost.percent;
     let normalRoll:boolean|undefined;
     const sides=candidates.filter(side=>{
-      if(p.chance==null)return true;
-      const actual=recipientEffectChance(ctx,side,p.chance,liveElf(ctx,side));
-      return !statusChanceBlocked(ctx,actual)&&(actual>=100||(normalRoll??=chance(ctx,`seq:${p.list}`,p.chance)));
+      const actual=recipientEffectChance(ctx,side,pct,liveElf(ctx,side));
+      return !statusChanceBlocked(ctx,actual)&&(actual>=100||(normalRoll??=chance(ctx,`seq:${p.list}`,pct)));
     });
+    if(sides.length&&gemBoost.bypass)ctx.setPlayerState('inscriptionGemStatusBypass',gemBoost.bypass);
     // 「隨機附加其中 N 種」：count 指定抽取數（'fifth_pp_diff'＝第五技能PP差；競技場通用讀取端）。
     const pool = p.countFrom ? [...p.list] : null;
     if (pool) {
@@ -796,13 +873,13 @@ export const OPS: Record<string, OpFn> = {
         const local = [...pool];
         for (let i = 0; i < Math.min(n, local.length); i++) {
           const idx = Math.floor((ctx.rng?.() ?? Math.random()) * local.length);
-          const ok=applyStatus(ctx, side, local.splice(idx, 1)[0], p.turns);if(!ok)failed++;any=ok||any;
+          const ok=applyStatus(ctx, side, local.splice(idx, 1)[0], p.turns,false);if(!ok)failed++;any=ok||any;
         }
       }
       if(p.countFrom==='peeledTypes')st.lastAmount=failed;
       return any;
     }
-    let any=false,failed=0;for(const side of sides)for(const name of p.list){const ok=applyStatus(ctx,side,name,p.turns);if(!ok)failed++;any=ok||any;}if(p.countFailures)st.lastAmount=failed;return any;
+    let any=false,failed=0;for(const side of sides)for(const name of p.list){const ok=applyStatus(ctx,side,name,p.turns,false);if(!ok)failed++;any=ok||any;}if(p.countFailures)st.lastAmount=failed;return any;
   },
   status_random: (ctx, p) => {
     // 候選池一律取自正式 StatusRegistry 分類，不用手寫清單（避免漏掉新異常或分類錯誤）。
@@ -864,7 +941,7 @@ export const OPS: Record<string, OpFn> = {
     const conversionBanned=((side===ctx.actor?ctx.getPlayerState:ctx.getOpponentState)('blkStatusConversionBan')||[]).map((n:string)=>canonicalStatusName(n));
     if(p.from!==undefined){
       const matched=Object.keys(before).filter(id=>canonicalStatusName(id)===canonicalStatusName(p.from)&&!conversionBanned.includes(canonicalStatusName(id))&&!StatusRegistry[canonicalStatusName(id)]?.categories.includes('BOSS_ONLY')&&!StatusRegistry[canonicalStatusName(id)]?.categories.includes('NO_EFFECT'));
-      if(!matched.length||!applyStatus(ctx,side,p.status,p.turns))return false;
+      if(!matched.length||!applyStatus(ctx,side,p.status,p.turns+(p.perMark?Math.floor(readMarkStacks(ctx,p.perMark)*(p.perMark.mult??1)):0)))return false;
       // 附加失敗時保留來源；成功後只移除指定異常，避免清掉無關異常與新附加的目標。
       const current=liveElf(ctx,side),updated={...current,effects:[...(current.effects||[])],battleStatuses:{...(ctx.getStatuses(current)||{})}};
       for(const id of matched)removeStatusEffect(updated,id);
@@ -888,7 +965,7 @@ export const OPS: Record<string, OpFn> = {
     for (const id of convertible) removeStatusEffect(updated, id);
     ctx.updateElf(side, { effects: updated.effects, battleStatuses: updated.battleStatuses,
       battleStatus: updated.battleStatus, battleStatusDuration: updated.battleStatusDuration } as any);
-    return applyStatus(ctx, side, p.status, p.turns);
+    return applyStatus(ctx, side, p.status, p.turns + (p.perMark ? Math.floor(readMarkStacks(ctx, p.perMark) * (p.perMark.mult ?? 1)) : 0));
   },
   immune_status_count: (ctx, p) => grantCountedStatusImmunity(ctx, p),
   immune_status_turns: (ctx, p, st) => {
@@ -931,10 +1008,15 @@ export const OPS: Record<string, OpFn> = {
     if (p.mode === "吸取") {
       // 「吸取並反轉」：對手的 +N 變成 -N（不是清零）；與僅「吸取」的清除語意不同。
       if (p.reverse) {
-        const stages: Record<string, number> = { ...(opp.statStages || {}) };
-        let changed = false;
-        for (const k in stages) if (typeof stages[k] === "number" && stages[k] > 0) { stages[k] = -stages[k]; changed = true; }
-        if (changed) ctx.updateElf(ctx.targetSide, { statStages: stages as any });
+        const targetElf = liveElf(ctx, ctx.targetSide);
+        if (isStatDownImmune(ctx, ctx.targetSide, targetElf)) {
+          ctx.addLog?.(`🛡️ 【能力下降免疫】：【${targetElf.name}】免疫了能力下降！`, "effect");
+        } else {
+          const stages: Record<string, number> = { ...(targetElf?.statStages || {}) };
+          let changed = false;
+          for (const k in stages) if (typeof stages[k] === "number" && stages[k] > 0) { stages[k] = -stages[k]; changed = true; }
+          if (changed) ctx.updateElf(ctx.targetSide, { statStages: stages as any });
+        }
       } else if(p.v!==undefined){
         const stages={...(opp.statStages||{})};for(const [key,value] of Object.entries(taken))stages[key]-=value;
         ctx.updateElf(ctx.targetSide,{statStages:stages});
@@ -947,7 +1029,19 @@ export const OPS: Record<string, OpFn> = {
     const side = sideOf(ctx, p.side); const e = liveElf(ctx, side);
     const stages: Record<string, number> = { ...(e?.statStages || {}) }; let any = false;
     const boosted: Record<string, number> = {};
-    for (const k in stages) { const v = stages[k]; if (typeof v === "number" && (p.kind === 'all'?v!==0:p.kind === "down" ? v < 0 : v > 0)&&!stageOperationBlocked(ctx,side,v,'reverse')) { boosted[k] = v; stages[k] = -v; any = true; } }
+    const statDownImmune = isStatDownImmune(ctx, side, e);
+    let blockedByStatDownImmune = false;
+    for (const k in stages) {
+      const v = stages[k];
+      if (typeof v === "number" && (p.kind === 'all'?v!==0:p.kind === "down" ? v < 0 : v > 0)&&!stageOperationBlocked(ctx,side,v,'reverse')) {
+        if (v > 0 && statDownImmune) {
+          blockedByStatDownImmune = true;
+          continue;
+        }
+        boosted[k] = v; stages[k] = -v; any = true;
+      }
+    }
+    if (blockedByStatDownImmune) ctx.addLog?.(`🛡️ 【能力下降免疫】：【${e.name}】免疫了能力下降！`, "effect");
     const before={...(e?.statStages||{})};
     if (any) ctx.updateElf(side, { statStages: stages as any });
     const after=liveElf(ctx,side)?.statStages||{};
@@ -962,10 +1056,9 @@ export const OPS: Record<string, OpFn> = {
       ctx.addLog?.('🔁 反轉成功：自身附加相同能力提升！', 'effect');
     }
     if (!any && p.failClear) {
-      const oppStages: Record<string, number> = { ...(liveElf(ctx, side)?.statStages || {}) };
-      let cleared = false;
-      for (const k in oppStages) if (oppStages[k] > 0) { oppStages[k] = 0; cleared = true; }
-      if (cleared) { ctx.updateElf(side, { statStages: oppStages as any }); ctx.addLog?.('🚫 反轉失敗：消除對手能力提升！', 'effect'); }
+      if (resetStages(ctx, side, v => v > 0, 'clear')) {
+        ctx.addLog?.('🚫 反轉失敗：消除對手能力提升！', 'effect');
+      }
     }
     return any&&Object.keys(stages).some(k=>Number(liveElf(ctx,side)?.statStages?.[k] || 0)!==Number(before[k] || 0));
   },
@@ -1009,6 +1102,18 @@ export const OPS: Record<string, OpFn> = {
     ctx.addLog(`🔷 恢復溢出 ${over} 點：下回合受到的${p.kind || "攻擊"}傷害減少 ${Math.round(Math.min(1, n * (p.reduce || 0)) * 100)}%、獲得 ${n * (p.shield || 0)} 點護盾！`, "effect");
     return true;
   },
+  // 恢復溢出量 × ratio 造成傷害（W5 薇爾詩「溢出量26%真實傷害」；通用可複用）。
+  heal_overflow_damage: (ctx, p, st) => {
+   const over = Math.max(0, Math.floor(Number((st as any).lastHealOverflow) || 0));
+   const amount = Math.floor(over * p.ratio);
+   if (!(amount > 0)) return false;
+   st.lastAmount = p.type === '固定' ? ctx.applyPinkDamage(ctx.targetSide, amount, undefined, undefined, undefined, 'fixed', p.elem)
+     : p.type === '百分比' ? ctx.applyPinkDamage(ctx.targetSide, amount, undefined, undefined, undefined, 'percent', p.elem)
+     : ctx.applyTrueDamage(ctx.targetSide, amount, undefined, undefined, undefined, p.elem);
+   ctx.addLog(`🔷 恢復溢出 ${over} 點轉為 ${st.lastAmount} 點${p.type || '真實'}傷害！`, 'damage');
+   return st.lastAmount > 0;
+  },
+
   /** 「本場戰鬥自身造成的X傷害提升a%，最高b%」：每次累加，跟著精靈保留（個體鍵），由引擎攻擊流程讀取 battleDamageBoost */
   battle_boost: (ctx, p) => {
     const cur = Number(ctx.getPlayerState("battleDamageBoost")) || 0;
@@ -1022,7 +1127,7 @@ export const OPS: Record<string, OpFn> = {
   heal_collection:(ctx,p,st)=>{
     if(!ctx.applyHealToElf)return false;
     const side=sideOf(ctx,p.side),active=elfOf(ctx,side);
-    const targets=(ctx.getFullTeam(side)||[]).filter(e=>!e.isVanished&&e.currentHp>0&&e.currentHp<e.maxHp&&(p.scope==='team'||idOf(e)!==idOf(active)));
+    const targets=(ctx.getFullTeam(side)||[]).filter(e=>!e.isVanished&&e.currentHp>0&&e.currentHp<e.maxHp&&(p.scope==='extra'?!!e.isExtra:!e.isExtra&&(p.scope==='team'||idOf(e)!==idOf(active))));
     // 多目標恢復各走正式結算；集合不是一個可借用於「等量」的單目標數值。
     st.lastAmount=0;
     for(const target of targets)ctx.applyHealToElf(side,idOf(target),p.amount);
@@ -1063,6 +1168,7 @@ export const OPS: Record<string, OpFn> = {
   },
   random_damage:randomDamageOperation(dealDamage),
   dmg: (ctx, p, st) => {
+    if(p.statDoubleStep) { const factor=statStepMultiplier(liveElf(ctx,ctx.actor),p.statDoubleStep.stat,p.statDoubleStep.step); p={...p,flat:Math.min(Number.MAX_VALUE,p.flat*factor)}; }
     if(p.doublePer) {const n=PER_COUNTERS[p.doublePer]?.(ctx)??0; const factor=2**n; p={...p,...(p.flat!=null?{flat:p.flat*factor}:{ratio:p.ratio*factor})};}
     const targetsHolder = p.side === 'self';
     const targetSide = targetsHolder ? ctx.actor : ctx.targetSide;
@@ -1070,23 +1176,24 @@ export const OPS: Record<string, OpFn> = {
     const sourceTeam = origin?.sourceSide === 'p1' ? ctx.p1FullTeam : ctx.p2FullTeam;
     const source = origin && sourceTeam?.find(elf => idOf(elf) === origin.sourceBattleId);
     const damageCtx = source && origin ? ctx.contextForElf?.(origin.sourceSide, source) ?? ctx : ctx;
-    const send = (amount:number) => p.appendToAttack
+    const send = (amount:number,basis?:import('../battle/damageCalculation').DamageCalculationOptions['percentBasis']) => p.appendToAttack
+      // 附加技能傷害以自身系別各自吃克制後，再合併進主攻擊顯示（紅字各自結算）。
       ? ctx.applySkillTypeDamage(ctx.targetSide, amount, '附加技能傷害', {elem:p.elem,appendToAttack:true})
-      : dealDamage(damageCtx, targetSide, amount, p.type, p.elem, st);
+      : dealDamage(damageCtx, targetSide, amount, p.type, p.elem, st,basis);
     if (p.flat != null) {
       const amount=p.flat*(p.perStage?readStageLevels(ctx,p.perStage):1)*(p.perMark?readMarkStacks(ctx,p.perMark):1);
       if (p.both) { dealDamage(ctx, ctx.actor, amount, p.type); }
       st.lastAmount = send(amount); return true;
     }
     const base = liveElf(ctx, sideOf(ctx, p.of));
-    if (p.base === "護盾值") { const sv = base?.shield || 0; if (sv <= 0) return false; st.lastAmount = send(sv * p.ratio); return true; }
+    if (p.base === "護盾值") { const sv = base?.shield || 0; if (sv <= 0) return false; st.lastAmount = send(sv * p.ratio,{base:sv,ratio:p.ratio}); return true; }
     let v = damageBaseValue(base,p.base);
     if (String(p.base).startsWith("stat:")) {
       const cs = base.calculatedStats || {};
       v = (DAMAGE_STAT_BASES[p.base] || []).reduce((a, k) => a + (cs[k] || 0), 0);
     }
     const bonus=p.stepUnit===undefined?0:Math.floor(Math.max(0,v)/p.stepUnit)*p.stepBonus;
-    st.lastAmount = send(v * p.ratio+bonus);
+    st.lastAmount = send(v * p.ratio+bonus,{base:v,ratio:p.ratio,flat:bonus});
     return true;
   },
   dmg_equal: (ctx, p, st) => { if (!st.lastAmount) return false; st.lastAmount = dealDamage(ctx, ctx.targetSide, st.lastAmount, p.type, undefined, st); return true; },
@@ -1188,7 +1295,7 @@ export const OPS: Record<string, OpFn> = {
   pp_zero_from_last:(ctx,p,st)=>{
     const times=Math.floor(st.lastAmount/p.unit);let any=false;
     for(let i=0;i<times;i++){
-      const skills=liveElf(ctx,ctx.targetSide)?.skills || [];if(!skills.length)break;
+      const skills=liveElf(ctx,ctx.targetSide)?.skills || [];if(!skills.length||skills.every((s:any)=>!(s.pp>0)))break; // 全部歸零後其餘次數無作用
       const slot=Math.min(skills.length-1,Math.floor((ctx.rng || Math.random)()*skills.length)),selected=skills[slot];
       any=applyKitPpOperation(ctx,ctx.targetSide,'zero',0,s=>s===selected)||any;
     }
@@ -1238,6 +1345,8 @@ export const OPS: Record<string, OpFn> = {
   power_mod:(ctx,p,st)=>{
     const comp=(ctx as any).powerComp||st.event?.data?.powerComp;
     if(!comp||!Number.isFinite(comp.power)||ctx.skill?.category==='屬性')return false;
+    // 每有 1 個計數來源疊加威力修正（例：在場雙方每有1個PP未滿技能→威力+160）。
+    if(p.per){const n=PER_COUNTERS[p.per]?.(ctx)??0; if(n>0){comp.power+=(p.flat??p.boost??0)*n;return true;} return false;}
     // 「對手能力等級越高威力越大（等級6:18）」：每級線性加成 perLevelAmount×等級總和（300 靈光之怒）。
     if(p.perStageLevel){
       const levels=readStageLevels(ctx,p.perStageLevel);
@@ -1311,7 +1420,7 @@ export const OPS: Record<string, OpFn> = {
     const kind=isSkillCtx(st)?'turn_effect':'round_counter';
     if (p.dir === "in") addBlockTimer(ctx, owner, `受傷-${p.reduce * 100}%`, turns, "turns", { dmgIn: -p.reduce, kind: p.kind }, !!p.next,kind,!p.next&&!p.lateCompensation);
     else if (p.dir === "taken") addBlockTimer(ctx, owner, `受傷+${p.boost * 100}%`, turns, "turns", { dmgIn: p.boost, kind: p.kind }, !!p.next,kind,!p.next&&!p.lateCompensation);
-    else if(p.dir==='out_reduce')addBlockTimer(ctx,owner,`${p.kind}輸出傷害-${p.reduce*100}%`,turns,'turns',{dmgOutReduce:p.reduce,kind:p.kind},!!p.next,kind,!p.next);
+    else if(p.dir==='out_reduce')addBlockTimer(ctx,owner,`${p.kind}輸出傷害-${p.reduce*100}%`,turns,'turns',p.countDamageType ? {dmgOutMult:1-p.reduce,powDamageType:p.countDamageType,kind:p.kind} : {dmgOutReduce:p.reduce,kind:p.kind},!!p.next,kind,!p.next);
     else addBlockTimer(ctx, owner, `增傷+${p.boost * 100}%`, turns, "turns", { dmgOut: p.boost, kind: p.kind, ...(p.doubleIfAnyStatus ? { doubleIfAnyStatus: true } : {}) }, !!p.next,kind,!p.next);
     return true;
   },
@@ -1330,6 +1439,7 @@ export const OPS: Record<string, OpFn> = {
   dmg_mod_uses: (ctx, p) => {
     if(p.attackOnly===true) addUseConstraint(ctx,ctx.actor,`next_attack_damage_${ctx.skill?.name||'effect'}`,p.uses,
       {nextAttackDamageModifier:{multiplier:1+p.boost,kind:p.kind}});
+    else if(p.critOnly===true) addBlockTimer(ctx, ctx.actor, `致命一擊增傷+${p.boost * 100}%`, p.uses, "uses", { critDmgOut: p.boost, kind: p.kind });
     else addBlockTimer(ctx, ctx.actor, `增傷+${p.boost * 100}%`, p.uses, "uses", { dmgOut: p.boost, kind: p.kind });
     return true;
   },
@@ -1339,7 +1449,7 @@ export const OPS: Record<string, OpFn> = {
     if (!comp) return false;
     if (!compMatchesKind(comp, p.kind)) return false;
     const shieldOf=(side:'self'|'opp')=>{const e=side==='self'?ctx.self:ctx.target;return Math.max(0,Number(e?.shield)||0)+Math.max(0,Number(e?.barrier)||0);};
-    const stacks=p.perMark?readMarkStacks(ctx,p.perMark):p.perMarkTurns?readMarkRemainingTurns(ctx,p.perMarkTurns):p.perShield?Math.floor(shieldOf(p.perShield.side)/p.perShield.per):1;
+    const stacks=p.per?(PER_COUNTERS[p.per]?.(ctx)||0):p.perMark?readMarkStacks(ctx,p.perMark):p.perMarkTurns?readMarkRemainingTurns(ctx,p.perMarkTurns):p.perShield?Math.floor(shieldOf(p.perShield.side)/p.perShield.per):1;
     if(stacks<=0)return false;
     const boost=p.boost===undefined?0:Math.min(p.maxBoost??Infinity,p.boost*stacks);
     if (p.dir === "in" && comp.isIncoming) addDamageReduction(comp, p.reduce*stacks, p.dir !== "out_reduce");
@@ -1394,7 +1504,9 @@ export const OPS: Record<string, OpFn> = {
   add_invalid_turns: (ctx, p, st) => {
     // 對手使用事件在其附加效果執行前觸發，封印已影響本次行動，不多補一回合。
     const appliesNow = !p.next && ['opp_skill','opp_attack','opp_status'].includes(st.event?.trig || '');
-    addBlockTimer(ctx, ctx.targetSide, `附加失效`, p.turns, "turns", { addInvalid: p.kind || "all" },!!p.next,undefined,appliesNow); return true;
+    const addInvalidTurns=p.perMark?p.turns*readMarkStacks(ctx,p.perMark):p.turns;
+    if(!(addInvalidTurns>0))return false;
+    addBlockTimer(ctx, ctx.targetSide, `附加失效`, addInvalidTurns, "turns", { addInvalid: p.kind || "all" },!!p.next,isSkillCtx(st)?'turn_effect':'round_counter',appliesNow); return true;
   },
   add_invalid_next: (ctx, p) => { addBlockTimer(ctx, ctx.targetSide, `附加失效`, p.uses, "uses", { addInvalid: p.kind || "all" }); return true; },
   no_switch: (ctx, p, st) => {
@@ -1435,10 +1547,13 @@ export const OPS: Record<string, OpFn> = {
     return any;
   },
   shield: (ctx, p, st) => {
-    const e=liveElf(ctx,ctx.actor),base=p.base==='已損失體力'?e.maxHp-e.currentHp:p.base==='當前體力'?e.currentHp:e.maxHp;
+    const e=p.fromOwner?(ctx.actor==='p1'?ctx.activeP1:ctx.activeP2):liveElf(ctx,ctx.actor);
+    if(!e)return false;
+    const frame=p.fromOwner?ctx.contextForElf?.(ctx.actor,e):ctx;if(!frame)return false;
+    const base=p.fromOwner?ctx.self.maxHp:p.base==='已損失體力'?e.maxHp-e.currentHp:p.base==='當前體力'?e.currentHp:e.maxHp;
     const stacks=p.perMark?readMarkStacks(ctx,p.perMark):1;
     const amt=Math.max(0,Math.floor((p.flat??base*p.ratio)*(p.perMark?stacks:1)));
-    if(p.kind==='barrier')ctx.updateElf(ctx.actor,{barrier:(e.barrier||0)+amt});else ctx.applyShield(ctx.actor,amt);
+    if(p.kind==='barrier')frame.updateElf(ctx.actor,{barrier:(e.barrier||0)+amt});else frame.applyShield(ctx.actor,amt);
     st.lastAmount=amt;return amt>0;
   },
   pp_zero: (ctx, p) => {
@@ -1451,7 +1566,7 @@ export const OPS: Record<string, OpFn> = {
     return changed;
   },
   pp_zero_all: (ctx) => {
-    for (const s of [ctx.actor, ctx.targetSide] as S[]) { const e = elfOf(ctx, s); ctx.updateElf(s, { skills: (e.skills || []).map((k: any) => ({ ...k, pp: 0 })) }); }
+    let any = false; for (const s of [ctx.actor, ctx.targetSide] as S[]) any = applyKitPpOperation(ctx, s, 'zero') || any; return true;
     return true;
   },
   pp_zero_random: (ctx, p, st) => {
@@ -1517,7 +1632,7 @@ export const OPS: Record<string, OpFn> = {
   // 事件監看：一次觸發後移除；來源明確保留，次數計時不能被誤認為魂印。
   watch: (ctx, p, st) => {
     if(p.actionOnly&&ctx.actionId===undefined)return false;
-    addBlockTimer(ctx, ctx.actor, p.text || "事件監看", 1, "uses", { trig: p.trig, body: p.body, once: true,sourceKind:st.sourceKind,
+    addBlockTimer(ctx, ctx.actor, p.text || "事件監看", 1, "uses", { trig: p.trig, body: p.body, once: true,sourceKind:st.sourceKind,...(p.resource?{resourceFilter:p.resource}:{}),
       ...(p.actionOnly?{boundActionId:ctx.actionId,targetBattleId:idOf(ctx.target),actionOnly:true}:{}) },false,st.sourceKind==='skill'?undefined:'round_counter',p.persistsOffField===false,'elf',p.key?`watch:${idOf(ctx.self)}:${p.key}`:undefined,p.persistsOffField);return true;
   },
   next_entry_status:(ctx,p)=>{ctx.setOpponentState('nextElfStatus',{status:p.status,duration:p.turns,sourceSide:ctx.actor,sourceBattleId:idOf(ctx.self)});return true;},
@@ -1530,7 +1645,7 @@ export const OPS: Record<string, OpFn> = {
     return false;
   },
   stat_protect_turns: (ctx, p, st) => { setTurnKey(ctx, ctx.actor, st, "能力提升不可消除", { statBoostUnclearableTurns: Math.max(p.turns, Number(ctx.getPlayerState("statBoostUnclearableTurns")) || 0) }, "statBoostUnclearableTurns"); return true; },
-  stage_guard_turns:(ctx,p,st)=>{addBlockTimer(ctx,p.side==='opp'?ctx.targetSide:ctx.actor,p.kind==='up'?'能力提升不可消除或吸取':'能力下降不可解除或反轉',p.turns,'turns',{stageGuard:p.kind},false,isSkillCtx(st)?'turn_effect':'round_counter',true);return true;},
+  stage_guard_turns:(ctx,p,st)=>{addBlockTimer(ctx,p.side==='opp'?ctx.targetSide:ctx.actor,(p.kind==='up'?'能力提升不可被{from}消除或吸取':'能力下降不可被{from}解除或反轉').replace('{from}',p.from==='opponent'?'對手':''),p.turns,'turns',{stageGuard:p.kind,...(p.from==='opponent'?{stageGuardFrom:'opponent'}:{})},false,isSkillCtx(st)?'turn_effect':'round_counter',true);return true;},
   ignore_next: (ctx, p) => {
     if (p.what === "傷害限制") { ctx.setPlayerState("ignoreDamageLimitNext", true); ctx.addLog("⚔️ 下次攻擊技能無視傷害限制！", "effect"); return true; }
     if (p.what !== "攻擊免疫") return false; ctx.setPlayerState("ignoreAttackImmunityNext", true); ctx.addLog("⚔️ 下次攻擊技能無視攻擊免疫！", "effect"); return true; },
@@ -1615,6 +1730,16 @@ export const OPS: Record<string, OpFn> = {
   // 體力設定（調整至指定值；非傷害非恢復，不受禁療影響）。影之牢籠「消耗全部體力（降為1）」等。
   hp_set: (ctx, p) => {
     const side = sideOf(ctx, p.side || 'self');
+    if(p.scope==='bench'){
+      const active=side==='p1'?ctx.activeP1:ctx.activeP2;
+      let changed=false;
+      for(const e of ctx.getFullTeam(side)){
+        if(e.isExtra||e.isVanished||idOf(e)===idOf(active)||!(e.currentHp>0)||e.currentHp>e.maxHp*p.ifHpAtMost)continue;
+        const next=(p.roundUp?Math.ceil:Math.trunc)(e.maxHp*p.ratio);if(next===e.currentHp)continue;
+        ctx.updateAnyElf(side,idOf(e),{currentHp:next});changed=true;
+      }
+      return changed;
+    }
     const elf = liveElf(ctx, side);
     // ratio：「體力調整為最大體力X%」——與 value 二擇一（同時給時 value 優先）。
     if (typeof p.value !== 'number' && Number.isFinite(p.ratio)) p = { ...p, value: Math.trunc((elf?.maxHp || 0) * p.ratio) };
@@ -1768,7 +1893,8 @@ export const OPS: Record<string, OpFn> = {
     if (typeof p.id !== 'string' || !p.id) return false;
     const side = sideOf(ctx, p.side || 'self');
     const owner = p.scope === 'elf' ? idOf(liveElf(ctx, side)) : undefined;
-    const existing = ctx.getMarks(side).find(m => m.id === p.id && m.ownerBattleId === owner);
+    const existing = ctx.getMarks(side).find(m => m.id === p.id && (m.ownerBattleId === owner || (p.scope === 'elf' && m.scope === 'team')));
+    if (existing?.effects?.lockAtMax && existing.count >= (existing.maxCount ?? Infinity)) return false;
     if (!existing) return false;
     ctx.clearMark(p.id, side, owner || null);
     ctx.emitElfEvent?.(side, liveElf(ctx, side), EffectTiming.RESOURCE_CHANGED, { side, targetBattleId: idOf(liveElf(ctx, side)), id: p.id, before: existing.count || 0, after: 0 });
@@ -1777,20 +1903,24 @@ export const OPS: Record<string, OpFn> = {
   },
   // 資源印記遞減：指定層數（低於 0 歸零，不低於 0）；與 resource_mark_add 對稱。
   resource_mark_subtract: (ctx, p) => {
-    if (typeof p.id !== 'string' || !p.id || !(p.amount > 0)) return false;
+    if (typeof p.id !== 'string' || !p.id) return false;
     const side = sideOf(ctx, p.side || 'self');
     if(resourceMarkLocked(ctx,side,p.id))return false;
     const owner = p.scope === 'elf' ? idOf(liveElf(ctx, side)) : undefined;
-    const existing = ctx.getMarks(side).find(m => m.id === p.id && m.ownerBattleId === owner);
+    const existing = ctx.getMarks(side).find(m => m.id === p.id && (m.ownerBattleId === owner || (p.scope === 'elf' && m.scope === 'team')));
+    if (existing?.effects?.lockAtMax && existing.count >= (existing.maxCount ?? Infinity)) return false;
     const before = existing?.count || 0;
-    if (!existing || before <= 0) return false;
-    const count = Math.max(0, before - p.amount);
+    if (before <= 0) return false;
+    const amount = p.ratio !== undefined ? Math.max(1, Math.floor(before * p.ratio)) : p.amount;
+    if (!(amount > 0)) return false;
+    const count = Math.max(0, before - amount);
     if (count === before) return false;
     if (count === 0) { ctx.clearMark(p.id, side, owner || null); }
     else ctx.setMark({ ...existing, count }, side);
     ctx.emitElfEvent?.(side, liveElf(ctx, side), EffectTiming.RESOURCE_CHANGED, { side, targetBattleId: idOf(liveElf(ctx, side)), id: p.id, before, after: count });
     ctx.addLog(`🔖 【${existing.name}】減少 ${before - count} 層（剩餘 ${count}）。`, 'effect');
     return true;
+  
   },
   double_prev: (ctx, _p, st) => { if (st.lastStmt) for (const a of st.lastStmt.acts) runAct(ctx, a, st); return true; },
   timed: (ctx, p, st) => {
@@ -1821,10 +1951,13 @@ export const OPS: Record<string, OpFn> = {
   ...groupCOperations({ liveElf, ops: () => OPS }),
   ...itemUseOperations({ addBlockTimer }),
   ...powerStatOperations(),
+  ...formulaDamageFloorOperations(),
+  ...consecutivePowerOperations(),
   ...entranceStackOperations(addBlockTimer),
   ...stageDamageOperations({ liveElf, dealDamage }),
   ...keldSoulOperations({ runStmts, dealDamage }),
   ...linkedTeamOperations({ liveElf, runStmts }),
+  ...stageShieldOperations({ liveElf, addBlockTimer, runAct: (ctx, act, st) => runAct(ctx, act, st), runStmts: (ctx, body, st) => runStmts(ctx, body, st), counters: () => PER_COUNTERS }),
   ...statusSovereigntyOperations(),
   ...priorityBonusOperations(),
   ...arenaSharedOperations({ runStmts, liveElf }),
@@ -1853,6 +1986,7 @@ export const OPS: Record<string, OpFn> = {
   ...typedCycleOperations(runStmts),
   ...resourceDefenseOperations(runStmts),
   ...missingHpScalingOperations,
+  ...sideFieldOperations(runStmts),
   ...formCycleOperations({ survive: surviveAt1, ops: () => OPS }),
   ...combatReceiptOperations({liveElf,ops:()=>OPS,addTimer:addBlockTimer}),
   ...statusRepeatCombatOperations({liveElf}),
@@ -1872,7 +2006,9 @@ export const OPS: Record<string, OpFn> = {
   ...encyclopediaTermOperations(addBlockTimer),
   ...selectionRuleOperations(addBlockTimer),
   ...thunderGodOperations({ liveElf }),
+  ...battleQueryOperations({ liveElf }),
   ...group5Operations({ runStmts, liveElf }),
+  ...monikaMechanismOperations({ liveElf, addTimer: addBlockTimer }),
   // 出戰背包持有者（可能在場下）以「己方在場精靈」為主體執行子流程：子流程內 self＝在場精靈（五行之光等「己方在場精靈」效果）。
   with_active_elf:(ctx,p,st)=>{
     if(!ctx.contextForElf)return false;
@@ -1911,6 +2047,7 @@ export const OPS: Record<string, OpFn> = {
 
 /** 強制存活：本次致命傷害改為保留 1 點體力 */
 export function surviveAt1(ctx: BattleEventContext) {
+  reportFatalResult(ctx, 'hold');
   ctx.updateElf(ctx.actor, { currentHp: 1 } as any);
 }
 
@@ -1928,8 +2065,9 @@ export function addBlockTimer(ctx: BattleEventContext, side: S, name: string, n:
     presentation,
     scope,
     ...(persistsOffField!==undefined?{persistsOffField}:{}),
-    kind: mode === "uses" ? "use_counter" : (kind || "turn_effect"),
-    source: kind === 'round_counter' ? 'soulmark' : 'skill',
+    // not_turn_effect 子流程：不被視為回合類效果（一般持續計數，不可被「消除回合類效果」）。
+    kind: mode === "uses" ? "use_counter" : (ctx as any).notTurnEffectScope || passive ? "round_counter" : (kind || "turn_effect"),
+    source: container === 'trait' ? 'trait' : passive ? 'soulmark' : 'skill',
     remaining: n,
     pendingActivation,
     tickAt: mode === "uses" ? "never" : "round_end",
@@ -1953,6 +2091,7 @@ function doubled(op: string, p: any): any {
  * - sides_priority_zero：本回合出手先制為 0 的一方數（引擎在排序時記錄 actionPriorityThisTurn）
  */
 export const PER_COUNTERS: Record<string, (ctx: BattleEventContext) => number> = {
+  self_team_hp_lost: ctx => (ctx.getFullTeam?.(ctx.actor)||[]).filter(e=>!e.isVanished&&!e.isExtra).reduce((sum,e)=>sum+Math.max(0,e.maxHp-Math.max(0,e.currentHp)),0),
   opp_down_kinds:(ctx)=>Object.values(liveElf(ctx,ctx.targetSide)?.statStages || {}).filter((v:any)=>Number(v)<0).length,
   self_up_kinds: (ctx) => Object.values(liveElf(ctx, ctx.actor)?.statStages || {}).filter((v: any) => Number(v) > 0).length,
   sides_priority_zero: (ctx) => [ctx.actor, ctx.targetSide].filter(s => {
@@ -1969,6 +2108,11 @@ export const PER_COUNTERS: Record<string, (ctx: BattleEventContext) => number> =
     return n + timers.filter((t: any) => (t.remaining ?? 0) > 0 && !t.pendingActivation && t.payload?.block?.lockSwitch === true).length;
   }, 0),
   // 對手所有技能「當前 PP 值總和」（5021 告命詩途龍魂：每1點PP附加50點技能傷害）。
+  // 自身「PP 值不為滿」的技能個數（起始災厄.潘朵拉 終焉黎明）。
+  self_nonfull_pp_skills: (ctx) => (liveElf(ctx, ctx.actor)?.skills || []).filter((sk: any) => sk.maxPp > 0 && (sk.pp ?? 0) < sk.maxPp).length,
+  // 敵我雙方「PP 值不為滿」的技能個數。
+  sides_nonfull_pp_skills: (ctx) => [ctx.actor, ctx.targetSide].reduce((n, s) =>
+    n + (liveElf(ctx, s)?.skills || []).filter((sk: any) => sk.maxPp > 0 && (sk.pp ?? 0) < sk.maxPp).length, 0),
   opp_full_pp_skills: (ctx) => (liveElf(ctx, ctx.targetSide)?.skills || []).filter((sk:any)=>sk.maxPp>0&&sk.pp===sk.maxPp).length,
   opp_pp_sum: (ctx) => (liveElf(ctx, ctx.targetSide)?.skills || []).reduce((n: number, sk: any) => n + (sk.pp ?? 0), 0),
   // 敵我雙方「PP 值為滿」的技能個數（龍魂：每存在1個滿技能則翻倍1次）。
@@ -1988,6 +2132,7 @@ export function runAct(ctx: BattleEventContext, a: Act, st: RunState, dbl = fals
   if (!fn) return false;
   let p = a.p;
   if(p.scaleByMarks!==undefined){try{p=scaleActionByMarks(ctx,a.op,p);}catch{return false;}}
+  if(typeof p.turns==='number'&&p.extraTurnsIfMark&&readMarkStacks(ctx,p.extraTurnsIfMark)>=p.extraTurnsIfMark.min)p={...p,turns:p.turns+p.extraTurnsIfMark.bonus};
   if (p.per && p.perInc === undefined) {
     const counter = PER_COUNTERS[p.per];
     if (!counter) return false;
@@ -2163,6 +2308,7 @@ export function eventTriggers(ctx: BattleEventContext, ev: string, data: any): T
     case EffectTiming.MODIFY_PRIORITY: return ["modify_priority"];
     case EffectTiming.ROUND_END: return ["round_end"];
     case EffectTiming.BATTLE_PHASE_END: return ["phase_end"];
+    case EffectTiming.BATTLE_END: return ["battle_end"];
     case EffectTiming.EXTRA_ACTION_START: return ["extra_action_start"];
     case EffectTiming.AFTER_ATTACK_HIT: return ["attack_hit"];
     case EffectTiming.EXTRA_ACTION_END: return ["extra_action_end"];
@@ -2245,6 +2391,8 @@ export function runSideTimers(baseCtx: BattleEventContext, trigs: Trigger[], dat
       if(b.once)for(let count=0;count<t.remaining;count++)ctx.consumeTimer?.(ctx.actor,t.id);
       continue;
     }
+    // 指定盾或罩的消失監看：另一種資源消失時不觸發、不消耗。
+    if(b.resourceFilter&&b.trig==='held_resource_lost'&&trigs.includes('held_resource_lost')&&!(data?.resources||[]).includes(b.resourceFilter))continue;
     if (b.trig && trigs.includes(b.trig)) {
       // 指定技能類型的使用次數不被其他類型的技能耗掉。
       if(b.skillKind){const category=data?.skill?.category;
@@ -2288,6 +2436,7 @@ export function runSideTimers(baseCtx: BattleEventContext, trigs: Trigger[], dat
     }
     if(comp?.isIncoming&&isNonTrueDamageType(comp.damageCategory)&&b.dmgInMult!==undefined&&compMatchesKind(comp,b.kind)){
       if(b.dmgInMult<1)multiplyDamageReduction(comp,b.dmgInMult);else comp.multiplier*=b.dmgInMult;
+      if(b.consumeOnDamage)ctx.consumeTimer?.(ctx.actor,t.id);
     }
     if (comp && (b.dmgIn != null || b.dmgOut != null || b.dmgOutMult != null)) {
       if (!compMatchesKind(comp, b.kind)) continue;
@@ -2296,7 +2445,7 @@ export function runSideTimers(baseCtx: BattleEventContext, trigs: Trigger[], dat
       if (!comp.isIncoming && b.dmgOut != null) comp.increasePercent += b.dmgOut * (b.doubleIfAnyStatus && (hasAbn(ctx, ctx.self) || hasAbn(ctx, ctx.target)) ? 2 : 1);
       if (!comp.isIncoming && b.dmgOutMult != null) {
         // 「減半 n 次」：每次傷害都乘 dmgOutMult 的 n 次方（n 讀當下登錄值）。
-        const powN = b.powRegistryKey ? Math.max(0, Number(ctx.getPlayerState(b.powRegistryKey) || 0)) : -1;
+        const powN = b.powDamageType ? Math.max(0, Number(ctx.getPlayerState('fieldDamageCounts')?.[b.powDamageType] || 0)) : b.powRegistryKey ? Math.max(0, Number(ctx.getPlayerState(b.powRegistryKey) || 0)) : -1;
         if (powN > 0) {
           if (b.dmgOutMult < 1) multiplyDamageReduction(comp, b.dmgOutMult ** powN, false);
           else comp.multiplier *= b.dmgOutMult ** powN;
@@ -2307,6 +2456,10 @@ export function runSideTimers(baseCtx: BattleEventContext, trigs: Trigger[], dat
           if (b.useLimitRegistryKey) ctx.addTimerTo(ctx.actor, { ...t, payload: { ...t.payload, block: { ...b, usesConsumed: (b.usesConsumed || 0) + 1 } } }, false);
         }
       }
+    }
+    if (comp && !comp.isIncoming && b.critDmgOut != null && compMatchesKind(comp, b.kind) && comp.isCrit === true) {
+      comp.increasePercent += b.critDmgOut;
+      if (t.kind === 'use_counter') ctx.consumeTimer?.(ctx.actor, t.id);
     }
     // 「直到上述異常結束前」：該異常提前解除即結束
     if (b.whileStatus && !((ctx.getStatuses(liveElf(ctx, b.whileStatus.side)) || {})[b.whileStatus.status] > 0)) { for (let k = 0; k < (t.remaining ?? 1); k++) ctx.consumeTimer?.(ctx.actor, t.id); continue; }

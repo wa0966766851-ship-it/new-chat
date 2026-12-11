@@ -1,9 +1,10 @@
 import type { Express, Request } from 'express';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createSecretStore } from './secretStore';
-import { geminiDecision, type ModelInput } from './geminiDecision';
+import { geminiDecision, listDecisionModels, validModelName, DEFAULT_DECISION_MODEL, type ModelInput } from './geminiDecision';
 import {validDecisionKey} from './keyFormat';
 import {registerBattleRecords} from './recordRoutes';
+import {createDecisionLog} from './decisionLog';
 
 export function isLocalDecisionRequest(req: Pick<Request,'headers'|'socket'>): boolean {
   const address = req.socket.remoteAddress;
@@ -17,8 +18,15 @@ export function validModelInput(value: any): value is ModelInput {
     && new Set(value.candidates.map((c:any) => c?.id)).size === value.candidates.length
     && value.candidates.every((c:any) => /^a[0-7]$/.test(c?.id) && typeof c.label === 'string' && c.label.length <= 300 && Number.isFinite(c.score));
 }
+/** 只回傳可顯示的錯誤碼（狀態碼＋Google 錯誤狀態／逾時），不含金鑰或原始回應。 */
+export function providerErrorCode(error: any): string {
+  const message = String(error?.message || '');
+  if (/^PROVIDER_\d{3}(:[A-Z_]{1,40})?$/.test(message) || /^INVALID_(ANSWER|MODEL)(:[A-Z_]{1,30})?$/.test(message)) return message;
+  if (error?.name === 'TimeoutError' || error?.name === 'AbortError') return 'TIMEOUT';
+  return 'MODEL_UNAVAILABLE';
+}
 export function registerBattleAI(app: Express, root: string) {
-  const store = createSecretStore(root), token = randomBytes(32).toString('hex');
+  const store = createSecretStore(root), log = createDecisionLog(store.directory), token = randomBytes(32).toString('hex');
   let busy = false, lastRequest = 0;
   const authorized = (req: Request) => {
     const supplied = String(req.headers['x-seer-ai-session'] || '');
@@ -41,14 +49,32 @@ export function registerBattleAI(app: Express, root: string) {
   app.post('/api/battle-ai/decide', async (req,res) => {
     if (!authorized(req)) return res.status(403).json({error:'LOCAL_ONLY'});
     if (!validModelInput(req.body?.input) || JSON.stringify(req.body).length > 48000) return res.status(400).json({error:'INVALID_INPUT'});
-    const timeoutMs = req.body.timeoutMs;
+    const timeoutMs = req.body.timeoutMs, model = req.body.model ?? DEFAULT_DECISION_MODEL;
     if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 120000) return res.status(400).json({error:'INVALID_TIMEOUT'});
+    if (!validModelName(model)) return res.status(400).json({error:'INVALID_MODEL'});
     if (busy || Date.now()-lastRequest < 500) return res.status(429).json({error:'BUSY'});
     const key = await store.get(); if (!key) return res.status(503).json({error:'KEY_MISSING'});
     busy = true; lastRequest = Date.now();
     const abort = new AbortController(); res.once('close', () => abort.abort());
-    try { const answer = await geminiDecision(key,req.body.input,timeoutMs,abort.signal); if (!res.destroyed) res.json(answer); }
-    catch (error) { if (!res.destroyed) res.status(502).json({error:/^PROVIDER_\d+$/.test(error?.message) ? error.message : 'MODEL_UNAVAILABLE'}); }
+    const started = Date.now(), candidates = req.body.input.candidates.length;
+    try {
+      const answer = await geminiDecision(key,req.body.input,timeoutMs,abort.signal,fetch,model);
+      log({model,timeoutMs,ms:Date.now()-started,status:'ok',candidates,choice:answer.choice==='local'?'local':'other',confidence:answer.confidence,inputTokens:answer.inputTokens});
+      if (!res.destroyed) res.json(answer);
+    }
+    catch (error) {
+      const code = res.destroyed ? 'CLIENT_GONE' : providerErrorCode(error);
+      log({model,timeoutMs,ms:Date.now()-started,status:code,candidates});
+      if (!res.destroyed) res.status(502).json({error:code});
+    }
     finally { busy = false; }
+  });
+  // 列出這把金鑰可用的 Gemini 模型（設定頁「測試連線／選模型」）。
+  app.post('/api/battle-ai/models', async (req,res) => {
+    if (!authorized(req)) return res.status(403).json({error:'LOCAL_ONLY'});
+    const key = await store.get(); if (!key) return res.status(503).json({error:'KEY_MISSING'});
+    const abort = new AbortController(); res.once('close', () => abort.abort());
+    try { const models = await listDecisionModels(key,abort.signal); if (!res.destroyed) res.json({models}); }
+    catch (error) { if (!res.destroyed) res.status(502).json({error:providerErrorCode(error)}); }
   });
 }

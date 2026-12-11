@@ -17,7 +17,10 @@ const tree=descriptionStructure(text);assert.equal(tree.nodes[3].children[0].chi
 const html=renderToStaticMarkup(<EffectDescription skill={skill}/>);
 for(const role of ['固有','攜帶','附加'])assert.ok(html.includes(`data-effect-role="${role}"`));
 assert.equal((text.match(/■ 必中/g)||[]).length,1);
-assert.equal(skillDescriptionText({...base,description:'必中（95%）'}),'■ 必中\n■ 命中率95%');
+assert.equal(skillDescriptionText({...base,description:'必中（95%）'}),'■ 必中');
+// 外框數值（PP／暴擊率／命中率）不寫進描述（2026-11-30）；條件命中率句保留。
+assert.equal(skillDescriptionText({...base,description:'■ 命中率70%\n🎯 命中時疲憊\n爆擊率 0/16\nPP 5/5'}),'🎯 命中時疲憊');
+assert.equal(skillDescriptionText({...base,description:'🎯 對手異常時命中率+20%'}),'🎯 對手異常時命中率+20%');
 assert.equal(hasInnateSureHit({...base,description:'命中率100%'}),false);
 assert.equal(hasInnateSureHit({...base,description:'對手能力下降時必中'}),false);
 assert.equal(skillDescriptionText({...base,description:'對手能力下降時必中'}),'🎯 對手能力下降時必中');

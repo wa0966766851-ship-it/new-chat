@@ -1,0 +1,300 @@
+{
+ "name": "王.黎明前奏",
+ "type": "混沌.暗影",
+ "category": "物理",
+ "power": 160,
+ "pp": 5,
+ "currentPp": 5,
+ "maxPp": 5,
+ "priority": 1,
+ "accuracy": 100,
+ "isSureHit": true,
+ "isFifthSkill": false,
+ "effectMode": "kit",
+ "effectType": "none",
+ "effectDetail": "",
+ "description": "先制+1\n必中\n若此技能不為混沌.暗影系時，布萊克在場期間令對方在場精靈每次觸發致死保留體力效果與體力不受當前體力限制效果時變為本場唯一1次觸發且本場無法再次觸發\n命中後100%令對手害怕，未觸發則100%令雙方狂暴；此技能若當前技能屬性與自身相同改為附加自身平靜、附加對手眩暈\n3回合內對手屬性技能固有效果失效\n技能無效時，3回合內屬性技能附加效果失效，恢復自身最大體力⅓，自身體力低於對手時效果翻倍\n若當前技能屬性與自身相同則威力提升150，先出手則效果翻倍",
+ "kit": [
+  {
+   "codeId": "skill_property",
+   "node": "modify_priority",
+   "source": "skill",
+   "role": "innate",
+   "order": 0,
+   "customText": "先制+1",
+   "params": {
+    "property": "base_priority",
+    "value": 1,
+    "conditions": []
+   }
+  },
+  {
+   "codeId": "skill_property",
+   "node": "before_skill",
+   "source": "skill",
+   "role": "innate",
+   "order": 1,
+   "customText": "必中",
+   "params": {
+    "property": "sure_hit",
+    "value": true,
+    "conditions": []
+   }
+  },
+  {
+   "codeId": "effect_sequence",
+   "node": "round_start",
+   "source": "skill",
+   "role": "carried",
+   "order": 0,
+   "customText": "若此技能不為混沌.暗影系時，布萊克在場期間令對方在場精靈每次觸發致死保留體力效果與體力不受當前體力限制效果時變為本場唯一1次觸發且本場無法再次觸發",
+   "params": {
+    "clause": {
+     "raw": "若此技能不為混沌.暗影系時，布萊克在場期間令對方在場精靈每次觸發致死保留體力效果與體力不受當前體力限制效果時變為本場唯一1次觸發且本場無法再次觸發",
+     "trig": "round_start",
+     "parsed": true,
+     "body": [
+      {
+       "cond": [
+        {
+         "c": "owner_on_field",
+         "p": {},
+         "label": "owner_on_field"
+        }
+       ],
+       "acts": [
+        {
+         "op": "seal_fatal_resist",
+         "p": {
+          "side": "opp"
+         },
+         "label": "seal_fatal_resist"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "codeId": "effect_sequence",
+   "node": "on_hit",
+   "source": "skill",
+   "role": "attached",
+   "order": 3,
+   "customText": "命中後100%令對手害怕，未觸發則100%令雙方狂暴；此技能若當前技能屬性與自身相同改為附加自身平靜、附加對手眩暈",
+   "params": {
+    "clause": {
+     "raw": "命中後100%令對手害怕，未觸發則100%令雙方狂暴；此技能若當前技能屬性與自身相同改為附加自身平靜、附加對手眩暈",
+     "trig": "after_hit",
+     "parsed": true,
+     "body": [
+      {
+       "acts": [
+        {
+         "op": "status",
+         "p": {
+          "side": "opp",
+          "status": "害怕",
+          "chance": 100
+         },
+         "label": "status"
+        }
+       ]
+      },
+      {
+       "chain": "fail",
+       "acts": [
+        {
+         "op": "status",
+         "p": {
+          "side": "both",
+          "status": "狂暴",
+          "chance": 100
+         },
+         "label": "status"
+        }
+       ]
+      },
+      {
+       "cond": [
+        {
+         "c": "same_type",
+         "p": {
+          "side": "self"
+         },
+         "label": "same_type"
+        }
+       ],
+       "acts": [
+        {
+         "op": "status",
+         "p": {
+          "side": "self",
+          "status": "平靜",
+          "chance": 100
+         },
+         "label": "status"
+        },
+        {
+         "op": "status",
+         "p": {
+          "side": "opp",
+          "status": "眩暈",
+          "chance": 100
+         },
+         "label": "status"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "codeId": "effect_sequence",
+   "node": "on_skill_use",
+   "source": "skill",
+   "role": "attached",
+   "order": 4,
+   "customText": "3回合內對手屬性技能固有效果失效",
+   "params": {
+    "clause": {
+     "raw": "3回合內對手屬性技能固有效果失效",
+     "trig": "use",
+     "parsed": true,
+     "body": [
+      {
+       "acts": [
+        {
+         "op": "add_invalid_turns",
+         "p": {
+          "kind": "屬性",
+          "turns": 3
+         },
+         "label": "add_invalid_turns"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "codeId": "effect_sequence",
+   "node": "on_invalid",
+   "source": "skill",
+   "role": "attached",
+   "order": 5,
+   "customText": "技能無效時，3回合內屬性技能附加效果失效，恢復自身最大體力⅓，自身體力低於對手時效果翻倍",
+   "params": {
+    "clause": {
+     "raw": "技能無效時，3回合內屬性技能附加效果失效，恢復自身最大體力⅓，自身體力低於對手時效果翻倍",
+     "trig": "on_invalid",
+     "parsed": true,
+     "body": [
+      {
+       "acts": [
+        {
+         "op": "add_invalid_turns",
+         "p": {
+          "kind": "屬性",
+          "turns": 3
+         },
+         "label": "add_invalid_turns"
+        },
+        {
+         "op": "heal",
+         "p": {
+          "side": "self",
+          "ratio": 0.3333333333333333,
+          "x2If": {
+           "c": "hp_cmp",
+           "p": {
+            "side": "self",
+            "op": "低於"
+           },
+           "label": "hp_cmp"
+          }
+         },
+         "label": "heal"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "codeId": "effect_sequence",
+   "node": "on_skill_use",
+   "source": "skill",
+   "role": "attached",
+   "order": 6,
+   "customText": "若當前技能屬性與自身相同則威力提升150，先出手則效果翻倍",
+   "params": {
+    "clause": {
+     "raw": "若當前技能屬性與自身相同則威力提升150，先出手則效果翻倍",
+     "trig": "use",
+     "parsed": true,
+     "body": [
+      {
+       "cond": [
+        {
+         "c": "same_type",
+         "p": {
+          "side": "self"
+         },
+         "label": "same_type"
+        },
+        {
+         "c": "first",
+         "p": {},
+         "label": "first"
+        }
+       ],
+       "acts": [
+        {
+         "op": "boost",
+         "p": {
+          "power": true,
+          "add": 300,
+          "mult": 1
+         },
+         "label": "boost"
+        }
+       ]
+      },
+      {
+       "cond": [
+        {
+         "c": "same_type",
+         "p": {
+          "side": "self"
+         },
+         "label": "same_type"
+        },
+        {
+         "c": "last",
+         "p": {},
+         "label": "last"
+        }
+       ],
+       "acts": [
+        {
+         "op": "boost",
+         "p": {
+          "power": true,
+          "add": 150,
+          "mult": 1
+         },
+         "label": "boost"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

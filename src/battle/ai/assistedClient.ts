@@ -2,7 +2,7 @@ import { createLocalAIClient } from './client';
 import { fallbackDecision } from './decision';
 import { decisionKnowledge, repeatedAttack } from './knowledge';
 import { buildDecisionContext } from './decisionContext';
-import { providerPost } from './providerApi';
+import { providerPost, providerErrorText } from './providerApi';
 import { AI_SETTINGS_EVENT } from './settings';
 import { aiLegalActions } from './actionPolicy';
 import { isCriticalDecision } from './tactics';
@@ -35,14 +35,24 @@ function preparationMismatch(a: DecisionRequest, b: DecisionRequest) {
 }
 
 function waitBudget(request: DecisionRequest): number {
-  return request.settings.mode === 'planner' && request.settings.budgetMs >= 600 && isCriticalDecision(request)
+  const local = request.settings.mode === 'planner' && request.settings.budgetMs >= 600 && isCriticalDecision(request)
     ? Math.max(1200, request.settings.budgetMs) : request.settings.budgetMs;
+  // 2026-11-30：開啟模型時，AI 回合等模型回覆（最多「模型請求上限」），不再只等本地思考時間就放棄模型。
+  return request.settings.modelEnabled ? Math.max(local, (request.settings.modelTimeoutMs || 15000) + 300) : local;
 }
+/** 模型主導時，只有本地引擎「驗算過」會輸掉關鍵局面才否決。 */
+const VETO_WORST_GAP = 120;
+/** 模型主導時，模型自己都沒把握（信心低於此值）就沿用本地選擇。 */
+const LEAD_MIN_CONFIDENCE = 0.35;
 
 export function createAssistedAIClient(local: LocalAI = createLocalAIClient(), call = providerPost,
   isCurrent: (request:DecisionRequest)=>boolean = ()=>true) {
   let disposed = false, calls = 0, prepared: Job | undefined, active: Job | undefined;
+  // Only reuse successful answers for the exact public DTO and candidate mapping.
+  // Memory-only, short lived and bounded; no credentials or full battle state.
+  const answers = new Map<string, {expires: number; answer: Record<string, any>}>();
   const invalidate = () => {
+    answers.clear();
     prepared?.controller.abort();
     active?.controller.abort();
     prepared = undefined;
@@ -56,10 +66,14 @@ export function createAssistedAIClient(local: LocalAI = createLocalAIClient(), c
   function launch(request:DecisionRequest, warm:boolean): Job {
     const controller = new AbortController();
     let draft:DecisionReport;
+    /** 同一份快照與快速評估交給本地推演沿用，不再各自複製一次戰局。 */
+    let prepared: Parameters<LocalAI['decide']>[2];
     try {
       const knowledge = decisionKnowledge(request.state, request.side);
-      draft = fallbackDecision({...request,state:knowledge.state,repeatedAttack:repeatedAttack(request.state,request.side)},
+      const repeated = repeatedAttack(request.state,request.side);
+      draft = fallbackDecision({...request,state:knowledge.state,repeatedAttack:repeated},
         undefined,knowledge.assumptions);
+      prepared = {state:knowledge.state,assumptions:knowledge.assumptions,repeatedAttack:repeated,fallback:draft};
     } catch {
       draft = fallbackDecision(request,'戰局快照不可序列化，僅採用合法保底行動。',[],true);
     }
@@ -70,7 +84,7 @@ export function createAssistedAIClient(local: LocalAI = createLocalAIClient(), c
       job.local = {...report,elapsedMs:performance.now()-started};
     };
     const planner = local.decide({...request,shortlistSearch:true,settings:{...request.settings,budgetMs:budget}},
-      reportLocal).then(reportLocal,()=>{
+      reportLocal,prepared).then(reportLocal,()=>{
         job.local = {...job.local,fallbackReason:'本地推演未完成，沿用最後有效比較。'};
       }).finally(()=>{job.localDone=true;});
     const provider = request.settings.modelEnabled && !disposed && (warm || isCurrent(request))
@@ -80,28 +94,53 @@ export function createAssistedAIClient(local: LocalAI = createLocalAIClient(), c
   }
 
   async function requestModel(job:Job, draft:DecisionReport, warm:boolean) {
-    if (calls >= 200) {job.model={status:'limit'};return;}
     const {request,controller} = job;
     let context:ReturnType<typeof buildDecisionContext>;
     try { context = buildDecisionContext(request,draft); }
     catch { job.model={status:'unavailable',prepared:warm};return; }
     const {input,shortlist} = context;
-    if (shortlist.length < 2) return;
+    if (shortlist.length < 2) { job.model={status:'skipped',reason:'只有一個可選行動',prepared:warm}; return; }
+    const cacheKey = JSON.stringify({input, model:request.settings.modelName,
+      actions:shortlist.map(c=>actionKey(c.action))});
+    const now = Date.now();
+    for (const [key, value] of answers) if (value.expires <= now) answers.delete(key);
+    const cached = answers.get(cacheKey);
+    const recordAnswer = (answer:Record<string, any>, providerMs:number, cacheHit=false) => {
+      const selected = /^a[0-7]$/.test(answer.choice) ? shortlist[Number(answer.choice.slice(1))] : undefined;
+      job.model = {status:'local',confidence:answer.confidence,inputTokens:answer.inputTokens,choice:answer.choice,reason:answer.reason,modelName:answer.model,
+        suggestedAction:selected?.action,suggestedLabel:selected?.label,providerMs,prepared:warm,cacheHit};
+      return !!selected || answer.choice === 'local';
+    };
+    if (cached) {recordAnswer(cached.answer, 0, true);return;}
+    if (calls >= 200) {job.model={status:'limit'};return;}
     const timeoutMs = request.settings.modelTimeoutMs || 15000;
+    // 預備（玩家選招期間）也給完整時間：等玩家選完時，模型多半已經回覆。
     const timeout = setTimeout(()=>{
       job.modelTimedOut = true;
       controller.abort();
-    },Math.min(timeoutMs,warm ? 2000 : waitBudget(request)));
+    },timeoutMs);
     const start = performance.now();
     try {
       calls++;
-      const answer = await call('decide',{input,timeoutMs},controller.signal);
+      // 前一個（預備）請求剛被取消時伺服器可能還在收尾：忙碌就稍等再試一次。
+      const ask = () => call('decide',{input,timeoutMs,model:request.settings.modelName},controller.signal);
+      const answer = await ask().catch(async (error:Error) => {
+        if (!/忙碌/.test(error?.message || '') || controller.signal.aborted) throw error;
+        await new Promise(resolve => setTimeout(resolve, 700));
+        if (controller.signal.aborted) throw error;
+        return ask();
+      });
       if (controller.signal.aborted) return;
-      const selected = /^a[0-7]$/.test(answer.choice) ? shortlist[Number(answer.choice.slice(1))] : undefined;
-      job.model = {status:'local',confidence:answer.confidence,inputTokens:answer.inputTokens,choice:answer.choice,
-        suggestedAction:selected?.action,suggestedLabel:selected?.label,providerMs:performance.now()-start,prepared:warm};
-    } catch {
-      job.model={status:'unavailable',prepared:warm,providerMs:performance.now()-start};
+      if (recordAnswer(answer,performance.now()-start) && !disposed && (warm || isCurrent(request))) {
+        // Copy only response fields consumed by choose(); never retain provider extras.
+        const {choice,confidence,inputTokens,reason,model} = answer;
+        answers.set(cacheKey,{expires:Date.now()+15000,answer:{choice,confidence,inputTokens,reason,model}});
+        if (answers.size > 12) answers.delete(answers.keys().next().value!);
+      }
+    } catch (error) {
+      const timedOut = job.modelTimedOut || (error as Error)?.name === 'AbortError';
+      job.model={status:timedOut?'timeout':'error',error:timedOut?providerErrorText('TIMEOUT'):(error as Error)?.message || providerErrorText(''),
+        prepared:warm,providerMs:performance.now()-start,modelName:request.settings.modelName};
     } finally {clearTimeout(timeout);}
   }
 
@@ -111,6 +150,8 @@ export function createAssistedAIClient(local: LocalAI = createLocalAIClient(), c
     if (disposed || !isCurrent(request) || !legal.some(a=>actionKey(a)===actionKey(report.action)))
       return {...fallbackDecision(request,undefined,[],true),model:{status:'stale'}};
     const suggested = answer?.suggestedAction;
+    if (!answer && request.settings.modelEnabled) return {...report,model:{status:job.modelTimedOut?'timeout':'unavailable',error:job.modelTimedOut?providerErrorText('TIMEOUT'):'這一步沒有收到模型回覆'}};
+    if (answer && !suggested && answer.choice === 'local') return {...report,model:{...answer,status:'agreed',localAction:report.action}};
     if (!answer || !suggested || !legal.some(a=>actionKey(a)===actionKey(suggested))) return {...report,model:answer};
     const same = actionKey(suggested)===actionKey(report.action);
     const baseline = report.candidates.find(c=>actionKey(c.action)===actionKey(report.action));
@@ -122,6 +163,16 @@ export function createAssistedAIClient(local: LocalAI = createLocalAIClient(), c
     // 已有引擎比較時，模型只能挑近似候選，不能蓋過已驗算的生死差異。
     const comparable = report.mode !== 'planner' || !!(close && baseline && compared &&
       compared.worst >= baseline.worst - 40 && (!compared.losesToLethalPotion || !!baseline.losesToLethalPotion));
+    if ((request.settings.modelAuthority ?? 'lead') === 'lead' && !same && (answer.confidence ?? 0) < LEAD_MIN_CONFIDENCE)
+      return {...report,model:{...answer,status:'low-confidence',localAction:report.action,scoreGap:gap,threshold:LEAD_MIN_CONFIDENCE}};
+    if ((request.settings.modelAuthority ?? 'lead') === 'lead' && !same) {
+      // 模型主導：本地引擎只當安全網，驗算過「會被藥劑擊殺」或「最差情況明顯更糟」才否決。
+      const veto = !compared ? '本地引擎沒有這個行動的驗算'
+        : compared.losesToLethalPotion && !baseline?.losesToLethalPotion ? '本地驗算：這一步會被對手藥劑擊殺'
+        : report.mode === 'planner' && baseline && compared.samples > 0 && compared.worst < baseline.worst - VETO_WORST_GAP ? `本地驗算：最差情況差 ${Math.round(baseline.worst - compared.worst)} 分`
+        : undefined;
+      return {...report,action:veto?report.action:suggested,model:{...answer,status:veto?'vetoed':'used',veto,localAction:report.action,scoreGap:gap}};
+    }
     const accepted = same || (comparable && (answer.confidence ?? 0)>=threshold);
     return {...report,action:accepted?suggested:report.action,model:{...answer,
       status: same?'agreed':accepted?'used':comparable?'low-confidence':'local',

@@ -262,14 +262,23 @@ export interface BattleResultProps {
   onRestart?: () => void;
   onHome: () => void;
   homeLabel?: string;
+  /** 系列賽／天梯說明（一行）。 */ note?: string;
+  /** 系列賽未結束時提供：繼續下一局（回到選禁沿用同一場次）。 */
+  onNextGame?: () => void;
+  /** 系列賽是否已結束（true＝不再顯示「下一局」）。 */
+  seriesOver?: boolean;
+  /** 按「回到首頁」前是否需要確認（系列賽未結束）。 */
+  confirmHome?: string;
 }
 
 /** 普通對戰結算：全螢幕可捲動面板。數字全部來自傷害帳本彙總。 */
-export function BattleResult({ winner, battleMode, summary, p1Team, p2Team, format, onRestart, onHome, homeLabel = "回到首頁" }: BattleResultProps) {
+export function BattleResult({ winner, battleMode, summary, p1Team, p2Team, format, onRestart, onHome, homeLabel = "回到首頁", note, onNextGame, seriesOver, confirmHome }: BattleResultProps) {
   const view = useMemo(() => outcomeView(winner, battleMode), [winner, battleMode]);
   const reduced = useReduced();
   const animate = !reduced;
   const [collapsed, setCollapsed] = useState(false);
+  const [askingHome, setAskingHome] = useState(false);
+  const requestHome = () => { if (confirmHome && !askingHome) { setAskingHome(true); return; } onHome(); };
   const teams = { p1: p1Team, p2: p2Team };
   const hv = useMemo(() => heroView(summary, view, { p1: p1Team }), [summary, view, p1Team]);
   const mvpSides = rankMvpSides(view);
@@ -312,6 +321,7 @@ export function BattleResult({ winner, battleMode, summary, p1Team, p2Team, form
     <dialog ref={dialogRef} className="br-root" onCancel={e => e.preventDefault()} aria-labelledby="battle-result-title" data-testid="battle-result" data-tone={view.tone} data-outcome={view.outcome} data-animate={animate}>
       <div className="br-scroll">
         <div className="br-wrap">
+          {note && <p className="br-match-note" data-match-note role="status" style={{ margin: '0 0 10px', padding: '6px 12px', borderRadius: 8, border: '1px solid rgba(114,230,255,.35)', background: 'rgba(7,19,32,.8)', color: '#e0f2fe', fontSize: 13, textAlign: 'center' }}>{note}</p>}
           <header className="br-hero" data-art={heroSide === "p1" ? "left" : "right"}>
             <div className="br-bands" aria-hidden><i /><i /><i /></div>
             <div className="br-hero-text">
@@ -357,10 +367,28 @@ export function BattleResult({ winner, battleMode, summary, p1Team, p2Team, form
         </div>
       </div>
       <footer className="br-actions">
-        {onRestart && <button type="button" className="primary" autoFocus onClick={onRestart} title="以原本的陣容與首發開始新的一局">重來</button>}
-        <button type="button" className={onRestart ? undefined : "primary"} autoFocus={!onRestart} onClick={onHome}>{homeLabel}</button>
+        {/* 2026-12-05：系列賽未結束時優先「下一局」，回到選禁沿用同一場次與比分。 */}
+        {onNextGame && !seriesOver && (
+          <button type="button" className="primary" data-testid="series-next-game" autoFocus onClick={onNextGame}
+            title="回到選禁，沿用目前的系列賽比分">下一局 →</button>
+        )}
+        {onRestart && <button type="button" className={onNextGame && !seriesOver ? undefined : "primary"} autoFocus={!onNextGame || !!seriesOver} onClick={onRestart} title="以原本的陣容與首發開始新的一局">重來</button>}
+        <button type="button" className={(onRestart || (onNextGame && !seriesOver)) ? undefined : "primary"}
+          autoFocus={!onRestart && (!onNextGame || !!seriesOver)} onClick={requestHome}>{homeLabel}</button>
         <button type="button" className="ghost" onClick={() => setCollapsed(true)} title="收起面板，查看最後的戰場">查看戰場</button>
       </footer>
+      {askingHome && confirmHome && (
+        <div className="fixed inset-0 z-[120] grid place-items-center bg-black/70 p-4" role="alertdialog" aria-label="離開系列賽確認">
+          <div className="max-w-sm rounded-lg border border-amber-500/50 bg-slate-900 p-6 text-slate-100">
+            <div className="text-lg font-black mb-2">離開系列賽？</div>
+            <p className="text-sm text-slate-300 leading-relaxed mb-5">{confirmHome}</p>
+            <div className="flex justify-end gap-2">
+              <button type="button" autoFocus className="rounded border border-slate-600 px-4 py-2 text-sm" onClick={() => setAskingHome(false)}>取消</button>
+              <button type="button" className="rounded border border-rose-500/60 bg-rose-600 px-4 py-2 text-sm font-bold" data-testid="series-confirm-home" onClick={onHome}>仍要離開</button>
+            </div>
+          </div>
+        </div>
+      )}
     </dialog>
   );
 }

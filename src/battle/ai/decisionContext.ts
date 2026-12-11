@@ -1,4 +1,5 @@
 import { decisionKnowledge, recentBattleEvents } from './knowledge';
+import { gamePlanFor, kitBriefForModel } from './gamePlan';
 import { actionKey, type DecisionReport, type DecisionRequest } from './types';
 import { BATTLE_ITEMS } from '../../utils/battleHelpers';
 import { PEAK_TURN_LIMIT } from '../turnLimit';
@@ -23,7 +24,8 @@ export function buildDecisionContext(request: DecisionRequest, report: DecisionR
   const active = (e:typeof state.p1) => ({...brief(e), shield:e.shield, barrier:e.barrier,
     stats:numericMap(e.calculatedStats),stages:numericMap(e.statStages),
     skills:e.skills.slice(0,5).map(s=>({name:text(s.name,70),type:s.type,category:s.category,power:s.power,pp:s.pp,priority:s.priority})),
-    soul:text(e.soulMark?.description,420)});
+    soul:text(e.soulMark?.description,420),
+    kit:kitBriefForModel(e)});
   const enemy = request.side === 'p1' ? 'p2' : 'p1';
   const recent = recentBattleEvents(request.state, request.side).map(l => ({turn:l.turn,event:l.text}));
   const threats = (side: typeof enemy) => ({
@@ -44,7 +46,12 @@ export function buildDecisionContext(request: DecisionRequest, report: DecisionR
   if (utility && !shortlist.includes(utility)) shortlist.push(utility);
   const switchOption = ranked.find(c=>c.action.kind==='switch');
   if (switchOption && !shortlist.includes(switchOption) && shortlist.length < 8) shortlist.push(switchOption);
+  // 與本地 AI 共用同一份「開局選定打法」先驗：從精靈資料自動推導，新精靈零配置。
+  const ownPlan = gamePlanFor(state[request.side]);
+  const opponentPlan = gamePlanFor(state[enemy]);
   return {input:{context:{turn:state.turnNumber,actingSide:request.side,forcedReplacement:!!request.forced,style:request.settings.style,
+    gamePlan:{own:{archetype:ownPlan.archetype,focus:ownPlan.focus,avoid:ownPlan.avoid,reason:text(ownPlan.reason,200)},
+      opponent:{archetype:opponentPlan.archetype,focus:opponentPlan.focus,avoid:opponentPlan.avoid,reason:text(opponentPlan.reason,200)}},
     format:request.battleFormat,mode:request.specialMode,risk:request.settings.risk,
     own:active(state[request.side]),opponent:active(state[enemy]),
     ownTeam:state[`${request.side}Team`].slice(0,12).map(brief),
@@ -53,7 +60,7 @@ export function buildDecisionContext(request: DecisionRequest, report: DecisionR
     turnsToLimit:request.battleFormat==='peak_6v6'?Math.max(0,PEAK_TURN_LIMIT-state.turnNumber+1):undefined,
     ownEffects:effects(request.side),opponentEffects:effects(enemy),ownThreats:threats(request.side),opponentThreats:threats(enemy),recent,assumptions},
     candidates:shortlist.map((c,index) => ({id:`a${index}`,label:text(c.label,300),score:c.score,
-      details:{reason:text(c.reason,180),worst:c.worst,best:c.best,samples:c.samples,
+      details:{reason:text(c.reason,180),strategyBonus:c.strategyBonus,worst:c.worst,best:c.best,samples:c.samples,
         skill:c.action.kind==='skill' ? text(state[request.side].skills[c.action.slot]?.description,260) : undefined,
         item:c.action.kind === 'item' ? text(BATTLE_ITEMS.find(i => i.id === (c.action as {id:string}).id)?.description) : undefined}}))},shortlist};
 }

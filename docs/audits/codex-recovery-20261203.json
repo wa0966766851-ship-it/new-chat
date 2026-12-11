@@ -1,0 +1,112 @@
+{
+  "date": "2026-12-03",
+  "projectRoot": "D:\\影片\\新增資料夾\\對戰模擬器",
+  "interaction": "Backend and local filesystem only. Do not use computer, mouse, keyboard, or browser automation.",
+  "cloudRecovery": {
+    "state": "Execution history inspected; full workspace files not downloaded",
+    "path": "/tmp/claude-0/-home-claude/5276151b-a1e6-50d8-939b-f4ba22b6b923/scratchpad/w2",
+    "lastPcSync": ".claude-sync/damage_kinds_20261202.tgz",
+    "connectorAvailable": false
+  },
+  "implemented": [
+    "保命／次數與被動回合計數分類修正",
+    "普通模式描述不再附加迴廊效果；迴廊稱號詳情獨立顯示",
+    "刻印外觀延後掛載、36筆分頁、完整搜尋與分類",
+    "共用鬼影外觀不再靠名稱自動遮蔽身分；保留真正六刃隱匿",
+    "披風登場雙方幻滅與章末首領勝利必得入庫",
+    "逆災魔盒、破陣羅盤、破曉羽衣資料與註冊表",
+    "印記配色／文字與護盾容量分離",
+    "經典命運之輪加入模式第一欄",
+    "官方傷害分類、搜尋同義詞、吸血／弱化反饋句型補齊",
+    "兩個過時腳本移到retired並更新維護說明",
+    "九份舊存檔相容資料無損封裝，146188降至41421 bytes",
+    "分包與戰鬥結算／配裝詳情延後載入",
+    "外部決策API公開DTO精確快取：15秒、最多12筆、取消時清除",
+    "官方效果與待補查詢入口：按需載入、36筆分頁、精確編號與傷害分類篩選",
+    "一般積木代號列表48筆分頁與延後搜尋",
+    "七類官方語序與已驗證先制／必中屬性預設",
+    "條件機率翻倍先合併再擲，不重複通過原機率門檻；補齊嚴格契約",
+    "D-154公式最低傷害，使用者確認防護前計算；個體／行動隔離",
+    "戰鬥異常詳情按需載入，完整詳情／分頁DOM流程通過",
+    "官方效果索引無損封裝；引用索引2915筆全部已登錄",
+    "幻世·海瑟薇790、五技能與完整魂印／套裝／血光獨立註冊；原文SHA256逐字保留",
+    "三款SeerAPI靜態立繪與頭像：原皮3529、時空女警1400299、萌瞳薇薇1400239",
+    "噩夢共用海瑟薇原文、弱化／衍化中文標籤、無損WebP；所有單目標傷害入口與批次額外目標轉移",
+    "只有專屬特性使用一字徽章；使用者指定22隻對照（含海瑟薇薇），四類特性／特質保留完整名稱",
+    "唯讀能力索引與戰鬥註冊表分離；464個效果來源一致性驗證",
+    "百科字典451761→91601 bytes；2278條逐值還原比對",
+    "D-155連續使用威力：首次原值、換招／下場重置、最終威力上限；官方效果9已接通",
+    "五類categoryId、固定中文分類、顏色、詳細頁篩選與分類說明；同類歷史欄位去重，跨類同名不再互相吞掉",
+    "修正HUD／編輯器／新精靈介紹的特性與特質混稱；精確名稱盤點未見通用特性錯放特質欄位"
+  ],
+  "validation": [
+    "最終TypeScript lint通過",
+    "test:recovery通過",
+    "P1/P2正式引擎逆災／披風測試通過",
+    "隱匿結算DOM測試2項通過",
+    "決策模型／藥劑／計時器14項通過",
+    "趙雲23項、致死保留16項通過",
+    "舊存檔、九卿、既有收藏品、迴廊流程與積木查詢回歸通過",
+    "傷害範圍測試隔離Vite設定後通過",
+    "官方句型／傷害分類測試通過",
+    "最終正式build與audit:bundle通過",
+    "P1/P2羽衣免疫、反彈與PP代價正式引擎測試通過",
+    "官方後續句型、技能屬性、機率契約與P1/P2正式引擎通過",
+    "公式最低傷害P1/P2：減傷、護盾、免傷、免疫、抵擋、上限、附加傷害、跨招隔離通過",
+    "官方查詢UI、跨頁搜尋、完整封裝深比較及代號UI通過",
+    "傷害範圍、傷害分層7項、官方預做積木39項、代號系統7項通過",
+    "最終完整build與audit:bundle通過；各數值預算未提高",
+    "後續所有來源完成後的最終TypeScript lint通過",
+    "異常詳情完整DOM流程：開啟精靈詳情、戰鬥狀態及異常分頁通過",
+    "相關修改git diff --check通過",
+    "海瑟薇語義46項、進階互動11項、外觀與原文26項通過",
+    "噩夢轉移正式引擎53項通過；原目標免疫不攔截指定個體入口",
+    "連續威力純函式／契約及P1/P2正式引擎、最終公式上限通過",
+    "最新傷害分層7項、範圍矩陣、回復來源20項、額外行動技能、反彈異常5項、立繪朝向15項通過",
+    "唯讀註冊表464效果一致、積木代號7項、官方搜尋2422條通過",
+    "本輪最終lint、正式build、全部221個JS／Worker分包與大小預算通過",
+    "五類分類與22個指定代表字純函式、實際DOM篩選、完整介紹頁測試通過",
+    "分類變更後lint／build／bundle通過；戰鬥頁2368.2kB，原2700kB上限不變"
+  ],
+  "build": {
+    "compiled": true,
+    "numericBudgetsRaised": false,
+    "initialJsBytes": 920456,
+    "battleRouteApproxBytes": 2367983,
+    "largestChunk": {
+      "file": "turnTimer-D1OkIljh.js",
+      "bytes": 484099
+    },
+    "budgetAudit": "PASS",
+    "allChunksBelowBytes": 500000,
+    "entryBytes": 137131,
+    "jsChunks": 221,
+    "battleHeadroomBytes": 332017
+  },
+  "remaining": [
+    "依最新officialEffectStatus繼續補齊未完成條目；解析及契約通過不等於全部實戰驗收",
+    "25條參數示例尚待完整展開；SeerAPI後端DNS與網頁取得均未成功",
+    "真實瀏覽器幀率／長時間記憶體與外部模型實連仍未驗證",
+    "Claude雲端完整目錄無可用後端取回；本機接續成果尚未提交或部署"
+  ],
+  "notes": [
+    "Existing uncommitted work was preserved; no git commit, push, or deployment",
+    "Cloud task completion labels were stale; tests/writeback step was not completed",
+    "Original new-mechanism semantic agreement rules still apply",
+    "DSH正在整理星蝕迴廊文本；本輪未修改其模式文本檔",
+    "噩夢多目標已接通通用damageBatch與額外隨機目標；尚未宣稱所有舊專屬AoE迴圈完成批次遷移",
+    "正在處理使用者追加的桌面更新：舊刻印驗收誤點分類按鈕，已修正ID選取並執行後端與DOM模式更新；結果另記錄"
+  ],
+  "officialEffectStatus": {
+    "可預做積木": 784,
+    "已有積木": 610,
+    "待歸類": 273,
+    "部分已有": 616,
+    "需專屬積木": 139
+  },
+  "pendingSemanticAgreement": {
+    "effectId": 9,
+    "description": "連續使用每次威力增加X，最高威力Y",
+    "state": "使用者已確認並完成D-155；首次原威力、第二次起加X，換招／下場重置，Y為全部加值與倍率後的最終威力上限"
+  }
+}

@@ -6,6 +6,7 @@ import type { Trigger } from '../blocks/model';
 type Phase = '開局' | '選擇與出手' | '傷害結算' | '行動收尾' | '回合收尾' | '切換與陣亡' | '事件監控';
 interface NodeContract { label: string; phase: Phase; trigger: Trigger; event?: EffectTiming; derived?: string; help: string }
 export const EFFECT_NODES: Record<Node, NodeContract> = {
+  recovery_resolved:{label:"回血效果結算後",phase:"事件監控",trigger:"recovery_resolved",event:EffectTiming.RECOVERY_RESOLVED,help:"雙方在場持有者觀察正式回血結果，包含零實際回血。"},
   active_hp_changed:{ label:'任一在場精靈體力實際變動後', phase:'事件監控', trigger:'active_hp_changed', event:EffectTiming.ACTIVE_HP_CHANGED, help:'體力結算後通知雙方在場持有者。未扣血或未回血不通知，登場另由登場事件處理。' },
   stat_changed:{label:'能力等級實際變化後',phase:'事件監控',trigger:'stat_changed',event:EffectTiming.STAT_CHANGED,help:'僅實際能力等級改變才派發，包含雙方在場持有者的全隊觀察，不把被免疫或封頂當成成功。'},
   battle_node:{label:'正式戰鬥節點結算時',phase:'事件監控',trigger:'battle_node',event:EffectTiming.BATTLE_NODE,help:'由正式BattleNodeId逐節點通知雙方在場持有者，包含操作、傷害與陣亡節點；不增添或重播節點。'},
@@ -61,6 +62,7 @@ export const EFFECT_NODES: Record<Node, NodeContract> = {
   opponent_switch_out:{label:'對手切換下場',phase:'切換與陣亡',trigger:'opponent_switch_out',event:EffectTiming.OPPONENT_SWITCH,help:'對手主動或被動換人下場時派發給己方在場精靈；data.switchingSide 為對手方。'},
   pp_consumed:{label:'本技能槽PP被消耗',phase:'事件監控',trigger:'pp_consumed',event:EffectTiming.ON_PP_CONSUME,help:'出招及削PP皆按實際消耗槽通知；只執行攜帶效果，同一連鎖每槽一次，恢復PP不觸發。'},
   pp_cleared:{label:'自身PP被清除',phase:'事件監控',trigger:'pp_cleared',derived:'PP_CHANGED的clear原因與實際歸零槽',help:'只有清除令正PP歸零才觸發原持有者；普通消耗、削PP、恢復與原本0PP不觸發。'},
+  pp_changed:{label:'在場精靈PP實際減少',phase:'事件監控',trigger:'pp_changed',derived:'PP_CHANGED且removed>0',help:'自身或對手在場精靈技能PP實際減少時觸發；回復(removed=0)不觸發，供 PP 回響被動使用。'},
   battle_end:{label:'戰鬥結束',phase:'回合收尾',trigger:'custom',event:EffectTiming.BATTLE_END,help:'整場結束，不是每回合結束。'},
   any_battle_node:{label:'所有已接通事件',phase:'事件監控',trigger:'custom',derived:'上述正式事件的監控',help:'只監控此合約列出的事件；沒有列出的枚舉不是已接通入口。'},
 };

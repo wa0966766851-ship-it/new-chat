@@ -17,7 +17,7 @@ export function installTeamForcedHit(ctx:BattleEventContext,p:Omit<TeamForcedHit
   return true;
 }
 export function hasForcedHitEffects(ctx:BattleEventContext):boolean {
-  return !!portableSkillCapabilities(ctx.self).forceHitEffects||!!ctx.getPlayerState(key)||!!ctx.getPlayerState('forceHitEffectsThisAction');
+  return !!portableSkillCapabilities(ctx.self).forceHitEffects||!!ctx.getPlayerState?.(key)||!!ctx.getPlayerState?.('forceHitEffectsThisAction');
 }
 /** 在公式前讀取當下印記；前置命中效果可能剛改變印記層數。 */
 export function teamForcedHitPower(ctx:BattleEventContext):number {
@@ -32,6 +32,7 @@ export function applyTeamForcedHitPower(ctx:BattleEventContext):void {
   if(ctx.getPlayerState('teamForcedPowerStamp')===stamp)return;
   ctx.setPlayerState('teamForcedPowerStamp',stamp);
   queueActionPowerAdd(ctx,bonus);
+  ctx.setPlayerState('skillPowerChangedThisAction',true);
 }
 /** 隊伍規則跨換人；只有原施加者成功使用指定技能才解除。 */
 export function teamForcedHitLifecycle(ctx:BattleEventContext,event:EffectTiming,data?:any):void {

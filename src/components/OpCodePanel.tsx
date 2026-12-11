@@ -1,13 +1,16 @@
 // P4: Op-code lookup panel. Read-only UI over the L3 catalog + L4 usage index.
 // No battle logic. See docs/op-code-system.md.
-import React, { useMemo, useState } from 'react';
+import React, { lazy, Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { CONDITION_CATALOG, OP_CATALOG, OP_CODES, OP_FAMILY_LABEL, opCode, opsByFamily, type OpFamily } from '../data/opCatalog';
 import { OP_ALIAS_FAMILIES, ALIAS_BY_CODE, aliasFamiliesOf } from '../data/opAliases';
 import usage from '../../docs/audits/op-usage.json';
-import { opTitle } from '../data/encyclopediaIndex';
+import { opTitle } from '../data/opTitle';
 import { ELF_GROUPS, ELF_GROUP_CODES, ELF_GROUP_EFFECTS, elfGroupDefinition } from '../data/elfGroups';
+import { matchesOpQuery, operationSearchTerms } from '../utils/opSearch';
 
-type Mode = 'byCode' | 'byElf' | 'families';
+type Mode = 'byCode' | 'byElf' | 'families' | 'official';
+const OfficialEffectCatalogPanel=lazy(()=>import('./OfficialEffectCatalogPanel'));
+const PAGE_SIZE=48;
 
 const byCode = usage.byCode as Record<string, { op: string; count: number; elves: string[] }>;
 // 2026-11-14：op-usage.json 新版把代碼拆成 actionCode／conditionCode（舊版為 code）；兩種格式都接受。
@@ -26,25 +29,35 @@ const ENTRY_BY_CODE: Record<string,{op:string;conditionCode?:string}> = {
   ...Object.fromEntries(Object.values(OP_CATALOG).map(e => [e.code, e])),
 };
 const lookupCodes = [...new Set([...OP_CODES,...Object.keys(ENTRY_BY_CODE).filter(code=>code.startsWith('Q-'))])];
+const searchDocuments = new Map(lookupCodes.map(code => {
+  const entry = ENTRY_BY_CODE[code], op = entry?.op || '';
+  return [code, [code, op, entry?.conditionCode, opTitle(op), operationSearchTerms(op),
+    ...aliasFamiliesOf(op).flatMap(f => [f.label, f.intent, ...f.members]),
+    ...(byOp[op]?.definitions || [])].filter(Boolean).join(' ')];
+}));
 
 /** initialQuery：從百科總索引跳來時帶入的積木名稱，直接搜尋並選取其代號。 */
 export const OpCodePanel: React.FC<{ initialQuery?: string }> = ({ initialQuery }) => {
   const [mode, setMode] = useState<Mode>('byCode');
   const [query, setQuery] = useState(initialQuery ?? '');
+  const searchQuery=useDeferredValue(query);
+  const [page,setPage]=useState(0);
   const [family, setFamily] = useState<OpFamily | 'all'>('all');
   const [selectedCode, setSelectedCode] = useState<string | null>(initialQuery ? OP_CATALOG[initialQuery]?.code ?? (lookupCodes.includes(initialQuery)?initialQuery:elfGroupDefinition(initialQuery)?'Q-106':null) : null);
 
   const codes = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
     const groupMatches = ELF_GROUPS.some(group=>[group.name,group.id,ELF_GROUP_CODES[group.id]].some(v=>v?.toLowerCase().includes(q)));
     return lookupCodes.filter(c => {
       if (family !== 'all' && !c.startsWith(family + '-')) return false;
       if (!q || (c==='Q-106' && groupMatches)) return true;
       const entry = ENTRY_BY_CODE[c];
       const op = entry?.op || '';
-      return c.toLowerCase().includes(q) || op.toLowerCase().includes(q) || (entry?.conditionCode ?? '').toLowerCase().includes(q) || (opTitle(op) ?? '').toLowerCase().includes(q);
+      return matchesOpQuery(searchDocuments.get(c) || `${c} ${op}`, searchQuery);
     }).sort();
-  }, [query, family]);
+  }, [searchQuery, family]);
+  useEffect(()=>setPage(0),[searchQuery,family]);
+  const pages=Math.max(1,Math.ceil(codes.length/PAGE_SIZE)),currentPage=Math.min(page,pages-1);
 
   const elfReverse = useMemo(() => {
     const q = query.trim();
@@ -75,15 +88,15 @@ export const OpCodePanel: React.FC<{ initialQuery?: string }> = ({ initialQuery 
       </div>
 
       <div className="flex flex-wrap gap-2 items-center">
-        {(['byCode', 'byElf', 'families'] as const).map(m => (
+        {(['byCode', 'byElf', 'families', 'official'] as const).map(m => (
           <button key={m} data-active={mode === m} onClick={() => { setMode(m); setSelectedCode(null); }}
             className="px-3 py-1.5 rounded-lg text-xs font-bold border border-white/10 data-[active=true]:bg-cyan-500/20 data-[active=true]:border-cyan-400/40">
-            {m === 'byCode' ? '依代號查' : m === 'byElf' ? '依精靈反查' : '語意家族'}
+            {m === 'byCode' ? '依代號查' : m === 'byElf' ? '依精靈反查' : m === 'families' ? '語意家族' : '官方效果與待補'}
           </button>
         ))}
         {(mode === 'byCode' || mode === 'byElf') && (
           <input value={query} onChange={e => setQuery(e.target.value)}
-            placeholder={mode === 'byCode' ? '輸入 S-016 或 status...' : '輸入精靈 ID，例如 5022'}
+            placeholder={mode === 'byCode' ? '代號、名稱或多個關鍵字，例如 物理 減傷' : '輸入精靈 ID，例如 5022'}
             className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg bg-black/30 border border-white/10 text-xs text-slate-100" />
         )}
         {mode === 'byCode' && (
@@ -98,13 +111,13 @@ export const OpCodePanel: React.FC<{ initialQuery?: string }> = ({ initialQuery 
       {mode === 'byCode' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="border border-white/10 rounded-xl p-3 max-h-[420px] overflow-y-auto">
-            <div className="text-[11px] text-slate-400 mb-2">{codes.length} 個代號</div>
+            <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400 mb-2"><span>{codes.length} 個代號 · {currentPage+1}/{pages} 頁</span><div className="flex gap-2"><button disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>上一頁</button><button disabled={currentPage+1>=pages} onClick={()=>setPage(currentPage+1)}>下一頁</button></div></div>
             <div className="space-y-1">
-              {codes.map(c => {
+              {codes.slice(currentPage*PAGE_SIZE,(currentPage+1)*PAGE_SIZE).map(c => {
                 const op = ENTRY_BY_CODE[c].op;
                 const u = byCode[c];
                 return (
-                  <button key={c} onClick={() => setSelectedCode(c)}
+                  <button key={c} data-op-code={c} onClick={() => setSelectedCode(c)}
                     data-selected={selectedCode === c}
                     className="w-full text-left px-2 py-1.5 rounded text-xs data-[selected=true]:bg-cyan-500/20 hover:bg-white/5">
                     <span className="font-mono font-bold text-cyan-300">{c}</span>
@@ -164,6 +177,8 @@ export const OpCodePanel: React.FC<{ initialQuery?: string }> = ({ initialQuery 
           </div>
         </div>
       )}
+
+      {mode === 'official' && <Suspense fallback={<p role="status">載入官方效果查詢…</p>}><OfficialEffectCatalogPanel operationCode={op=>opCode(op)??undefined} onSelectOperation={op=>{const code=opCode(op);setFamily('all');setQuery(code||op);setSelectedCode(code||null);setMode('byCode');}}/></Suspense>}
 
       {mode === 'byElf' && (
         <div className="border border-white/10 rounded-xl p-3">

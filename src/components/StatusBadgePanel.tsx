@@ -76,6 +76,7 @@ export const StatusBadgePanel: React.FC<StatusBadgePanelProps> = ({ elf, registr
     if (categories.includes('BOSS_ONLY')) return name === '神話'
       ? { label: 'BOSS特性', color: 'bg-amber-500/20 text-amber-300 border-amber-500/40', badge: '★' }
       : { label: 'BOSS特性', color: 'bg-sky-500/20 text-sky-300 border-sky-500/40', badge: '🛡️' };
+    if (categories.includes('STRENGTHENING')) return { label: '強化', color: 'bg-rose-500/20 text-rose-300 border-rose-500/40', badge: '▲' };
     if (categories.includes('CONTROL')) return { label: '控制', color: 'bg-red-500/20 text-red-400 border-red-500/40', badge: '🚫' };
     if (categories.includes('WEAKENING')) return { label: '弱化', color: 'bg-amber-500/20 text-amber-400 border-amber-500/40', badge: '🔻' };
     if (categories.includes('RESTRICTIVE')) return { label: '限制', color: 'bg-purple-500/20 text-purple-400 border-purple-500/40', badge: '⛓️' };
@@ -107,6 +108,7 @@ export const StatusBadgePanel: React.FC<StatusBadgePanelProps> = ({ elf, registr
     restrictive: '限制類異常',
     evolutionary: '衍化類異常',
     auxiliary: '附屬類異常',
+    strengthening: '強化類異常',
     positive_turn: '正面回合類',
     negative_turn: '負面回合類',
     count_effect: '次數性效果',
@@ -170,7 +172,7 @@ export const StatusBadgePanel: React.FC<StatusBadgePanelProps> = ({ elf, registr
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div data-testid="status-badge-panel" className="flex flex-wrap items-center gap-1.5">
       {Object.entries(displayCategories).map(([key, cat]) => (
         cat.items.length > 0 && (
           <div key={key} className="flex flex-col">
@@ -212,7 +214,7 @@ export const StatusBadgePanel: React.FC<StatusBadgePanelProps> = ({ elf, registr
                     >
                       <span
                         onClick={() => setSelectedEffect(inst)}
-                        title={`點擊查看【${label}】詳細效果說明`}
+                        title={inst.isStandardStatus ? `${label}｜${inst.data.categories.map((c: string) => categories[c]?.label.replace(/[【】]/g, '') || c).join('／')}｜點擊查看詳細效果說明` : `點擊查看【${label}】詳細效果說明`}
                         className={`text-[9px] px-1.5 py-0.5 rounded border flex items-center gap-1 font-mono cursor-pointer select-none transition-all hover:brightness-125 hover:scale-105 active:scale-95 ${color}`}
                       >
                         {(() => { const ic = statusVisual(label)?.icon || catalogEffectIcon(inst.catalogId, label); return <ChainImage urls={[ic]} className="w-3.5 h-3.5 rounded-sm" fallback={<span className="font-extrabold">◇</span>} />; })()}
@@ -244,7 +246,7 @@ export const StatusBadgePanel: React.FC<StatusBadgePanelProps> = ({ elf, registr
           color = style.color;
           displayValue = (!selectedEffect.data.noDuration || selectedEffect.remainingTurns < 99) && selectedEffect.remainingTurns > 0 ? `${selectedEffect.remainingTurns}回合` : '';
           description = bossTraitInstanceText(elf, selectedEffect.catalogId) || selectedEffect.data.description || statusVisual(label)?.desc || '';
-          catLabels = selectedEffect.data.categories.join(' / ');
+          catLabels = selectedEffect.data.categories.map((c: string) => categories[c]?.label.replace(/[【】]/g, '') || c).join(' / ');
         } else {
           const template = EFFECT_CATALOG[selectedEffect.catalogId];
           if (!template) return null;

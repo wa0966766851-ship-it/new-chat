@@ -29,7 +29,7 @@ export async function createHiddenElfHarness() {
   });
 
   const { createRoot } = await import('react-dom/client');
-  const server = await createServer({ server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'silent' });
+  const server = await createServer({ configFile:false, optimizeDeps:{noDiscovery:true,include:[]},resolve:{preserveSymlinks:true},server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'silent' });
   const root = createRoot(document.getElementById('root')!);
 
   const { DEFAULT_ELVES } = await server.ssrLoadModule('/src/data/defaultElvesLoaded.ts');
@@ -84,6 +84,10 @@ export async function createHiddenElfHarness() {
           ledger={ended ? makeLedger(value) : undefined} />
       </BattleContext.Provider>,
     ));
+    // End-of-battle UI now loads only when needed; wait for its actual DOM.
+    if (ended) for(let i=0;i<250&&!document.querySelector('[data-testid="battle-result"]');i++) {
+      await act(async()=>{await new Promise(resolve=>setTimeout(resolve,20));});
+    }
     const out = document.body.innerHTML;
     if (!retain) await act(async () => root.render(<></>));
     return out;

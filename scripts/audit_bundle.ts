@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 
 type Chunk = { file: string; imports?: string[]; isEntry?: boolean };
-const dist = resolve("dist");
+const dist = resolve(process.argv[2] || "dist");
 const manifest = JSON.parse(readFileSync(resolve(dist, ".vite/manifest.json"), "utf8")) as Record<string, Chunk>;
 const entry = Object.entries(manifest).find(([, chunk]) => chunk.isEntry);
 assert.ok(entry, "請先建置，產生前端載入清單");
@@ -120,6 +120,10 @@ const routeLimits: Record<string, number> = {
   // 編輯器本頁有 30+ 個必要的靜態 import（面板／驗證／描述／計算），是已知重量頁；
   // 給略高於實測的額度，仍能在未來膨脹時攔下。
   'src/components/ElfEditor.tsx': 1_350_000,
+  // 官方效果查詢頁 lazy 掛在 OpCodePanel 下，靜態依賴含整份百科唯讀模組群；
+  // 赫爾墨斯註冊後實測約1.16 MB。沿用其他重量頁做法給明確額度（非放寬通用 500 kB 區塊上限），
+  // 仍攔截未來異常膨脹。
+  'src/components/OfficialEffectCatalogPanel.tsx': 1_300_000,
   'src/components/KitEffectBuilder.tsx': 1_550_000,
   'src/components/LazyBlockProgramView.tsx': 2_100_000,
   'src/components/ReusableEffectLibrary.tsx': 2_100_000,
@@ -157,8 +161,10 @@ function routeChunk(source: string) {
 const routes = new Map(Object.keys(manifest).filter(key => /^src\//.test(key) && manifest[key].isDynamicEntry).map(key => [key,key]));
 for (const source of Object.keys(routeLimits)) routes.set(source,routeChunk(source));
 const battleChunk = routeChunk('src/components/BattleScreen.tsx');
-const battlePanels = new Set(['src/components/ElfReadOnlyProfile.tsx', 'src/components/StatusInspector.tsx']);
-// These two dialogs only open inside a mounted battle. Charge their added dependencies to the dialog and the shared engine to BattleScreen.
+const battlePanels = new Set(['src/components/ElfReadOnlyProfile.tsx', 'src/components/StatusInspector.tsx',
+  'src/components/battle/BattleResult.tsx', 'src/components/BattleEndDialog.tsx', 'src/components/battle/BattleLoadoutDetails.tsx', 'src/components/StatusBadgePanel.tsx']);
+// These dialogs only open inside a mounted battle. Charge their added dependencies
+// to the dialog and the shared engine to BattleScreen, which is checked separately.
 const battleLoaded = new Set([...initial, ...staticDependencies([battleChunk])]);
 const pageRows = [...routes].map(([key,chunk]) => {
   const deps = staticDependencies([chunk]);
@@ -175,6 +181,7 @@ const firstScreen = measure(staticDependencies([
   entry[0], routeChunk('src/shell/AegisShell.tsx'), 'src/shell/scenes/LobbyScene.tsx', 'src/data/importedElves.ts',
   'src/data/stagedArenaElves.ts', 'src/data/reviewedKits.deferred.json',
 ]));
+// 2026-12-05：維持 1,240,000 原預算（航行日誌 NoticeSheet 與 releaseNotes 改為點擊後延後載入）。
 assert.ok(firstScreen.raw < 1_240_000, `首次首頁與名冊依賴超過預算：${firstScreen.raw} / 1240000 bytes`);
 console.log(`首次首頁與名冊：${(firstScreen.raw/1000).toFixed(1)} kB / gzip ${(firstScreen.gzip/1000).toFixed(1)} kB。`);
 for (const {key,raw,gzip,limit} of pageRows.sort((a,b)=>b.raw-a.raw)) {

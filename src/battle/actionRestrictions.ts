@@ -65,6 +65,23 @@ export function switchRestrictions(state: any, side: Side, opts: { forcedReplace
   return { blocked: list.length > 0, list };
 }
 
+/**
+ * 個體放逐（2026-12-05）：被放逐的背包精靈不能主動切換上場（陣亡後的強制換人不受限）。
+ * 由效果寫入 `${side}RegistryState.banishedElves = { ids, source }`（被放逐方的狀態）；通用判斷，不含精靈名稱。
+ */
+export function banishedTargets(state: any, side: Side): { ids: Set<string>; source?: string } {
+  return banishedTargetsFromRegistry(state?.[`${side}RegistryState`]?.banishedElves);
+}
+/** 共用個體放逐讀取端：積木選取亦取得畫面／引擎判定的同一組 ID。 */
+export function banishedTargetsFromRegistry(b: any): { ids: Set<string>; source?: string } {
+  return { ids: new Set(Array.isArray(b?.ids) ? b.ids.map(String) : []), source: b?.source };
+}
+export function switchTargetRestriction(state: any, side: Side, target: any, opts: { forcedReplace?: boolean } = {}): ActionRestriction | null {
+  if (opts.forcedReplace || !target) return null;
+  const b = banishedTargets(state, side);
+  return b.ids.has(elfId(target)) ? { reason: '被放逐：無法主動切換上場', scope: 'elf', source: b.source } : null;
+}
+
 /** 是否處於「藥劑反噬」：計時器 potionBacklash（積木／效果施加）或舊欄位 potionBacklashTurns。 */
 export function potionBacklash(state: any, side: Side, elf?: Elf): ActionRestriction | null {
   const owner: any = elf || state?.[side];

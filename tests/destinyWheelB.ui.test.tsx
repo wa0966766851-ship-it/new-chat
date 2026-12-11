@@ -33,8 +33,8 @@ const $$ = (id: string) => [...document.querySelectorAll<HTMLElement>(`[data-tes
 const click = async (el: Element | null | undefined, what = '') => { assert.ok(el, `找不到 ${what}`); await act(async () => (el as HTMLElement).click()); };
 const wait = (ms: number) => act(async () => { await new Promise(r => setTimeout(r, ms)); });
 const key = (k: string) => act(async () => { window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: k, bubbles: true })); });
-const mount = async (list = elves, view: 'A' | 'B' = 'B') => {
-  localStorage.setItem('destinyWheelView', view); launched = undefined;
+const mount = async (list = elves) => {
+  launched = undefined;
   await act(async () => root.render(React.createElement(Wheel, { key: Math.random(), allElves: list, onBack: () => { backed++; }, onStartBattle: (...a: any[]) => { launched = a; } })));
   await wait(60);
 };
@@ -50,20 +50,13 @@ const stateIds = () => new Set([...document.querySelectorAll('[data-testid]')].m
 const results: string[] = []; const ok = (m: string) => { results.push(m); };
 
 try {
-  // ---- 偏好：2026-11-07 起預設 B 頁；可切經典版並記住 ----
-  localStorage.removeItem('destinyWheelView'); await mount(elves, 'A'); localStorage.removeItem('destinyWheelView');
+  // ---- 2026-12-03 起經典版已隱藏：入口永遠是 B 頁，沒有「經典版」按鈕 ----
+  localStorage.setItem('destinyWheelView', 'A');
   await act(async () => root.render(React.createElement(Wheel, { key: 'default', allElves: elves, onBack: () => {}, onStartBattle: () => {} })));
-  assert.ok(document.querySelector('[data-destiny-view="B"]'), '預設應為 B 頁');
-  await click($('b-switch-a')); assert.ok(document.querySelector('[data-destiny-view="A"]'), '可切到經典版');
-  const toB = [...document.querySelectorAll('button')].find(b => b.textContent?.trim() === 'B 頁'); await click(toB, 'B 頁鈕'); await wait(60);
-  assert.ok(document.querySelector('[data-destiny-view="B"]'), '切換後應為 B 頁'); assert.equal(localStorage.getItem('destinyWheelView'), 'B');
-  await click($('b-switch-a')); assert.ok(document.querySelector('[data-destiny-view="A"]')); assert.equal(localStorage.getItem('destinyWheelView'), 'A');
-  ok('偏好切換 A↔B 並記住');
-
-  // ---- 切換時抽卡進度保留 ----
-  await mount(); await toReveal(); await click($$('b-card')[0]);
-  await click($('b-switch-a')); assert.ok(document.body.textContent?.includes('1 / 24'), '舊頁應保留翻牌進度');
-  ok('A↔B 切換保留流程狀態');
+  assert.ok(document.querySelector('[data-destiny-view="B"]'), '舊偏好為 A 時仍應顯示 B 頁');
+  assert.ok(!$('b-switch-a'), 'B 頁不得有「經典版」切換鈕');
+  assert.ok(![...document.querySelectorAll('button')].some(b => b.textContent?.trim() === '經典版'), '畫面不得出現「經典版」字樣');
+  ok('經典版已隱藏，入口固定 B');
 
   // ---- 功能對照：每一列在對應狀態都存在 ----
   const need = (state: string) => PARITY.filter(r => r.state === state || r.state === 'any');
@@ -122,12 +115,14 @@ try {
   assert.equal($('b-confirm-ban')!.hasAttribute('disabled'), false);
   await click($('b-confirm-ban')); verify('pick-pve');
   assert.ok($('b-loadout'), '編隊章有命運配裝');
+  assert.equal($$('b-lo-p1-suit').length,0,'預設只展示目前配裝');
+  await click($('b-lo-summary-p1-suit'));
   { const suits = $$('b-lo-p1-suit'); assert.equal(suits.length, 3); assert.equal(suits[0].getAttribute('aria-checked'), 'true');
-    await click(suits[2]); assert.equal($$('b-lo-p1-suit')[2].getAttribute('aria-checked'), 'true'); assert.equal($$('b-lo-p1-suit')[0].getAttribute('aria-checked'), 'false');
-    const ai = $$('b-lo-p2-suit'); assert.equal(ai.filter(b => b.getAttribute('aria-checked') === 'true').length, 1, 'AI 已選一件');
+    await click(suits[2]);assert.equal($$('b-lo-p1-suit').length,0,'選好後收合');await click($('b-lo-summary-p1-suit')); assert.equal($$('b-lo-p1-suit')[2].getAttribute('aria-checked'), 'true'); assert.equal($$('b-lo-p1-suit')[0].getAttribute('aria-checked'), 'false');
+    await click($('b-lo-summary-p2-suit'));const ai = $$('b-lo-p2-suit'); assert.equal(ai.filter(b => b.getAttribute('aria-checked') === 'true').length, 1, 'AI 已選一件');
     assert.ok(ai.filter(b => b.getAttribute('aria-checked') !== 'true').every(b => b.hasAttribute('disabled')), 'PVE：AI 配裝不可改');
     const mine = new Set($$('b-lo-p1-suit').map(b => b.getAttribute('data-value'))); assert.ok(ai.every(b => !mine.has(b.getAttribute('data-value'))), '雙方套裝候選不重複');
-    assert.equal($$('b-lo-p1-flame').length, 2, '火焰 2 選 1'); ok('命運配裝：可改選、AI 鎖定、雙方不重複'); }
+    await click($('b-lo-summary-p1-flame'));assert.equal($$('b-lo-p1-flame').length, 2, '火焰 2 選 1');await act(async()=>{$('b-lo-summary-p1-flame')!.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));});assert.equal($$('b-lo-p1-flame').length,0,'Esc只收合候選');assert.ok($('b-pick-p1'),'收合不退回上一階段');await click($('b-lo-summary-p1-suit'));await act(async()=>document.body.dispatchEvent(new dom.window.Event('pointerdown',{bubbles:true})));assert.equal($$('b-lo-p1-suit').length,0,'點擊外部收合候選'); ok('命運配裝：可改選、AI 鎖定、雙方不重複'); }
   assert.match($('b-pick-count')!.textContent!, /6 \/ 6/); assert.equal($$('b-pick-card').length, 12); assert.equal($$('b-pick2-card').length, 12, 'PVE 保留 AI 原卡池 12 位');
   for (const testid of ['b-pick-card', 'b-pick2-card']) {
     const cards = $$(testid);
