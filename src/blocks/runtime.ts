@@ -1413,7 +1413,7 @@ export const OPS: Record<string, OpFn> = {
     const kind=isSkillCtx(st)?'turn_effect':'round_counter';
     if (p.dir === "in") addBlockTimer(ctx, owner, `受傷-${p.reduce * 100}%`, turns, "turns", { dmgIn: -p.reduce, kind: p.kind }, !!p.next,kind,!p.next&&!p.lateCompensation);
     else if (p.dir === "taken") addBlockTimer(ctx, owner, `受傷+${p.boost * 100}%`, turns, "turns", { dmgIn: p.boost, kind: p.kind }, !!p.next,kind,!p.next&&!p.lateCompensation);
-    else if(p.dir==='out_reduce')addBlockTimer(ctx,owner,`${p.kind}輸出傷害-${p.reduce*100}%`,turns,'turns',{dmgOutReduce:p.reduce,kind:p.kind},!!p.next,kind,!p.next);
+    else if(p.dir==='out_reduce')addBlockTimer(ctx,owner,`${p.kind}輸出傷害-${p.reduce*100}%`,turns,'turns',p.countDamageType ? {dmgOutMult:1-p.reduce,powDamageType:p.countDamageType,kind:p.kind} : {dmgOutReduce:p.reduce,kind:p.kind},!!p.next,kind,!p.next);
     else addBlockTimer(ctx, owner, `增傷+${p.boost * 100}%`, turns, "turns", { dmgOut: p.boost, kind: p.kind, ...(p.doubleIfAnyStatus ? { doubleIfAnyStatus: true } : {}) }, !!p.next,kind,!p.next);
     return true;
   },
@@ -2300,6 +2300,7 @@ export function eventTriggers(ctx: BattleEventContext, ev: string, data: any): T
     case EffectTiming.MODIFY_PRIORITY: return ["modify_priority"];
     case EffectTiming.ROUND_END: return ["round_end"];
     case EffectTiming.BATTLE_PHASE_END: return ["phase_end"];
+    case EffectTiming.BATTLE_END: return ["battle_end"];
     case EffectTiming.EXTRA_ACTION_START: return ["extra_action_start"];
     case EffectTiming.AFTER_ATTACK_HIT: return ["attack_hit"];
     case EffectTiming.EXTRA_ACTION_END: return ["extra_action_end"];
@@ -2436,7 +2437,7 @@ export function runSideTimers(baseCtx: BattleEventContext, trigs: Trigger[], dat
       if (!comp.isIncoming && b.dmgOut != null) comp.increasePercent += b.dmgOut * (b.doubleIfAnyStatus && (hasAbn(ctx, ctx.self) || hasAbn(ctx, ctx.target)) ? 2 : 1);
       if (!comp.isIncoming && b.dmgOutMult != null) {
         // 「減半 n 次」：每次傷害都乘 dmgOutMult 的 n 次方（n 讀當下登錄值）。
-        const powN = b.powRegistryKey ? Math.max(0, Number(ctx.getPlayerState(b.powRegistryKey) || 0)) : -1;
+        const powN = b.powDamageType ? Math.max(0, Number(ctx.getPlayerState('fieldDamageCounts')?.[b.powDamageType] || 0)) : b.powRegistryKey ? Math.max(0, Number(ctx.getPlayerState(b.powRegistryKey) || 0)) : -1;
         if (powN > 0) {
           if (b.dmgOutMult < 1) multiplyDamageReduction(comp, b.dmgOutMult ** powN, false);
           else comp.multiplier *= b.dmgOutMult ** powN;

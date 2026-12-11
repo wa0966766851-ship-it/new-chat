@@ -179,7 +179,7 @@ export const OP_DISPLAY_NAMES: Record<string, string> = {
   shield_guard_snapshot: '護盾防護快照', shield_guard_damage: '護盾防護傷害', mark_pair_rebirth: '印記重生', conditional_rebirth: '條件重生', delayed_rebirth_arm: '預約重生',
   delayed_rebirth_tick: '延後重生倒數', statuses_merge: '合併異常', phase_protect: '階段保護', status_turns_count: '異常回合計數', control_duration_reduce: '縮短控制時間',
   pp_reduce_floor: 'PP削減下限', non_true_damage_third: '非真實傷害減免', weakness_damage_turns: '弱點傷害', heal_as_percent_damage: '恢復轉百分比傷害', pp_max_to_one: 'PP上限降為1',
-  summon_extra_elf: '召喚額外精靈', true_damage_stack: '真實傷害疊層', off_field_hp_drain: '場外體力流失', extra_elf_heal_owner: '額外精靈汲取', vanish_on_death_maxhp_share: '死亡時分攤體力',
+  summon_extra_elf: '召喚額外精靈', true_damage_stack: '真實傷害疊層', off_field_hp_drain: '場外體力流失', extra_elf_heal_owner: '額外精靈汲取', vanish_team_selection:'選取消逝隊伍成員', vanish_on_death_maxhp_share: '死亡時扣除隊伍體力上限',
   kill_owned_extra: '擊殺額外精靈', reset_field_rounds: '重置在場回合', extra_die: '額外精靈死亡', extra_cure_self: '額外精靈解除異常', extra_owner_shield: '為召喚者護盾',
   extra_owner_status: '為召喚者附加狀態', rune_attach: '附加符文', duel_start: '決鬥開始', rune_activate: '激活符文', rune_strip: '剝離符文', rune_strip_reward: '剝離符文獎勵',
   next_skill_prio: '下次技能先制', pp_max_zero_highest: '最高PP上限歸0', clear_both_shields: '消除雙方護盾', drain_shield_ratio: '吸取護盾', drain_then_shield: '吸取並轉護盾',

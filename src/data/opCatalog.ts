@@ -688,6 +688,7 @@ export const OP_CATALOG: Record<string, OpEntry> = {
   "use_stolen_item": { op:"use_stolen_item", code:"X-151", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
   "vampire": { op:"vampire", code:"H-032", family:"H", familyLabel:"體力", kind:"action", declaredIn:["action"] },
   "vanish_defeated": { op:"vanish_defeated", code:"G-022", family:"G", familyLabel:"防護／存活", kind:"action", declaredIn:["action"] },
+  "vanish_team_selection": {op:"vanish_team_selection",code:"G-051",family:"G",familyLabel:"防護／存活",kind:"action",declaredIn:["action"]},
   "vanish_on_death_maxhp_share": { op:"vanish_on_death_maxhp_share", code:"D-132", family:"D", familyLabel:"傷害", kind:"action", declaredIn:["action"] },
   "vanish_selected": { op:"vanish_selected", code:"X-152", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
   "watch": { op:"watch", code:"T-021", family:"T", familyLabel:"回合／時點", kind:"action", declaredIn:["action"] },

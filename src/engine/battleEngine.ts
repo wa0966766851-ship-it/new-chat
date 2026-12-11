@@ -3552,7 +3552,7 @@ case 'switch': {
       getBattleEventContext(s, true, mIdx).setPlayerState('blkActedThisRound', s);
       pushEffect({ type: 'log', side: s, data: { text: `【${displayName}】使用了【${displaySkill}】！`, type: s, sourceCode: `src/effects/${actor.name}Registry.ts:${activeSkill.name}` } });
       const animCategoryPre = activeSkill.category === "屬性" ? "property" : activeSkill.category === "物理" ? "physical" : "special";
-      pushEffect({ type: 'animation', side: s, data: { anim: { side: s, category: animCategoryPre, skillName: activeSkill.name, skillType: skillDisplayType(activeSkill), targetSide: s === "p1" ? "p2" : "p1", isFifthSkill: !!activeSkill.isFifthSkill }, duration: 400 } });
+      if (!replaying) pushEffect({ type: 'animation', side: s, data: { anim: { side: s, category: animCategoryPre, skillName: activeSkill.name, skillType: skillDisplayType(activeSkill), targetSide: s === "p1" ? "p2" : "p1", isFifthSkill: !!activeSkill.isFifthSkill }, duration: 400 } });
 
       if (skillIsInvalidated) {
         // 技能無效視同未命中
@@ -4316,11 +4316,13 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
       const replayContext=getBattleEventContext(s,true,mIdx),request=replayContext.getPlayerState('pendingSkillRepeats');
       replayContext.setPlayerState('pendingSkillRepeats',undefined);
       if(request&&request.actionId===actionSerialRef.current&&request.ownerBattleId===(syncStateRef.current[s].battleId||syncStateRef.current[s].id)){
+        const replayWindow = extraWindow(s);
         replayContext.setPlayerState('executingSkillRepeat',true);
         try{for(let i=0;i<Math.min(10,request.times);i++){
           if(checkElfDead(syncStateRef.current[s])||checkElfDead(syncStateRef.current[s==='p1'?'p2':'p1']))break;
+          await replayWindow.begin({label: attempted?.name || '額外使用'});
           await executeSkillUse(s,mIdx,true);await processQueue();
-        }}finally{getBattleEventContext(s,true,mIdx).setPlayerState('executingSkillRepeat',false);}
+        }}finally{replayWindow.end();getBattleEventContext(s,true,mIdx).setPlayerState('executingSkillRepeat',false);}
       }
       resolutionSkillRef.current=null;
       // 3.8 出手流程結束時／3.9 出手流程結束後（額外行動；對手已倒下仍執行＝可鞭屍）
@@ -5025,8 +5027,10 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
   function node(id: BattleNodeId, detail?: Record<string, unknown>) {
     try { props.onNode?.(id, detail); } catch (e) { console.error("[onNode]", e); }
     for(const side of ['p1','p2'] as const){
-      const state=syncStateRef.current,holder=state[side];
-      if(holder&&hasBattleNodeObserver(holder,state[`${side}ItemInventory`]))SoulMarkRegistry[holder.name]?.(getBattleEventContext(side),EffectTiming.BATTLE_NODE,{nodeId:id,detail});
+      const state=syncStateRef.current;
+      for(const holder of state[`${side}Team`] || []) {
+        if(!checkElfDead(holder)&&hasBattleNodeObserver(holder,holder===state[side]?state[`${side}ItemInventory`]:undefined))SoulMarkRegistry[holder.name]?.(getBattleEventContext(side,false,0,holder),EffectTiming.BATTLE_NODE,{nodeId:id,detail});
+      }
     }
   }
 

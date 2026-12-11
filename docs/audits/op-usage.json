@@ -3,17 +3,17 @@
   "note": "L4 usage index, ACTION/CONDITION split + P3 alias families. Actions resolve to FAMILY-###, conditions to Q-###. unindexedRefs are references whose context had no code (not an error).",
   "totals": {
     "dataFiles": 161,
-    "opReferences": 3313,
-    "actionRefs": 2662,
+    "opReferences": 3309,
+    "actionRefs": 2658,
     "conditionRefs": 651,
-    "indexedRefs": 3313,
-    "distinctOpsReferenced": 618,
+    "indexedRefs": 3309,
+    "distinctOpsReferenced": 616,
     "unindexedRefs": 0,
     "contextWarnings": 0,
     "catalogCodes": 805,
     "conditionCatalogCodes": 123,
-    "usedCodes": 620,
-    "unusedCodes": 284,
+    "usedCodes": 618,
+    "unusedCodes": 286,
     "aliasFamilies": 6,
     "aliasErrors": 0
   },
@@ -133,7 +133,7 @@
     },
     "S-013": {
       "op": "status",
-      "count": 197,
+      "count": 196,
       "elves": [
         "300",
         "5000",
@@ -345,7 +345,7 @@
     },
     "D-027": {
       "op": "dmg_mod_turns",
-      "count": 45,
+      "count": 44,
       "elves": [
         "5000",
         "5007",
@@ -1898,22 +1898,6 @@
         "5023",
         "5025",
         "arena_12"
-      ],
-      "context": "action"
-    },
-    "X-052": {
-      "op": "extra_elf_heal_owner",
-      "count": 1,
-      "elves": [
-        "5007"
-      ],
-      "context": "action"
-    },
-    "D-132": {
-      "op": "vanish_on_death_maxhp_share",
-      "count": 1,
-      "elves": [
-        "5007"
       ],
       "context": "action"
     },
@@ -8255,8 +8239,8 @@
     "dmg_mod_turns": {
       "actionCode": "D-027",
       "conditionCode": null,
-      "count": 45,
-      "actionCount": 45,
+      "count": 44,
+      "actionCount": 44,
       "conditionCount": 0,
       "elves": [
         "5000",
@@ -8294,7 +8278,6 @@
         "極武稜殺",
         "永恆誓約",
         "深潛者盛宴",
-        "濁",
         "無盡入侵",
         "獅",
         "王·潰墮妖族",
@@ -9117,19 +9100,6 @@
       "conditionCount": 0,
       "elves": [],
       "definitions": []
-    },
-    "extra_elf_heal_owner": {
-      "actionCode": "X-052",
-      "conditionCode": null,
-      "count": 1,
-      "actionCount": 1,
-      "conditionCount": 0,
-      "elves": [
-        "5007"
-      ],
-      "definitions": [
-        "濁"
-      ]
     },
     "extra_owner_shield": {
       "actionCode": "G-027",
@@ -15083,8 +15053,8 @@
     "status": {
       "actionCode": "S-013",
       "conditionCode": null,
-      "count": 197,
-      "actionCount": 197,
+      "count": 196,
+      "actionCount": 196,
       "conditionCount": 0,
       "elves": [
         "300",
@@ -15181,7 +15151,6 @@
         "深潛者盛宴",
         "源生壁壘",
         "滄海永存",
-        "濁",
         "無極聖武",
         "無相諦",
         "燦",
@@ -16415,19 +16384,6 @@
         "無序星魂使徒"
       ]
     },
-    "vanish_on_death_maxhp_share": {
-      "actionCode": "D-132",
-      "conditionCode": null,
-      "count": 1,
-      "actionCount": 1,
-      "conditionCount": 0,
-      "elves": [
-        "5007"
-      ],
-      "definitions": [
-        "濁"
-      ]
-    },
     "vanish_selected": {
       "actionCode": "X-152",
       "conditionCode": null,
@@ -17068,6 +17024,7 @@
     "D-111",
     "D-114",
     "D-115",
+    "D-132",
     "D-135",
     "D-136",
     "D-137",
@@ -17226,6 +17183,7 @@
     "X-034",
     "X-041",
     "X-047",
+    "X-052",
     "X-054",
     "X-058",
     "X-061",

@@ -222,7 +222,7 @@ export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
   timed: ['turns','from','trig','body','label','initial','once','onExpire','skillKind','onRoundMiss','perMark','initialAfterSettlement'],
   // perMarkTurns：依印記剩餘回合倍增；perShield：依護盾＋護罩每 per 點倍增；maxBoost：增傷總量上限。
   dmg_mod: ['dir','kind','boost','reduce','per','perMark','perMarkTurns','perShield','maxBoost'],
-  dmg_mod_turns: ['side','dir','kind','boost','reduce','chance','turns','next','lateCompensation','doubleIfAnyStatus'],
+  dmg_mod_turns: ['side','dir','kind','boost','reduce','chance','turns','next','lateCompensation','doubleIfAnyStatus','countDamageType'],
   dmg_mod_uses:['uses','boost','kind','attackOnly','critOnly'],
   damage_boost_current_or_next_attack:['boost'],
   boost: ['perMark','mult','power','kind','chance','chanceX2If','add','per','perInc','perLastAmount'], ignore: ['what'], no_resist: [],
@@ -425,6 +425,7 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       const linkIssue=ownerLinkConditionIssue(c);if(linkIssue)return linkIssue;
       const itemIssue=itemUseConditionIssue(c);if(itemIssue)return itemIssue;
       if(c.c==='entered_not_owner'&&value.trig!=='ally_entered')return '登場者條件只能用在隊友登場事件';
+      if(c.c==='entered_not_owner'&&c.p?.includeOwner!==undefined&&typeof c.p.includeOwner!=='boolean')return 'includeOwner must be boolean';
       if(c.c==='event_on_opp'&&!['team_entrance','team_before_status','team_status_received','team_opponent_status_received'].includes(value.trig))return '事件主體在對手方的條件只能用在出戰背包登場／異常事件';
       const finalIssue=finalOdbConditionIssue(c);if(finalIssue)return finalIssue;
       const selectionIssue=selectionRuleConditionIssue(c.c,c.p||{});if(selectionIssue)return selectionIssue;
@@ -930,6 +931,7 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(act.op==='dmg_mod_turns'&&(!['in','out','taken','out_reduce'].includes(act.p.dir)||!Number.isInteger(act.p.turns)||act.p.turns<=0))return '持續增減傷方向或期限不明';
       if(['dmg_mod','dmg_mod_turns'].includes(act.op)&&(['in','out_reduce'].includes(act.p.dir)?!Number.isFinite(act.p.reduce):!Number.isFinite(act.p.boost)))return '增減傷方向需對應減傷或增傷數值';
       if(act.op==='dmg_mod_turns'&&act.p.dir==='out_reduce'&&!(act.p.reduce>0&&act.p.reduce<=1))return '持續輸出減傷需大於0、不超過100%';
+      if(act.op==='dmg_mod_turns'&&act.p.countDamageType!==undefined&&(act.p.dir!=='out_reduce'||!['true','fixed','percent','skill'].includes(act.p.countDamageType)))return 'countDamageType requires out_reduce and valid damage type';
       if(act.op==='dmg_mod_turns'&&act.p.doubleIfAnyStatus!==undefined&&(act.p.doubleIfAnyStatus!==true||act.p.dir!=='out'))return '雙方異常翻倍僅限持續增傷（輸出）且值為true';
       if(act.op==='dmg_mod_turns'&&act.p.lateCompensation&&(act.p.next||!['in','taken'].includes(act.p.dir)||act.p.side==='opp'))return '後手受傷補償僅限自身當回合起的受傷修正';
       if(act.op==='invalid_turns'&&act.p.perMarkTurns!==undefined){

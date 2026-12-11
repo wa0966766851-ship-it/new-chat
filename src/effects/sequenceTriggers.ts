@@ -5,6 +5,7 @@ export const SEQUENCE_TRIGGERS: Record<string,string> = {
   active_hp_changed:'active_hp_changed',
   stat_changed:'stat_changed',
   battle_node:'battle_node',
+  battle_end:'battle_end',
   any_node:'any_battle_node',
   before_round_start:'before_round_start',
   action_phase_enter:'action_phase_enter',

@@ -4,6 +4,7 @@ export type Side = "self" | "opp" | "both";
 
 /** 觸發時點（魂印標頭、N回合內的持續效果） */
 export type Trigger =
+  | "battle_end"
   | 'active_hp_changed' | 'recovery_resolved'
   | "stat_changed" | "team_stat_changed"
   | "battle_node"

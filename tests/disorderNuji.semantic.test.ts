@@ -14,6 +14,18 @@ try{
  const extra={name:e.name,soulMark:e.soulMark,alienTraits:e.alienTraits,type:'地面'};
  for(const side of ['p1','p2'] as const){
   const nj=(skills:any[],o:any={})=>h.unit('5057',o.hp??3000,skills,{maxHp:o.maxHp??3000,speed:o.speed??150,statStages:o.statStages,extra});
+  // 隔離回合開始條款，避免能力變化追加護盾混淆「觸發前」快照。
+  for(const type of ['普通','飛行'])for(const slot of ['selfShield','selfBarrier','oppShield','oppBarrier','all']){
+   const soul={...e.soulMark,kit:structuredClone(e.soulMark.kit.filter((k:any)=>[0,1,4].includes(k.order)))};
+   const selfProtection={shield:slot==='all'||slot==='selfShield'?1000:0,barrier:slot==='all'||slot==='selfBarrier'?2000:0};
+   const oppProtection={shield:slot==='all'||slot==='oppShield'?3000:0,barrier:slot==='all'||slot==='oppBarrier'?4000:0};
+   const total=selfProtection.shield+selfProtection.barrier+oppProtection.shield+oppProtection.barrier;
+   const attack={...h.wait(),name:'地面保底驗證',category:'物理',type:'地面',power:30};
+   const [v]=await h.play(side,{self:h.unit('floor',100000,[attack],{extra:{type:'地面',soulMark:soul,...selfProtection}}),opp:h.unit('target',100000,[h.wait()],{extra:{type,...oppProtection}}),turns:()=>[0,'pass']});
+   ok(v.state[side+'RegistryState'].njProtectionFloor===total,`${side}/${type}/${slot} 保存觸發前總和`);
+   ok(Object.values(v.self.statStages).filter(x=>x===3).length===6,`${side}/${type}/${slot} 改為全屬性+3`);
+   ok(100000-v.opp.currentHp===total,`${side}/${type}/${slot} 保底傷害不被克制倍率0歸零：${100000-v.opp.currentHp}/${total}`);
+  }
   // 回合開始：隨機自身3項+3、對手3項-3；能力變化觸發恢復／護罩與百分比傷害／護盾
   const [r1]=await h.play(side,{self:nj([h.wait()],{hp:1500}),opp:h.unit('t',20000,[h.wait()]),turns:()=>['pass','pass']});
   const ups=Object.values(r1.self.statStages).filter((v:any)=>v>0).length,downs=Object.values(r1.opp.statStages).filter((v:any)=>v<0).length;

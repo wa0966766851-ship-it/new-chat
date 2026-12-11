@@ -43,6 +43,8 @@ setLegacyHandlerResolver((_elf, key, kind) => {
 
 export function mapTimingToNode(event: EffectTiming): Node | null {
   switch (event) {
+    case EffectTiming.BATTLE_END:return "battle_end";
+    case EffectTiming.BATTLE_NODE:return "battle_node";
     case EffectTiming.STAT_BOOST_CLEARED:return 'on_stat_boost_cleared';
     case EffectTiming.TURN_EFFECTS_CLEARED:return 'on_turn_effects_cleared';
     case EffectTiming.ON_ENTRANCE:

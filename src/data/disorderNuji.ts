@@ -43,8 +43,8 @@ const SOUL_KIT=[
   act(flag(SHIELDED,false)),
   {cond:[c('shield',{side:'self'})],acts:[flag(SHIELDED)]},
   {cond:[c('shield',{side:'opp'})],acts:[flag(SHIELDED)]},
-  {cond:[isFlag(SHIELDED)],acts:[a('snapshot_protections',{key:FLOOR}),a('cure_status_except',{side:'self',exclude:['狂暴']}),a('stat',{side:'self',stats:['全屬性'],v:3}),a('stat',{side:'opp',stats:['全屬性'],v:-3})]},
-  {cond:[isFlag(SHIELDED,true)],acts:[a('stat_random',{side:'self',count:3,v:3}),a('stat_random',{side:'opp',count:3,v:-3})]},
+  {live:true,cond:[isFlag(SHIELDED)],acts:[a('snapshot_protections',{key:FLOOR}),a('cure_status_except',{side:'self',exclude:['狂暴']}),a('stat',{side:'self',stats:['全屬性'],v:3}),a('stat',{side:'opp',stats:['全屬性'],v:-3})]},
+  {live:true,cond:[isFlag(SHIELDED,true)],acts:[a('stat_random',{side:'self',count:3,v:3}),a('stat_random',{side:'opp',count:3,v:-3})]},
  ],0),
  soul('護盾、護罩存在時觸發的回合：造成攻擊傷害不小於雙方護盾、護罩的總和且無視對手護盾承受傷害效果','outgoing_attack',[
   {cond:[isFlag(SHIELDED)],acts:[a('damage_floor_from_state',{key:FLOOR})]},
