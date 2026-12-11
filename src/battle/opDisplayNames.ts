@@ -169,7 +169,7 @@ export const OP_DISPLAY_NAMES: Record<string, string> = {
   drain_repeat_independent: '獨立重複吸取', item_source_panel_scale:'道具來源同種族能力調整', grant_item: '加入道具並紀錄能力', use_stolen_item: '使用奪取道具', potion_backlash: '藥劑反噬', potion_backlash_damage: '藥劑反噬傷害', item_lock: '禁止使用藥劑', switch_lock_scoped: '切換鎖定（個體／全隊）', potion_regen: '持續恢復（藥劑）', power_add_stat: '威力加能力', entrance_stack_buff: '登場疊加強化', entrance_reset: '登場重置',
   crit_block_turns: '免疫致命', entrance_effect_stage: '登場能力調整', attack_received_true_turns: '受攻擊真實傷害', stage_sum_damage: '能力等級加總傷害', pp_cap_floor_bench: '背包PP上下限',
   incoming_reduction_branch: '受傷減免分支', damage_cap_by_mark: '印記傷害上限', backlash_percent: '反噬傷害', opp_priority_ceiling: '對手先制上限', status_immunity_bypass: '無視異常免疫',
-  status_conversion_ban: '禁止異常轉化', prio_bonus: '先制加成', hp_steps: '體力階段', pp_swap_selected: '交換PP', stat_set_sum_half: '能力值設為一半', stat_points_add_gap: '能力點補差',
+  status_conversion_ban: '禁止異常轉化', prio_bonus: '先制加成', hp_steps: '體力階段', hp_percent_sum: '雙方體力百分比合計', pp_swap_selected: '交換PP', stat_set_sum_half: '能力值設為一半', stat_points_add_gap: '能力點補差',
   sure_hit_force: '必中及強制執行固有與命中效果', action_prevent_on_empty: '禁止行動', stat_drop_immune_turns: '免疫能力下降', turn_key_clear: '清除回合旗標', random_branch: '隨機分支',
   damage_multiplier_steps: '階梯傷害倍率', entry_state_snapshot: '登場狀態快照', entry_state_restore: '登場狀態還原', incoming_halve_per_mark: '印記減半受傷', resource_mark_set: '資源印記設定',
   damage_floor_steps: '階梯傷害保底', repeat_body: '重複執行', immune_success_bonus: '免疫成功加成', attack_absorb_store: '儲存吸收傷害', stored_damage_reset: '重置儲存傷害',

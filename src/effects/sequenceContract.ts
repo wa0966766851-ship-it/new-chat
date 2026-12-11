@@ -74,6 +74,7 @@ import {BOSS_TRAIT_ACTION_FIELDS,bossTraitActionIssue} from '../blocks/ops/bossT
 import {ENCYCLOPEDIA_TERM_ACTION_FIELDS,encyclopediaTermActionIssue} from '../blocks/ops/encyclopediaTerms';
 import {SELECTION_RULE_ACTION_FIELDS,SELECTION_RULE_CONDITION_FIELDS,selectionRuleActionIssue,selectionRuleConditionIssue} from '../blocks/ops/selectionRules';
 import {THUNDER_GOD_ACTION_FIELDS,THUNDER_GOD_CONDITION_FIELDS,thunderGodActionIssue,skillTransformIssue} from '../blocks/ops/thunderGod';
+import {BATTLE_QUERY_ACTION_FIELDS,BATTLE_QUERY_CONDITION_FIELDS,battleQueryActionIssue,battleQueryConditionIssue} from '../blocks/ops/battleQueries';
 import {GROUP5_ACTION_FIELDS,group5ActionIssue} from '../blocks/ops/group5';
 import {GROUP_C_ACTION_FIELDS,GROUP_C_CONDITION_FIELDS,groupCActionIssue,groupCConditionIssue} from '../blocks/ops/groupCContract';
 export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
@@ -178,6 +179,7 @@ export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
   ...ENCYCLOPEDIA_TERM_ACTION_FIELDS,
   ...SELECTION_RULE_ACTION_FIELDS,
   ...THUNDER_GOD_ACTION_FIELDS,
+  ...BATTLE_QUERY_ACTION_FIELDS,
   ...GROUP5_ACTION_FIELDS,
   ...MONIKA_MECHANISM_ACTION_FIELDS,
   mark_program: MARK_PROGRAM_FIELDS,
@@ -367,6 +369,7 @@ export const SEQUENCE_CONDITION_FIELDS: Record<string, readonly string[]> = {
   ...GROUP_A_CONDITION_FIELDS,
   ...GROUP_C_CONDITION_FIELDS,
   ...THUNDER_GOD_CONDITION_FIELDS,
+  ...BATTLE_QUERY_CONDITION_FIELDS,
 };
 /** 「擊敗／未擊敗／致命一擊／對手體力未減少」只在結算後才有意義；在使用技能時判斷會讀到出手前的狀態。 */
 const AFTER_RESULT_CONDS = new Set(['kill','nokill','crit','dmg_cmp']);
@@ -429,7 +432,7 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(c.c==='event_on_opp'&&!['team_entrance','team_before_status','team_status_received','team_opponent_status_received'].includes(value.trig))return '事件主體在對手方的條件只能用在出戰背包登場／異常事件';
       const finalIssue=finalOdbConditionIssue(c);if(finalIssue)return finalIssue;
       const selectionIssue=selectionRuleConditionIssue(c.c,c.p||{});if(selectionIssue)return selectionIssue;
-      const issue=paramsIssue(c.p || {},SEQUENCE_CONDITION_FIELDS[c.c],'condition')||groupAConditionIssue(c)||powerStatConditionIssue(c)||stageDamageConditionIssue(c)||keldSoulConditionIssue(c)||linkedTeamConditionIssue(c)||stageShieldConditionIssue(c)||entranceStackConditionIssue(c);if(issue)return issue;
+      const issue=paramsIssue(c.p || {},SEQUENCE_CONDITION_FIELDS[c.c],'condition')||groupAConditionIssue(c)||powerStatConditionIssue(c)||stageDamageConditionIssue(c)||keldSoulConditionIssue(c)||linkedTeamConditionIssue(c)||stageShieldConditionIssue(c)||entranceStackConditionIssue(c)||battleQueryConditionIssue(c);if(issue)return issue;
       const conditionSides=c.c==='has_status'?['self','opp','both']:c.c==='abnormal'?['self','opp','any']:['stage_any','stage_total','has_skill_invalid','pp_changed','roster_relation'].includes(c.c)?['self','opp','both']:['self','opp'];
       if(SEQUENCE_CONDITION_FIELDS[c.c].includes('side')&&!(c.c==='field_rounds'&&c.p?.side===undefined)&&!(c.c==='round_first_user'?['self','opp','none']:conditionSides).includes(c.p?.side))return '條件缺少明確持有者';
       if(c.c.startsWith('hp') && c.p?.op && !compare.includes(c.p.op)) return '體力比較運算不明';
@@ -738,6 +741,7 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       }
       if(SHIELD_MARK_ACTION_FIELDS[act.op]){const issue=shieldMarkActionIssue(act.op,act.p);if(issue)return issue;}
       if(THUNDER_GOD_ACTION_FIELDS[act.op]){const issue=thunderGodActionIssue(act.op,act.p,value.trig);if(issue)return issue;}
+      if(BATTLE_QUERY_ACTION_FIELDS[act.op]){const issue=battleQueryActionIssue(act.op,act.p);if(issue)return issue;}
       if(CASSIUS_SHAN_ACTION_FIELDS[act.op]){const issue=cassiusShanActionIssue(act.op,act.p,body=>sequenceIssue({raw:'護盾消失監看子流程',trig:'round_end',parsed:true,body},undefined,depth+1,inMark));if(issue)return issue;}
       if(GROUP5_ACTION_FIELDS[act.op]){const issue=group5ActionIssue(act.op,act.p,(body,trig)=>sequenceIssue({raw:'子流程主體',trig,parsed:true,body},undefined,depth+1,inMark),value.trig);if(issue)return issue;}
       if(act.op==='block_damage_uses') {
@@ -1094,6 +1098,6 @@ export function skillPropertyIssue(entry: KitEntry): string | null {
   if(property==='base_crit_chance'&&(!Number.isFinite(value)||value<0||value>1))return '固有致命率需0至1';
   if(property==='base_accuracy'&&(!Number.isInteger(value)||value<0||value>100))return '固有命中率需為0至100整數';
   if(property==='base_priority'&&(!Number.isInteger(value)||Math.abs(value)>100))return '基礎先制需為-100至100整數';
-  if(!Array.isArray(conditions)||conditions.some(c=>!['previous_round_event','weak_to_type','phase','dragon_soul','elf_group','mark_count','pp_full','pp_not_full','has_status','abnormal','stage','hp_ratio','hp_value','hp_cmp','hp_full','shield','type_is','enemy','self_enemy','stat_cmp','atk_gap'].includes(c?.c)))return '技能本體查詢不能引用尚未發生的出手／成敗結果';
+  if(!Array.isArray(conditions)||conditions.some(c=>!['previous_round_event','weak_to_type','phase','dragon_soul','elf_group','mark_count','pp_full','pp_not_full','has_status','abnormal','stage','hp_ratio','hp_value','hp_cmp','hp_full','max_hp_cmp','shield','type_is','enemy','self_enemy','stat_cmp','atk_gap'].includes(c?.c)))return '技能本體查詢不能引用尚未發生的出手／成敗結果';
   return sequenceIssue({raw:'技能本體查詢',trig:'use',parsed:true,cond:conditions,body:[{acts:[{op:'heal_flat',p:{amount:0},label:''}]}]});
 }

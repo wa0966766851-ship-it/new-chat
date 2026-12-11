@@ -1,6 +1,6 @@
 // P1 (revised 2026-11-11): Op catalog with ACTION / CONDITION separation.
 // Pure data: NO runtime dispatch changes. Authoritative sources:
-//   SEQUENCE_ACTION_FIELDS (574) and SEQUENCE_CONDITION_FIELDS (101) from sequenceContract.ts.
+//   SEQUENCE_ACTION_FIELDS (672) and SEQUENCE_CONDITION_FIELDS (111) from sequenceContract.ts.
 // Format: FAMILY-### for actions, Q-### for conditions. Variants stay as params.
 // Backward compatible: all 184 previously-issued action codes are unchanged.
 // See docs/op-code-system.md and docs/op-code-unindexed.md.
@@ -290,6 +290,7 @@ export const OP_CATALOG: Record<string, OpEntry> = {
   "hp_gate_clear": { op:"hp_gate_clear", code:"H-058", family:"H", familyLabel:"體力", kind:"action", declaredIn:["action"] },
   "hp_gate_snapshot": { op:"hp_gate_snapshot", code:"H-059", family:"H", familyLabel:"體力", kind:"action", declaredIn:["action"] },
   "hp_match": { op:"hp_match", code:"H-060", family:"H", familyLabel:"體力", kind:"action", declaredIn:["action"] },
+  "hp_percent_sum": { op:"hp_percent_sum", code:"H-086", family:"H", familyLabel:"體力", kind:"action", declaredIn:["action"] },
   "hp_ratio": { op:"hp_ratio", code:"H-023", family:"H", familyLabel:"體力", kind:"condition", deprecatedCode:"H-023", declaredIn:["condition"] },
   "hp_set": { op:"hp_set", code:"H-024", family:"H", familyLabel:"體力", kind:"action", declaredIn:["action"] },
   "hp_steps": { op:"hp_steps", code:"H-061", family:"H", familyLabel:"體力", kind:"action", declaredIn:["action"] },
@@ -688,7 +689,7 @@ export const OP_CATALOG: Record<string, OpEntry> = {
   "use_stolen_item": { op:"use_stolen_item", code:"X-151", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
   "vampire": { op:"vampire", code:"H-032", family:"H", familyLabel:"體力", kind:"action", declaredIn:["action"] },
   "vanish_defeated": { op:"vanish_defeated", code:"G-022", family:"G", familyLabel:"防護／存活", kind:"action", declaredIn:["action"] },
-  "vanish_team_selection": {op:"vanish_team_selection",code:"G-051",family:"G",familyLabel:"防護／存活",kind:"action",declaredIn:["action"]},
+  "vanish_team_selection": {op:"vanish_team_selection",code:"G-052",family:"G",familyLabel:"防護／存活",kind:"action",declaredIn:["action"]},
   "vanish_on_death_maxhp_share": { op:"vanish_on_death_maxhp_share", code:"D-132", family:"D", familyLabel:"傷害", kind:"action", declaredIn:["action"] },
   "vanish_selected": { op:"vanish_selected", code:"X-152", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
   "watch": { op:"watch", code:"T-021", family:"T", familyLabel:"回合／時點", kind:"action", declaredIn:["action"] },
@@ -975,6 +976,9 @@ export const CONDITION_CATALOG: Record<string, {code:string; op:string}> = {
   // 補 indexed：這兩個 c() 條件（qilingKits 神印／神啟）先前無 Q 代號。
   "bench_hp_ratio": { code:"Q-116", op:"bench_hp_ratio" },
   "incoming_nontrue_ratio": { code:"Q-114", op:"incoming_nontrue_ratio" },
+  // 3994 暴亂·格勞瑞新 op：原 H-080/Q-111/Q-112 與既有 op 撞號，改派未用號。
+  "max_hp_cmp": { code:"Q-121", op:"max_hp_cmp" },
+  "type_matchup_cmp": { code:"Q-122", op:"type_matchup_cmp" },
 };
 
 export const OP_CODES = Object.values(OP_CATALOG).filter(e=>e.kind!=="deprecatedCondition").map(e=>e.code);

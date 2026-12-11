@@ -59,6 +59,7 @@ export const SEER_ID_OVERRIDES: Record<string, number> = {
  [normalizeName("趙雲")]: 4421, // 赤膽游龍·趙雲（SeerAPI）
  [normalizeName("晻藹夜靈.布萊克")]: 3539, // 使用者指定沿用混沌·布萊克立繪與動作
  [normalizeName("虯螭淵玄.索蘭特")]: 3536, // 借用暗之龍裔·索蘭特
+ [normalizeName("暴亂·格勞瑞")]: 3994, // 暴亂·格勞瑞（SeerAPI）
  [normalizeName("聖靈奧斯卡")]: 1400599, // 皮膚599 創界衣缽·奧斯卡（使用者指定預設外觀；本體 3425）
  [normalizeName("啟靈元神")]: 1400396, // 2026-12-05 使用者指定：夏日风情·启灵元神（原皮 3986 不使用）
  [normalizeName("起始災厄.潘朵拉")]: 1400893, // 2026-11-30 使用者指定：最新皮膚夜宴餘杯·潘多拉（本體 3396 不使用）
@@ -208,6 +209,7 @@ export const BODY_SOURCE_FACING: Record<string, SpriteFacing> = {
  "/seer/body/1400748.png": "left", // 2026-11-21 逐圖核對：持槍朝畫面左（滄浪龍吟）
  "/seer/body/1400887.png": "left", // 2026-11-21 逐圖核對：龍首朝畫面左（聖貫宙合）
  "/seer/body/3536.png": "front", // 2026-11-21 逐圖核對：雙翼展開正面站姿
+ "/seer/body/3994.png": "left", // 2026-12-11 逐圖核對：頭／眼朝畫面左；動畫 .pet 待機朝右，兩者分開登記
  "/seer/body/1400599.png": "left", // 2026-11-16 逐圖核對：頭部朝畫面左
  "/seer/body/1400396.png": "right", // 2026-12-05 逐圖核對：臉與視線朝畫面右（夏日风情·启灵元神）
  "/seer/body/1400427.png": "front", // 2026-12-05 逐圖核對：正面站姿（冬雪感召·启灵元神）
