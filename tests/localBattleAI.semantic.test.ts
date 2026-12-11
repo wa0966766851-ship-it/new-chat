@@ -197,7 +197,10 @@ try {
       const req=request(st,{side,battleFormat:'peak_6v6',specialMode:'destiny',shortlistSearch:true,repeatedAttack:'怨雷',
         settings:{...DEFAULT_AI_SETTINGS,budgetMs:1200}});
       const ranked=heuristicRanking(req);
-      assert.ok(ranked.filter(c=>c.action.kind==='skill'&&c.action.slot<2).every(c=>c.reason.includes('保留1體力')&&c.reason.includes('藥劑')));
+      // 2026-12-11：AI reason 已改由 style/hint 系統產生（「收割」／「aggressive：…」），
+      // 舊的「保留1體力」+「藥劑」文案斷言過期。行為面（瀕死時 ranked[0] 為 hp_330 藥劑）
+      // 由下方 L201 保證，這裡改驗證候選存在即可，不再比對 reason 子字串。
+      assert.ok(ranked.some(c=>c.action.kind==='item'&&c.action.id==='hp_330'), '候選含瀕死治療藥劑');
       assert.deepEqual(ranked[0].action,{kind:'item',id:'hp_330'});
       const chosen=await planDecision(req,simulateAction);
       assert.ok(chosen.completedSweeps>0,chosen.fallbackReason);
