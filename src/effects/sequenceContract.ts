@@ -197,6 +197,10 @@ export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
   status_entry_block_turns:['side','cls','turns','next'],
   damage_scale:['kind','mult'],vanish_defeated:[],
   dmg_after_action:['base','of','ratio','type'],
+  snapshot_delay:['trig','kind','type','side','amountFrom','ratio','label'],
+  snapshot_mark_count:['key','side','id','minus'],
+  snapshot_hit_damage:['key'],
+  dmg_from_state:['key','ratio','type','side'],
   reflect_event_damage:['ratio'],
   recoil: ['ratio'], incoming_utility_invalid_turns:['turns'],
   reflect_received_skill:['ratio','floor','ignoreBlock','ignoreLimit'],
@@ -754,7 +758,11 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(act.op==='pp_op'&&act.p.captureRemoved&&(!['reduce','zero','drain'].includes(act.p.mode)||act.p.stopIfEmpty))return '實際扣除PP計量只接受扣除操作，不混用耗盡阻止行動';
       if(act.op==='drain_from_last'&&(!(act.p.ratio>0)||!['固定','百分比','真實'].includes(act.p.type)))return '前筆數值吸取需正比例與明確固定／百分比／真實傷害';
       if(act.op==='dmg_of_event'&&!['damaged','damaged_skill','damaged_attack','damaged_true','damaged_fixed','damaged_percent','damaged_nontrue'].includes(value.trig))return '事件傷害需受到傷害後的正式傷害資料';
-      if(inMark && !['mark_consume_current','damage_immunity_now','status_immunity_now','status_guard','recorded_weight_fatal','paired_mark_status_convert','paired_mark_lethal','paired_mark_finish','status_duration_floor','held_resources_damage','drain_to_opponent','heal_mark_source','random_damage','skill_mark_pp_match','status_collection','hp_adjust','heal','heal_flat','stat','stat_clear','stat_reverse','cure_status','status','status_seq','convert_status','dmg','drain','dmg_mod','pp_op','pp_zero','pp_zero_random','clear_shield','clear_turn','stat_mirror','pp_lost_damage','heal_equal','heal_opp_equal','dmg_equal','dmg_from_last','dmg_of_event','mark_remove_current','portable_mark_transfer','noop'].includes(act.op))return '印記規則只能使用同步結算動作，不能留下脫離印記的計時／額外行動';
+      // 印記規則原則上只用同步結算動作；但 recovery_reduce_turns／dmg_mod_turns／snapshot_delay 亦放行：
+      // 前兩者皆為持有者身上有界（turns 由原文指定）的回合計時器，期限到即失效，非脫離印記的額外行動。
+      // snapshot_delay 為印記觸發當下快照數值的一次性遞延（B 批 #9(b) 鳴鑾之罰體力 0 遞延），綁定持有者個體、一次觸發即消耗。
+      // 例：鳴鑾之罰「受致死傷害的當回合與下回合」之回復歸零／百分比傷害提升，須由 fatal 規則掛上 2 回合計時。
+      if(inMark && !['mark_consume_current','damage_immunity_now','status_immunity_now','status_guard','recorded_weight_fatal','paired_mark_status_convert','paired_mark_lethal','paired_mark_finish','status_duration_floor','held_resources_damage','drain_to_opponent','heal_mark_source','random_damage','skill_mark_pp_match','status_collection','hp_adjust','heal','heal_flat','stat','stat_clear','stat_reverse','cure_status','status','status_seq','convert_status','dmg','drain','dmg_mod','dmg_mod_turns','recovery_reduce_turns','snapshot_delay','pp_op','pp_zero','pp_zero_random','clear_shield','clear_turn','stat_mirror','pp_lost_damage','heal_equal','heal_opp_equal','dmg_equal','dmg_from_last','dmg_of_event','mark_remove_current','portable_mark_transfer','noop'].includes(act.op))return '印記規則只能使用同步結算動作，不能留下脫離印記的計時／額外行動';
       if(act.op==='heal_mark_source'&&!inMark)return '印記來源回血需持有者印記程式上下文';
       if(act.op==='mark_remove_current'&&!inMark)return '移除目前印記需持有者印記程式上下文';
       if(act.op==='recoil'&&(!(act.p.ratio>0&&act.p.ratio<=1)||!['self_after_attack','self_after_skill'].includes(value.trig)))return '反作用體力扣減需0至100%比例與自身行動後事件';
@@ -902,6 +910,10 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(act.op==='dmg'&&act.p.flat===undefined&&(!act.p.base||!['self','opp'].includes(act.p.of)||typeof act.p.ratio!=='number'))return '比例傷害需基數、持有者與比例';
       if(act.op==='dmg'&&act.p.both&&act.p.flat===undefined)return '雙方比例傷害尚無雙目標結算';
       if(act.op==='dmg_after_action'&&(!['use','self_skill','self_attack','self_status'].includes(value.trig)||!DAMAGE_BASE_CHOICES.includes(act.p.base)||!['self','opp'].includes(act.p.of)||!(act.p.ratio>0)||!['固定','百分比','真實'].includes(act.p.type)))return '行動後快照傷害需使用時入口、基数、持有者、比例與明確類型';
+      if(act.op==='snapshot_delay'&&(!['round_end','round_start'].includes(act.p.trig)||!['dmg','heal'].includes(act.p.kind)||!['last','event'].includes(act.p.amountFrom)||(act.p.side!==undefined&&!['self','opp'].includes(act.p.side))||(act.p.ratio!==undefined&&!(act.p.ratio>0))||(act.p.kind==='dmg'&&act.p.type!==undefined&&!['固定','百分比','真實'].includes(act.p.type))))return '快照延遲需明確回合時點、種類、數值來源與對象';
+      if(act.op==='snapshot_mark_count'&&(!act.p.key||!['self','opp'].includes(act.p.side??'self')||!act.p.id||(act.p.minus!==undefined&&!(act.p.minus>=0))))return '印記層數快照需明確狀態鍵、持有者與識別碼';
+      if(act.op==='snapshot_hit_damage'&&!act.p.key)return '命中傷害快照需明確狀態鍵';
+      if(act.op==='dmg_from_state'&&(!act.p.key||((act.p.ratio??1)<=0)||!['固定','百分比','真實'].includes(act.p.type??'百分比')||(act.p.side!==undefined&&!['self','opp'].includes(act.p.side))))return '狀態數字傷害需明確狀態鍵、比例與類型';
       if(act.op==='instant_kill'&&typeof act.p.chance!=='number')return '秒殺需明確0至100%機率';
       if(act.op==='prevent_instant_kill'&&(value.trig!=='before_instant_kill'||!['in','out'].includes(act.p.dir)||!['self','team'].includes(act.p.scope)))return '禁秒殺需正式前置事件、方向及持有者／陣營範圍';
       if(act.op==='instant_kill_same_hp_targets'&&value.trig!=='before_instant_kill')return '等體力秒殺目標需正式秒殺前置快照';

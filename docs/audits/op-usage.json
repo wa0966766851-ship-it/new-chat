@@ -3,16 +3,16 @@
   "note": "L4 usage index, ACTION/CONDITION split + P3 alias families. Actions resolve to FAMILY-###, conditions to Q-###. unindexedRefs are references whose context had no code (not an error).",
   "totals": {
     "dataFiles": 162,
-    "opReferences": 3401,
-    "actionRefs": 2710,
-    "conditionRefs": 691,
-    "indexedRefs": 3401,
-    "distinctOpsReferenced": 619,
+    "opReferences": 3435,
+    "actionRefs": 2729,
+    "conditionRefs": 706,
+    "indexedRefs": 3435,
+    "distinctOpsReferenced": 624,
     "unindexedRefs": 0,
     "contextWarnings": 0,
-    "catalogCodes": 807,
+    "catalogCodes": 812,
     "conditionCatalogCodes": 125,
-    "usedCodes": 621,
+    "usedCodes": 626,
     "unusedCodes": 287,
     "aliasFamilies": 6,
     "aliasErrors": 0
@@ -133,7 +133,7 @@
     },
     "S-013": {
       "op": "status",
-      "count": 205,
+      "count": 206,
       "elves": [
         "300",
         "5000",
@@ -182,7 +182,7 @@
     },
     "X-057": {
       "op": "flag_set",
-      "count": 60,
+      "count": 63,
       "elves": [
         "5013",
         "5016",
@@ -280,7 +280,7 @@
     },
     "Q-067": {
       "op": "player_state",
-      "count": 53,
+      "count": 55,
       "elves": [
         "5013",
         "5016",
@@ -345,7 +345,7 @@
     },
     "D-027": {
       "op": "dmg_mod_turns",
-      "count": 44,
+      "count": 45,
       "elves": [
         "5000",
         "5007",
@@ -445,7 +445,7 @@
     },
     "Q-025": {
       "op": "event_status",
-      "count": 10,
+      "count": 11,
       "elves": [
         "5008",
         "5009",
@@ -731,7 +731,7 @@
     },
     "Q-049": {
       "op": "last_amount",
-      "count": 12,
+      "count": 13,
       "elves": [
         "5002",
         "5010",
@@ -873,7 +873,7 @@
     },
     "Q-080": {
       "op": "skill_kind",
-      "count": 23,
+      "count": 28,
       "elves": [
         "5001",
         "5016",
@@ -950,7 +950,13 @@
     },
     "M-034": {
       "op": "mark_consume_current",
-      "count": 5,
+      "count": 6,
+      "elves": [],
+      "context": "action"
+    },
+    "X-198": {
+      "op": "snapshot_delay",
+      "count": 1,
       "elves": [],
       "context": "action"
     },
@@ -960,6 +966,21 @@
       "elves": [
         "5010",
         "5011"
+      ],
+      "context": "action"
+    },
+    "H-030": {
+      "op": "recovery_reduce_turns",
+      "count": 10,
+      "elves": [
+        "5010",
+        "5012",
+        "5013",
+        "5016",
+        "5017",
+        "5018",
+        "5022",
+        "5036"
       ],
       "context": "action"
     },
@@ -992,9 +1013,19 @@
     },
     "T-033": {
       "op": "repeat_body",
-      "count": 5,
+      "count": 6,
       "elves": [
         "5030"
+      ],
+      "context": "action"
+    },
+    "C-032": {
+      "op": "resource_query_rule",
+      "count": 6,
+      "elves": [
+        "5013",
+        "5021",
+        "arena_16"
       ],
       "context": "action"
     },
@@ -1056,9 +1087,40 @@
       ],
       "context": "action"
     },
+    "X-197": {
+      "op": "skill_formula_damage",
+      "count": 1,
+      "elves": [],
+      "context": "action"
+    },
+    "M-011": {
+      "op": "resource_mark_remove",
+      "count": 23,
+      "elves": [
+        "5017",
+        "5030",
+        "5031",
+        "5035",
+        "arena_14",
+        "arena_16"
+      ],
+      "context": "action"
+    },
+    "X-199": {
+      "op": "snapshot_mark_count",
+      "count": 1,
+      "elves": [],
+      "context": "action"
+    },
+    "X-200": {
+      "op": "snapshot_hit_damage",
+      "count": 1,
+      "elves": [],
+      "context": "action"
+    },
     "M-012": {
       "op": "resource_mark_subtract",
-      "count": 10,
+      "count": 11,
       "elves": [
         "5017",
         "5058",
@@ -1066,9 +1128,27 @@
       ],
       "context": "action"
     },
+    "X-201": {
+      "op": "dmg_from_state",
+      "count": 1,
+      "elves": [],
+      "context": "action"
+    },
+    "X-004": {
+      "op": "noop",
+      "count": 8,
+      "elves": [
+        "5058",
+        "5059",
+        "5060",
+        "5061",
+        "5062"
+      ],
+      "context": "action"
+    },
     "Q-055": {
       "op": "mark_count",
-      "count": 58,
+      "count": 59,
       "elves": [
         "5012",
         "5013",
@@ -1089,8 +1169,43 @@
     },
     "Q-018": {
       "op": "event_crit",
-      "count": 2,
+      "count": 3,
       "elves": [],
+      "context": "condition"
+    },
+    "Q-042": {
+      "op": "hp_ratio",
+      "count": 69,
+      "elves": [
+        "5000",
+        "5009",
+        "5010",
+        "5012",
+        "5013",
+        "5014",
+        "5015",
+        "5016",
+        "5018",
+        "5021",
+        "5023",
+        "5024",
+        "5025",
+        "5028",
+        "5029",
+        "5030",
+        "5034",
+        "5035",
+        "5036",
+        "5041",
+        "5059",
+        "5060",
+        "5062",
+        "arena_12",
+        "arena_13",
+        "arena_14",
+        "arena_15",
+        "arena_16"
+      ],
       "context": "condition"
     },
     "Q-030": {
@@ -1123,7 +1238,7 @@
     },
     "Q-012": {
       "op": "dmg_cmp",
-      "count": 16,
+      "count": 18,
       "elves": [
         "5009",
         "5015",
@@ -1540,18 +1655,6 @@
       ],
       "context": "action"
     },
-    "X-004": {
-      "op": "noop",
-      "count": 7,
-      "elves": [
-        "5058",
-        "5059",
-        "5060",
-        "5061",
-        "5062"
-      ],
-      "context": "action"
-    },
     "D-118": {
       "op": "priority_disabled_turns",
       "count": 1,
@@ -1847,41 +1950,6 @@
         "5028",
         "5041",
         "5059"
-      ],
-      "context": "condition"
-    },
-    "Q-042": {
-      "op": "hp_ratio",
-      "count": 67,
-      "elves": [
-        "5000",
-        "5009",
-        "5010",
-        "5012",
-        "5013",
-        "5014",
-        "5015",
-        "5016",
-        "5018",
-        "5021",
-        "5023",
-        "5024",
-        "5025",
-        "5028",
-        "5029",
-        "5030",
-        "5034",
-        "5035",
-        "5036",
-        "5041",
-        "5059",
-        "5060",
-        "5062",
-        "arena_12",
-        "arena_13",
-        "arena_14",
-        "arena_15",
-        "arena_16"
       ],
       "context": "condition"
     },
@@ -2865,19 +2933,6 @@
       ],
       "context": "action"
     },
-    "M-011": {
-      "op": "resource_mark_remove",
-      "count": 20,
-      "elves": [
-        "5017",
-        "5030",
-        "5031",
-        "5035",
-        "arena_14",
-        "arena_16"
-      ],
-      "context": "action"
-    },
     "H-003": {
       "op": "checked_percent_drain",
       "count": 3,
@@ -2990,16 +3045,6 @@
       "count": 2,
       "elves": [
         "5035",
-        "arena_16"
-      ],
-      "context": "action"
-    },
-    "C-032": {
-      "op": "resource_query_rule",
-      "count": 5,
-      "elves": [
-        "5013",
-        "5021",
         "arena_16"
       ],
       "context": "action"
@@ -4136,21 +4181,6 @@
       "count": 1,
       "elves": [
         "5016"
-      ],
-      "context": "action"
-    },
-    "H-030": {
-      "op": "recovery_reduce_turns",
-      "count": 9,
-      "elves": [
-        "5010",
-        "5012",
-        "5013",
-        "5016",
-        "5017",
-        "5018",
-        "5022",
-        "5036"
       ],
       "context": "action"
     },
@@ -8110,9 +8140,9 @@
     "dmg_cmp": {
       "actionCode": null,
       "conditionCode": "Q-012",
-      "count": 16,
+      "count": 18,
       "actionCount": 0,
-      "conditionCount": 16,
+      "conditionCount": 18,
       "elves": [
         "5009",
         "5015",
@@ -8212,6 +8242,15 @@
         "雅髯獅嘯"
       ]
     },
+    "dmg_from_state": {
+      "actionCode": "X-201",
+      "conditionCode": null,
+      "count": 1,
+      "actionCount": 1,
+      "conditionCount": 0,
+      "elves": [],
+      "definitions": []
+    },
     "dmg_mod": {
       "actionCode": "D-026",
       "conditionCode": null,
@@ -8257,8 +8296,8 @@
     "dmg_mod_turns": {
       "actionCode": "D-027",
       "conditionCode": null,
-      "count": 44,
-      "actionCount": 44,
+      "count": 45,
+      "actionCount": 45,
       "conditionCount": 0,
       "elves": [
         "5000",
@@ -8967,9 +9006,9 @@
     "event_crit": {
       "actionCode": null,
       "conditionCode": "Q-018",
-      "count": 2,
+      "count": 3,
       "actionCount": 0,
-      "conditionCount": 2,
+      "conditionCount": 3,
       "elves": [],
       "definitions": []
     },
@@ -9064,9 +9103,9 @@
     "event_status": {
       "actionCode": null,
       "conditionCode": "Q-025",
-      "count": 10,
+      "count": 11,
       "actionCount": 0,
-      "conditionCount": 10,
+      "conditionCount": 11,
       "elves": [
         "5008",
         "5009",
@@ -9375,8 +9414,8 @@
     "flag_set": {
       "actionCode": "X-057",
       "conditionCode": null,
-      "count": 60,
-      "actionCount": 60,
+      "count": 63,
+      "actionCount": 63,
       "conditionCount": 0,
       "elves": [
         "5013",
@@ -10067,9 +10106,9 @@
     "hp_ratio": {
       "actionCode": null,
       "conditionCode": "Q-042",
-      "count": 67,
+      "count": 69,
       "actionCount": 0,
-      "conditionCount": 67,
+      "conditionCount": 69,
       "elves": [
         "5000",
         "5009",
@@ -10881,9 +10920,9 @@
     "last_amount": {
       "actionCode": null,
       "conditionCode": "Q-049",
-      "count": 12,
+      "count": 13,
       "actionCount": 0,
-      "conditionCount": 12,
+      "conditionCount": 13,
       "elves": [
         "5002",
         "5010",
@@ -11010,8 +11049,8 @@
     "mark_consume_current": {
       "actionCode": "M-034",
       "conditionCode": null,
-      "count": 5,
-      "actionCount": 5,
+      "count": 6,
+      "actionCount": 6,
       "conditionCount": 0,
       "elves": [],
       "definitions": []
@@ -11019,9 +11058,9 @@
     "mark_count": {
       "actionCode": null,
       "conditionCode": "Q-055",
-      "count": 58,
+      "count": 59,
       "actionCount": 0,
-      "conditionCount": 58,
+      "conditionCount": 59,
       "elves": [
         "5012",
         "5013",
@@ -11673,8 +11712,8 @@
     "noop": {
       "actionCode": "X-004",
       "conditionCode": null,
-      "count": 7,
-      "actionCount": 7,
+      "count": 8,
+      "actionCount": 8,
       "conditionCount": 0,
       "elves": [
         "5058",
@@ -12121,9 +12160,9 @@
     "player_state": {
       "actionCode": null,
       "conditionCode": "Q-067",
-      "count": 53,
+      "count": 55,
       "actionCount": 0,
-      "conditionCount": 53,
+      "conditionCount": 55,
       "elves": [
         "5013",
         "5016",
@@ -13180,8 +13219,8 @@
     "recovery_reduce_turns": {
       "actionCode": "H-030",
       "conditionCode": null,
-      "count": 9,
-      "actionCount": 9,
+      "count": 10,
+      "actionCount": 10,
       "conditionCount": 0,
       "elves": [
         "5010",
@@ -13288,8 +13327,8 @@
     "repeat_body": {
       "actionCode": "T-033",
       "conditionCode": null,
-      "count": 5,
-      "actionCount": 5,
+      "count": 6,
+      "actionCount": 6,
       "conditionCount": 0,
       "elves": [
         "5030"
@@ -13486,8 +13525,8 @@
     "resource_mark_remove": {
       "actionCode": "M-011",
       "conditionCode": null,
-      "count": 20,
-      "actionCount": 20,
+      "count": 23,
+      "actionCount": 23,
       "conditionCount": 0,
       "elves": [
         "5017",
@@ -13522,8 +13561,8 @@
     "resource_mark_subtract": {
       "actionCode": "M-012",
       "conditionCode": null,
-      "count": 10,
-      "actionCount": 10,
+      "count": 11,
+      "actionCount": 11,
       "conditionCount": 0,
       "elves": [
         "5017",
@@ -13587,8 +13626,8 @@
     "resource_query_rule": {
       "actionCode": "C-032",
       "conditionCode": null,
-      "count": 5,
-      "actionCount": 5,
+      "count": 6,
+      "actionCount": 6,
       "conditionCount": 0,
       "elves": [
         "5013",
@@ -14078,6 +14117,15 @@
         "械"
       ]
     },
+    "skill_formula_damage": {
+      "actionCode": "X-197",
+      "conditionCode": null,
+      "count": 1,
+      "actionCount": 1,
+      "conditionCount": 0,
+      "elves": [],
+      "definitions": []
+    },
     "skill_invalid": {
       "actionCode": null,
       "conditionCode": "Q-079",
@@ -14101,9 +14149,9 @@
     "skill_kind": {
       "actionCode": null,
       "conditionCode": "Q-080",
-      "count": 23,
+      "count": 28,
       "actionCount": 0,
-      "conditionCount": 23,
+      "conditionCount": 28,
       "elves": [
         "5001",
         "5016",
@@ -14242,6 +14290,33 @@
       "definitions": [
         "龍之治癒"
       ]
+    },
+    "snapshot_delay": {
+      "actionCode": "X-198",
+      "conditionCode": null,
+      "count": 1,
+      "actionCount": 1,
+      "conditionCount": 0,
+      "elves": [],
+      "definitions": []
+    },
+    "snapshot_hit_damage": {
+      "actionCode": "X-200",
+      "conditionCode": null,
+      "count": 1,
+      "actionCount": 1,
+      "conditionCount": 0,
+      "elves": [],
+      "definitions": []
+    },
+    "snapshot_mark_count": {
+      "actionCode": "X-199",
+      "conditionCode": null,
+      "count": 1,
+      "actionCount": 1,
+      "conditionCount": 0,
+      "elves": [],
+      "definitions": []
     },
     "snapshot_resource_rule": {
       "actionCode": "X-132",
@@ -15089,8 +15164,8 @@
     "status": {
       "actionCode": "S-013",
       "conditionCode": null,
-      "count": 205,
-      "actionCount": 205,
+      "count": 206,
+      "actionCount": 206,
       "conditionCount": 0,
       "elves": [
         "300",
@@ -16718,7 +16793,7 @@
         "arena_15",
         "arena_16"
       ],
-      "referenceCount": 26
+      "referenceCount": 27
     },
     {
       "id": "damage-bound",

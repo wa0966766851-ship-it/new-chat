@@ -1208,6 +1208,49 @@ export const OPS: Record<string, OpFn> = {
       body:[{acts:[{op:'dmg',p:{flat,type:p.type},label:'本次行動後快照傷害'}]}],
     },false,undefined,false,'elf',`blk_deferred:${ctx.actor}:${idOf(ctx.self)}:${ctx.actionId}:${ctx.skill?.name}:${(ctx as any).illusionEffectKey||''}:${serial}`);return true;
   },
+  /**
+   * 快照延遲（通用，B 批 #6／#9(b) 共用）：
+   * 於使用當下把數值快照下來，之後在指定時點執行一次 body；不以到期時重算，避免數字改變。
+   * 數值來源 amountFrom：'last'＝st.lastAmount（剛結算的數字，如 #6 斥空奔雷的百分比傷害）；
+   * 'event'＝st.event.data.damage ?? amount（印記 damaged 規則的本次受擊傷害，如 #9(b)）。
+   * kind 'dmg' 時 body 為 dmg{side:'self', flat:快照, type}；kind 'heal' 時 body 為 heal_flat{amount:快照}。
+   * 刻意不設 boundActionId／targetBattleId／actionOnly：round_end／round_start 到來時 actionId 已對不上，
+   * 設了會被直接消耗而不觸發。consumeOnFire 一次觸發即消耗；下場後計時器進精靈銀行保留到回場（#9(b)「對方下場後保留」）。
+   */
+  snapshot_delay:(ctx,p,st)=>{
+    const raw=p.amountFrom==='event'?Number(st.event?.data?.damage ?? st.event?.data?.amount ?? 0):Number(st.lastAmount||0);
+    const amount=Math.max(0,Math.floor(raw*(p.ratio??1)));
+    if(!amount)return false;
+    const serial=(Number(ctx.getPlayerState('blkSnapshotSerial'))||0)+1;
+    ctx.setPlayerState('blkSnapshotSerial',serial);
+    const side=p.side??ctx.actor;
+    const body=p.kind==='heal'?[{acts:[{op:'heal_flat',p:{amount},label:p.label||'快照延遲恢復'}]}]:[{acts:[{op:'dmg',p:{side:'self',flat:amount,type:p.type||'百分比'},label:p.label||'快照延遲傷害'}]}];
+    addBlockTimer(ctx,side,p.label||'快照延遲',1,'uses',{
+      trig:p.trig,consumeOnFire:true,body,
+    },false,undefined,false,'elf',`blk_snapshot_delay:${side}:${p.trig}:${p.kind}:${serial}`);
+    st.lastAmount=amount;
+    return true;
+  },
+  /** 印記層數快照（通用橋接，B 批 #9(a)）：把指定印記層數寫進玩家狀態，供 repeat_body{from:'counter'} 讀取。 */
+  snapshot_mark_count:(ctx,p,st)=>{
+    const n=Math.max(0,readMarkStacks(ctx,{side:p.side||'self',id:p.id})-(p.minus||0));
+    ctx.setPlayerState(p.key,n);
+    return true;
+  },
+  /** 本次命中傷害快照（通用，B 批 #9(a)）：把 blkLastHitDamage（主技能命中總傷害）寫進玩家狀態。 */
+  snapshot_hit_damage:(ctx,p,st)=>{
+    const n=Math.max(0,Math.floor(Number(ctx.getPlayerState('blkLastHitDamage'))||0));
+    ctx.setPlayerState(p.key,n);
+    return true;
+  },
+  /** 依玩家狀態數字造成傷害（通用，B 批 #9(a)）：dmg{side, flat:狀態值×ratio, type}，供 repeat_body 逐層重複使用。 */
+  dmg_from_state:(ctx,p,st)=>{
+    const amount=Math.max(0,Math.floor((Number(ctx.getPlayerState(p.key))||0)*(p.ratio??1)));
+    if(!amount)return false;
+    const targetSide=p.side==='opp'?ctx.targetSide:ctx.actor;
+    st.lastAmount=dealDamage(ctx,targetSide,amount,p.type||'百分比',undefined,st);
+    return true;
+  },
   next_power_nonfull:(ctx,p)=>snapshotNextPowerForNonfullTeam(ctx,p),
   heal_main_settled:(ctx,p,st)=>{const amount=Math.floor(((ctx as any).effectEventData?.settledDamage||0)*p.ratio);st.lastAmount=heal(ctx,ctx.actor,amount);return st.lastAmount>0;},
   checked_percent_drain:(ctx,p,st)=>{st.lastAmount=checkedPercentDrain(ctx,p);st.lastDealt=st.lastAmount;return st.lastAmount>0;},

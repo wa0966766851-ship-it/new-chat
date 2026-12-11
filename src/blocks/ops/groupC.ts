@@ -54,6 +54,30 @@ export function groupCOperations(h: { liveElf: (ctx: BattleEventContext, side: S
       applyDamageBatch(ctx,requests);
       return hit;
     },
+    // 以指定倍率重新計算當前技能的正式公式傷害並造成技能傷害（事後補傷害用）。
+    // 適用情境：技能命中但本次攻擊未造成攻擊傷害（護盾／抵擋吃到 0），須以 N 倍威力補一次傷害；
+    // 哈莫式 recalculate_skill 只在技能無效／未命中時重算，覆蓋不了此情境，故另設此 op。
+    // 公式沿用 calculateDamage（含本次已排入的威力倍率／固定威力加成、克制、本系、浮動、致命），
+    // 結算端以 applyTypeMatchup:false 避免克制重複計算；補傷害無視護盾（護盾已在原攻擊吃掉一次，
+    // 補傷害為重算、非同一段傷害，不應被同一護盾再吃一次，否則 7 倍補償永遠打不出來）。
+    skill_formula_damage: (ctx, p, st) => {
+      const skill: any = ctx.skill;
+      if (!skill || skill.category === '屬性' || !skill.power) return false;
+      const self = h.liveElf(ctx, ctx.actor), target = h.liveElf(ctx, ctx.targetSide);
+      if (!self || !target) return false;
+      const rng = ctx.rng ?? Math.random;
+      const power = Math.floor(skill.power * p.powerMultiplier);
+      const actorReg = { powerMultiplierThisAction: ctx.getPlayerState?.('powerMultiplierThisAction') ?? 1, powerAddThisAction: ctx.getPlayerState?.('powerAddThisAction') ?? 0 };
+      const res = ctx.actor === 'p1'
+        ? calculateDamage(self, target, { ...skill, power }, ctx.actor, undefined, undefined, (217 + rng() * 38) / 255, undefined, undefined, undefined, undefined, undefined, undefined, actorReg, undefined)
+        : calculateDamage(self, target, { ...skill, power }, ctx.actor, undefined, undefined, (217 + rng() * 38) / 255, undefined, undefined, undefined, undefined, undefined, undefined, undefined, actorReg);
+      const amount = Math.floor(res.damage);
+      if (amount <= 0) return false;
+      ctx.addLog(`💥 【${self.name}】${skill.name}以 ${p.powerMultiplier} 倍威力重新計算傷害！`, 'effect');
+      const dealt = applyDamageBatch(ctx, [{ side: ctx.targetSide, id: idOf(target), amount, type: 'skill_attack', options: { label: skill.name, elem: skill.type, applyTypeMatchup: false, ignoreShield: true } }])[0] || 0;
+      st.lastAmount = dealt;
+      return dealt > 0;
+    },
     roster_query: (ctx, p, st) => {
       let count = 0;
       for (const side of p.sides as ('self' | 'opp')[]) {

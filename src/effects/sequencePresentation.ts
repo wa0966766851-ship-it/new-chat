@@ -123,6 +123,10 @@ export function sequenceActionLabel(a: Act, triggerLabels: Record<string, string
     case 'instant_kill_same_hp_targets':return '秒殺前選取對方所有同體力存活精靈，逐一結算';
     case 'damage_scale':return `本次造成的${p.kind||'全部'}傷害×${p.mult}（獨立乘區）`;
     case 'dmg_after_action':return `使用時記錄${p.of==='self'?'自身':'對手'}${base}×${pct(p.ratio)}，本次行動後對原目標造成${p.type}傷害`;
+    case 'snapshot_delay':return `使用時快照${p.amountFrom==='event'?'本次事件':'剛結算'}數值×${pct(p.ratio??1)}，${p.trig==='round_end'?'回合結束':'下回合開始'}時${p.kind==='heal'?'恢復自身':'對對手造成'}等量${p.kind==='heal'?'體力':p.type+'傷害'}`;
+    case 'snapshot_mark_count':return `記錄${p.side==='opp'?'對手':'自身'}印記${p.id}目前層數`;
+    case 'snapshot_hit_damage':return `記錄本次命中造成的傷害`;
+    case 'dmg_from_state':return `對${p.side==='opp'?'對手':'自身'}造成記錄數值×${pct(p.ratio??1)}的${p.type}傷害`;
     case 'vanish_defeated':return '令本次正式被擊敗的精靈消逝';
     case 'power_per_hp':return `${side}每有${pct(p.unit)}體力，本次攻擊威力增加${pct(p.boost)}`;
     case 'power_add_hp_iv':return `本次威力增加${side}體力上限×${pct(p.ratio)}＋自身${p.iv}個體值`;

@@ -165,7 +165,7 @@ export const OP_DISPLAY_NAMES: Record<string, string> = {
   mark_duration: '印記持續', heal_opp_equal: '等量恢復對手', mark_remove_current: '移除當前印記', pp_restore_opp: '恢復對手PP', mark_remove: '移除印記', heal_missing: '恢復損失體力',
   open_formation: '展開陣型', resource_mark_remove: '資源印記移除', resource_mark_subtract: '資源印記減少', double_prev: '效果加倍', timed: '持續效果', stat_transfer: '能力轉移',
   hp_match: '體力對齊', status_guard: '異常防護', power_streak: '連續威力', hp_adjust: '體力調整', rebirth_once: '重生', stat_mirror: '能力鏡像', pp_lost_damage: 'PP損失傷害',
-  legacy_handler: '專屬機制', extra_random_target: '額外隨機目標', roster_query: '名單查詢', stat_by_last: '能力承接', consume_extra_hp: '消耗額外體力', type_best_of: '取最優屬性',
+  legacy_handler: '專屬機制', extra_random_target: '額外隨機目標', skill_formula_damage: '公式重算傷害', snapshot_delay: '快照延遲', snapshot_mark_count: '印記層數快照', snapshot_hit_damage: '命中傷害快照', dmg_from_state: '狀態數字傷害', roster_query: '名單查詢', stat_by_last: '能力承接', consume_extra_hp: '消耗額外體力', type_best_of: '取最優屬性',
   drain_repeat_independent: '獨立重複吸取', item_source_panel_scale:'道具來源同種族能力調整', grant_item: '加入道具並紀錄能力', use_stolen_item: '使用奪取道具', potion_backlash: '藥劑反噬', potion_backlash_damage: '藥劑反噬傷害', item_lock: '禁止使用藥劑', switch_lock_scoped: '切換鎖定（個體／全隊）', potion_regen: '持續恢復（藥劑）', power_add_stat: '威力加能力', entrance_stack_buff: '登場疊加強化', entrance_reset: '登場重置',
   crit_block_turns: '免疫致命', entrance_effect_stage: '登場能力調整', attack_received_true_turns: '受攻擊真實傷害', stage_sum_damage: '能力等級加總傷害', pp_cap_floor_bench: '背包PP上下限',
   incoming_reduction_branch: '受傷減免分支', damage_cap_by_mark: '印記傷害上限', backlash_percent: '反噬傷害', opp_priority_ceiling: '對手先制上限', status_immunity_bypass: '無視異常免疫',

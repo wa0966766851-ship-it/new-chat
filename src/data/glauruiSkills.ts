@@ -1,24 +1,34 @@
 import {authoredEntry as e,authoredSkill as skill,operation as a,actions as act,condition as c} from './authoredKitTools';
 import type {KitEntry} from '../effects/effectSystem.schema';
 import {property} from './reviewedSequenceSkillKits';
-import {punishProgram} from './glauruiSoulKit';
+import {punishProgram, GL_RECALC} from './glauruiSoulKit';
 /** 暴亂·格勞瑞（3994）技能組；只用通用積木。
  * 2026-12-11 依使用者提供原文逐字對照：描述已逐字替換（glauruiSource.ts），以下落差如實登記為 NEEDS，未偽裝完成：
- * - 斥空奔雷「無視對手速度能力提升狀態」：引擎無讀取端可忽略對手速度等級參與先制排序，未實作；
+ * - 斥空奔雷「無視對手速度能力提升狀態」：以魂印 battle_start 的 resource_query_rule 實作（A 批 #5）；
+ *   已知偏差：規則掛在精靈身上，有雷時格勞瑞所有招式皆無視對手速度提升，不只斥空奔雷。
  *   「無視對手正先制效果」以固有查詢 ignore_positive_priority 實作。
- * - 斥空奔雷「回合結束後恢復自身等量體力」：以 dmg＋heal_equal 立即恢復（專案既有寫法，王·霜祲霞罰同款），
- *   未延至回合結束；待確認是否需改為延遲恢復。
- * - 亂雷狂怒「下次攻擊技能未造成攻擊傷害時以7倍威力重新計算傷害」降級為：對手已有鳴鑾之罰時，
- *   下次攻擊技能威力×7（未限「未造成傷害時」）。
+ * - 斥空奔雷「回合結束後恢復自身等量體力」（2026-12-11 B 批 #6）：dmg 命中當下以
+ *   snapshot_delay{trig:'round_end',kind:'heal',amountFrom:'last'} 快照實際百分比傷害
+ *   （×2 條件於命中當下判定），回合結束時 heal_flat 等量恢復；對手下場不影響。
+ * - 亂雷狂怒「下次攻擊技能未造成攻擊傷害時以7倍威力重新計算傷害」（A 批 #7）：對手有鳴鑾之罰時設一次性旗標
+ *   glRecalc7；技能無效時由攻擊技能的 self_invalid 條款以 recalculate_skill{powerMultiplier:7} 重算（哈莫範本）；
+ *   命中但被護盾吃到 0 時由魂印 self_after_use 條款以 skill_formula_damage{powerMultiplier:7} 事後補傷害。
  * - 墜霆之怒「4回合內每回合使用技能」：timed{turns:4,trig:self_skill,initial:true}；引擎 timed 需 initial 才於使用時建立並觸發，移除後完全不生效，故保留 initial（列 NEEDS）。
  * - 王·塵螭流霆「癱瘓」暫等同麻痺；「未觸發則消除對手回合類效果」解為傷害未高於300時消除。
- * - 王·天極九隕逐層觸發鳴鑾之罰與對手體力為0時的遞延百分比傷害未實作（見報告）；致命觸發的
- *   鳴鑾之罰基礎效果由印記規則在受擊時自動觸發。
+ * - 王·天極九隕逐層觸發鳴鑾之罰（2026-12-11 B 批 #9(a)）：基礎罰規則於受擊當下觸發 1 次，
+ *   魂印 self_after_attack 條款（order 22）再補 min(雷，罰)−1 次；對手體力為 0 時的遞延百分比傷害
+ *   （#9(b)）由印記 damaged 規則以 snapshot_delay{trig:'round_start'} 快照遞延，下場保留。
  */
 const line=(text:string,trig:string,body:any[],order:number,cond:any[]=[])=>e(text,trig,body,order,'skill',false,cond);
 const stageUpSelf=(neg=false)=>c('stage',{side:'self',kind:'up',...(neg?{neg:true}:{})});
 const stageUpOpp=(neg=false)=>c('stage',{side:'opp',kind:'up',...(neg?{neg:true}:{})});
 const hasPunish=()=>c('has_mark',{side:'opp',name:'鳴鑾之罰'});
+const punishAtLeast1=()=>c('mark_count',{side:'opp',id:'glPunish',op:'不小於',amount:1});
+const recalc7Ready=()=>c('mark_count',{side:'self',id:'glRecalc7',op:'不小於',amount:1});
+/** 7 倍重算（哈莫範本）：技能無效時以 7 倍威力重新計算傷害，並清除一次性武裝印記。 */
+const recalc7Clause=(order:number)=>line('若亂雷狂怒已附加七倍標記且對手存在鳴鑾之罰，技能無效時以7倍威力重新計算傷害','self_invalid',[
+  {cond:[c('skill_invalid',{}),recalc7Ready(),punishAtLeast1()],acts:[a('recalculate_skill',{powerMultiplier:7}),a('resource_mark_remove',{id:'glRecalc7',side:'self',scope:'elf'})]},
+],order);
 const lowHp=(ratio:number)=>c('hp_ratio',{side:'self',op:'低於',ratio});
 const ignorePosPrio: KitEntry = {codeId:'skill_property',node:'modify_priority',source:'skill',role:'innate',order:0,customText:'無視對手正先制效果',params:{property:'ignore_positive_priority',value:true,conditions:[]}};
 export const GL_CHIKONG=skill('斥空奔雷','電.戰鬥','物理',85,20,3,[
@@ -33,8 +43,12 @@ export const GL_CHIKONG=skill('斥空奔雷','電.戰鬥','物理',85,20,3,[
     {cond:[c('hp_ratio',{side:'self',op:'不小於',ratio:1/3}),lowHp(1/2)],acts:[a('boost',{mult:2,power:true,kind:'攻擊'})]},
   ],3),
   line('附加對手最大體力40%的百分比傷害並恢復自身等量體力，自身體力低於最大體力½時效果翻倍','after_hit',[
-    act(a('dmg',{base:'最大體力',of:'opp',ratio:0.4,type:'百分比',x2If:lowHp(0.5)}),a('heal_equal',{})),
+    act(a('dmg',{base:'最大體力',of:'opp',ratio:0.4,type:'百分比',x2If:lowHp(0.5)})),
+    // B 批 #6：回合結束後才恢復——快照命中當下的實際百分比傷害（×2 已於命中當下判定），
+    // 不以回合結束時重算。snapshot_delay 於 round_end 以 heal_flat 等量恢復。
+    {acts:[a('snapshot_delay',{trig:'round_end',kind:'heal',amountFrom:'last',label:'斥空奔雷延遲恢復'})]},
   ],4),
+  recalc7Clause(5),
 ],{});
 export const GL_LUANLEI=skill('亂雷狂怒','無','屬性',0,5,1,[
   property('必中','sure_hit',true,0),
@@ -44,8 +58,8 @@ export const GL_LUANLEI=skill('亂雷狂怒','無','屬性',0,5,1,[
   ],2),
   line('3回合內對手屬性技能無效','use',[act(a('invalid_turns',{kind:'屬性',turns:3}))],3),
   line('為對手附加1層鳴鑾之罰','use',[act(punishProgram())],4),
-  line('若對手已存在鳴鑾之罰則下次攻擊技能威力×7','use',[
-    {cond:[hasPunish()],acts:[a('timed_uses',{uses:1,trig:'self_attack',label:'亂雷狂怒·七倍威力',body:[act(a('boost',{mult:7,power:true,kind:'攻擊'}))]})]},
+  line('若對手已存在鳴鑾之罰則下次攻擊技能未造成攻擊傷害時以7倍威力重新計算傷害','use',[
+    {cond:[hasPunish()],acts:[a('resource_mark_add',{...GL_RECALC,side:'self',scope:'elf',amount:1})]},
   ],5),
 ],{sure:true});
 export const GL_ZHUITING=skill('墜霆之怒','無屬性','屬性',0,5,0,[
@@ -75,6 +89,7 @@ export const GL_CHENCHI=skill('王·塵螭流霆','電.戰鬥','物理',150,5,0,
   line('若打出致命一擊則自身免疫下2次受到的異常狀態','after_hit',[
     {cond:[c('crit')],acts:[a('immune_status_count',{count:2})]},
   ],5),
+  recalc7Clause(6),
 ],{sure:true});
 export const GL_TIANJIU=skill('王·天極九隕','電','物理',160,5,0,[
   property('致命值16/16','base_crit_chance',1,0),
@@ -91,5 +106,6 @@ export const GL_TIANJIU=skill('王·天極九隕','電','物理',160,5,0,[
   line('若自身處於能力提升狀態則吸取對手最大體力的1/3','use',[
     {cond:[stageUpSelf()],acts:[a('drain',{ratio:1/3})]},
   ],4),
+  recalc7Clause(5),
 ],{sure:true,fifth:true});
 export const GLAURUI_READY_SKILLS=[GL_CHIKONG,GL_LUANLEI,GL_ZHUITING,GL_CHENCHI,GL_TIANJIU];

@@ -275,7 +275,7 @@ export interface BattleEventContext {
   contextForElf?: (side:'p1'|'p2',owner:Elf) => BattleEventContext;
   /** 所有傷害類型的指定精靈入口；場下不偷換成真實傷害。 */
   applyDamageToElf?: (side: 'p1' | 'p2', targetId: string, amount: number, type: DamageCategory,
-    opts?: { elem?: string; label?: string; onSettled?: import('../battle/settlementReceipt').SettlementCallback; onCalculated?:import('../battle/damageCalculation').DamageCalculationOptions['onCalculated']; reaction?: boolean; applyTypeMatchup?: boolean; pure?: boolean;formulaSkill?:Skill;isCrit?:boolean;percentBasis?:import('../battle/damageCalculation').DamageCalculationOptions['percentBasis'] }) => number;
+    opts?: { elem?: string; label?: string; onSettled?: import('../battle/settlementReceipt').SettlementCallback; onCalculated?:import('../battle/damageCalculation').DamageCalculationOptions['onCalculated']; reaction?: boolean; applyTypeMatchup?: boolean; pure?: boolean;formulaSkill?:Skill;isCrit?:boolean;percentBasis?:import('../battle/damageCalculation').DamageCalculationOptions['percentBasis']; ignoreShield?: boolean }) => number;
   /** 驅逐：以共用切換隔離狀態，但跳過主動／死亡／登場鉤子。 */
   expel?: (side: 'p1' | 'p2') => boolean;
   /** 當前傷害及其衍生反應收尾；不是下一次出招，不重跑傷害或PP。 */
