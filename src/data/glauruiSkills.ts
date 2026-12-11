@@ -3,14 +3,14 @@ import type {KitEntry} from '../effects/effectSystem.schema';
 import {property} from './reviewedSequenceSkillKits';
 import {punishProgram} from './glauruiSoulKit';
 /** 暴亂·格勞瑞（3994）技能組；只用通用積木。
- * 暫定解釋（2026-12-11，待 Milk 確認；見魂印檔註與最終報告）：
+ * 2026-12-11 依使用者提供原文逐字對照：描述已逐字替換（glauruiSource.ts），以下落差如實登記為 NEEDS，未偽裝完成：
  * - 斥空奔雷「無視對手速度能力提升狀態」：引擎無讀取端可忽略對手速度等級參與先制排序，未實作；
  *   「無視對手正先制效果」以固有查詢 ignore_positive_priority 實作。
  * - 斥空奔雷「回合結束後恢復自身等量體力」：以 dmg＋heal_equal 立即恢復（專案既有寫法，王·霜祲霞罰同款），
  *   未延至回合結束；待確認是否需改為延遲恢復。
  * - 亂雷狂怒「下次攻擊技能未造成攻擊傷害時以7倍威力重新計算傷害」降級為：對手已有鳴鑾之罰時，
  *   下次攻擊技能威力×7（未限「未造成傷害時」）。
- * - 墜霆之怒「4回合內每回合使用技能」暫解為每次使用技能時觸發（timed trig self_skill，初始即觸發）。
+ * - 墜霆之怒「4回合內每回合使用技能」：已移除 initial，改為 4 回合內每次使用技能觸發（貼近原文）。
  * - 王·塵螭流霆「癱瘓」暫等同麻痺；「未觸發則消除對手回合類效果」解為傷害未高於300時消除。
  * - 王·天極九隕逐層觸發鳴鑾之罰與對手體力為0時的遞延百分比傷害未實作（見報告）；致命觸發的
  *   鳴鑾之罰基礎效果由印記規則在受擊時自動觸發。
@@ -54,7 +54,7 @@ export const GL_ZHUITING=skill('墜霆之怒','無屬性','屬性',0,5,0,[
     {pre:true,cond:[c('hp_full',{side:'self'})],acts:[a('stat',{side:'self',stats:['全屬性'],v:2})],elseActs:[a('stat',{side:'self',stats:['全屬性'],v:1})]},
   ],1),
   line('4回合內每回合使用技能恢復自身最大體力的⅓並造成對手等同於恢復量的百分比傷害，自身體力低於最大體力½時效果翻倍','use',[
-    act(a('timed',{turns:4,from:'now',trig:'self_skill',initial:true,label:'墜霆之怒·恢復',body:[
+    act(a('timed',{turns:4,from:'now',trig:'self_skill',label:'墜霆之怒·恢復',body:[
       act(a('heal',{side:'self',ratio:1/3,x2If:lowHp(0.5)}),a('dmg_equal',{type:'百分比'})),
     ]})),
   ],2),

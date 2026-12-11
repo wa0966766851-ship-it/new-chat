@@ -656,9 +656,15 @@ export const OPS: Record<string, OpFn> = {
   attack_type_view_uses:(ctx,p)=>grantAttackTypeView(ctx,p),
   damage_reduction_steps:(ctx,p,st)=>{st.lastAmount=Math.floor(Math.max(0,ctx.mainSkillReduction?.reduced||0)/p.unit);return st.lastAmount>0;},
   match_max_hp:(ctx,p,st)=>{const side=sideOf(ctx,p.side),e=liveElf(ctx,side),source=liveElf(ctx,sideOf(ctx,p.source)),n=Math.max(0,source.maxHp-e.maxHp);st.lastAmount=n;if(!n)return false;const stats={...e.calculatedStats,hp:source.maxHp};if(p.reduceStats)for(const k of ['atk','def','spatk','spdef','speed'])stats[k]=Math.max(1,stats[k]-n);ctx.updateElf(side,{maxHp:source.maxHp,calculatedStats:stats});return true;},
-  peel_types:(ctx,p,st)=>{const side=sideOf(ctx,p.side),elf=liveElf(ctx,side);const n=elf.typePeeled?0:String(elf.type||'').split(/[.·・]/).filter((t:string)=>t&&t!=='普通'&&t!=='無屬性').length;(st as any).peeledTypes=n;st.lastAmount=n;if(!n)return false;ctx.updateElf(side,{type:'普通',typePeeled:true,originalType:elf.originalType||elf.type,typeChangedUntilSwitch:true} as any);return true;},
+  peel_types:(ctx,p,st)=>{const side=sideOf(ctx,p.side),elf=liveElf(ctx,side);
+    // 本場永久鎖定屬性者不可被任何形式剝離（暴亂·格勞瑞 6 層狂怒之雷）。
+    if((elf as any).typeLockedForBattle)return false;
+    const n=elf.typePeeled?0:String(elf.type||'').split(/[.·・]/).filter((t:string)=>t&&t!=='普通'&&t!=='無屬性').length;(st as any).peeledTypes=n;st.lastAmount=n;if(!n)return false;ctx.updateElf(side,{type:'普通',typePeeled:true,originalType:elf.originalType||elf.type,typeChangedUntilSwitch:true} as any);return true;},
   change_type:(ctx,p)=>{
     const side=sideOf(ctx,p.side),elf=liveElf(ctx,side);
+    // 本場永久鎖定：下場不還原、不可再被剝離／變化；需仍有 originalType 供顯示追溯。
+    if(p.permanentBattle){ctx.updateElf(side,{type:p.type,originalType:elf.originalType||elf.type,typeChangedUntilSwitch:false,typePeeled:false,typeLockedForBattle:true} as any);return true;}
+    if((elf as any).typeLockedForBattle)return false;
     ctx.updateElf(side,{type:p.type,originalType:elf.originalType||elf.type,typeChangedUntilSwitch:true} as any);
     return true;
   },

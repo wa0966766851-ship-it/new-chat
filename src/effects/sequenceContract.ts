@@ -90,7 +90,7 @@ export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
   incoming_panel_attack:['ratio'],
   rebirth_after_ally_turns:['afterRounds','ratio'],
   dmg_sum:['terms','type'],
-  attack_type_view_uses:['uses','attackType','targetType'],change_type:['side','type','untilSwitch'],peel_types:['side'],
+  attack_type_view_uses:['uses','attackType','targetType'],change_type:['side','type','untilSwitch','permanentBattle'],peel_types:['side'],
   stage_guard_turns:['kind','turns','side','from'],
   instant_kill:['chance'], prevent_instant_kill:['dir','scope'], instant_kill_same_hp_targets:[],
   damage_to_heal_turns:['turns','kind','next','instant','body'],
@@ -556,7 +556,8 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
         if(child)return `集合／額外行動：${child}`;
       }
       if(act.op==='attack_type_view_uses'&&(!(act.p.uses>0)||!(act.p.attackType||act.p.targetType)||['attackType','targetType'].some(k=>act.p[k]!==undefined&&!isKnownBattleType(act.p[k]))))return '攻擊屬性視圖需正次數及已知自身／對手屬性';
-      if(act.op==='change_type'&&(!['self','opp'].includes(act.p.side)||!isKnownBattleType(act.p.type)||act.p.untilSwitch!==true))return '屬性轉變需明確持有者、已知屬性與下場復原';
+      if(act.op==='change_type'&&(!['self','opp'].includes(act.p.side)||!isKnownBattleType(act.p.type)||(act.p.permanentBattle!==true&&act.p.untilSwitch!==true)))return '屬性轉變需明確持有者、已知屬性與下場復原或本場永久';
+      if(act.op==='change_type'&&act.p.permanentBattle!==undefined&&typeof act.p.permanentBattle!=='boolean')return '本場永久鎖定需明確布林值';
       if(act.op==='maxhp'&&(!Number.isFinite(act.p.ratio)||act.p.direction!==undefined&&!['increase','decrease'].includes(act.p.direction)||act.p.direction==='decrease'&&act.p.ratio>1))return '體力上限更改需有限比例與增加／減少方向，減少比例不得超過100%';
       if(act.op==='stat_value'&&(!['self','opp'].includes(act.p.side)||!['increase','decrease'].includes(act.p.direction)||!Number.isInteger(act.p.amount)||act.p.amount<=0||!Number.isInteger(act.p.floor)||act.p.floor<1||!Array.isArray(act.p.stats)||!act.p.stats.length||new Set(act.p.stats).size!==act.p.stats.length||act.p.stats.some((key:string)=>!['hp','atk','def','spatk','spdef','speed'].includes(key))))return '固定能力點數需單一目標、明確六項能力、正整數點數／下限與增減方向';
       if(act.op==='shield'&&act.p.fromOwner!==undefined&&(act.p.fromOwner!==true||value.trig!=='team_entrance'||!(act.p.ratio>0)||act.p.flat!==undefined||act.p.base!==undefined||act.p.perMark!==undefined))return '來源最大體力盾罩需隊伍登場事件與正比例';

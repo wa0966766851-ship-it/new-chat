@@ -169,7 +169,8 @@ export function switchBattleSide(state: BattleState, side: Side, index: number):
   const active = { ...incoming, marks: marks.filter(mark => markAppliesToElf(mark, incoming)) };
   const team = [...state[teamKey]];
   // 屬性剝離／暫時改變屬性只在場上有效：下場時恢復原屬性。
-  const peelRestore = (outgoing.typePeeled || outgoing.typeChangedUntilSwitch) ? { type: outgoing.originalType || outgoing.type, typePeeled: false, typeChangedUntilSwitch: false } : {};
+  // 本場永久鎖定屬性（typeLockedForBattle）者不還原，也不可被剝離／再變化。
+  const peelRestore = !outgoing.typeLockedForBattle && (outgoing.typePeeled || outgoing.typeChangedUntilSwitch) ? { type: outgoing.originalType || outgoing.type, typePeeled: false, typeChangedUntilSwitch: false } : {};
   // 原廠設定：下場時異常狀態與能力等級消失。直接清除，不經「異常結束／解除」流程，所以不會響應窒息等結束效果。
   const offFieldReset = { battleStatus: 'normal', battleStatusDuration: 0, battleStatuses: {},
     effects: (outgoing.effects || []).filter((e: any) => !isStatusEffect(e)),

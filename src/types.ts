@@ -248,6 +248,8 @@ export interface Elf {
   typePeeled?: boolean;
   /** 屬性被效果暫時改變（例如變為暗影系），直到下場；下場時恢復 originalType。 */
   typeChangedUntilSwitch?: boolean;
+  /** 属性在本場戰鬥永久鎖定（不可被剝離／變化、下場亦不還原）；暴亂·格勞瑞 6 層狂怒之雷。 */
+  typeLockedForBattle?: boolean;
   /** 戰鬥中記錄的歷史屬性，下場保留；每場由新戰鬥個體重建。 */
   typeHistory?: string[];
   level: number;

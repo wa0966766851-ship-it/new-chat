@@ -7,7 +7,7 @@ import {authoredEntry as e,operation as a,actions as act,condition as c} from '.
  * - 「體力恢復效果減少至100%」暫解為減少 100%（歸零）。
  * - 回合開始的麻痺 gate 省略：引擎無「上回合麻痺附加」事實可查。
  * - 「非強化類」暫以「非附屬類」實作（狂暴／雷解皆為附屬類）。
- * - 6 層永久變電系：change_type 強制 untilSwitch:true，下場會還原；印記下場保留，重登場時重新套用。
+ * - 6 層永久變電系：change_type permanentBattle=true（typeLockedForBattle），下場不還原且不可被剝離／再變化；印記下場保留。
  * - 吸取：次數＝雙方已損失體力百分比合計（repeat_body 上限 100，超過部分無法表達）。
  * - 吸取於攻擊技能出手流程結束後無條件觸發（文本未設傷害條件），含未命中亦然。
  */
@@ -51,7 +51,7 @@ export const GLAURUI_SOUL_KIT=[
   soul('回合開始時解除自身非強化類異常狀態與能力下降狀態並消除對手的護盾、護罩效果','round_start',[
     act(a('cure_status',{side:'self',cls:'非附屬類'}),a('stat_clear',{side:'self',kind:'down'}),a('clear_shield',{side:'opp',kind:'both'})),
   ],3),
-  soul('狂怒之雷達到6層時自身屬性變為電系','round_start',[{cond:[furyAtLeast(6)],acts:[a('change_type',{side:'self',type:'電',untilSwitch:true})]}],4),
+  soul('狂怒之雷達到6層時自身屬性變為電系','round_start',[{cond:[furyAtLeast(6)],acts:[a('change_type',{side:'self',type:'電',permanentBattle:true})]}],4),
   // 先手旗標：供階乘致命分支與吸取翻倍分支去重（兩者皆為「先手或致命」，只觸發一次）。
   soul('使用攻擊技能時若為先手方記下先手旗標','self_attack',[{cond:[c('skill_kind',{kind:'攻擊'}),c('first')],acts:[a('flag_set',{key:'glFirstAttack',value:true,thisRound:true})]}],5),
   // 剝離：僅雙系攻擊技能（技能槽 0 斥空奔雷、3 王·塵螭流霆）；第五技能為純電系不適用。
@@ -101,5 +101,5 @@ export const GLAURUI_SOUL_KIT=[
   soul('狂怒之雷達到6層時攻擊造成傷害後仍為對手附加1層鳴鑾之罰','self_after_attack',[
     act(punishProgram()),
   ],19,[c('skill_kind',{kind:'攻擊'}),c('dmg_cmp',{op:'高於',v:0}),furyAtLeast(6)]),
-  soul('狂怒之雷達到6層時自身屬性變為電系','self_after_attack',[{cond:[furyAtLeast(6)],acts:[a('change_type',{side:'self',type:'電',untilSwitch:true})]}],20),
+  soul('狂怒之雷達到6層時自身屬性變為電系','self_after_attack',[{cond:[furyAtLeast(6)],acts:[a('change_type',{side:'self',type:'電',permanentBattle:true})]}],20),
 ];

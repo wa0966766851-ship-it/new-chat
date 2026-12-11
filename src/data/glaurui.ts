@@ -7,5 +7,5 @@ export const GLAURUI_SEED={id:'3994',seerId:3994,name:'暴亂·格勞瑞',type:'
  height:187,weight:78,gender:'雄性',description:'以雷霆與戰意撕裂天際的暴亂之主，狂怒之雷所向，皆為鳴鑾之罰。',
  baseStats:{hp:183,atk:165,def:112,spatk:80,spdef:112,speed:138},
  skills:GLAURUI_READY_SKILLS.slice(0,5),skillPool:GLAURUI_READY_SKILLS.map(s=>structuredClone(s)),
- soulMark:{name:'暴',description:GLAURUI_SOURCE.split('專屬特性:')[1].split('第五技能')[0].trim(),effectMode:'kit',effectType:'none',effectValue:0,kit:GLAURUI_SOUL_KIT},
+ soulMark:{name:'暴',description:GLAURUI_SOURCE.split('暴：')[1].split('斥空奔雷')[0].trim(),effectMode:'kit',effectType:'none',effectValue:0,kit:GLAURUI_SOUL_KIT},
 } as Omit<Elf,'calculatedStats'|'currentHp'|'maxHp'>;
