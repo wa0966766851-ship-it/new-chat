@@ -122,6 +122,7 @@ import { bossTraitOperations,bossTraitsOf } from './ops/bossTraits';
 import { encyclopediaTermOperations } from './ops/encyclopediaTerms';
 import { selectionRuleOperations, evalSelectionRuleCondition } from './ops/selectionRules';
 import { thunderGodOperations, thunderGodEvalCond } from './ops/thunderGod';
+import { battleQueryOperations, battleQueryEvalCond } from './ops/battleQueries';
 import { switchRestrictions } from '../battle/actionRestrictions';
 import { group5Operations } from './ops/group5';
 import {guaranteedRecipientActs} from './recipientConditionGate';
@@ -441,7 +442,7 @@ export function evalCond(ctx: BattleEventContext, c: Cond, st: RunState): boolea
       const hit = (ctx.getMarks(p.side === "self" ? ctx.actor : ctx.targetSide) || []).some((m: any) => markAppliesToElf(m,pick(p.side)) && (m.name === p.name || m.id === p.name || m.id === `blk_${p.name}`) && (m.count || 0) > 0);
       return p.neg ? !hit : hit;
     }
-    default: return entranceStackEvalCond(ctx, c) ?? keldSoulEvalCond(ctx, c) ?? linkedTeamEvalCond(ctx, c, liveElf) ?? stageDamageEvalCond(ctx, c) ?? powerStatEvalCond(ctx, c) ?? groupAEvalCond(ctx, c) ?? thunderGodEvalCond(ctx, c, liveElf);
+    default: return entranceStackEvalCond(ctx, c) ?? keldSoulEvalCond(ctx, c) ?? linkedTeamEvalCond(ctx, c, liveElf) ?? stageDamageEvalCond(ctx, c) ?? powerStatEvalCond(ctx, c) ?? groupAEvalCond(ctx, c) ?? thunderGodEvalCond(ctx, c, liveElf) ?? battleQueryEvalCond(ctx, c);
   }
 }
 
@@ -1872,6 +1873,7 @@ export const OPS: Record<string, OpFn> = {
   ...encyclopediaTermOperations(addBlockTimer),
   ...selectionRuleOperations(addBlockTimer),
   ...thunderGodOperations({ liveElf }),
+  ...battleQueryOperations({ liveElf }),
   ...group5Operations({ runStmts, liveElf }),
   // 出戰背包持有者（可能在場下）以「己方在場精靈」為主體執行子流程：子流程內 self＝在場精靈（五行之光等「己方在場精靈」效果）。
   with_active_elf:(ctx,p,st)=>{
