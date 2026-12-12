@@ -98,12 +98,12 @@ export const GLAURUI_SOUL_KIT=[
   soul(T.factorFirst,'self_attack',[{cond:[c('skill_kind',{kind:'攻擊'}),c('first')],acts:[a('flag_set',{key:'glFirstAttack',value:true,thisRound:true})]}],7),
   // 剝離：僅雙系攻擊技能（技能槽 0 斥空奔雷、3 王·塵螭流霆）；第五技能為純電系不適用。
   soul(T.peelThunder,'self_attack',[
-    {cond:[c('skill_slot',{index:0}),furyAtLeast(1),furyBelow(6),c('type_matchup_cmp',{typeA:'電',typeB:'戰鬥',op:'不小於'})],acts:[a('attack_type_view_uses',{uses:1,attackType:'電'}),a('crit_now',{}),a('status',{side:'self',status:'狂暴',turns:3}),a('flag_set',{key:'glWillCrit',value:true,thisRound:true})]},
-    {cond:[c('skill_slot',{index:0}),furyAtLeast(1),furyBelow(6),c('type_matchup_cmp',{typeA:'電',typeB:'戰鬥',op:'低於'})],acts:[a('attack_type_view_uses',{uses:1,attackType:'戰鬥'}),a('crit_now',{}),a('status',{side:'self',status:'雷解',turns:3}),a('flag_set',{key:'glWillCrit',value:true,thisRound:true})]},
+    {cond:[c('skill_slot',{index:0}),furyAtLeast(1),furyBelow(6),c('type_matchup_cmp',{typeA:'電',typeB:'戰鬥',op:'不小於'})],acts:[a('strip_and_set_skill_type',{from:'戰鬥',to:'電'}),a('crit_now',{}),a('status',{side:'self',status:'狂暴',turns:3}),a('flag_set',{key:'glWillCrit',value:true,thisRound:true})]},
+    {cond:[c('skill_slot',{index:0}),furyAtLeast(1),furyBelow(6),c('type_matchup_cmp',{typeA:'電',typeB:'戰鬥',op:'低於'})],acts:[a('strip_and_set_skill_type',{from:'電',to:'戰鬥'}),a('crit_now',{}),a('status',{side:'self',status:'雷解',turns:3}),a('flag_set',{key:'glWillCrit',value:true,thisRound:true})]},
   ],8),
   soul(T.peelFight,'self_attack',[
-    {cond:[c('skill_slot',{index:3}),furyAtLeast(1),furyBelow(6),c('type_matchup_cmp',{typeA:'電',typeB:'戰鬥',op:'不小於'})],acts:[a('attack_type_view_uses',{uses:1,attackType:'電'}),a('crit_now',{}),a('status',{side:'self',status:'狂暴',turns:3}),a('flag_set',{key:'glWillCrit',value:true,thisRound:true})]},
-    {cond:[c('skill_slot',{index:3}),furyAtLeast(1),furyBelow(6),c('type_matchup_cmp',{typeA:'電',typeB:'戰鬥',op:'低於'})],acts:[a('attack_type_view_uses',{uses:1,attackType:'戰鬥'}),a('crit_now',{}),a('status',{side:'self',status:'雷解',turns:3}),a('flag_set',{key:'glWillCrit',value:true,thisRound:true})]},
+    {cond:[c('skill_slot',{index:3}),furyAtLeast(1),furyBelow(6),c('type_matchup_cmp',{typeA:'電',typeB:'戰鬥',op:'不小於'})],acts:[a('strip_and_set_skill_type',{from:'戰鬥',to:'電'}),a('crit_now',{}),a('status',{side:'self',status:'狂暴',turns:3}),a('flag_set',{key:'glWillCrit',value:true,thisRound:true})]},
+    {cond:[c('skill_slot',{index:3}),furyAtLeast(1),furyBelow(6),c('type_matchup_cmp',{typeA:'電',typeB:'戰鬥',op:'低於'})],acts:[a('strip_and_set_skill_type',{from:'電',to:'戰鬥'}),a('crit_now',{}),a('status',{side:'self',status:'雷解',turns:3}),a('flag_set',{key:'glWillCrit',value:true,thisRound:true})]},
   ],9),
   // 原文 58「達到6層時…狂怒之雷不再需要被消耗…即可觸發所有效果」：六層後仍必定致命並附加狂暴與雷解，
   // 且不再消耗（不設 furyBelow(6) 以外的消耗路徑）。
@@ -183,4 +183,5 @@ export const GLAURUI_SOUL_KIT=[
   ],25,[c('skill_kind',{kind:'攻擊'}),c('dmg_cmp',{basis:'action_skill',op:'高於',v:0}),furyAtLeast(6)]),
   soul(T.sixLayerType,'self_after_attack',[{cond:[furyAtLeast(6)],acts:[a('change_type',{side:'self',type:'電',permanentBattle:true,affectSkills:true})]}],26),
 ];
+
 

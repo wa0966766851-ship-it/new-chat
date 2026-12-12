@@ -91,6 +91,7 @@ export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
   rebirth_after_ally_turns:['afterRounds','ratio'],
   dmg_sum:['terms','type'],
   attack_type_view_uses:['uses','attackType','targetType'],change_type:['side','type','untilSwitch','permanentBattle','affectSkills'],peel_types:['side'],
+  strip_and_set_skill_type:['side','from','to','skillSlot'],
   stage_guard_turns:['kind','turns','side','from'],
   instant_kill:['chance'], prevent_instant_kill:['dir','scope'], instant_kill_same_hp_targets:[],
   damage_to_heal_turns:['turns','kind','next','instant','body'],
@@ -563,6 +564,7 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(act.op==='change_type'&&(!['self','opp'].includes(act.p.side)||!isKnownBattleType(act.p.type)||(act.p.permanentBattle!==true&&act.p.untilSwitch!==true)))return '屬性轉變需明確持有者、已知屬性與下場復原或本場永久';
       if(act.op==='change_type'&&act.p.affectSkills!==undefined&&(typeof act.p.affectSkills!=='boolean'||!act.p.permanentBattle))return '技能系別鎖定需本場永久及布林旗標';
       if(act.op==='change_type'&&act.p.permanentBattle!==undefined&&typeof act.p.permanentBattle!=='boolean')return '本場永久鎖定需明確布林值';
+      if(act.op==='strip_and_set_skill_type'&&(act.p.side!==undefined&&act.p.side!=='self'||!isKnownBattleType(act.p.from)||!isKnownBattleType(act.p.to)||act.p.skillSlot!==undefined&&!Number.isInteger(act.p.skillSlot)))return '技能系別剝離改設需明確自身、已知新舊系別與整數技能槽';
       if(act.op==='maxhp'&&(!Number.isFinite(act.p.ratio)||act.p.direction!==undefined&&!['increase','decrease'].includes(act.p.direction)||act.p.direction==='decrease'&&act.p.ratio>1))return '體力上限更改需有限比例與增加／減少方向，減少比例不得超過100%';
       if(act.op==='stat_value'&&(!['self','opp'].includes(act.p.side)||!['increase','decrease'].includes(act.p.direction)||!Number.isInteger(act.p.amount)||act.p.amount<=0||!Number.isInteger(act.p.floor)||act.p.floor<1||!Array.isArray(act.p.stats)||!act.p.stats.length||new Set(act.p.stats).size!==act.p.stats.length||act.p.stats.some((key:string)=>!['hp','atk','def','spatk','spdef','speed'].includes(key))))return '固定能力點數需單一目標、明確六項能力、正整數點數／下限與增減方向';
       if(act.op==='shield'&&act.p.fromOwner!==undefined&&(act.p.fromOwner!==true||value.trig!=='team_entrance'||!(act.p.ratio>0)||act.p.flat!==undefined||act.p.base!==undefined||act.p.perMark!==undefined))return '來源最大體力盾罩需隊伍登場事件與正比例';
@@ -1115,3 +1117,4 @@ export function skillPropertyIssue(entry: KitEntry): string | null {
   if(!Array.isArray(conditions)||conditions.some(c=>!['previous_round_event','weak_to_type','phase','dragon_soul','elf_group','mark_count','pp_full','pp_not_full','has_status','abnormal','stage','hp_ratio','hp_value','hp_cmp','hp_full','max_hp_cmp','shield','type_is','enemy','self_enemy','stat_cmp','atk_gap'].includes(c?.c)))return '技能本體查詢不能引用尚未發生的出手／成敗結果';
   return sequenceIssue({raw:'技能本體查詢',trig:'use',parsed:true,cond:conditions,body:[{acts:[{op:'heal_flat',p:{amount:0},label:''}]}]});
 }
+

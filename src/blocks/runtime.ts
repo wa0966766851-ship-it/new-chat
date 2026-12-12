@@ -654,6 +654,24 @@ export const OPS: Record<string, OpFn> = {
     st.lastAmount=dealDamage(ctx,ctx.targetSide,amount,p.type,undefined,st);return true;
   },
   attack_type_view_uses:(ctx,p)=>grantAttackTypeView(ctx,p),
+  // 暴亂·格勞瑞 3994：剝離「當前使用技能」的某系（雙系去一／單系成普通）再改為目標系，永久保留。只改該招，不改精靈自身與其他技能。
+  strip_and_set_skill_type:(ctx,p)=>{
+    const side=sideOf(ctx,p.side||'self');const elf=liveElf(ctx,side);const cur=ctx.skill;
+    if(!elf||!cur||cur.category==='屬性')return false;
+    let idx=Number.isInteger(p.skillSlot)?p.skillSlot:skillSlot(elf,cur);
+    const list=(elf.skills||[]) as any[];
+    if(!(idx>=0&&idx<list.length))return false;
+    const target=list[idx];
+    let parts=String(target.type||'').split(/[.·・]/).filter(Boolean);
+    if(parts.includes(p.from))parts=parts.filter(t=>t!==p.from);
+    const afterStrip=parts.length?parts.join('.'):'普通';
+    const skills=list.map((s:any,i:number)=>i===idx?{...s,type:p.to}:s);
+    const patch:any={skills};
+    if(elf.skillPool)patch.skillPool=(elf.skillPool as any[]).map((s:any)=>s&&s.name===target.name?{...s,type:p.to}:s);
+    ctx.updateElf(side,patch);
+    ctx.addLog(`🌑 【${elf.name}】的${cur.name}剝離${p.from}系（${afterStrip}）並改為${p.to}系！`,'effect');
+    return true;
+  },
   damage_reduction_steps:(ctx,p,st)=>{st.lastAmount=Math.floor(Math.max(0,ctx.mainSkillReduction?.reduced||0)/p.unit);return st.lastAmount>0;},
   match_max_hp:(ctx,p,st)=>{const side=sideOf(ctx,p.side),e=liveElf(ctx,side),source=liveElf(ctx,sideOf(ctx,p.source)),n=Math.max(0,source.maxHp-e.maxHp);st.lastAmount=n;if(!n)return false;const stats={...e.calculatedStats,hp:source.maxHp};if(p.reduceStats)for(const k of ['atk','def','spatk','spdef','speed'])stats[k]=Math.max(1,stats[k]-n);ctx.updateElf(side,{maxHp:source.maxHp,calculatedStats:stats});return true;},
   peel_types:(ctx,p,st)=>{const side=sideOf(ctx,p.side),elf=liveElf(ctx,side);
@@ -2648,3 +2666,4 @@ export function runHolderMarks(ctx: BattleEventContext, trigs: Trigger[], data: 
 export function statusTriggers(ctx: BattleEventContext, data: { side: string; status: string }): Trigger[] {
   return data.side === ctx.actor ? ["status_received", "any_status"] : ["any_status"];
 }
+
