@@ -669,6 +669,11 @@ export const OPS: Record<string, OpFn> = {
     const patch:any={skills};
     if(elf.skillPool)patch.skillPool=(elf.skillPool as any[]).map((s:any)=>s&&s.name===target.name?{...s,type:p.to}:s);
     ctx.updateElf(side,patch);
+    // 本次行動的傷害公式讀的是出手前解析好的 activeSkill 快照（引擎在 emitSkillUse 前就鎖定），
+    // 只改技能清單不會回寫到它：純電招打地面仍以 0 倍結算 → 0 傷害 → 不記技能傷害 →
+    // 魂印「造成攻擊傷害則消耗1層狂怒之雷為對手附加1層鳴鑾之罰」不會觸發（罰被規則消耗後補不回來）。
+    // 故本次攻擊另外以系別視圖把克制計算改用剝離後的系別；永久變更仍由上面的 skills 落地。
+    grantAttackTypeView(ctx,{uses:1,attackType:p.to});
     ctx.addLog(`🌑 【${elf.name}】的${cur.name}剝離${p.from}系（${afterStrip}）並改為${p.to}系！`,'effect');
     return true;
   },
