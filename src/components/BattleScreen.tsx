@@ -1,3 +1,4 @@
+import {battleClipCache} from '../battle/petClipPool';
 import { canRetreat, describeMatch, recordMatchResult, retreatCountsAsLoss } from '../battle/matchSession';
 import { purgeMemory } from '../utils/memoryGovernor';
 import {createBattleEndDelivery} from '../battle/battleEndDelivery';
@@ -183,12 +184,14 @@ export default function BattleScreen(props: BattleScreenProps) {
   useEffect(() => { aiRef.current?.sync(); }, [engineState]);
 
   useEffect(() => {
+    const leaveClipCache = battleClipCache.enter();
     engine.mount();
     recorderRef.current?.observe(engine.getState(),engine.ledger);
     if (propsRef.current.battleMode === 'PVE') aiRef.current?.start();
     engine.start();
     return () => {
       engine.unmount();
+      queueMicrotask(leaveClipCache);
       queueMicrotask(() => { if (!engine.isAlive()) {recorderRef.current?.finish(engine.getState(),engine.ledger); aiRef.current?.dispose(); clearDecisions();
         // 離開戰鬥：等動畫元件都放手後，立刻釋放閒置的動畫圖集等大型快取（不等 15 秒保溫）。
         setTimeout(() => purgeMemory('scene', '離開戰鬥'), 1500); } });

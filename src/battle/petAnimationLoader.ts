@@ -1,6 +1,6 @@
 import type {MaterialResolver,SwfClipData} from '@seer-pet-anim/swf-bundle';
 import {PET_ANIMATION_ASSETS,type PetAnimationAssetId} from './petAnimationAssets';
-import {createPetClipPool} from './petClipPool';
+import {battleClipCache,createPetClipPool} from './petClipPool';
 import {perfLiteActive,readPerfPreference} from '../shell/perfMode';
 
 
@@ -82,6 +82,7 @@ import {registerPurger} from '../utils/memoryGovernor';
 // 共用的是 CPU 圖集，各個 WebGL 畫布仍需各自上傳。
 let parsing:Promise<unknown>=Promise.resolve();
 const pool=createPetClipPool<PlaybackKey,SwfClipData>({
+ battleCache:battleClipCache,
  limitBytes:512*1024*1024,idleBytes:128*1024*1024,maxIdleEntryBytes:64*1024*1024,idleMs:15000,handoffMs:250,
  bytes:key=>{const size=PET_ANIMATION_ASSETS[playbackAsset(key)].atlas;const [w,h]=isCompact(key)?compactDimensions(size[0],size[1]):size;return w*h*4;},
  load:async(key,signal,stage)=>{
@@ -104,7 +105,7 @@ const pool=createPetClipPool<PlaybackKey,SwfClipData>({
    const clip=await parseBundleInWorker(bundle,PET_ANIMATION_ASSETS[id].clip,materials,{signal});
    return prepareClipForPlayback(clip,id,isCompact(key),signal,stage);
   });
-  parsing=parse.catch(()=>{});return parse;
+  parsing=parse.then(()=>undefined,()=>undefined);return parse;
  },
  dispose:async clip=>{const {disposeSwfClipData}=await import('@seer-pet-anim/swf-bundle');disposeSwfClipData(clip);},
 });
