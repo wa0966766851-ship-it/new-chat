@@ -343,7 +343,7 @@ export interface BattleEventContext {
   /** 藥劑反噬傷害（只能由藥劑附加）：無視傷害減免／限制，綠字黃框負數。targetId 省略＝在場精靈。 */
   applyPotionBacklashDamage?: (side: "p1" | "p2", amount: number, label?: string, targetId?: string) => void;
   /** opts.fromNonPositive：允許體力 ≤0 者被「設定」為正值（通用旗標；maxHp≤0 的消逝者仍不生效）。 */
-  adjustHp: (side: "p1" | "p2", amount: number, opts?: { fromNonPositive?: boolean }) => void;
+  adjustHp: (side: "p1" | "p2", amount: number, opts?: { fromNonPositive?: boolean; drainCurrentHp?: { ratio: number; recipientId: string } }) => void;
   /** 回傳實際變化量（舊呼叫端可忽略回傳值） */
   applyStatChange: (side: "p1" | "p2", changes: Record<string, number>, ppChanges?: Record<string, number>) => StatChangeResult;
   applyShield: (side: "p1" | "p2", amount: number) => void;

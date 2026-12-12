@@ -4,10 +4,10 @@
     "turnsPlayed": 30,
     "winner": null,
     "turnNumber": 31,
-    "logCount": 388,
-    "logsHash": "db9f577114572b2a",
-    "finalHash": "8f9236e9fb467000",
-    "chainHash": "760963b0c25dbb4e"
+    "logCount": 386,
+    "logsHash": "cdf6454e813ce78a",
+    "finalHash": "0f8f5c4bfa98a449",
+    "chainHash": "72d61367d587972b"
   },
   {
     "name": "heavy-B",
@@ -15,9 +15,9 @@
     "winner": null,
     "turnNumber": 31,
     "logCount": 400,
-    "logsHash": "9a25d99cc18e6822",
-    "finalHash": "006cc02ac3b3c6cf",
-    "chainHash": "886ea38de85ebf31"
+    "logsHash": "cdb0aa51160e6e0e",
+    "finalHash": "0381ea6fae8798d0",
+    "chainHash": "689880b142dd4c43"
   },
   {
     "name": "heavy-C",
@@ -25,8 +25,8 @@
     "winner": null,
     "turnNumber": 31,
     "logCount": 400,
-    "logsHash": "1184fddf77984311",
-    "finalHash": "abc2b3868030db41",
-    "chainHash": "498c1b01fd44c848"
+    "logsHash": "48f79347dcd1e663",
+    "finalHash": "ee8d86f7bf4571ec",
+    "chainHash": "d72c3eafa30039a9"
   }
 ]

@@ -17,6 +17,7 @@
  */
 import { createServer } from 'vite';
 import fs from 'node:fs';
+import assert from 'node:assert/strict';
 import path from 'node:path';
 
 const OUT_MD = './docs/精靈清單_權威事實源.md';
@@ -227,11 +228,7 @@ md.push('```');
 md.push('');
 md.push('本檔會自動重建。不要手動編輯。');
 
-fs.mkdirSync(path.dirname(OUT_JSON), { recursive: true });
-fs.writeFileSync(OUT_MD, md.join('\n'), 'utf8');
-fs.writeFileSync(
-  OUT_JSON,
-  JSON.stringify(
+const manifest = JSON.stringify(
     {
       generatedAt: now,
       source: 'src/data/defaultElves.ts',
@@ -245,11 +242,28 @@ fs.writeFileSync(
     },
     null,
     1,
-  ),
-  'utf8',
-);
-
-console.log('✅ 已產生 ' + OUT_MD);
+  );
+if (process.argv.includes('--check')) {
+  // 產生時間與 checkout 時間不屬於名冊內容，其他欄位全部比對。
+  const content = text => text.replace(/\r\n/g, '\n')
+    .replace(/^> 自動產生：.*$/m, '> 自動產生：')
+    .replace(/^(\| `docs\/.*\| )\d{4}-\d{2}-\d{2} \|$/gm, '$1|')
+    .replace(/（檔案時間 [0-9-]+）/g, '（檔案時間）');
+  const data = text => {
+    const item = JSON.parse(text);
+    delete item.generatedAt;
+    delete item.auditSnapshot.mtime;
+    return item;
+  };
+  assert.equal(content(fs.readFileSync(OUT_MD, 'utf8')), content(md.join('\n')), '權威名冊需要更新');
+  assert.deepEqual(data(fs.readFileSync(OUT_JSON, 'utf8')), data(manifest), '名冊 JSON 需要更新');
+  console.log('elf-facts: check OK');
+} else {
+  fs.mkdirSync(path.dirname(OUT_JSON), { recursive: true });
+  fs.writeFileSync(OUT_MD, md.join('\n'), 'utf8');
+  fs.writeFileSync(OUT_JSON, manifest, 'utf8');
+  console.log('✅ 已產生 ' + OUT_MD);
+}
 console.log('   基礎名冊: ' + coreCount + '　完整名冊: ' + allCount);
 console.log('   魂印 effectMode: ' + fmt(soulModes));
 console.log('   仍走 registry 的魂印: ' + (registrySouls.map((r) => r.id + ' ' + r.name).join('、') || '無'));

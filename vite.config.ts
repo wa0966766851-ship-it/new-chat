@@ -7,6 +7,11 @@ import { readFileSync } from 'node:fs';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  // 測試加速（DSH_TEST_FAST=1）：SSR 載入測試不預掃描/預打包瀏覽器依賴。
+  // 正規 build 不設此變數，行為完全不變；不需要改動任何測試檔。
+  if (process.env.DSH_TEST_FAST === '1') {
+    return { optimizeDeps: { noDiscovery: true, include: [] }, server: { watch: null, hmr: false } };
+  }
   // Keep the release marker tied to the exact GitHub revision used for this build.
   // A missing Git checkout (for example an exported source archive) simply omits
   // the update prompt instead of marking a release with an invented version.
@@ -183,3 +188,4 @@ export default defineConfig(() => {
     },
   };
 });
+
