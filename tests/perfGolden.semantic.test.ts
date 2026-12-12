@@ -14,6 +14,7 @@
 //  3. 克塔亞特致命條款依原文改為「失去自身當前體力上限⅛」，並補上 battle_end 消逝條款。
 //  4. 回放驅動修正（tests/helpers/seededBattle.ts）：PP 全耗盡時 legalActions 只回 wait，原本沒有送出空過，
 //     階段停在 p2_select 讓整場提早結束；死亡換人後直接進 p2_select 時原本也不補 P2。此項只改測試驅動。
+// 2026-12-12 逐節點汲取改在佇列實際結算前讀取體力，避免相鄰節點沿用舊值；P1/P2 逐筆扣除與途中回滿另由 cthyaatLifecycle 驗證。
 // 更新基準：UPDATE_PERF_GOLDEN=1 node --import tsx tests/perfGolden.semantic.test.ts（只有確定「戰鬥行為本來就該改變」時才可更新）。
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

@@ -36,8 +36,13 @@ try{
  const speedProperty=original.kit.find((e:any)=>e.params?.property==='ignore_opponent_speed_up');
  assert.ok(speedProperty);assert.equal(kitEntryIssue(speedProperty),null);
  assert.equal(readSkillProperty(original,'ignore_opponent_speed_up',{self:{isInherentInvalid:true},getPlayerState:()=>undefined}),undefined,'固有效果失效時不忽略速度');
- for(const file of ['public/seer/body/3994.png','public/seer/signbuff/custom/印記_狂怒之雷.svg','public/seer/signbuff/custom/印記_鳴鑾之罰.svg'])assert.ok(fs.statSync(file).size>100,file);
- const icons=fs.readFileSync('src/battle/effectIcons.ts','utf8');assert.ok(icons.includes('印記_狂怒之雷.svg')&&icons.includes('印記_鳴鑾之罰.svg'));
+ assert.ok(fs.statSync('public/seer/body/3994.png').size>100);
+ const {signIconFor}=await h.server.ssrLoadModule('/src/battle/effectIcons.ts');
+ for(const [name,id] of [['狂怒之雷',234],['鳴鑾之罰',235],['鸣銮之罚',235]] as const){
+  const url=signIconFor(name);
+  assert.equal(url,'/seer/signbuff/'+id+'.png',name);
+  assert.ok(fs.statSync('public'+url).size>100,name);
+ }
  for(const side of ['p1','p2'] as const)for(const bench of [false,true])for(const stage of [6,-6]){
   const observed:string[]=[];
   // 留下排序屬性，去除傷害、吸取及麻痺，確保對手能完整出手；兩方先制同為0。

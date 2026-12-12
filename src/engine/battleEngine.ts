@@ -1188,7 +1188,16 @@ Object.assign(fCtx as any, { fatalDamage: effectiveAmount, fatalIsDamage: true }
         const targetIdx=data.targetId?cur[teamKey].findIndex(e=>(e.battleId||e.id)===data.targetId):activeIdx;
         if(targetIdx<0)break;
         const target = cur[teamKey][targetIdx],isActiveAdjustment=targetIdx===activeIdx;
-        const adjustment = resolveHpAdjustment(target.maxHp, target.currentHp, data.amount, sealedSurvivalRule(target));
+        // 比例轉移和一般調整共用佇列，依本筆結算前的在場者及體力計算。
+        const drain = data.drainCurrentHp;
+        const recipient = drain && cur[teamKey].find(e => (e.battleId || e.id) === drain.recipientId);
+        let amount = data.amount;
+        if (drain) {
+          if (!recipient || recipient === target || target.isExtra || checkElfDead(target) || checkElfDead(recipient)) break;
+          amount = -Math.floor(target.currentHp * drain.ratio);
+          if (!(amount < 0)) break;
+        }
+        const adjustment = resolveHpAdjustment(target.maxHp, target.currentHp, amount, sealedSurvivalRule(target));
         let adjustedHp = adjustment.hp;
         // 「體力無法恢復/增加超過原始體力上限」（六刃等）：增加體力同樣受恢復上限限制，但不會因此扣血
         const adjustCap = Number(readScopedRegistry(cur, targetSide, target, 'recoveryMaxHpCap')) || 0;
@@ -1218,6 +1227,11 @@ Object.assign(fCtx as any, { fatalDamage: effectiveAmount, fatalIsDamage: true }
         };
 
         dispatch({ type: 'UPDATE_ELF', side, targetId:data.targetId,elf: { currentHp: nextHp } });
+        if (recipient && val < 0 && recipient.currentHp < recipient.maxHp) {
+          getBattleEventContext(targetSide, true, 0, recipient).updateAnyElf?.(targetSide, drain.recipientId, {
+            currentHp: Math.min(recipient.maxHp, recipient.currentHp - val)
+          });
+        }
         if (!props.simulation) recordAdjust(ledger, targetSide, val);
 
         // Update turn stats

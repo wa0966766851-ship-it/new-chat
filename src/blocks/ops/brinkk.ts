@@ -194,18 +194,10 @@ export function brinkkOperations(helpers: { liveElf: (ctx: BattleEventContext, s
     // 故這裡明確取 activeP1／activeP2 對應的那一隻。
     extra_elf_heal_owner: (ctx: BattleEventContext, p: any): boolean => {
       const ownerSide: S = p.side === 'self' ? ctx.actor : ctx.targetSide;
-      const team = ((ctx as any).getFullTeam?.(ownerSide) || []) as any[];
-      const fieldElf = ownerSide === 'p1' ? (ctx as any).activeP1 : (ctx as any).activeP2;
-      const fieldId = idOf(fieldElf);
-      const active = (fieldId && team.find((e: any) => idOf(e) === fieldId)) || fieldElf;
-      if (!active || active.isExtra) return false;
-      // 規格：汲取量＝計算當下的當前體力（非最大體力、非節點開始快照）。
-      const amount = Math.floor((Number(active.currentHp) || 0) * p.ratio);
-      if (amount <= 0) return false;
-      (ctx as any).adjustHp?.(ownerSide, -amount);
-      // 「自身額外汲取」：吸取量回填給發起的額外精靈。
-      const extraSelf = team.find((e: any) => e.isExtra && (ctx.self?.battleId === e.battleId || ctx.self?.id === e.id));
-      if (extraSelf) (ctx as any).updateElf?.(ownerSide, { id: extraSelf.id, currentHp: Math.min(extraSelf.maxHp, (Number(extraSelf.currentHp) || 0) + amount) });
+      // 只排入比例與接收者，出列時才知道當下在場者及其體力。
+      const recipientId = idOf(ctx.self);
+      if (!recipientId || !ctx.self?.isExtra) return false;
+      ctx.adjustHp(ownerSide, 0, { drainCurrentHp: { ratio: p.ratio, recipientId } });
       return true;
     },
     // 「己方」＝克塔亞特所在方。

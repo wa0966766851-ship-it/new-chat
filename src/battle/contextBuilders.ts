@@ -451,7 +451,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
     applyHeal: (tSide, amt, opts) => pushEffect({ type: 'heal', side: tSide, data: { amount: Math.floor(amt), ...opts } }),
     // 藥劑反噬傷害：只供藥劑結算（battle/itemInventory.ts）使用；無視減免與限制，獨立傷害類型。
     applyPotionBacklashDamage: (tSide, amt, label, targetId) => pushEffect({ type: 'potion_damage', side: tSide, data: { amount: Math.max(0, Math.floor(amt)), label: label || '藥劑反噬傷害', targetId, damageType: 'potion_backlash', sourceSide: side, sourceBattleId: self.battleId || self.id } }),
-    adjustHp: (tSide, amt, opts) => pushEffect({ type: 'adjust_hp', side: tSide, data: { amount: Math.floor(amt), ...(opts?.fromNonPositive ? { fromNonPositive: true } : {}) } }),
+    adjustHp: (tSide, amt, opts) => pushEffect({ type: 'adjust_hp', side: tSide, data: { amount: Math.floor(amt), ...opts } }),
     applyInstantKill:(targetSide,label,opts)=>queueInstantKill(shared.getBattleEventContext(side,true,shared.moveIndex,self),targetSide,label,opts,pushEffect),
     applyPercentDamage: (tSide, p) => {
       const c = syncStateRef.current;
