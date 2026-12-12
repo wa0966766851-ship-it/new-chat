@@ -124,6 +124,9 @@ const SIGN_ICON_IDS: Record<string, number> = {
   // 哈莫林 龍鱗（官方 sign 48–51）
   紅色龍鱗: 48, 红色龙鳞: 48, 黃色龍鱗: 49, 黄色龙鳞: 49,
   藍色龍鱗: 50, 蓝色龙鳞: 50, 白色龍鱗: 51, 白色龙鳞: 51,
+  // 暴亂·格勞瑞（3994）官方印記：SeerAPI sign 234「狂怒之雷」/ 235「鸣銮之罚」，圖檔 /seer/signbuff/<id>.png。
+  狂怒之雷: 234,
+  鳴鑾之罰: 235, 鸣銮之罚: 235,
 };
 
 /**
@@ -167,8 +170,6 @@ const CUSTOM_MARK_ICONS: Record<string, string> = {
   仙衣: '/seer/signbuff/custom/印記_幻世仙衣.svg',
   仙履: '/seer/signbuff/custom/印記_幻世仙履.svg',
   仙杖: '/seer/signbuff/custom/印記_幻世仙杖.svg',
-  狂怒之雷: '/seer/signbuff/custom/印記_狂怒之雷.svg',
-  鳴鑾之罰: '/seer/signbuff/custom/印記_鳴鑾之罰.svg',
   'ᛏ 戰神符文': '/seer/signbuff/custom/印記_戰神符文.svg',
   戰神符文: '/seer/signbuff/custom/印記_戰神符文.svg',
 };
@@ -205,3 +206,5 @@ export function catalogEffectIcon(id: string, label?: string): string {
   return effectIcon(CATALOG_ICON_TAGS[id], label);
 }
 export { STATE_SIGNS } from "./stateSigns";
+
+
