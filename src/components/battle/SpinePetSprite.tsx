@@ -1,4 +1,7 @@
 import React from 'react';
+import {battleClipCache,createPetClipPool} from '../../battle/petClipPool';
+import {registerPurger} from '../../utils/memoryGovernor';
+import {SPINE_PET_ASSETS} from '../../battle/spinePetAssets';
 import type {Elf} from '../../types';
 import type {SpinePetAsset,SpinePetAssetId} from '../../battle/spinePetAssets';
 import {spineApproachOffset} from '../../battle/spineApproach';
@@ -14,24 +17,25 @@ import {isFifthSkillAnim} from '../../battle/petActionRouting';
  * - 命中標記：骨架沒有 action_hit 事件，取序列 45% 處；完成後回到待機。
  */
 type Clip=import('@seer-pet-anim/spine-bundle').SpineClipData;
-const clips=new Map<SpinePetAssetId,Promise<Clip>>();
-function loadClip(id:SpinePetAssetId):Promise<Clip>{
- let p=clips.get(id);
- if(!p){
-  p=(async()=>{
-   const res=await fetch('/api/pet-animations/bundle/'+id);
-   if(!res.ok)throw Error('動作素材未就緒');
-   const buffer=new Uint8Array(await res.arrayBuffer());
-   const {parseSpineBundleCore,buildSpineClipData}=await import('@seer-pet-anim/spine-bundle');
-   const parsed:any=await parseSpineBundleCore(buffer as any);
-   return buildSpineClipData({petId:parsed.petId,name:parsed.name,atlasText:parsed.atlasText,animations:parsed.animations,scale:parsed.scale,defaultMix:parsed.defaultMix,
-    textures:parsed.texturePixels.map((t:any)=>({name:t.name,width:t.width,height:t.height}))},parsed.skeletonBytes,parsed.texturePixels);
-  })();
-  p.catch(()=>clips.delete(id));
-  clips.set(id,p);
- }
- return p;
-}
+const clips=createPetClipPool<SpinePetAssetId,Clip>({
+ battleCache:battleClipCache,
+ limitBytes:512*1024*1024,idleBytes:128*1024*1024,maxIdleEntryBytes:64*1024*1024,
+ bytes:id=>SPINE_PET_ASSETS[id].size,
+ decodedBytes:clip=>[...clip.textures.values()].reduce((sum,t)=>sum+t.width*t.height*4,clip.skeletonBytes.byteLength),
+ async load(id,signal){
+  const res=await fetch('/api/pet-animations/bundle/'+id,{signal});
+  if(!res.ok)throw Error('動作素材未就緒');
+  const buffer=new Uint8Array(await res.arrayBuffer());
+  const {parseSpineBundleCore,buildSpineClipData}=await import('@seer-pet-anim/spine-bundle');
+  signal.throwIfAborted();
+  const parsed=await parseSpineBundleCore(buffer);
+  signal.throwIfAborted();
+  return buildSpineClipData({petId:parsed.petId,name:parsed.name,atlasText:parsed.atlasText,animations:parsed.animations,scale:parsed.scale,defaultMix:parsed.defaultMix,
+   textures:parsed.texturePixels.map(t=>({name:t.name,width:t.width,height:t.height}))},parsed.skeletonBytes,parsed.texturePixels);
+ },
+ dispose(clip){for(const texture of clip.textures.values())texture.close();}
+});
+registerPurger('spine-clips',()=>clips.purgeIdle());
 const HIT_FRACTION=.45;
 type Bounds={minX:number;maxX:number;minY:number;maxY:number};
 function skeletonBounds(player:any):Bounds|null{
@@ -73,10 +77,12 @@ export function SpinePetSprite({elf,side,assetId,meta,action,actionToken,width,h
  React.useEffect(()=>{
   let alive=true,raf=0,unsub:(()=>void)|undefined;
   setReady(false);
+  const lease=clips.acquire(assetId);
   (async()=>{
-   const [clip,{SpinePlayer}]=await Promise.all([loadClip(assetId),import('@seer-pet-anim/spine-renderer')]);
+   const [clip,{SpinePlayer}]=await Promise.all([lease.clip,import('@seer-pet-anim/spine-renderer')]);
    if(!alive||!host.current)return;
-   const p=new SpinePlayer();await p.mount(host.current,clip,{mode:'fixed',transparent:true});
+   const p=new SpinePlayer();
+   try{await p.mount(host.current,clip,{mode:'fixed',transparent:true});}catch(error){p.destroy();throw error;}
    if(!alive){p.destroy();return;}
    player.current=p;p.setSpeed(speed.current);
    const seqs=p.getSequences();
@@ -108,8 +114,8 @@ export function SpinePetSprite({elf,side,assetId,meta,action,actionToken,width,h
    };
    place();raf=requestAnimationFrame(loop);
    setReady(true);
-  })().catch(error=>{if(!alive)return;console.warn('[spine-pet] 沿用靜態立繪',error);readyCb.current?.(false);errCb.current?.();degradePet(side,elf,'load-failed');});
-  return()=>{alive=false;cancelAnimationFrame(raf);unsub?.();player.current?.destroy();player.current=null;rest.current=null;readyCb.current?.(false);};
+  })().catch(error=>{if(!alive)return;player.current?.destroy();player.current=null;lease.release();console.warn('[spine-pet] 沿用靜態立繪',error);readyCb.current?.(false);errCb.current?.();degradePet(side,elf,'load-failed');});
+  return()=>{alive=false;cancelAnimationFrame(raf);unsub?.();player.current?.destroy();player.current=null;lease.release();rest.current=null;readyCb.current?.(false);};
  },[assetId,side,elf.battleId,elf.id,elf.skinId]);
 
  React.useEffect(()=>{place();},[width,height,viewport?.width,viewport?.anchorX,place]);

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createPetClipPool} from '../src/battle/petClipPool';
+import {createBattleClipCache,createPetClipPool} from '../src/battle/petClipPool';
 import {startPetRenderLoop} from '../src/battle/petRenderLoop';
 
 let time=0,nextId=0;const timers=new Map<number,{at:number;fn:()=>void}>(),disposed:string[]=[];
@@ -47,3 +47,36 @@ const callbacks=[...pendingFrames.values()];pendingFrames.clear();for(const call
 assert.equal(standbyFrames,21,'前景動作結束後立即恢復待機更新');
 actionLoop.stop();standbyLoop.stop();
 console.log('原生解碼共用、有限保溫、錯誤重試、取消回收、24fps 單次繪製及背景暫停通過');
+
+{
+ const cache=createBattleClipCache(128);
+ const leave=cache.enter();
+ let decoded=0;
+ const freed:string[]=[];
+ const makePool=()=>createPetClipPool<string,string>({
+  battleCache:cache,limitBytes:512,idleBytes:128,maxIdleEntryBytes:64,
+  bytes:()=>8,decodedBytes:()=>64,load:async id=>{decoded++;return id;},
+  dispose:id=>{freed.push(id);},now:()=>time,
+  schedule:(fn,ms)=>{const id=++nextId;timers.set(id,{at:time+ms,fn});return id;},
+  cancel:id=>{timers.delete(id as number);}
+ });
+ const native=makePool(),spine=makePool();
+ const p1=native.acquire('skin'),p2=native.acquire('skin');
+ assert.equal(p1.clip,p2.clip);
+ await p1.clip;p1.release();p2.release();
+ await advance(60000);
+ const again=native.acquire('skin');
+ assert.equal(await again.clip,'skin');assert.equal(decoded,1,'同場超過一分鐘換回仍共用已完成解碼');
+ again.release();
+ const b=spine.acquire('other');await b.clip;b.release();
+ const active=native.acquire('skin');
+ const c=spine.acquire('third');await c.clip;c.release();active.release();
+ await advance(1);
+ assert.deepEqual(freed,['other'],'兩種播放器依解碼大小共用閒置上限，移除最舊未使用素材');
+ const inUse=spine.acquire('third');
+ assert.equal(native.purgeIdle(),64);assert.equal(spine.purgeIdle(),0);
+ assert.equal(await inUse.clip,'third','回收不碰播放中的素材');
+ inUse.release();leave();leave();await advance(1);
+ assert.deepEqual(freed,['other','skin','third']);
+ assert.equal(spine.snapshot().length,0);
+}
