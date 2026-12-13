@@ -1960,9 +1960,13 @@ case 'switch': {
     if (n1) stripRunesFrom((mid as any).p1Team?.find((e: any) => (e.battleId || e.id) === ((mid as any).p1?.battleId || (mid as any).p1?.id)));
     if (n2) stripRunesFrom((mid as any).p2Team?.find((e: any) => (e.battleId || e.id) === ((mid as any).p2?.battleId || (mid as any).p2?.id)));
 
-    // T0-1: Check team wipe first
-    let p1Alive = mid.p1Team.some(e => !e.isExtra && !checkElfDead(e));
-    let p2Alive = mid.p2Team.some(e => !e.isExtra && !checkElfDead(e));
+    // Death effects may have restored a reserve or the active elf. Resolve outcome
+    // from the resulting roster, not the snapshot that identified the faint.
+    const settled = syncStateRef.current;
+    const needsSwitchP1 = checkElfDead(settled.p1);
+    const needsSwitchP2 = checkElfDead(settled.p2);
+    let p1Alive = settled.p1Team.some(e => !e.isExtra && !checkElfDead(e));
+    let p2Alive = settled.p2Team.some(e => !e.isExtra && !checkElfDead(e));
 
     // §38-3: De-elfed Rebirth Protection: Check if any team member has a pending rebirth (e.g. Scarlett)
     const checkRebirthPending = (side: "p1" | "p2", team: Elf[]) => {
@@ -1975,10 +1979,10 @@ case 'switch': {
       });
     };
 
-    if (!p1Alive && checkRebirthPending("p1", mid.p1Team)) {
+    if (!p1Alive && checkRebirthPending("p1", settled.p1Team)) {
       p1Alive = true;
     }
-    if (!p2Alive && checkRebirthPending("p2", mid.p2Team)) {
+    if (!p2Alive && checkRebirthPending("p2", settled.p2Team)) {
       p2Alive = true;
     }
     
@@ -1988,7 +1992,7 @@ case 'switch': {
       
       // 廣播 BATTLE_END 給所有精靈魂印（C4：克塔亞特戰鬥結束消逝）
       for (const side of ["p1", "p2"] as const) {
-        const team = side === "p1" ? mid.p1Team : mid.p2Team;
+        const team = side === "p1" ? settled.p1Team : settled.p2Team;
         team.forEach(elf => {
           if (SoulMarkRegistry[elf.name]) {
             const ctx = getBattleEventContext(side, false, 0, elf);
@@ -2005,13 +2009,13 @@ case 'switch': {
       return "game_over";
     }
 
-    if (!f1 && !f2) return false;
+    if (!needsSwitchP1 && !needsSwitchP2) return false;
     // 官方順序：戰鬥階段的陣亡先不換人，回合結束跑完後才換人（避免新上場精靈吃到這回合的回合結束）
     if (deferSwitch) return "forced_switch";
 
     // Handle forced switches
-    if (f1 && f2) dispatch({ type: 'SET_PHASE', phase: "forced_switch_both" });
-    else if (f1) dispatch({ type: 'SET_PHASE', phase: "forced_switch_p1" });
+    if (needsSwitchP1 && needsSwitchP2) dispatch({ type: 'SET_PHASE', phase: "forced_switch_both" });
+    else if (needsSwitchP1) dispatch({ type: 'SET_PHASE', phase: "forced_switch_p1" });
     else dispatch({ type: 'SET_PHASE', phase: "forced_switch_p2" });
     return "forced_switch";
     
@@ -2987,8 +2991,8 @@ case 'switch': {
       const clean: Record<string, any> = { vampireDamageTypesThisAction: undefined, damageModifiersThisAction: [], powerMultiplierThisAction: 1, powerAddThisAction: 0, vampireRatio: 0,
         blkIgnoreLimit: false, blkIgnoreBlock: false, blkIgnoreShield: false, ignoreDamageLimitThisAction: false, fixedTypeMultThisAction: 0,
         ignoreAttackImmunityThisAction: false, ignoreShieldThisAction: false, ignoreOppBuffThisAction: false, oppBoostAsDropThisAction: false, oppPriorityCeiling: null, selfDropIgnoredThisAction: false,
-        selfDropAsOppDropThisAction: false, selfDownAsUpThisAction: false, noResistedThisAction: false, mercyThisAction: false, blkAtkSpatkSum: false, blkAtkSpAtkSum: false,ignoreDamageConversionThisAction:false,ignoreDamageReductionThisAction:false,
-        grantStabThisAction: false, minimumTypeMultiplierThisAction: undefined, skillPowerChangedThisAction: false, forceHitReplayDoneThisAction: false, skillRecalculationUsedThisAction: false, skillRecalculationRequest: undefined, forceHitEffectsThisAction: false, forcedHitThisAction: false,
+        selfDropAsOppDropThisAction: false, selfDownAsUpThisAction: false, noResistedThisAction: false, mercyThisAction: false, blkAtkSpatkSum: false, blkAtkSpAtkSum: false,ignoreDamageConversionThisAction:false,ignoreDamageReductionThisAction:false, ignoreDamageReductionSucceededThisAction:false,
+        grantStabThisAction: false, minimumTypeMultiplierThisAction: undefined, skillPowerChangedThisAction: false, forceHitReplayDoneThisAction: false, skillRecalculationUsedThisAction: false, skillRecalculationRequest: undefined, forceHitEffectsThisAction: false, forceHitOnInvalidThisAction:false, forcedHitThisAction: false,
         blkStageAsBoost: 0, blkTypeOverrideCurrentAction: false, critAsHitForcedThisAction: false, forcedCritOverrideThisAction: false };
       const changed = Object.keys(clean).filter(k => k in rg && JSON.stringify(rg[k]) !== JSON.stringify(clean[k]));
       if (!changed.length) return;
@@ -2997,7 +3001,9 @@ case 'switch': {
       dispatch({ type: 'UPDATE_REGISTRY_STATE', side, state: patch });
     };
     const failAction = (side: "p1" | "p2", idx: number, usedSkill: any, kind: "invalid" | "miss" | "evade" | "immune", reason: string, invalidHooksDone = false) => {
-      const forced = hasForcedHitEffects(getBattleEventContext(side, true, idx));
+      const forcedCtx=getBattleEventContext(side,true,idx);
+      const forceInvalidHit=kind==='invalid'&&forcedCtx.getPlayerState('forceHitOnInvalidThisAction')===true;
+      const forced=hasForcedHitEffects(forcedCtx)||forceInvalidHit;
       const h = !invalidHooksDone && usedSkill?.name ? getBattleSkillOnInvalidRegistry()[usedSkill.name] : undefined;
       if (h) {
         try { const c = getBattleEventContext(side, true, idx); (c as any).skill = usedSkill; h(c, { reason, kind }); } catch (e) { console.error("[ON_INVALID]", e); }
@@ -3007,7 +3013,7 @@ case 'switch': {
         runForcedHitEffects(c,usedSkill,kind);
       }
       const retry = takeSkillRecalculation(getBattleEventContext(side, true, idx));
-      if (retry) return retry; // 共用主傷害流程接手；PP、使用技能效果與無效鉤子不重跑。
+      if (retry || forceInvalidHit) return retry || { powerMultiplier: 1, forced: true }; // 共用主傷害公式；不重跑 PP／附加條款。
       const actorTimersFail = (syncStateRef.current as any)[`${side}Timers`] || [];
       const critAsHitTimer = findBlockTimer(actorTimersFail, b => b.critAsHit === true);
       if (critAsHitTimer && usedSkill?.category !== '屬性') {
@@ -3701,7 +3707,8 @@ case 'switch': {
       let traced37 = false;
       const minimumAttackDamage = Number(ctx.getPlayerState('minimumAttackDamageThisAction')) || 0;
       // 強制重算是候選；公式結算後若技能來源沒有實際變威，仍保留原失敗結果，不因外部增威穿透。
-      const mainAttackAllowed = !retryFailureKind || !retryForced || !!damageCtx.getPlayerState('skillPowerChangedThisAction');
+      const mainAttackAllowed = !retryFailureKind || !retryForced || !!damageCtx.getPlayerState('skillPowerChangedThisAction') ||
+        (retryFailureKind==='invalid' && damageCtx.getPlayerState('forceHitOnInvalidThisAction')===true);
       const transferred=activeSkill.category!=='屬性'?transferredDamageTargets(syncStateRef.current[s],s,oppSide,syncStateRef.current[`${s}Team`],1,rng):null;
       if(mainAttackAllowed&&transferred?.length&&(activeSkill.power||minimumAttackDamage>0)){
         const recipient=transferred[0],source=syncStateRef.current[s];
@@ -4016,6 +4023,7 @@ case 'switch': {
         }
         
         finalizeDamageReductions(damageComp, syncStateRef.current, oppSide, currentOpp);
+        if(damageComp.ignoredIncomingReduction&&damageComp.base>0)damageCtx.setPlayerState('ignoreDamageReductionSucceededThisAction',true);
         // 原有固定加值與跳過一般減傷的加值使用不同乘區。
         const stage1 = (damageComp.base + (damageComp.bonusFixed || 0)) * (1 + damageComp.increasePercent) * Math.max(0, 1 - damageComp.decreasePercent);
         const protectedBonus = damageComp.multiplier > 0 && !damageComp.incomingDamageImmunity ? damageComp.bonusAfterReduction || 0 : 0;
@@ -4790,6 +4798,9 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
     // 需要先選對象的道具：以目錄定義為準，所選精靈必須在當前雙方背包內且未消逝。
     if (catalogItem.pickTarget && !(item.picked && findBagElf({ p1: curForItems.p1Team, p2: curForItems.p2Team }, item.picked.side, item.picked.battleId))) {
       pushEffect({ type: 'log', side, data: { text: '請先選擇背包內未消逝的精靈。', type: 'effect' } }); return;
+    }
+    if(catalogItem.revivalTargetKey&&!(item.picked?.side===side&&curForItems[`${side}Team`].some(e=>(e.battleId||e.id)===item.picked!.battleId&&!e.isExtra&&!e.isVanished&&e.maxHp>0))){
+      pushEffect({type:'log',side,data:{text:'請選擇己方出戰背包內未消逝的精靈。',type:'effect'}});return;
     }
     // 2026-11-02：本回合已使用過道具 → 擋下（避免連續吃藥白吃）。
     if (curForItems[`${side}RegistryState`]?.itemUsedThisTurn === true) {

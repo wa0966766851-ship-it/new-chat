@@ -223,6 +223,7 @@ export interface DamageComputation {
   afterDamage?: import('../battle/settlementReceipt').SettlementCallback;
   reductionPolicy?: import("../battle/damageReduction").ReductionPolicy;
   trackReduction?:boolean;
+  ignoredIncomingReduction?:boolean;
   /** 2026-10-31：STATUS_HIT_RELEASE 用；避免同一次傷害重複計數。 */
   statusHitMarked?: boolean;
   /** 2026-10-31：累計受技能傷害次數（供「累計N次解除異常」）。 */
@@ -262,6 +263,7 @@ export interface BattleEventContext {
   /** 從指定陣營背包扣一瓶並立即使用；recipient預設自己，空庫存不偽造回復。 */
   useBattleItem?: (inventorySide: 'p1' | 'p2', itemId: string, recipient?: 'p1' | 'p2', picked?: { side: 'p1' | 'p2'; battleId: string }) => boolean;
   /** 通用：把道具放入指定陣營的道具欄位（不超過持有上限）。 */
+  unlockBattleItem?: (side:'p1'|'p2',id:string)=>boolean;
   grantBattleItem?: (inventorySide: 'p1' | 'p2', itemId: string, count?: number, snapshot?: import('../battle/itemInventory').BattleItemSnapshot) => boolean;
   /** 實際陣營道具欄的即時副本，包含持有量與加入時紀錄。 */
   getBattleItem?: (inventorySide: 'p1' | 'p2', itemId: string) => import('../battle/itemInventory').BattleItemEntry | undefined;

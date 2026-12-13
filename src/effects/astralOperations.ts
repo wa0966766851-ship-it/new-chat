@@ -4,6 +4,7 @@ import { repeatAgainst } from '../battle/repeatSettlement';
 // 鄰位 PP 竊取、選取者傷害/恢復、幻化接線、通用條件性額外行動容器。
 // 獨立檔案：只透過 helpers 注入依賴，runtime/contract 僅 import 展開（協作分工 20261015）。
 // 原則：op 只提供通用機制（集合、傷害、計數、額外行動容器）；一切數值/條件/範圍由 Kit 條目表達。
+import { reviveBenchAndLink,reviveLinkedOwner } from '../battle/linkedRebirth';
 import type { BattleEventContext } from './types';
 import type { RunState } from '../blocks/runtime';
 import type { Stmt } from '../blocks/model';
@@ -42,6 +43,8 @@ export function astralOperations(helpers: {
   // pickByRelation 已抽出至 ./rosterRelation 共用。
 
   return {
+    revive_bench_and_link:(ctx:BattleEventContext,p:any)=>reviveBenchAndLink(ctx,p.key),
+    revive_linked_owner:(ctx:BattleEventContext,p:any)=>reviveLinkedOwner(ctx,p.key),
     // 首次陣亡發給其餘存活成員：每份印記內保存獨立來源快照。
     attachment_scaled_stat:(ctx:BattleEventContext,p:any)=>{
       const self=helpers.liveElf(ctx,ctx.actor),count=self.skills.filter(s=>!s.isFifthSkill&&s.battleAttachment?.id.startsWith(p.prefix)&&s.battleAttachment.active).length;

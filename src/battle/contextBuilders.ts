@@ -106,7 +106,7 @@ export interface SharedContextDeps {
 export type DamageAPIs = Pick<BattleEventContext, "applyInstantKill" | "applyPinkDamage" | "applyTrueDamage" | "applySkillTypeDamage" | "applyAbsorb" | "applyHeal" | "applyPotionBacklashDamage" | "adjustHp" | "applyPercentDamage" | "applyFixedDamage">;
 export type StatusAPIs = Pick<BattleEventContext, "applyStatusWithImmunityCheck" | "getStatuses" | "clearTurnEffectsOf" | "hasTurnEffectOn" | "applyStatChange" | "applyShield">;
 export type StateAPIs = Pick<BattleEventContext, 
-  "useBattleItem" | "grantBattleItem" | "getBattleItem" | "convertBattleItem" | "discardBattleItem" | "applyDeathImmunity" | "vanishElf" | "addExtraElf" | "moveElfToEnd" | "killExtraElf" | "setMark" | "clearMark" | "getMarks" | "getAllMarks" | "addTimerTo" | "consumeTimer" | "queueExtraAction" | "updateElf" | "updateAnyElf" | "emitElfEvent" | "contextForElf" |
+  "useBattleItem" | "unlockBattleItem" | "grantBattleItem" | "getBattleItem" | "convertBattleItem" | "discardBattleItem" | "applyDeathImmunity" | "vanishElf" | "addExtraElf" | "moveElfToEnd" | "killExtraElf" | "setMark" | "clearMark" | "getMarks" | "getAllMarks" | "addTimerTo" | "consumeTimer" | "queueExtraAction" | "updateElf" | "updateAnyElf" | "emitElfEvent" | "contextForElf" |
   "getPlayerState" | "setPlayerState" | "getOpponentState" | "setOpponentState" |
   "shuffleArray" | "getEligibleTeam" | "getFullTeam" | "getFirstStarter" | "getNthElf" | "getAdjacentElves" | "getSeparatedElves" | "trackCodeExec" | "setNextTurns"
 >;
@@ -1222,6 +1222,14 @@ export function buildStateAPIs(shared: SharedContextDeps): StateAPIs {
       dispatch({ type: 'SET_ITEM_INVENTORY', side: inventorySide, inventory: next });
       return true;
     },
+    unlockBattleItem:(teamSide,id)=>{
+      const state=syncStateRef.current, old=state[`${teamSide}ItemInventory`], entry=old?.[id];
+      if(!entry?.locked)return false;
+      const inventory={...old,[id]:{...entry,locked:false}};
+      syncStateRef.current={...state,[`${teamSide}ItemInventory`]:inventory};
+      dispatch({type:'SET_ITEM_INVENTORY',side:teamSide,inventory});
+      return true;
+    },
     grantBattleItem: (inventorySide, itemId, count = 1, snapshot) => {
       const current = syncStateRef.current;
       const next = grantBattleItem(current[`${inventorySide}ItemInventory`], itemId, count, snapshot);
@@ -1238,6 +1246,7 @@ export function buildStateAPIs(shared: SharedContextDeps): StateAPIs {
       const current = syncStateRef.current;
       // 需選擇對象的道具：對象不合法時不扣庫存、不產生任何效果。
       if (item?.pickTarget && !(picked && findBagElf({ p1: current.p1Team, p2: current.p2Team }, picked.side, picked.battleId))) return false;
+      if(item?.revivalTargetKey&&!(picked?.side===recipient&&current[`${recipient}Team`].some(e=>(e.battleId||e.id)===picked.battleId&&!e.isExtra&&!e.isVanished&&e.maxHp>0)))return false;
       const holder = recipient === side ? current[`${side}Team`].find(elf => (elf.battleId || elf.id) === (self.battleId || self.id)) || current[side] : current[recipient];
       if (!item || isElfItemDisabled(holder) || itemRestrictions(current, recipient, holder).blocked) return false;
       const inventory = current[`${inventorySide}ItemInventory`];

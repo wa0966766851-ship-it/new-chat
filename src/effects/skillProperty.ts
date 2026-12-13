@@ -108,7 +108,9 @@ export function applyPowerProperties(skill:any,ctx:any){
 
 /** 先於裝備／魂印／狀態減傷，僅攻擊傷害，不等於繞過傷害上限、抵擋或護盾。 */
 export function skillReductionPolicy(ctx:any,skill:any,policy:ReductionPolicy):ReductionPolicy{
-  return (ctx.getPlayerState?.('ignoreDamageReductionThisAction')===true||readSkillProperty(skill,'ignore_damage_reduction',ctx)===true)?{...policy,attenuation:0}:policy;
+  const ignoreNext=skill?.category!=='屬性'&&ctx.getPlayerState?.('ignoreDamageReductionNext')===true;
+  if(ignoreNext)ctx.setPlayerState?.('ignoreDamageReductionNext',false);
+  return (ignoreNext||ctx.getPlayerState?.('ignoreDamageReductionThisAction')===true||readSkillProperty(skill,'ignore_damage_reduction',ctx)===true)?{...policy,attenuation:0,measureIgnoredReduction:policy.attenuation>0}:policy;
 }
 
 /**

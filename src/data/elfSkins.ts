@@ -81,6 +81,8 @@ export const MONIKA_SKINS:readonly ElfSkin[]=[
 /** 不提供「原始外觀」選項的精靈（使用者指定不用原本皮膚）。 */
 const NO_ORIGINAL_SKIN=new Set(['5056','5060','5061','5062']); // 5061 薇爾詩／5062 莫妮卡：原皮各自以 weiershi-original／monika-original 明列
 export const ELF_SKINS:readonly ElfSkin[]=[
+ {id:'rebirth-wing-dragon',name:'千古龍帝·重生之翼',elfId:'2987',elfName:'重生之翼',body:'/seer/body/1400171.png',head:'/seer/head/1400171.png',animationAssetId:'rebirthWingDragon'},
+ {id:'rebirth-wing-matrix',name:'神經矩陣·重生之翼',elfId:'2987',elfName:'重生之翼',body:'/seer/body/1400509.png',head:'/seer/head/1400509.png',animationAssetId:'rebirthWingMatrix'},
  ...[{id:'hermes-original',name:'赫爾墨斯',resource:2102,animationAssetId:'hermesOriginal' as const},{id:'hermes-dream',name:'夢赫爾墨斯',resource:3420,animationAssetId:'hermesDream' as const}].map(s=>({id:s.id,name:s.name,elfId:'5059',elfName:'夢境之神.赫爾墨斯',body:`/seer/body/${s.resource}.png`,head:`/seer/head/${s.resource}.png`,animationAssetId:s.animationAssetId})),
  ...[{id:'hathaway-original',name:'幻世·海瑟薇',resource:3529,animationAssetId:'hathawayOriginal' as const},{id:'hathaway-police',name:'時空女警',resource:1400299,animationAssetId:'hathawayPolice' as const},{id:'hathaway-moe',name:'萌瞳薇薇',resource:1400239,animationAssetId:'hathawayMoe' as const}].map(s=>({id:s.id,name:s.name,elfId:'5058',elfName:'幻世·海瑟薇',body:`/seer/body/${s.resource}.png`,head:`/seer/head/${s.resource}.png`,animationAssetId:s.animationAssetId})),
  ...PANDORA_SKINS,...QILING_SKINS,...WEIERSHI_SKINS,...MONIKA_SKINS,

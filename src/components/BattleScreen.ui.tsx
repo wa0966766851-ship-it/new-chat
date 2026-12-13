@@ -289,7 +289,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
   const [tacticalTab, setTacticalTab] = useState<"SKILLS" | "TEAM" | "ITEMS" | "EFFECTS">("SKILLS");
   const [pickingItem, setPickingItem] = useState<BattleItem | null>(null);
   // 只能被放入的道具（如幻化指令）持有數為 0 時不顯示。
-  const shownItems = useMemo(() => BATTLE_ITEMS.filter(it => !it.grantOnly || (battle.p1ItemInventory?.[it.id]?.left || 0) > 0), [battle.p1ItemInventory]);
+  const shownItems = useMemo(() => BATTLE_ITEMS.filter(it => !it.grantOnly || (battle[`${actSide}ItemInventory`]?.[it.id]?.left || 0) > 0), [battle.p1ItemInventory,battle.p2ItemInventory,actSide]);
   const [hoveredSkill, setHoveredSkill] = useState<Skill | null>(null);
   const [hoveredSkillAnchor, setHoveredSkillAnchor] = useState<{ x: number; y: number; top?: number; bottom?: number } | null>(null);
   const [hoveredSoulMark, setHoveredSoulMark] = useState<{name: string, desc: string} | null>(null);
@@ -1010,6 +1010,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
                           // 不鎖按鈕：不能用時照樣可看（說明、庫存），點下只顯示原因。
                           const unusable = item.unusable ? '無法被選擇使用' : phase !== actPhaseSelect ? '目前不是選擇階段'
                             : itemLock.blocked ? itemLock.list.map(restrictionText).join('、')
+                            : stock?.locked ? '尚未解鎖'
                             : !hasBattleItem((actInventory ?? (battle as any).p1ItemInventory), item.id) ? '已用完'
                             : ((actSide === 'p1' ? battle.p1RegistryState : battle.p2RegistryState)?.itemPickedRound === (battle.roundNumber ?? battle.turnNumber)) ? '本回合已使用道具'
                             : (!!props.potionLimit && props.potionLimit.left <= 0 && item.type !== "special") ? '藥劑次數已用盡' : '';
@@ -2174,9 +2175,11 @@ function BattleScreenBody(props: BattleScreenUIProps) {
 
       {pickingItem && (
         <Suspense fallback={null}>
-          <BagElfPickerModal teams={{ p1: p1Team, p2: p2Team }} title={`${pickingItem.name}：選擇精靈目標`}
+          <BagElfPickerModal teams={{ p1: p1Team, p2: p2Team }} viewerSide={actSide}
+            filter={pickingItem.revivalTargetKey?x=>x.side===actSide&&x.zone==='active'&&x.elf.maxHp>0:undefined}
+            title={`${pickingItem.name}：選擇精靈目標`}
             onClose={() => setPickingItem(null)}
-            onPick={(side, battleId) => { const item = pickingItem; setPickingItem(null); props.onUseItem("p1", { ...item, picked: { side, battleId } }); setTacticalTab("SKILLS"); }} />
+            onPick={(side, battleId) => { const item = pickingItem; setPickingItem(null); props.onUseItem(actSide, { ...item, picked: { side, battleId } }); setTacticalTab("SKILLS"); }} />
         </Suspense>
       )}
 

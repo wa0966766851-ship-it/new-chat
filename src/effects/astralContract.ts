@@ -6,6 +6,8 @@ export const ASTRAL_ACTION_FIELDS: Record<string, readonly string[]> = {
   hp_step_snapshot:['key','steps'],hp_step_damage_reduce:['key','base','ratio'],hp_step_priority:['key','allBelow'],advance_skill_attachments:['prefix','names','list','text','pp'],clear_skill_attachments:['prefix','key'],complete_attachments_boost:['prefix','boost'],equalize_hp_and_mark_loss:['cap','id','name','displayChar','description'],
   roster_banish_mark:['id','name','displayChar','description','maxCount','label','largeThreshold','largeMax','smallMax','min'],source_mark_active:['id','name','displayChar','description','maxCount'],source_mark_round_drain:['id','ratios','ppPerStack'],clear_roster_banish:['label'],
   roster_ward_grant:['id','name','displayChar','description'],roster_ward_guard:['id','pp'],cure_ward_to_team_immunity:['id'],
+  revive_bench_and_link:['key'],
+  revive_linked_owner:['key'],
   grant_revival_marks:['id','name','displayChar','description'],
   consume_revival_mark:['id','clearTurn','clearBoost','immunityTurns'],
   // 位置/條件選取（relation 未填＝既有 orderBy/direction 行為）。
@@ -90,6 +92,7 @@ export function astralActionIssue(op: string, p: any, _trig: string, inMark: boo
   if(op==='roster_ward_grant')return !inMark&&_trig==='entrance'&&['id','name','displayChar','description'].every(k=>typeof p[k]==='string'&&p[k].length>0&&p[k].length<=1000)?null:'免疫印記需登場事件與完整名稱';
   if(op==='roster_ward_guard')return !inMark&&_trig==='team_before_status'&&typeof p.id==='string'&&p.id.length>0&&Number.isSafeInteger(p.pp)&&p.pp>=0&&p.pp<=100?null:'免疫印記需異常前事件與明確PP值';
   if(op==='cure_ward_to_team_immunity')return !inMark&&_trig==='use'&&typeof p.id==='string'&&p.id.length>0?null:'解除異常並封鎖需正式使用入口與印記ID';
+  if(op==='revive_bench_and_link'||op==='revive_linked_owner')return !inMark&&_trig===(op==='revive_bench_and_link'?'team_defeated':'team_entrance')&&/^team[A-Za-z0-9]{1,80}$/.test(p.key||'')?null:'連鎖重生需全隊狀態鍵與正確生命週期';
   if(op==='grant_revival_marks')return !inMark&&_trig==='team_defeated'&&['id','name','displayChar','description'].every(k=>typeof p[k]==='string'&&p[k].length>0&&p[k].length<=1000)?null:'重生印記發放需陣亡事件與完整識別資料';
   if(op==='consume_revival_mark')return !inMark&&_trig==='team_entrance'&&typeof p.id==='string'&&p.id.length>0&&typeof p.clearTurn==='boolean'&&typeof p.clearBoost==='boolean'&&Number.isSafeInteger(p.immunityTurns)&&p.immunityTurns>=0&&p.immunityTurns<=1000?null:'重生印記消耗需登場事件及明確清除／免疫參數';
   if (op === 'astral_select') {

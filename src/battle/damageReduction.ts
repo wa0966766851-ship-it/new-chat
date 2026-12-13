@@ -11,8 +11,8 @@ import { activeConstraints } from './timedConstraints';
 import { isNonTrueDamageType, isSkillDamageType, normalizeDamageType } from './damageSemantics';
 import {markDamageReductionRate} from './markDamageReduction';
 
-export interface ReductionPolicy { override?: number; attenuation: number; skillDefenseDisabled?:boolean; incomingDamageLimitDisabled?:boolean }
-type ReductionComp = Pick<DamageComputation, 'damageCategory' | 'multiplier' | 'decreasePercent' | 'pure'> & { trackReduction?:boolean; multiplierReductionProduct?:number; incomingDamageImmunity?:boolean; reductionPolicy?: ReductionPolicy; reductionSources?: Record<string, number> };
+export interface ReductionPolicy { override?: number; attenuation: number; measureIgnoredReduction?:boolean; skillDefenseDisabled?:boolean; incomingDamageLimitDisabled?:boolean }
+type ReductionComp = Pick<DamageComputation, 'damageCategory' | 'multiplier' | 'decreasePercent' | 'pure'> & { trackReduction?:boolean; ignoredIncomingReduction?:boolean; multiplierReductionProduct?:number; incomingDamageImmunity?:boolean; reductionPolicy?: ReductionPolicy; reductionSources?: Record<string, number> };
 
 /** 受方減傷與上限失效分開查詢；不改造成傷害降低、輸出上限、抵擋、攻擊值或護盾。 */
 export function reductionPolicy(state: Pick<BattleState, 'p1Timers' | 'p2Timers' | 'p1Marks' | 'p2Marks'>, side: 'p1' | 'p2', elf: Elf, category: string): ReductionPolicy {
@@ -45,6 +45,7 @@ export function effectiveReduction(comp: ReductionComp, rate: number, incoming =
   if (comp.pure || normalizeDamageType({ damageType: comp.damageCategory }) === 'true') return 0;
   if(incoming&&rate>=1&&comp.reductionPolicy?.skillDefenseDisabled)return 0;
   if (!Number.isFinite(rate) || rate <= 0) return 0; // 無減傷觸發時不能憑空生出99%。
+  if(incoming&&comp.reductionPolicy?.measureIgnoredReduction&&(comp.reductionPolicy.override??rate)>0)comp.ignoredIncomingReduction=true;
   return Math.min(1, Math.max(0, (incoming ? comp.reductionPolicy?.override ?? rate : rate)
     * (incoming ? comp.reductionPolicy?.attenuation ?? 1 : 1)));
 }

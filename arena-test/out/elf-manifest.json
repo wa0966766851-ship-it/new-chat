@@ -1,18 +1,18 @@
 {
- "generatedAt": "2026-12-11 22:34:15",
+ "generatedAt": "2026-12-13 10:44:33",
  "source": "src/data/defaultElves.ts",
- "total": 73,
+ "total": 74,
  "counts": {
-  "core": 67,
-  "loaded": 73
+  "core": 68,
+  "loaded": 74
  },
  "soulModes": {
-  "kit": 73
+  "kit": 74
  },
  "registrySouls": [],
  "auditSnapshot": {
   "elves": 72,
-  "mtime": "2026-12-11"
+  "mtime": "2026-12-13"
  },
  "elves": [
   {
@@ -862,6 +862,19 @@
   },
   {
    "i": 66,
+   "id": "2987",
+   "name": "重生之翼",
+   "soul": "耀",
+   "soulMode": "kit",
+   "soulKit": 17,
+   "skillKit": 36,
+   "skillModes": "kit",
+   "hp": 1044,
+   "speed": 491,
+   "skills": 5
+  },
+  {
+   "i": 67,
    "id": "5041",
    "name": "岳峙淵渟.卡修斯",
    "soul": "山",
@@ -874,7 +887,7 @@
    "skills": 5
   },
   {
-   "i": 67,
+   "i": 68,
    "id": "5035",
    "name": "御天龍神·哈莫",
    "soul": "鱗",
@@ -887,7 +900,7 @@
    "skills": 5
   },
   {
-   "i": 68,
+   "i": 69,
    "id": "arena_12",
    "name": "無為龍者",
    "soul": "無為之境",
@@ -900,7 +913,7 @@
    "skills": 5
   },
   {
-   "i": 69,
+   "i": 70,
    "id": "arena_13",
    "name": "龍錄天鋒",
    "soul": "專屬特性",
@@ -913,7 +926,7 @@
    "skills": 5
   },
   {
-   "i": 70,
+   "i": 71,
    "id": "arena_14",
    "name": "無極聖武",
    "soul": "無極聖武",
@@ -926,7 +939,7 @@
    "skills": 5
   },
   {
-   "i": 71,
+   "i": 72,
    "id": "arena_15",
    "name": "命運龍輪 莫伊萊",
    "soul": "命運龍輪",
@@ -939,7 +952,7 @@
    "skills": 5
   },
   {
-   "i": 72,
+   "i": 73,
    "id": "arena_16",
    "name": "鎮世龍魂・龍之治癒",
    "soul": "龍之治癒",
@@ -952,7 +965,7 @@
    "skills": 5
   },
   {
-   "i": 73,
+   "i": 74,
    "id": "wiki_4937",
    "name": "星光·雷納多",
    "soul": "魂印",
@@ -1813,6 +1826,19 @@
   },
   {
    "i": 66,
+   "id": "2987",
+   "name": "重生之翼",
+   "soul": "耀",
+   "soulMode": "kit",
+   "soulKit": 17,
+   "skillKit": 36,
+   "skillModes": "kit",
+   "hp": 1044,
+   "speed": 491,
+   "skills": 5
+  },
+  {
+   "i": 67,
    "id": "5041",
    "name": "岳峙淵渟.卡修斯",
    "soul": "山",
@@ -1825,7 +1851,7 @@
    "skills": 5
   },
   {
-   "i": 67,
+   "i": 68,
    "id": "5035",
    "name": "御天龍神·哈莫",
    "soul": "鱗",

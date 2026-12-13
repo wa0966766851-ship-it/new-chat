@@ -117,6 +117,7 @@ const SIGN_ICON_IDS: Record<string, number> = {
   魔王咒怨: 121,  // 薇爾詩黃金萬象：官方 sign 178（.tmp-testlogs/signs-merged.json；圖示 seer/signbuff/178.png）。
   黃金萬象: 178, 黄金万象: 178,
   // 聖光·莫妮卡的兩個印記：官方 sign 7「自然祝福」、156「琼华之庇」（.tmp-testlogs/signs-merged.json）。
+  神耀能量: 4,
   自然祝福: 7, 瓊華之庇: 156, 琼华之庇: 156,
   歲月之痕: 148,
   九劫之痕: 174, 百煉之炎: 175, 百炼之炎: 175,

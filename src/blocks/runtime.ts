@@ -472,7 +472,7 @@ export function evalCond(ctx: BattleEventContext, c: Cond, st: RunState): boolea
     case "damage_blocked": return ctx.getPlayerState('blockedSkillDamageThisAction') === true;
     // 「無視成功時→…」：讀引擎寫入的無視成功旗標（本次行動結束重置）；與免疫／傷害限制的無視鍵對稱。
     case "ignore_success": return p.what === '攻擊免疫' ? ctx.getPlayerState('attackImmunityIgnoredThisAction') === true
-      : p.what === '傷害限制' ? ctx.getPlayerState('ignoreDamageLimitSucceededThisAction') === true : false;
+      : p.what === '傷害限制' ? ctx.getPlayerState('ignoreDamageLimitSucceededThisAction') === true : p.what==='百分比減傷' ? ctx.getPlayerState('ignoreDamageReductionSucceededThisAction')===true : false;
     // 背包位置×存活條件（Weiershi）：用共用 pickByRelation 判斷該側是否存在符合 relation×state 的精靈。
     case "roster_relation": {
       const sides:S[]=p.side==='both'?[ctx.actor,ctx.targetSide]:[p.side==='opp'?ctx.targetSide:ctx.actor];
@@ -1316,12 +1316,18 @@ export const OPS: Record<string, OpFn> = {
     if(!Number.isFinite(amount)||amount<=0)return false;
     st.lastAmount=dealDamage(ctx,ctx.targetSide,amount,p.type,undefined,st);return st.lastAmount>0;
   },
+  opponent_last_settled_damage:(ctx,p,st)=>{
+    const source=liveElf(ctx,ctx.targetSide),holder=source&&ctx.contextForElf?.(ctx.targetSide,source);
+    const amount=Number(holder?.getPlayerState(p.kind==='skill'?'lastSettledSkillDamageDealt':'lastSettledDamageDealt'))||0;
+    if(amount<=0)return false;
+    st.lastAmount=dealDamage(ctx,ctx.targetSide,amount,p.type,undefined,st);return true;
+  },
   reflect_event_damage:(ctx,p,st)=>{
     const data=st.event?.data?.effectEventData || st.event?.data;
     if(!data||data.reaction||!data.sourceBattleId||!['p1','p2'].includes(data.sourceSide)||data.sourceSide===ctx.actor||!ctx.applyDamageToElf)return false;
     const source=(ctx.getFullTeam(data.sourceSide)||[]).find(elf=>idOf(elf)===data.sourceBattleId);
     if(!source||source.isVanished||!(data.amount>0))return false;
-    const type=data.damageType==='skill'?'skill_attack':data.damageType;
+    const type=p.type==='百分比'?'percent':data.damageType==='skill'?'skill_attack':data.damageType;
     if(!['skill_attack','skill_attribute','skill_extra_action','fixed','percent','true'].includes(type))return false;
     st.lastAmount=ctx.applyDamageToElf(data.sourceSide,data.sourceBattleId,Math.floor(data.amount*p.ratio),type,{label:'本次傷害反彈',reaction:true,applyTypeMatchup:false});
     return st.lastAmount>0;
@@ -1692,6 +1698,7 @@ export const OPS: Record<string, OpFn> = {
   stat_protect_turns: (ctx, p, st) => { setTurnKey(ctx, ctx.actor, st, "能力提升不可消除", { statBoostUnclearableTurns: Math.max(p.turns, Number(ctx.getPlayerState("statBoostUnclearableTurns")) || 0) }, "statBoostUnclearableTurns"); return true; },
   stage_guard_turns:(ctx,p,st)=>{addBlockTimer(ctx,p.side==='opp'?ctx.targetSide:ctx.actor,(p.kind==='up'?'能力提升不可被{from}消除或吸取':'能力下降不可被{from}解除或反轉').replace('{from}',p.from==='opponent'?'對手':''),p.turns,'turns',{stageGuard:p.kind,...(p.from==='opponent'?{stageGuardFrom:'opponent'}:{})},false,isSkillCtx(st)?'turn_effect':'round_counter',true);return true;},
   ignore_next: (ctx, p) => {
+    if(p.what==='百分比減傷'){ctx.setPlayerState('ignoreDamageReductionNext',true);return true;}
     if (p.what === "傷害限制") { ctx.setPlayerState("ignoreDamageLimitNext", true); ctx.addLog("⚔️ 下次攻擊技能無視傷害限制！", "effect"); return true; }
     if (p.what !== "攻擊免疫") return false; ctx.setPlayerState("ignoreAttackImmunityNext", true); ctx.addLog("⚔️ 下次攻擊技能無視攻擊免疫！", "effect"); return true; },
   heal_reduce_turns: (ctx, p, st) => {

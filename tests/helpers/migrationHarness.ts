@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 
-type ScriptedPick = number | { switch: number } | 'pass';
+type ScriptedPick = number | { switch: number } | {item: any} | 'pass';
 
 export async function createHarness() {
   const server = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, include: [] }, resolve: { preserveSymlinks: true }, server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'silent' });
@@ -50,6 +50,7 @@ export async function createHarness() {
       for (const side of ['p1', 'p2'] as const) {
         const a = idx[side];
         if (a === 'pass') engine.onPass(side);
+        else if (typeof a === 'object' && 'item' in a) engine.onUseItem(side,a.item);
         else if (typeof a === 'object') engine.onSwitchElf(side, a.switch);
         else engine.onSkillSelect(side, st[side].skills[a]);
       }
