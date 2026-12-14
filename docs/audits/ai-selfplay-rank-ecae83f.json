@@ -1,0 +1,1310 @@
+{
+  "header": {
+    "version": 2,
+    "commit": "ecae83f617ad096e00775e88f0a0537978e34aa8",
+    "fingerprint": "e5f3a46871aabcd22af43366b4337d28c7859e2b2d016582471ed56123df9021",
+    "node": "v24.24.0",
+    "mode": "rank",
+    "rules": "Peak 6v6 / wild pool / no draft / disjoint teams / default equipment",
+    "seed": 1214,
+    "games": 1000,
+    "maxTurns": 50,
+    "shardCount": 6,
+    "a": "balanced",
+    "b": "balanced",
+    "roster": [
+      {
+        "id": "2987",
+        "name": "重生之翼"
+      },
+      {
+        "id": "300",
+        "name": "譜尼"
+      },
+      {
+        "id": "3994",
+        "name": "暴亂·格勞瑞"
+      },
+      {
+        "id": "5000",
+        "name": "聖靈譜尼"
+      },
+      {
+        "id": "5001",
+        "name": "悲歌.索比拉特"
+      },
+      {
+        "id": "5002",
+        "name": "帝皇之盾"
+      },
+      {
+        "id": "5003",
+        "name": "天蓬元帥八戒"
+      },
+      {
+        "id": "5004",
+        "name": "皮特薩拉羅"
+      },
+      {
+        "id": "5005",
+        "name": "布萊克"
+      },
+      {
+        "id": "5006",
+        "name": "星光·魔焰猩猩"
+      },
+      {
+        "id": "5007",
+        "name": "混濁海妖.布林克克"
+      },
+      {
+        "id": "5008",
+        "name": "鎮魂.巴弗洛"
+      },
+      {
+        "id": "5009",
+        "name": "誑獅魔軀.魔獅迪露"
+      },
+      {
+        "id": "5010",
+        "name": "星光·魯斯王"
+      },
+      {
+        "id": "5011",
+        "name": "星光·麗莎布布"
+      },
+      {
+        "id": "5012",
+        "name": "冰魄·柯爾德"
+      },
+      {
+        "id": "5013",
+        "name": "柯爾霍德"
+      },
+      {
+        "id": "5014",
+        "name": "聖光斯嘉麗"
+      },
+      {
+        "id": "5015",
+        "name": "混沌·布萊克"
+      },
+      {
+        "id": "5016",
+        "name": "變革·馬爾修斯"
+      },
+      {
+        "id": "5017",
+        "name": "人皇·帝辛"
+      },
+      {
+        "id": "5018",
+        "name": "蟲后·奧佩婭"
+      },
+      {
+        "id": "5019",
+        "name": "眾神之父·奧丁"
+      },
+      {
+        "id": "5020",
+        "name": "皮皮"
+      },
+      {
+        "id": "5021",
+        "name": "治癒·龍魂再臨"
+      },
+      {
+        "id": "5022",
+        "name": "無序.六刃"
+      },
+      {
+        "id": "5023",
+        "name": "無序·蝕言"
+      },
+      {
+        "id": "5024",
+        "name": "湮滅之主・咤克斯"
+      },
+      {
+        "id": "5025",
+        "name": "恐懼的化身·咤克斯"
+      },
+      {
+        "id": "5026",
+        "name": "無序.墜星"
+      },
+      {
+        "id": "5027",
+        "name": "蓓麗安特"
+      },
+      {
+        "id": "5028",
+        "name": "怒濤·滄嵐"
+      },
+      {
+        "id": "5029",
+        "name": "異境神霆·雷伊"
+      },
+      {
+        "id": "5030",
+        "name": "聖靈邁爾斯"
+      },
+      {
+        "id": "5031",
+        "name": "六界神王"
+      },
+      {
+        "id": "5032",
+        "name": "星核寰宇·艾斯菲亞"
+      },
+      {
+        "id": "5033",
+        "name": "星軌重構·艾斯菲格"
+      },
+      {
+        "id": "5034",
+        "name": "邪靈主宰·摩哥斯"
+      },
+      {
+        "id": "5035",
+        "name": "御天龍神·哈莫"
+      },
+      {
+        "id": "5036",
+        "name": "九青"
+      },
+      {
+        "id": "5037",
+        "name": "魔化.瑞爾斯"
+      },
+      {
+        "id": "5038",
+        "name": "不滅.艾恩斯"
+      },
+      {
+        "id": "5039",
+        "name": "毀滅之神.莫迪西斯"
+      },
+      {
+        "id": "5040",
+        "name": "赫爾卡星魂"
+      },
+      {
+        "id": "5041",
+        "name": "岳峙淵渟.卡修斯"
+      },
+      {
+        "id": "5042",
+        "name": "滄桑移壤·納多雷"
+      },
+      {
+        "id": "5043",
+        "name": "終焉戰神.蓋亞"
+      },
+      {
+        "id": "5044",
+        "name": "炫彩山之神.迪符特"
+      },
+      {
+        "id": "5045",
+        "name": "月鈴極樂·奈尼芬多"
+      },
+      {
+        "id": "5046",
+        "name": "聖光天馬.珀伽索斯"
+      },
+      {
+        "id": "5047",
+        "name": "難違天律.天邪龍王"
+      },
+      {
+        "id": "5048",
+        "name": "聖靈奧斯卡"
+      },
+      {
+        "id": "5049",
+        "name": "格勞恩斯"
+      },
+      {
+        "id": "5050",
+        "name": "洪荒·列奧尼達"
+      },
+      {
+        "id": "5051",
+        "name": "霍光"
+      },
+      {
+        "id": "5052",
+        "name": "趙雲"
+      },
+      {
+        "id": "5053",
+        "name": "晻藹夜靈.布萊克"
+      },
+      {
+        "id": "5054",
+        "name": "虯螭淵玄.索蘭特"
+      },
+      {
+        "id": "5055",
+        "name": "蒂朵"
+      },
+      {
+        "id": "5056",
+        "name": "起始災厄.潘朵拉"
+      },
+      {
+        "id": "5057",
+        "name": "無序·怒殛"
+      },
+      {
+        "id": "5058",
+        "name": "幻世·海瑟薇"
+      },
+      {
+        "id": "5059",
+        "name": "夢境之神.赫爾墨斯"
+      },
+      {
+        "id": "5060",
+        "name": "啟靈元神"
+      },
+      {
+        "id": "5061",
+        "name": "薇爾詩"
+      },
+      {
+        "id": "5062",
+        "name": "聖光·莫妮卡"
+      },
+      {
+        "id": "7070",
+        "name": "魔化.雷伊"
+      },
+      {
+        "id": "707070",
+        "name": "墜霆.雷伊"
+      },
+      {
+        "id": "arena_12",
+        "name": "無為龍者"
+      },
+      {
+        "id": "arena_13",
+        "name": "龍錄天鋒"
+      },
+      {
+        "id": "arena_14",
+        "name": "無極聖武"
+      },
+      {
+        "id": "arena_15",
+        "name": "命運龍輪 莫伊萊"
+      },
+      {
+        "id": "arena_16",
+        "name": "鎮世龍魂・龍之治癒"
+      },
+      {
+        "id": "wiki_4937",
+        "name": "星光·雷納多"
+      }
+    ]
+  },
+  "shardsPresent": 6,
+  "complete": true,
+  "playedPairs": 500,
+  "ratedPairs": 500,
+  "playedGames": 1000,
+  "outcomes": {
+    "p1": 463,
+    "p2": 452,
+    "draw": 85,
+    "unfinished": 0
+  },
+  "finishes": {
+    "normal": 673,
+    "rule_limit": 327,
+    "turn_cap": 0,
+    "stalled": 0,
+    "runtime_error": 0
+  },
+  "policy": null,
+  "avgRounds": 28.535,
+  "timings": {
+    "selectionMs": 975460.1208089999,
+    "settlementMs": 2478009.179072,
+    "perGameMs": 3453.469299881
+  },
+  "ranking": [
+    {
+      "id": "5022",
+      "name": "無序.六刃",
+      "pairedAppearances": 81,
+      "leadPairs": 6,
+      "leadScore": 1,
+      "rawScore": 0.8704,
+      "rawApprox95": [
+        0.807,
+        0.9337
+      ],
+      "adjustedPoints": 28.9944
+    },
+    {
+      "id": "5029",
+      "name": "異境神霆·雷伊",
+      "pairedAppearances": 81,
+      "leadPairs": 10,
+      "leadScore": 0.9,
+      "rawScore": 0.7438,
+      "rawApprox95": [
+        0.6586,
+        0.829
+      ],
+      "adjustedPoints": 22.6188
+    },
+    {
+      "id": "5043",
+      "name": "終焉戰神.蓋亞",
+      "pairedAppearances": 81,
+      "leadPairs": 15,
+      "leadScore": 0.6167,
+      "rawScore": 0.6852,
+      "rawApprox95": [
+        0.5942,
+        0.7762
+      ],
+      "adjustedPoints": 16.4621
+    },
+    {
+      "id": "5008",
+      "name": "鎮魂.巴弗洛",
+      "pairedAppearances": 81,
+      "leadPairs": 10,
+      "leadScore": 0.65,
+      "rawScore": 0.716,
+      "rawApprox95": [
+        0.6246,
+        0.8075
+      ],
+      "adjustedPoints": 16.4294
+    },
+    {
+      "id": "5028",
+      "name": "怒濤·滄嵐",
+      "pairedAppearances": 82,
+      "leadPairs": 16,
+      "leadScore": 0.7813,
+      "rawScore": 0.6829,
+      "rawApprox95": [
+        0.5894,
+        0.7765
+      ],
+      "adjustedPoints": 15.1874
+    },
+    {
+      "id": "5007",
+      "name": "混濁海妖.布林克克",
+      "pairedAppearances": 81,
+      "leadPairs": 16,
+      "leadScore": 0.625,
+      "rawScore": 0.6667,
+      "rawApprox95": [
+        0.5736,
+        0.7598
+      ],
+      "adjustedPoints": 14.3204
+    },
+    {
+      "id": "5023",
+      "name": "無序·蝕言",
+      "pairedAppearances": 81,
+      "leadPairs": 18,
+      "leadScore": 0.7778,
+      "rawScore": 0.6451,
+      "rawApprox95": [
+        0.5485,
+        0.7416
+      ],
+      "adjustedPoints": 12.5276
+    },
+    {
+      "id": "5026",
+      "name": "無序.墜星",
+      "pairedAppearances": 81,
+      "leadPairs": 9,
+      "leadScore": 0.7778,
+      "rawScore": 0.6667,
+      "rawApprox95": [
+        0.5728,
+        0.7606
+      ],
+      "adjustedPoints": 12.1413
+    },
+    {
+      "id": "5053",
+      "name": "晻藹夜靈.布萊克",
+      "pairedAppearances": 81,
+      "leadPairs": 13,
+      "leadScore": 0.4615,
+      "rawScore": 0.642,
+      "rawApprox95": [
+        0.5501,
+        0.7339
+      ],
+      "adjustedPoints": 9.9133
+    },
+    {
+      "id": "5009",
+      "name": "誑獅魔軀.魔獅迪露",
+      "pairedAppearances": 81,
+      "leadPairs": 16,
+      "leadScore": 0.5938,
+      "rawScore": 0.6049,
+      "rawApprox95": [
+        0.5095,
+        0.7004
+      ],
+      "adjustedPoints": 8.0773
+    },
+    {
+      "id": "5050",
+      "name": "洪荒·列奧尼達",
+      "pairedAppearances": 81,
+      "leadPairs": 14,
+      "leadScore": 0.5714,
+      "rawScore": 0.5864,
+      "rawApprox95": [
+        0.4838,
+        0.6891
+      ],
+      "adjustedPoints": 8.0686
+    },
+    {
+      "id": "5041",
+      "name": "岳峙淵渟.卡修斯",
+      "pairedAppearances": 81,
+      "leadPairs": 17,
+      "leadScore": 0.7353,
+      "rawScore": 0.5957,
+      "rawApprox95": [
+        0.5,
+        0.6914
+      ],
+      "adjustedPoints": 7.8231
+    },
+    {
+      "id": "5021",
+      "name": "治癒·龍魂再臨",
+      "pairedAppearances": 81,
+      "leadPairs": 14,
+      "leadScore": 0.2857,
+      "rawScore": 0.5864,
+      "rawApprox95": [
+        0.4834,
+        0.6894
+      ],
+      "adjustedPoints": 6.3623
+    },
+    {
+      "id": "5059",
+      "name": "夢境之神.赫爾墨斯",
+      "pairedAppearances": 81,
+      "leadPairs": 14,
+      "leadScore": 0.75,
+      "rawScore": 0.6265,
+      "rawApprox95": [
+        0.5318,
+        0.7213
+      ],
+      "adjustedPoints": 6.0209
+    },
+    {
+      "id": "5051",
+      "name": "霍光",
+      "pairedAppearances": 81,
+      "leadPairs": 9,
+      "leadScore": 0.7778,
+      "rawScore": 0.5494,
+      "rawApprox95": [
+        0.4485,
+        0.6503
+      ],
+      "adjustedPoints": 5.8492
+    },
+    {
+      "id": "2987",
+      "name": "重生之翼",
+      "pairedAppearances": 81,
+      "leadPairs": 10,
+      "leadScore": 0.35,
+      "rawScore": 0.5185,
+      "rawApprox95": [
+        0.4205,
+        0.6166
+      ],
+      "adjustedPoints": 5.828
+    },
+    {
+      "id": "5035",
+      "name": "御天龍神·哈莫",
+      "pairedAppearances": 81,
+      "leadPairs": 22,
+      "leadScore": 0.6591,
+      "rawScore": 0.5494,
+      "rawApprox95": [
+        0.4503,
+        0.6484
+      ],
+      "adjustedPoints": 4.7892
+    },
+    {
+      "id": "5034",
+      "name": "邪靈主宰·摩哥斯",
+      "pairedAppearances": 81,
+      "leadPairs": 13,
+      "leadScore": 0.7308,
+      "rawScore": 0.5648,
+      "rawApprox95": [
+        0.4694,
+        0.6602
+      ],
+      "adjustedPoints": 3.8669
+    },
+    {
+      "id": "707070",
+      "name": "墜霆.雷伊",
+      "pairedAppearances": 81,
+      "leadPairs": 16,
+      "leadScore": 0.5938,
+      "rawScore": 0.534,
+      "rawApprox95": [
+        0.434,
+        0.6339
+      ],
+      "adjustedPoints": 2.8291
+    },
+    {
+      "id": "5060",
+      "name": "啟靈元神",
+      "pairedAppearances": 81,
+      "leadPairs": 18,
+      "leadScore": 0.4444,
+      "rawScore": 0.5278,
+      "rawApprox95": [
+        0.4285,
+        0.6271
+      ],
+      "adjustedPoints": 2.2514
+    },
+    {
+      "id": "5057",
+      "name": "無序·怒殛",
+      "pairedAppearances": 81,
+      "leadPairs": 10,
+      "leadScore": 0.525,
+      "rawScore": 0.5093,
+      "rawApprox95": [
+        0.4083,
+        0.6102
+      ],
+      "adjustedPoints": 2.2417
+    },
+    {
+      "id": "7070",
+      "name": "魔化.雷伊",
+      "pairedAppearances": 81,
+      "leadPairs": 17,
+      "leadScore": 0.4265,
+      "rawScore": 0.5432,
+      "rawApprox95": [
+        0.4436,
+        0.6428
+      ],
+      "adjustedPoints": 2.0808
+    },
+    {
+      "id": "5045",
+      "name": "月鈴極樂·奈尼芬多",
+      "pairedAppearances": 81,
+      "leadPairs": 14,
+      "leadScore": 0.7321,
+      "rawScore": 0.5525,
+      "rawApprox95": [
+        0.4511,
+        0.6539
+      ],
+      "adjustedPoints": 1.8445
+    },
+    {
+      "id": "5058",
+      "name": "幻世·海瑟薇",
+      "pairedAppearances": 81,
+      "leadPairs": 17,
+      "leadScore": 0.5441,
+      "rawScore": 0.5123,
+      "rawApprox95": [
+        0.4073,
+        0.6174
+      ],
+      "adjustedPoints": 1.474
+    },
+    {
+      "id": "5018",
+      "name": "蟲后·奧佩婭",
+      "pairedAppearances": 81,
+      "leadPairs": 16,
+      "leadScore": 0.6406,
+      "rawScore": 0.4691,
+      "rawApprox95": [
+        0.3693,
+        0.5689
+      ],
+      "adjustedPoints": 1.1517
+    },
+    {
+      "id": "5025",
+      "name": "恐懼的化身·咤克斯",
+      "pairedAppearances": 81,
+      "leadPairs": 8,
+      "leadScore": 0.75,
+      "rawScore": 0.4722,
+      "rawApprox95": [
+        0.3696,
+        0.5748
+      ],
+      "adjustedPoints": 0.6912
+    },
+    {
+      "id": "5044",
+      "name": "炫彩山之神.迪符特",
+      "pairedAppearances": 81,
+      "leadPairs": 10,
+      "leadScore": 0.575,
+      "rawScore": 0.5093,
+      "rawApprox95": [
+        0.4069,
+        0.6116
+      ],
+      "adjustedPoints": 0.6444
+    },
+    {
+      "id": "5012",
+      "name": "冰魄·柯爾德",
+      "pairedAppearances": 81,
+      "leadPairs": 11,
+      "leadScore": 0.4545,
+      "rawScore": 0.5463,
+      "rawApprox95": [
+        0.4455,
+        0.6471
+      ],
+      "adjustedPoints": 0.6418
+    },
+    {
+      "id": "5055",
+      "name": "蒂朵",
+      "pairedAppearances": 81,
+      "leadPairs": 14,
+      "leadScore": 0.4286,
+      "rawScore": 0.4753,
+      "rawApprox95": [
+        0.3777,
+        0.5729
+      ],
+      "adjustedPoints": 0.387
+    },
+    {
+      "id": "5047",
+      "name": "難違天律.天邪龍王",
+      "pairedAppearances": 81,
+      "leadPairs": 14,
+      "leadScore": 0.4464,
+      "rawScore": 0.5278,
+      "rawApprox95": [
+        0.4259,
+        0.6296
+      ],
+      "adjustedPoints": 0.3691
+    },
+    {
+      "id": "arena_16",
+      "name": "鎮世龍魂・龍之治癒",
+      "pairedAppearances": 81,
+      "leadPairs": 12,
+      "leadScore": 0.4167,
+      "rawScore": 0.5154,
+      "rawApprox95": [
+        0.4179,
+        0.613
+      ],
+      "adjustedPoints": 0.1851
+    },
+    {
+      "id": "5039",
+      "name": "毀滅之神.莫迪西斯",
+      "pairedAppearances": 81,
+      "leadPairs": 15,
+      "leadScore": 0.3,
+      "rawScore": 0.5,
+      "rawApprox95": [
+        0.4015,
+        0.5985
+      ],
+      "adjustedPoints": -0.1958
+    },
+    {
+      "id": "5013",
+      "name": "柯爾霍德",
+      "pairedAppearances": 81,
+      "leadPairs": 10,
+      "leadScore": 0.45,
+      "rawScore": 0.4722,
+      "rawApprox95": [
+        0.3729,
+        0.5715
+      ],
+      "adjustedPoints": -0.3435
+    },
+    {
+      "id": "5061",
+      "name": "薇爾詩",
+      "pairedAppearances": 82,
+      "leadPairs": 20,
+      "leadScore": 0.4125,
+      "rawScore": 0.503,
+      "rawApprox95": [
+        0.407,
+        0.5991
+      ],
+      "adjustedPoints": -0.6326
+    },
+    {
+      "id": "3994",
+      "name": "暴亂·格勞瑞",
+      "pairedAppearances": 81,
+      "leadPairs": 11,
+      "leadScore": 0.4091,
+      "rawScore": 0.4907,
+      "rawApprox95": [
+        0.3902,
+        0.5913
+      ],
+      "adjustedPoints": -0.96
+    },
+    {
+      "id": "5014",
+      "name": "聖光斯嘉麗",
+      "pairedAppearances": 81,
+      "leadPairs": 9,
+      "leadScore": 0.5,
+      "rawScore": 0.5031,
+      "rawApprox95": [
+        0.404,
+        0.6022
+      ],
+      "adjustedPoints": -1.1107
+    },
+    {
+      "id": "5004",
+      "name": "皮特薩拉羅",
+      "pairedAppearances": 81,
+      "leadPairs": 15,
+      "leadScore": 0.3667,
+      "rawScore": 0.4352,
+      "rawApprox95": [
+        0.3316,
+        0.5388
+      ],
+      "adjustedPoints": -1.1339
+    },
+    {
+      "id": "5003",
+      "name": "天蓬元帥八戒",
+      "pairedAppearances": 81,
+      "leadPairs": 8,
+      "leadScore": 0.5938,
+      "rawScore": 0.4846,
+      "rawApprox95": [
+        0.3844,
+        0.5847
+      ],
+      "adjustedPoints": -1.4527
+    },
+    {
+      "id": "5046",
+      "name": "聖光天馬.珀伽索斯",
+      "pairedAppearances": 81,
+      "leadPairs": 14,
+      "leadScore": 0.4643,
+      "rawScore": 0.4599,
+      "rawApprox95": [
+        0.3608,
+        0.559
+      ],
+      "adjustedPoints": -1.8893
+    },
+    {
+      "id": "5015",
+      "name": "混沌·布萊克",
+      "pairedAppearances": 81,
+      "leadPairs": 14,
+      "leadScore": 0.3214,
+      "rawScore": 0.4846,
+      "rawApprox95": [
+        0.3819,
+        0.5873
+      ],
+      "adjustedPoints": -2.3951
+    },
+    {
+      "id": "arena_14",
+      "name": "無極聖武",
+      "pairedAppearances": 81,
+      "leadPairs": 13,
+      "leadScore": 0.5192,
+      "rawScore": 0.4784,
+      "rawApprox95": [
+        0.3761,
+        0.5807
+      ],
+      "adjustedPoints": -2.493
+    },
+    {
+      "id": "5010",
+      "name": "星光·魯斯王",
+      "pairedAppearances": 81,
+      "leadPairs": 14,
+      "leadScore": 0.3571,
+      "rawScore": 0.4383,
+      "rawApprox95": [
+        0.3384,
+        0.5381
+      ],
+      "adjustedPoints": -3.0495
+    },
+    {
+      "id": "arena_12",
+      "name": "無為龍者",
+      "pairedAppearances": 81,
+      "leadPairs": 12,
+      "leadScore": 0.3333,
+      "rawScore": 0.4383,
+      "rawApprox95": [
+        0.337,
+        0.5396
+      ],
+      "adjustedPoints": -3.1705
+    },
+    {
+      "id": "5054",
+      "name": "虯螭淵玄.索蘭特",
+      "pairedAppearances": 81,
+      "leadPairs": 12,
+      "leadScore": 0.5208,
+      "rawScore": 0.5062,
+      "rawApprox95": [
+        0.4043,
+        0.608
+      ],
+      "adjustedPoints": -3.4625
+    },
+    {
+      "id": "5062",
+      "name": "聖光·莫妮卡",
+      "pairedAppearances": 81,
+      "leadPairs": 7,
+      "leadScore": 0.6786,
+      "rawScore": 0.4722,
+      "rawApprox95": [
+        0.3718,
+        0.5726
+      ],
+      "adjustedPoints": -3.5094
+    },
+    {
+      "id": "5006",
+      "name": "星光·魔焰猩猩",
+      "pairedAppearances": 82,
+      "leadPairs": 16,
+      "leadScore": 0.5313,
+      "rawScore": 0.4512,
+      "rawApprox95": [
+        0.3512,
+        0.5513
+      ],
+      "adjustedPoints": -3.5265
+    },
+    {
+      "id": "5030",
+      "name": "聖靈邁爾斯",
+      "pairedAppearances": 81,
+      "leadPairs": 9,
+      "leadScore": 0.3333,
+      "rawScore": 0.4321,
+      "rawApprox95": [
+        0.3302,
+        0.534
+      ],
+      "adjustedPoints": -3.6199
+    },
+    {
+      "id": "300",
+      "name": "譜尼",
+      "pairedAppearances": 81,
+      "leadPairs": 16,
+      "leadScore": 0.2969,
+      "rawScore": 0.4321,
+      "rawApprox95": [
+        0.3351,
+        0.5291
+      ],
+      "adjustedPoints": -3.8564
+    },
+    {
+      "id": "5005",
+      "name": "布萊克",
+      "pairedAppearances": 81,
+      "leadPairs": 18,
+      "leadScore": 0.4722,
+      "rawScore": 0.4321,
+      "rawApprox95": [
+        0.3339,
+        0.5303
+      ],
+      "adjustedPoints": -4.0582
+    },
+    {
+      "id": "5000",
+      "name": "聖靈譜尼",
+      "pairedAppearances": 81,
+      "leadPairs": 16,
+      "leadScore": 0.4531,
+      "rawScore": 0.4784,
+      "rawApprox95": [
+        0.3805,
+        0.5762
+      ],
+      "adjustedPoints": -4.2526
+    },
+    {
+      "id": "5024",
+      "name": "湮滅之主・咤克斯",
+      "pairedAppearances": 81,
+      "leadPairs": 12,
+      "leadScore": 0.5417,
+      "rawScore": 0.4568,
+      "rawApprox95": [
+        0.3557,
+        0.5578
+      ],
+      "adjustedPoints": -4.4457
+    },
+    {
+      "id": "5011",
+      "name": "星光·麗莎布布",
+      "pairedAppearances": 81,
+      "leadPairs": 16,
+      "leadScore": 0.4688,
+      "rawScore": 0.5309,
+      "rawApprox95": [
+        0.4267,
+        0.635
+      ],
+      "adjustedPoints": -4.6528
+    },
+    {
+      "id": "5001",
+      "name": "悲歌.索比拉特",
+      "pairedAppearances": 81,
+      "leadPairs": 13,
+      "leadScore": 0.6731,
+      "rawScore": 0.4969,
+      "rawApprox95": [
+        0.3945,
+        0.5993
+      ],
+      "adjustedPoints": -4.6849
+    },
+    {
+      "id": "5033",
+      "name": "星軌重構·艾斯菲格",
+      "pairedAppearances": 81,
+      "leadPairs": 14,
+      "leadScore": 0.3571,
+      "rawScore": 0.4414,
+      "rawApprox95": [
+        0.3416,
+        0.5411
+      ],
+      "adjustedPoints": -4.7444
+    },
+    {
+      "id": "5019",
+      "name": "眾神之父·奧丁",
+      "pairedAppearances": 81,
+      "leadPairs": 13,
+      "leadScore": 0.4808,
+      "rawScore": 0.4074,
+      "rawApprox95": [
+        0.3072,
+        0.5076
+      ],
+      "adjustedPoints": -4.9044
+    },
+    {
+      "id": "wiki_4937",
+      "name": "星光·雷納多",
+      "pairedAppearances": 81,
+      "leadPairs": 16,
+      "leadScore": 0.3594,
+      "rawScore": 0.4259,
+      "rawApprox95": [
+        0.3284,
+        0.5235
+      ],
+      "adjustedPoints": -5.0368
+    },
+    {
+      "id": "5038",
+      "name": "不滅.艾恩斯",
+      "pairedAppearances": 81,
+      "leadPairs": 15,
+      "leadScore": 0.4333,
+      "rawScore": 0.4259,
+      "rawApprox95": [
+        0.3228,
+        0.529
+      ],
+      "adjustedPoints": -5.111
+    },
+    {
+      "id": "5049",
+      "name": "格勞恩斯",
+      "pairedAppearances": 81,
+      "leadPairs": 13,
+      "leadScore": 0.4615,
+      "rawScore": 0.4414,
+      "rawApprox95": [
+        0.3387,
+        0.544
+      ],
+      "adjustedPoints": -5.1912
+    },
+    {
+      "id": "5052",
+      "name": "趙雲",
+      "pairedAppearances": 82,
+      "leadPairs": 12,
+      "leadScore": 0.3958,
+      "rawScore": 0.4024,
+      "rawApprox95": [
+        0.3037,
+        0.5011
+      ],
+      "adjustedPoints": -5.3894
+    },
+    {
+      "id": "5027",
+      "name": "蓓麗安特",
+      "pairedAppearances": 81,
+      "leadPairs": 19,
+      "leadScore": 0.4737,
+      "rawScore": 0.4198,
+      "rawApprox95": [
+        0.3232,
+        0.5163
+      ],
+      "adjustedPoints": -6.5689
+    },
+    {
+      "id": "5032",
+      "name": "星核寰宇·艾斯菲亞",
+      "pairedAppearances": 81,
+      "leadPairs": 13,
+      "leadScore": 0.5769,
+      "rawScore": 0.466,
+      "rawApprox95": [
+        0.3707,
+        0.5614
+      ],
+      "adjustedPoints": -6.9169
+    },
+    {
+      "id": "5056",
+      "name": "起始災厄.潘朵拉",
+      "pairedAppearances": 81,
+      "leadPairs": 12,
+      "leadScore": 0.4583,
+      "rawScore": 0.4198,
+      "rawApprox95": [
+        0.3169,
+        0.5226
+      ],
+      "adjustedPoints": -7.1425
+    },
+    {
+      "id": "5020",
+      "name": "皮皮",
+      "pairedAppearances": 81,
+      "leadPairs": 14,
+      "leadScore": 0.5536,
+      "rawScore": 0.3858,
+      "rawApprox95": [
+        0.2865,
+        0.4851
+      ],
+      "adjustedPoints": -7.1925
+    },
+    {
+      "id": "5031",
+      "name": "六界神王",
+      "pairedAppearances": 82,
+      "leadPairs": 16,
+      "leadScore": 0.3594,
+      "rawScore": 0.3933,
+      "rawApprox95": [
+        0.2971,
+        0.4895
+      ],
+      "adjustedPoints": -7.4293
+    },
+    {
+      "id": "5040",
+      "name": "赫爾卡星魂",
+      "pairedAppearances": 81,
+      "leadPairs": 14,
+      "leadScore": 0.3214,
+      "rawScore": 0.3951,
+      "rawApprox95": [
+        0.2996,
+        0.4905
+      ],
+      "adjustedPoints": -7.5553
+    },
+    {
+      "id": "5042",
+      "name": "滄桑移壤·納多雷",
+      "pairedAppearances": 81,
+      "leadPairs": 15,
+      "leadScore": 0.35,
+      "rawScore": 0.429,
+      "rawApprox95": [
+        0.3327,
+        0.5253
+      ],
+      "adjustedPoints": -7.6574
+    },
+    {
+      "id": "5037",
+      "name": "魔化.瑞爾斯",
+      "pairedAppearances": 81,
+      "leadPairs": 11,
+      "leadScore": 0.5,
+      "rawScore": 0.466,
+      "rawApprox95": [
+        0.3661,
+        0.566
+      ],
+      "adjustedPoints": -7.9605
+    },
+    {
+      "id": "5048",
+      "name": "聖靈奧斯卡",
+      "pairedAppearances": 81,
+      "leadPairs": 15,
+      "leadScore": 0.3333,
+      "rawScore": 0.3549,
+      "rawApprox95": [
+        0.2607,
+        0.4492
+      ],
+      "adjustedPoints": -7.9711
+    },
+    {
+      "id": "5036",
+      "name": "九青",
+      "pairedAppearances": 82,
+      "leadPairs": 15,
+      "leadScore": 0.2,
+      "rawScore": 0.4268,
+      "rawApprox95": [
+        0.326,
+        0.5276
+      ],
+      "adjustedPoints": -8.4286
+    },
+    {
+      "id": "arena_13",
+      "name": "龍錄天鋒",
+      "pairedAppearances": 81,
+      "leadPairs": 14,
+      "leadScore": 0.4464,
+      "rawScore": 0.3981,
+      "rawApprox95": [
+        0.296,
+        0.5003
+      ],
+      "adjustedPoints": -9.5317
+    },
+    {
+      "id": "5002",
+      "name": "帝皇之盾",
+      "pairedAppearances": 81,
+      "leadPairs": 7,
+      "leadScore": 0.1429,
+      "rawScore": 0.3302,
+      "rawApprox95": [
+        0.2364,
+        0.4241
+      ],
+      "adjustedPoints": -10.8734
+    },
+    {
+      "id": "5017",
+      "name": "人皇·帝辛",
+      "pairedAppearances": 81,
+      "leadPairs": 14,
+      "leadScore": 0.3393,
+      "rawScore": 0.3302,
+      "rawApprox95": [
+        0.2329,
+        0.4276
+      ],
+      "adjustedPoints": -11.3787
+    },
+    {
+      "id": "5016",
+      "name": "變革·馬爾修斯",
+      "pairedAppearances": 81,
+      "leadPairs": 13,
+      "leadScore": 0.6346,
+      "rawScore": 0.3395,
+      "rawApprox95": [
+        0.2439,
+        0.4351
+      ],
+      "adjustedPoints": -11.6505
+    },
+    {
+      "id": "arena_15",
+      "name": "命運龍輪 莫伊萊",
+      "pairedAppearances": 81,
+      "leadPairs": 16,
+      "leadScore": 0.2969,
+      "rawScore": 0.3302,
+      "rawApprox95": [
+        0.2318,
+        0.4287
+      ],
+      "adjustedPoints": -14.5421
+    }
+  ],
+  "notes": [
+    "巔峰 6v6 無禁選抽樣（狂野名單，雙方不重複基底 ID），不是大師／專家選禁排名。",
+    "使用同一 matchup 與種子交換 P1/P2；配對內任一局未完成，整對排除評分。",
+    "rawScore：勝1、正式平手0.5。調整分是正則化隊伍模型係數，不是單隻精靈勝率。",
+    "原始區間只供初篩，樣本不足20對不給調整分；不以單次排名判定強弱。",
+    "離線啟發式；A/B 比較本地 AI 風格，不跑 NONO／外部模型或跨隊首領規則。"
+  ]
+}
