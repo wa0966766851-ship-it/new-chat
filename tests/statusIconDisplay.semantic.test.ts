@@ -27,21 +27,31 @@ const speed = chips.find(c => c.key === 'stage-speed');
 assert.ok(atk && speed, '能力等級圖標存在');
 assert.equal(atk!.stageLabel, '攻擊', '攻擊圖標帶中文全名');
 
-// 二、預設（未指定 stageMode）＝原廠文字方格：正方形、無 SVG、有全名與數值
+// 二、預設（未指定 stageMode）＝無圖示：正方形、無 SVG、有全名與數值
 const defHtml = renderToStaticMarkup(createElement(StatusIcon, { chip: atk! }));
-assert.ok(defHtml.includes('h-[44px]') && defHtml.includes('w-[44px]'), '預設為 44×44 正方形（與原廠一致）');
-assert.ok(!defHtml.includes('<svg'), '預設文字方格不含圖示（形狀不被改動）');
+assert.ok(defHtml.includes('h-[44px]') && defHtml.includes('w-[44px]'), '預設為 44×44 正方形');
+assert.ok(!defHtml.includes('<svg'), '預設不含圖示');
 assert.ok(defHtml.includes('攻擊'), '含中文全名');
 assert.ok(defHtml.includes('+2'), '含等級數值');
 assert.ok(defHtml.includes('text-[11px]') && defHtml.includes('text-[15px]'), '沿用原廠 11px 名稱＋15px 數值');
 
-// 三、圖示模式：加上自繪圖示並加寬，但仍是同一個圖示路徑（形狀未變）
+// 三、圖示模式：加圖示，但格子尺寸完全不變（形狀不被改動）
 const iconHtml = renderToStaticMarkup(createElement(StatusIcon, { chip: atk!, stageMode: 'icon' }));
 assert.ok(iconHtml.includes('<svg'), '圖示模式含自繪圖示');
-assert.ok(iconHtml.includes('w-12'), '圖示模式格子加寬');
+assert.ok(iconHtml.includes('h-[44px]') && iconHtml.includes('w-[44px]'), '圖示模式仍是 44×44（不加寬、不變形）');
+assert.ok(!iconHtml.includes('w-12') && !iconHtml.includes('w-11'), '圖示模式不得加寬');
 assert.ok(iconHtml.includes('攻擊') && iconHtml.includes('+2'), '圖示模式仍保留全名與數值');
-// 圖示路徑與 StageGlyph 相同（攻擊＝劍）
-assert.ok(iconHtml.includes('M4 20l3-3'), '沿用既有劍形路徑，形狀未被改動');
+assert.ok(iconHtml.includes('M4 20l3-3'), '沿用既有劍形路徑，圖示形狀未被改動');
+
+// 四、兩條效果列（實用風 StatusIcon／原廠風 btg-stage）都接上同一個偏好
+{
+  const screen = readFileSync('src/components/BattleScreen.ui.tsx', 'utf8');
+  assert.match(screen, /stageMode=\{layoutPrefs\.effectIconMode\}/, '實用風接上偏好');
+  assert.match(screen, /layoutPrefs\.effectIconMode === 'icon' && <StageGlyph/, '原廠風 btg-stage 接上偏好');
+  // 原廠風方格尺寸由 CSS 固定，圖示開關不得改寬高
+  const css = readFileSync('src/components/battle/battleGameSkin.css', 'utf8');
+  assert.match(css, /\.btg-stage \{[^}]*width: 2\.6rem;[^}]*height: 2\.6rem;/, '原廠風方格固定 2.6rem 正方形');
+}
 
 // 四、預設偏好為 text（不會擅自改成圖示模式）：直接檢查來源，避免載入含 CSS 的模組
 {

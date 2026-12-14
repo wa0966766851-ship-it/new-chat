@@ -58,21 +58,18 @@ export function StageGlyph({ stat, className = 'h-4 w-4' }: { stat: string; clas
 type StatusIconProps = {
   chip: StatusIconChip; onInspect?: (chip: StatusIconChip) => void; size?: 'sm' | 'md';
   /**
-   * 能力等級的呈現方式（僅作用於 chip.stage）：
-   * 'text'＝原廠直式方格：中文全名＋數值，正方形 44×44，不加圖示（預設，與原廠一致）。
-   * 'icon'＝圖示模式：自繪圖示＋中文全名＋數值，格子較寬以容納圖示。
-   * 兩者都不改圖示本身的形狀；'text' 根本沒有圖示，形狀完全等同原廠。
+   * 能力等級是否顯示自繪圖示（僅作用於 chip.stage；不影響其他圖標，也不改任何形狀）：
+   * 'text'＝中文全名＋數值（預設，無圖示）；'icon'＝圖示＋中文全名＋數值。
+   * 兩者格子都是 44×44 正方形（短屏 34×32），形狀完全相同。
    */
   stageMode?: 'text' | 'icon';
 };
 export const StatusIcon: React.FC<StatusIconProps> = ({ chip, onInspect, size = 'md', stageMode = 'text' }) => {
-  const stageIcon = !!chip.stage && stageMode === 'icon';
-  // 只有圖示模式才需要加寬；原廠文字模式維持正方形。
-  const box = stageIcon
-    ? (size === 'sm' ? 'h-8 w-11' : 'h-10 w-12 short:h-8 short:w-11')
-    : chip.stage
-      ? (size === 'sm' ? 'h-[32px] w-[34px]' : 'h-[44px] w-[44px] short:h-[32px] short:w-[34px]')
-      : (size === 'sm' ? 'h-8 w-8' : 'h-10 w-10 short:h-8 short:w-8');
+  const showStageGlyph = !!chip.stage && stageMode === 'icon';
+  // 能力等級固定正方形（與原廠一致）；圖示只是多一行，不改外框尺寸。
+  const box = chip.stage
+    ? (size === 'sm' ? 'h-[32px] w-[34px]' : 'h-[44px] w-[44px] short:h-[32px] short:w-[34px]')
+    : (size === 'sm' ? 'h-8 w-8' : 'h-10 w-10 short:h-8 short:w-8');
   const img = size === 'sm' ? 'h-5 w-5' : 'h-6 w-6 short:h-5 short:w-5';
   const turns = chip.turns !== undefined && chip.turns > 0 && !isUnlimitedCount(chip.turns) ? chip.turns : undefined;
   const stageText = chip.stage ? (STAGE_SHORT[chip.stage.key] || chip.stageLabel || '') : '';
@@ -80,22 +77,14 @@ export const StatusIcon: React.FC<StatusIconProps> = ({ chip, onInspect, size = 
   return (
     <button type="button" data-status-icon={chip.key} aria-label={chip.name} title={`${chip.name}${turns !== undefined ? `（${turns}回合）` : ''}${chip.amount ? `［${chip.amount}］` : ''}\n${chip.desc || ''}`.trim()}
       onClick={() => onInspect?.(chip)}
-      className={`relative inline-flex ${box} shrink-0 items-center justify-center overflow-hidden ${chip.stage && stageMode === 'text' ? 'rounded' : 'rounded-md'} border shadow-[0_2px_6px_rgba(0,0,0,.5)] hover:brightness-125 ${chip.cls}`}>
+      className={`relative inline-flex ${box} shrink-0 items-center justify-center overflow-hidden ${chip.stage ? 'rounded' : 'rounded-md'} border shadow-[0_2px_6px_rgba(0,0,0,.5)] hover:brightness-125 ${chip.cls}`}>
       {chip.stage
-        ? (stageMode === 'icon'
-          ? <span className="flex flex-col items-center justify-center leading-none">
-              <StageGlyph stat={chip.stage.key} className={size === 'sm' ? 'h-3 w-3' : 'h-3.5 w-3.5'} />
-              {/* 圖示模式：圖示＋中文全名＋數值。 */}
-              <span className="mt-[1px] flex items-baseline justify-center gap-[1px] leading-none">
-                {stageText && <span className="text-[9px] font-black opacity-90">{stageText}</span>}
-                <span className="font-mono text-[11px] font-black">{stageValue}</span>
-              </span>
-            </span>
-          // 原廠文字模式：沿用舊版排版（11px 名稱 ＋ 15px 數值），不加圖示、不加寬。
-          : <span className="flex flex-col items-center justify-center text-center font-bold leading-none">
-              <span className="text-[11px]">{stageText}</span>
-              <span className="mt-0.5 font-mono text-[15px]">{stageValue}</span>
-            </span>)
+        ? <span className="flex flex-col items-center justify-center text-center font-bold leading-none">
+            {/* 圖示可選：不顯示時完全不佔位，名稱與數值自動置中。 */}
+            {showStageGlyph && <StageGlyph stat={chip.stage.key} className="mb-[1px] h-3.5 w-3.5" />}
+            <span className="text-[11px]">{stageText}</span>
+            <span className="mt-0.5 font-mono text-[15px]">{stageValue}</span>
+          </span>
         : <ChainImage urls={[chip.icon || placeholderEffectIcon(chip.name, chip.desc)]} className={`${img} rounded-sm object-contain`} />}
       {/* 回合數：放在框內右上角，不再溢出邊界被裁掉；深色底＋亮字確保小尺寸也讀得到。 */}
       {turns !== undefined && <span data-icon-turns className="pointer-events-none absolute right-0 top-0 min-w-[13px] rounded-bl-[3px] rounded-tr-[4px] bg-slate-950/95 px-[2px] text-center font-mono text-[9px] font-black leading-[12px] text-amber-200 ring-1 ring-inset ring-amber-400/70">{turns}</span>}

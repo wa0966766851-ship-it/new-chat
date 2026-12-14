@@ -1589,7 +1589,13 @@ function BattleScreenBody(props: BattleScreenUIProps) {
           <div key={row.key} className="btg-row" data-tray-row={row.key} data-dense={row.items.length > 4 || undefined}>
             <span className="btg-row-label" style={{ background: row.color }} title={row.label} aria-label={row.label} />
             {row.items.map(fx => fx.kind === 'stage'
-              ? <button type="button" key={fx.key} className="btg-stage" data-up={fx.up} title={fog(`${fx.name}\n${fx.desc || ''}`)} aria-label={fx.name} onClick={() => setModalContent({ title: fog(fx.name), content: fog(fx.desc || fx.name) })}><StageGlyph stat={fx.stat || ''} className="h-3.5 w-3.5" /><b>{fx.stageValue}</b></button>
+              ? <button type="button" key={fx.key} className="btg-stage" data-up={fx.up} title={fog(`${fx.name}\n${fx.desc || ''}`)} aria-label={fx.name} onClick={() => setModalContent({ title: fog(fx.name), content: fog(fx.desc || fx.name) })}>
+                  {/* 能力等級：中文全名＋數值（原廠直式方格）。圖示為可選，開啟時疊在名稱上方；
+                      外框尺寸由 .btg-stage 固定（2.6rem 正方形），不因圖示開關而變形。 */}
+                  {layoutPrefs.effectIconMode === 'icon' && <StageGlyph stat={fx.stat || ''} className="h-3 w-3" />}
+                  <span className="text-[11px] leading-none">{fx.stageLabel}</span>
+                  <b>{fx.stageValue}</b>
+                </button>
               : <button type="button" key={fx.key} className="btg-fx" data-kind={fx.kind} data-sig={fx.sig} title={fog(`${fx.name}\n${fx.desc || ''}`)}
                   onClick={() => setModalContent({ title: fog(fx.name), content: fog(fx.desc || fx.name), icon: fx.icon })}>
                   <span className="ico">{fx.icon ? <ChainImage urls={[fx.icon]} fallback={<span className="text-xs font-black">{fx.glyph}</span>} /> : <span className="text-xs font-black">{fx.kind === 'sig' ? fog(fx.glyph) : fog(fx.glyph)}</span>}</span>

@@ -101,8 +101,10 @@
 .btg-fx > .n { position: absolute; left: 0; width: 2.35rem; bottom: -5px; text-align: center; font-size: 11px; font-weight: 900; font-variant-numeric: tabular-nums; text-shadow: 0 0 3px #000, 0 0 2px #000, 0 0 1px #000; pointer-events: none; }
 .btg-fx > .t { position: absolute; left: 0; width: 2.35rem; top: -7px; text-align: center; font-size: 10px; font-weight: 900; color: #ffe08a; font-variant-numeric: tabular-nums; text-shadow: 0 0 3px #000, 0 0 2px #000, 0 0 1px #000; pointer-events: none; }
 .btg-fx[data-kind="sig"] > .t, .btg-fx[data-kind="sig"] > .n { width: 1.9rem; }
-.btg-stage { width: 2.6rem; height: 2.6rem; display: inline-flex; flex-direction: column; gap: 2px; align-items: center; justify-content: center; border-radius: 5px; font-size: 11px; font-weight: 800; line-height: 1.1; border: 1px solid; cursor: pointer; }
-.btg-stage b { font-size: 15px; font-family: ui-monospace, monospace; }
+/* 能力等級方格：2.6rem 正方形固定不變（形狀以原廠為準）。
+   圖示為可選項，開啟時三行（圖示／名稱／數值）共用同一個高度，靠 gap 收緊容納，不改外框。 */
+.btg-stage { width: 2.6rem; height: 2.6rem; display: inline-flex; flex-direction: column; gap: 1px; align-items: center; justify-content: center; border-radius: 5px; font-size: 11px; font-weight: 800; line-height: 1.05; border: 1px solid; cursor: pointer; }
+.btg-stage b { font-size: 15px; font-family: ui-monospace, monospace; line-height: 1; }
 .btg-stage[data-up="true"] { background: linear-gradient(180deg, #8a6a1e, #4a3608); border-color: #e0b04a; color: #ffe7a8; }
 .btg-stage[data-up="false"] { background: linear-gradient(180deg, #5a3a8a, #2a1648); border-color: #a07ae0; color: #e6d6ff; }
 .btg-tray-toggle { display: inline-flex; align-items: center; gap: .25rem; height: 1.4rem; padding: 0 .55rem; font-size: 11px; font-weight: 900; border-radius: 999px; border: 1px solid var(--g-line); background: var(--g-pill); color: var(--g-muted); cursor: pointer; }
