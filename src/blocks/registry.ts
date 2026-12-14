@@ -7,7 +7,7 @@ import { EffectTiming } from "../effects/types";
 import { parseSkill, parseSoulMark, matchCond } from "./parse";
 import { CUSTOM } from "./custom";
 import { eventTriggers, runSideTimers, runSkillProgram, runSoulProgram, runAct, runStmts, passiveEvade, runHolderMarks, setSoulProgramProvider, findBlockTimer, evalCond, statusTriggers, settleNoDmgFollowUps, surviveAt1, addBlockTimer } from "./runtime";
-import { isSkillDamageType } from "../battle/damageSemantics";
+import { matchesDamageSource, isSkillDamageType } from "../battle/damageSemantics";
 import {hasForcedHitEffects} from '../battle/forcedHitRules';
 export { blockStatusGuard, statusInClass } from "./runtime";
 import { SKILL_MODE, SOUL_MODE } from "./specs";
@@ -129,9 +129,15 @@ function recordBattleFacts(ctx: BattleEventContext, event: string, data: any) {
   // 正式收據：雙方／場下皆可記錄真傷，PP 清除僅記入實際被清除的持有者。
   if(event===EffectTiming.ON_DAMAGED&&data&&(!data.targetSide||data.targetSide===ctx.actor)&&data.damageType==='true'&&Number(data.receipt?.settledAmount??data.amount??data.damage)>0)ctx.setPlayerState('teamReceivedTrueDamageRound',ctx.roundNumber??0);
   if(event===EffectTiming.PP_CHANGED&&data?.reason==='clear'&&Number(data.removed)>0)ctx.setPlayerState('receivedPpClearRound',ctx.roundNumber??0);
+  if(event===EffectTiming.OPPONENT_DAMAGE&&data&&data.sourceSide===ctx.actor&&data.sourceBattleId===String(ctx.self.battleId||ctx.self.id)){
+    const point=Number(data.receipt?.settledAmount??data.amount);
+    if(Number.isFinite(point)&&point>0){
+      ctx.setPlayerState('lastSettledDamageDealt',point);
+      if(isSkillDamageType(String(data.damageType||'')))ctx.setPlayerState('lastSettledSkillDamageDealt',point);
+    }
+  }
   if(event===EffectTiming.OPPONENT_DAMAGE&&data&&Number(data.amount)>0&&isSkillDamageType(String(data.damageType||''))&&
-    (data.sourceSide===undefined||data.sourceSide===ctx.actor)&&
-    (data.sourceBattleId?String(data.sourceBattleId)===String(ctx.self.battleId||ctx.self.id):data.sourceElfName===ctx.self.name))
+    matchesDamageSource(data,ctx.actor,ctx.self))
   {
     ctx.setPlayerState('lastSkillDamageDealtRound',ctx.roundNumber??0);
     const previous=ctx.getPlayerState('skillDamageDealtThisAction');

@@ -472,7 +472,7 @@ export function evalCond(ctx: BattleEventContext, c: Cond, st: RunState): boolea
     case "damage_blocked": return ctx.getPlayerState('blockedSkillDamageThisAction') === true;
     // 「無視成功時→…」：讀引擎寫入的無視成功旗標（本次行動結束重置）；與免疫／傷害限制的無視鍵對稱。
     case "ignore_success": return p.what === '攻擊免疫' ? ctx.getPlayerState('attackImmunityIgnoredThisAction') === true
-      : p.what === '傷害限制' ? ctx.getPlayerState('ignoreDamageLimitSucceededThisAction') === true : false;
+      : p.what === '傷害限制' ? ctx.getPlayerState('ignoreDamageLimitSucceededThisAction') === true : p.what==='百分比減傷' ? ctx.getPlayerState('ignoreDamageReductionSucceededThisAction')===true : false;
     // 背包位置×存活條件（Weiershi）：用共用 pickByRelation 判斷該側是否存在符合 relation×state 的精靈。
     case "roster_relation": {
       const sides:S[]=p.side==='both'?[ctx.actor,ctx.targetSide]:[p.side==='opp'?ctx.targetSide:ctx.actor];
@@ -482,8 +482,10 @@ export function evalCond(ctx: BattleEventContext, c: Cond, st: RunState): boolea
       return p.neg ? !hit : hit;
     }
     // PP 實際減少事件（Hermes PP 回響）：讀 PP_CHANGED payload；side 指定監看方，排除自身造成的遞迴。
+    // payload 由 connectedEffects 寫在 ctx.effectEventData；st.event.data 在非觀察者路徑是 ctx 本身，
+    // 必須先讀 effectEventData，否則 removed／sourceSide 永遠讀不到（PP 回響整條靜默失效）。
     case "pp_changed": {
-      const d = st.event?.data || (ctx as any).effectEventData || {};
+      const d = (ctx as any).effectEventData || st.event?.data || {};
       if (!(Number(d.removed) > 0)) return false;
       const source = d.sourceSide, holder = ctx.actor;
       // 排除自身造成的遞迴：自己出招扣自己 PP 不該觸發自身回響。
@@ -1339,12 +1341,18 @@ export const OPS: Record<string, OpFn> = {
     if(!Number.isFinite(amount)||amount<=0)return false;
     st.lastAmount=dealDamage(ctx,ctx.targetSide,amount,p.type,undefined,st);return st.lastAmount>0;
   },
+  opponent_last_settled_damage:(ctx,p,st)=>{
+    const source=liveElf(ctx,ctx.targetSide),holder=source&&ctx.contextForElf?.(ctx.targetSide,source);
+    const amount=Number(holder?.getPlayerState(p.kind==='skill'?'lastSettledSkillDamageDealt':'lastSettledDamageDealt'))||0;
+    if(amount<=0)return false;
+    st.lastAmount=dealDamage(ctx,ctx.targetSide,amount,p.type,undefined,st);return true;
+  },
   reflect_event_damage:(ctx,p,st)=>{
     const data=st.event?.data?.effectEventData || st.event?.data;
     if(!data||data.reaction||!data.sourceBattleId||!['p1','p2'].includes(data.sourceSide)||data.sourceSide===ctx.actor||!ctx.applyDamageToElf)return false;
     const source=(ctx.getFullTeam(data.sourceSide)||[]).find(elf=>idOf(elf)===data.sourceBattleId);
     if(!source||source.isVanished||!(data.amount>0))return false;
-    const type=data.damageType==='skill'?'skill_attack':data.damageType;
+    const type=p.type==='百分比'?'percent':data.damageType==='skill'?'skill_attack':data.damageType;
     if(!['skill_attack','skill_attribute','skill_extra_action','fixed','percent','true'].includes(type))return false;
     st.lastAmount=ctx.applyDamageToElf(data.sourceSide,data.sourceBattleId,Math.floor(data.amount*p.ratio),type,{label:'本次傷害反彈',reaction:true,applyTypeMatchup:false});
     return st.lastAmount>0;
@@ -1704,9 +1712,11 @@ export const OPS: Record<string, OpFn> = {
       ...(p.actionOnly?{boundActionId:ctx.actionId,targetBattleId:idOf(ctx.target),actionOnly:true}:{}) },false,st.sourceKind==='skill'?undefined:'round_counter',p.persistsOffField===false,'elf',p.key?`watch:${idOf(ctx.self)}:${p.key}`:undefined,p.persistsOffField);return true;
   },
   next_entry_status:(ctx,p)=>{ctx.setOpponentState('nextElfStatus',{status:p.status,duration:p.turns,sourceSide:ctx.actor,sourceBattleId:idOf(ctx.self)});return true;},
-  stop_status_tick:(_ctx,_p,st)=>{const data=st.event?.data?.effectEventData||st.event?.data;if(!data?.status)return false;data.skipTick=true;return true;},
-  status_mechanic_override:(_ctx,p,st)=>{
-    const data=st.event?.data?.effectEventData||st.event?.data;
+  // 回寫 payload 的原子一律讀 ctx.effectEventData：st.event.data 是「payload 優先、ctx 補位」的唯讀視圖，
+  // 寫在視圖上不會回到真正的待判定事件。
+  stop_status_tick:(ctx,_p,st)=>{const data=(ctx as any).effectEventData||st.event?.data?.effectEventData||st.event?.data;if(!data?.status)return false;data.skipTick=true;return true;},
+  status_mechanic_override:(ctx,p,st)=>{
+    const data=(ctx as any).effectEventData||st.event?.data?.effectEventData||st.event?.data;
     if(!data?.status||!p.statuses.includes(data.status))return false;
     if(data.kind==='damage'&&p.skipDamage!==undefined){data.skipDamage=p.skipDamage;return true;}
     if(data.kind==='power'&&p.powerMultiplier!==undefined){data.powerMultiplier=p.powerMultiplier;return true;}
@@ -1715,6 +1725,7 @@ export const OPS: Record<string, OpFn> = {
   stat_protect_turns: (ctx, p, st) => { setTurnKey(ctx, ctx.actor, st, "能力提升不可消除", { statBoostUnclearableTurns: Math.max(p.turns, Number(ctx.getPlayerState("statBoostUnclearableTurns")) || 0) }, "statBoostUnclearableTurns"); return true; },
   stage_guard_turns:(ctx,p,st)=>{addBlockTimer(ctx,p.side==='opp'?ctx.targetSide:ctx.actor,(p.kind==='up'?'能力提升不可被{from}消除或吸取':'能力下降不可被{from}解除或反轉').replace('{from}',p.from==='opponent'?'對手':''),p.turns,'turns',{stageGuard:p.kind,...(p.from==='opponent'?{stageGuardFrom:'opponent'}:{})},false,isSkillCtx(st)?'turn_effect':'round_counter',true);return true;},
   ignore_next: (ctx, p) => {
+    if(p.what==='百分比減傷'){ctx.setPlayerState('ignoreDamageReductionNext',true);return true;}
     if (p.what === "傷害限制") { ctx.setPlayerState("ignoreDamageLimitNext", true); ctx.addLog("⚔️ 下次攻擊技能無視傷害限制！", "effect"); return true; }
     if (p.what !== "攻擊免疫") return false; ctx.setPlayerState("ignoreAttackImmunityNext", true); ctx.addLog("⚔️ 下次攻擊技能無視攻擊免疫！", "effect"); return true; },
   heal_reduce_turns: (ctx, p, st) => {
@@ -1791,7 +1802,9 @@ export const OPS: Record<string, OpFn> = {
   },
   attack_extra_turns: (ctx, p) => { addBlockTimer(ctx, ctx.actor, `攻擊附加${p.type}傷害`, p.turns + 1, "turns", { trig: "self_after_attack", body: [{ acts: [{ op: "dmg", p: { flat: p.flat, type: p.type }, label: "" }] }] }); return true; },
   // 閃避支援 onExpire（「效果結束後恢復…」5027 星河入眸）：到期時執行子流程。
-  evade_turns: (ctx, p, st) => { addBlockTimer(ctx, ctx.actor, `閃避${p.chance}%`, p.turns, "turns", { evade: p.chance, kind: p.kind, ...(p.onExpire ? { expireBody: p.onExpire } : {}), sourceKind: isSkillCtx(st) ? 'skill' : 'soul' },false,undefined,true); return true; },
+  // 原文「此效果結束或被消除時立刻重置」：evade_turns 的 onExpire 同時適用自然到期與被消除，
+  // 故標記 expireOnClear，讓 clearTurnEffectsOf 也執行 expireBody（一般 timed 的 onExpire 只自然到期）。
+  evade_turns: (ctx, p, st) => { addBlockTimer(ctx, ctx.actor, `閃避${p.chance}%`, p.turns, "turns", { evade: p.chance, kind: p.kind, ...(p.onExpire ? { expireBody: p.onExpire, expireOnClear: true } : {}), sourceKind: isSkillCtx(st) ? 'skill' : 'soul' },false,undefined,true); return true; },
   survive_turns: (ctx, p) => { addBlockTimer(ctx, ctx.actor, `死亡時保留1體力`, p.turns, "turns", { survive: true },false,undefined,true); return true; },
   no_pos_prio_turns: (ctx, p, st) => { setTurnKey(ctx, ctx.targetSide, st, "正先制失效", { blkNoPosPrioTurns: p.turns + (p.next ? 1 : 0) }, "blkNoPosPrioTurns"); return true; },
   consume_hp_all: (ctx) => { ctx.adjustHp(ctx.actor, -consumedHealthAmount(ctx,ctx.self.currentHp)); return true; },

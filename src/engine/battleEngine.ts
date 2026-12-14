@@ -1,3 +1,5 @@
+import {findBattleUnit} from '../battle/battleTargeting';
+import { matchesDamageSource, thirdPartyAmount } from '../battle/damageSemantics';
 import {battleLockedSkill} from '../battle/skillTypeOverride';
 import {scaleDamageByPowerOfTwo} from "../battle/damageBinaryScale";
 import {skillDisplayType} from '../utils/skillPresentation';
@@ -190,8 +192,22 @@ import { resolveFatalResist, reportFatalResult, fatalSealSpent, sealedSurvivalRu
 export { checkElfDead };
 
 export interface BattleEngineOptions {
+  /** 模式修正先於致命抵抗與體力扣除，讓後續事件讀到同一筆實傷。 */
+  adjustModeDamage?: (target:'p1'|'p2', amount:number, source?:'p1'|'p2')=>number;
+  modeRecoveryRate?: Partial<Record<'p1'|'p2',number>>;
   /** 隔離推演從決策邊界續跑：不重新套裝備、不重觸發首發登場。 */
   initialState?: BattleState;
+  /** 同一對手依序與多隊交手。回合首尾只在首場與末場派發。 */
+  sharedOpponent?: {
+    first: boolean; last: boolean;
+    join?: (fresh: BattleState) => BattleState;
+    openingDispatched?: boolean;
+    /**
+     * 共鬥：首領在本路倒下時仍跑完本回合的回合結束（含首領的 ROUND_END 與計時扣減），
+     * 交由外層處理重生；不提前以 game_over 中斷，否則重生後會少扣一回合。
+     */
+    settleRoundOnOpponentDeath?: boolean;
+  };
   simulation?: boolean;
   randomSeed?: number;
   initialPrdCounters?: [string, number][];
@@ -372,6 +388,19 @@ export function createBattleEngine(props: BattleEngineOptions): BattleEngine {
       damageDealt: {}
     } as BattleState;
   })();
+
+  const shared=props.sharedOpponent;
+  const bothSides=['p1','p2'] as const;
+  const allyOnly=['p1'] as const;
+  const openingSides=shared?.join?allyOnly:bothSides;
+  const startingSides=shared&&!shared.first?allyOnly:bothSides;
+  /** 共鬥首領已在本路倒下：本路視同最後一隊，敵方回合結束仍要跑一次。 */
+  const settleOpponentDeathRef=ref(false);
+  /** 該回合的首領回合結束已補跑完畢；之後才允許照常以 game_over 收尾。 */
+  const bossRoundEndSettledRef=ref(false);
+  const deferOpponentEndNow=()=>!!shared&&!shared.last&&!(shared.settleRoundOnOpponentDeath&&settleOpponentDeathRef.current);
+  const endingSidesNow=()=>deferOpponentEndNow()?allyOnly:bothSides;
+  if(shared?.join&&!props.initialState)Object.assign(state,structuredClone(shared.join(state)));
 
   const ledger = createDamageLedger();
   /** 技能效果結算窗口（節點 3.4）：此期間推入的附加傷害歸屬該技能。 */
@@ -574,7 +603,14 @@ export function createBattleEngine(props: BattleEngineOptions): BattleEngine {
 
   // 本次出手「主技能傷害」實際造成的 HP 減少（AFTER_ACTION.damageDealt／ON_SKILL_HIT 用）
   const mainHitRef = ref<{ hpReduced: number; settledAmount?: number } | null>(null);
+  const originKey = (side: 'p1'|'p2', id: string) => side + ':' + id;
   const damageOriginRef = ref<Record<string, {side:"p1"|"p2";id:string}>>({});
+  const creditedKill = (victim: 'p1'|'p2', actor: 'p1'|'p2', state = syncStateRef.current) => {
+    const target = state[victim], source = state[actor];
+    if (victim === actor || !target || !source || !checkElfDead(target)) return false;
+    const origin = damageOriginRef.current[originKey(victim,target.battleId || target.id)];
+    return origin?.side === actor && origin.id === (source.battleId || source.id);
+  };
   const executeEffect = stable(async (effect: EffectItem) => {
     if (!battleAliveRef.current) return;
     const { type } = effect;
@@ -588,6 +624,11 @@ export function createBattleEngine(props: BattleEngineOptions): BattleEngine {
     
     switch (type) {
       case 'damage': {
+        // 舊事件可能只在帳本留下施加者。只採用完整的身分組，不依目標、顯示名稱推斷。
+        if (!data.sourceSide && !data.sourceBattleId && data.ledger?.sourceSide && data.ledger?.sourceBattleId) {
+          data.sourceSide = data.ledger.sourceSide;
+          data.sourceBattleId = data.ledger.sourceBattleId;
+        }
         const targetSide = side;
         if (data.targetId && data.targetId !== (cur[side].battleId || cur[side].id)) {
           const target = cur[`${side}Team`].find(e => (e.battleId || e.id) === data.targetId);
@@ -626,15 +667,18 @@ Object.assign(ctx as any, { fatalDamage: absorbed.amount, fatalIsDamage: true })
             () => !!(SoulMarkRegistry[target.name]?.(ctx, EffectTiming.FATAL_RESIST, {damageType:category, fatalDamage:absorbed.amount}) || TraitsEngine.triggerFatalResist(ctx) || traitFatalResist(ctx, side, target, rng) || checkStatusDrivenFatalResist(ctx)),
             () => syncStateRef.current[`${side}Team`].find(e => (e.battleId || e.id) === data.targetId));
           ctx.updateAnyElf(side, data.targetId, { ...(resisted ? {} : {currentHp:outcome.hp}), shield:retainShield(target,absorbed.shield), barrier:absorbed.barrier });
-          if (outcome.damageApplied > 0 && data.sourceSide && data.sourceBattleId) damageOriginRef.current[data.targetId] = {side:data.sourceSide,id:data.sourceBattleId};
+          if (outcome.damageApplied > 0) {
+            if (data.sourceSide && data.sourceBattleId) damageOriginRef.current[originKey(side,data.targetId)] = {side:data.sourceSide,id:data.sourceBattleId};
+            else delete damageOriginRef.current[originKey(side,data.targetId)];
+          }
           const receipt = settlementReceipt({ operation: 'damage', targetBattleId: data.targetId, damageType: category,
             requestedAmount: data.requestedAmount ?? data.amount, settledAmount: amount,
             hpBefore: hpBeforeHit, hpAfter: ctx.self.currentHp, shieldAbsorbed: absorbed.shieldAbsorbed,
             barrierAbsorbed: absorbed.barrierAbsorbed, resistedFatal: !!resisted, blocked: amount === 0 });
           notifySettlement(data, receipt);
           ledgerDamage(data, side, target, receipt, category);
-          settleOutgoingTraitDamage(syncStateRef.current, data.sourceSide ?? data.ledger?.sourceSide,
-            data.sourceBattleId ?? data.ledger?.sourceBattleId, side, ctx.self, receipt,
+          settleOutgoingTraitDamage(syncStateRef.current, data.sourceSide,
+            data.sourceBattleId, side, ctx.self, receipt,
             (ownerSide, owner) => getBattleEventContext(ownerSide, true, 0, owner));
           const payload = { ...receipt, receipt, amount, damage: amount, hpReduced: receipt.hpLost, damageType: category,
             rawDamageType: data.damageType, sourceSide: data.sourceSide, sourceBattleId: data.sourceBattleId, isCrit: !!data.isCrit, attackerSide: data.sourceSide,
@@ -716,7 +760,7 @@ Object.assign(ctx as any, { fatalDamage: absorbed.amount, fatalIsDamage: true })
           }
           // 攻擊方：造成非真實傷害倍率
           const resolvedSourceSide = targetSide === "p1" ? "p2" : "p1";
-          if (resolvedSourceSide) {
+          if (matchesDamageSource(data, resolvedSourceSide, cur[resolvedSourceSide])) {
             const sourceMarksAll = resolvedSourceSide === "p1" ? cur.p1Marks : cur.p2Marks;
             const sourceElf = resolvedSourceSide === "p1" ? cur.p1 : cur.p2;
             for (const mark of (sourceMarksAll || []).filter(mark => markAppliesToElf(mark, sourceElf))) {
@@ -734,7 +778,7 @@ Object.assign(ctx as any, { fatalDamage: absorbed.amount, fatalIsDamage: true })
         // 2026-11-01：免傷判定只看「傷害 > 當前護盾值」，不受無視護盾影響（無視護盾只讓護盾不吸收）。
         if (teamRules.excessIntercept && isNonTrueDamageType(normalizedDamageType)
           && isExcessNonTrue(effectiveAmount, normalizedDamageType, target.shield || 0, target.barrier || 0)) {
-          dispatch({ type: 'ADD_LOG', log: { turn: cur.turnNumber, text: `🛡️ 【護盾守護】：超額非真實傷害 ${effectiveAmount} 大於護盾 ${target.shield}，本次傷害無法造成！`, type: "effect" } });
+          dispatch({ type: 'ADD_LOG', log: { turn: cur.turnNumber, text: `🛡️ 【護盾守護】：超額非真實、第三方傷害 ${effectiveAmount} 大於護盾 ${target.shield}，本次傷害無法造成！`, type: "effect" } });
           getBattleEventContext(targetSide, true, 0).setPlayerState('teamInterceptPending', true);
           effectiveAmount = 0;
         }
@@ -772,6 +816,7 @@ Object.assign(ctx as any, { fatalDamage: absorbed.amount, fatalIsDamage: true })
         }
 
         // 僅此筆傷害的非致死下限；增減傷、盾罩及結算傷害數值仍走原流程。
+        if(props.adjustModeDamage)effectiveAmount=props.adjustModeDamage(targetSide,effectiveAmount,data.sourceSide);
         const hpBoundDamage = Number.isFinite(data.minimumRemainingHp) && data.minimumRemainingHp > 0 && hpBefore > 0
           ? Math.min(effectiveAmount, Math.max(0, hpBefore - Math.min(hpBefore, data.minimumRemainingHp))) : effectiveAmount;
         const survivalTransition = resolveDamageTransition(
@@ -788,8 +833,8 @@ Object.assign(ctx as any, { fatalDamage: absorbed.amount, fatalIsDamage: true })
         const nextHp = survivalTransition.hp;
         if (dmg > 0) {
           const id=target.battleId||target.id;
-          if (data.sourceSide && data.sourceBattleId) damageOriginRef.current[id]={side:data.sourceSide,id:data.sourceBattleId};
-          else delete damageOriginRef.current[id];
+          if (data.sourceSide && data.sourceBattleId) damageOriginRef.current[originKey(targetSide,id)]={side:data.sourceSide,id:data.sourceBattleId};
+          else delete damageOriginRef.current[originKey(targetSide,id)];
         }
         
         // Synchronously update the ref used for logic
@@ -1036,8 +1081,8 @@ Object.assign(fCtx as any, { fatalDamage: effectiveAmount, fatalIsDamage: true }
         }
         notifySettlement(data, receipt);
         ledgerDamage(data, targetSide, target, receipt, normalizedDamageType);
-        settleOutgoingTraitDamage(syncStateRef.current, data.sourceSide ?? data.ledger?.sourceSide,
-          data.sourceBattleId ?? data.ledger?.sourceBattleId, targetSide, syncStateRef.current[targetSide], receipt,
+        settleOutgoingTraitDamage(syncStateRef.current, data.sourceSide,
+          data.sourceBattleId, targetSide, syncStateRef.current[targetSide], receipt,
           (ownerSide, owner) => getBattleEventContext(ownerSide, true, 0, owner));
         reactToTimedAttack(getBattleEventContext(targetSide === 'p1' ? 'p2' : 'p1', true, 0), normalizedDamageType);
         const damagedCtx = getBattleEventContext(targetSide, true, 0);
@@ -1081,7 +1126,7 @@ Object.assign(fCtx as any, { fatalDamage: effectiveAmount, fatalIsDamage: true }
         {
           const atkSide = targetSide === "p1" ? "p2" : "p1";
           const atkElf = syncStateRef.current[atkSide];
-          const fromAttacker = !!atkElf && !!data.sourceElfName && data.sourceElfName === atkElf.name;
+          const fromAttacker = matchesDamageSource(data, atkSide, atkElf);
           const base = { ...damagedPayload, side: targetSide, attackerSide: fromAttacker ? atkSide : undefined, sourceSide: (data as any).sourceSide ?? (fromAttacker ? atkSide : undefined) };
           try {
             const tNow = syncStateRef.current[targetSide];
@@ -1103,7 +1148,7 @@ Object.assign(fCtx as any, { fatalDamage: effectiveAmount, fatalIsDamage: true }
         // Generic observer event also reports absorbed or blocked percent damage.
         const sourceSide = targetSide === "p1" ? "p2" : "p1";
         const sourceElf = syncStateRef.current[sourceSide];
-        if (sourceElf && data.sourceElfName === sourceElf.name && (!data.sourceBattleId || data.sourceBattleId === (sourceElf.battleId || sourceElf.id))) {
+        if (matchesDamageSource(data, sourceSide, sourceElf)) {
           const key = `${sourceSide}RegistryState` as const;
           const reg = syncStateRef.current[key];
           syncStateRef.current = { ...syncStateRef.current, [key]: consumeSkillTypeOverride(reg, normalizedDamageType, dmg) };
@@ -1124,12 +1169,10 @@ Object.assign(fCtx as any, { fatalDamage: effectiveAmount, fatalIsDamage: true }
           }
         }
         
-        if (data.sourceElfName) {
-          dispatch({ type: 'TRACK_DAMAGE', elfName: data.sourceElfName, amount: dmg });
+        if (matchesDamageSource(data, sourceSide, sourceElf)) {
+          dispatch({ type: 'TRACK_DAMAGE', elfName: sourceElf.name, amount: dmg });
           
           // §3: SPECIAL_BUFF bonusTrueDmgPercent (雷解)
-          const sourceSide = targetSide === "p1" ? "p2" : "p1";
-          const sourceElf = cur[sourceSide];
           const sourceStatuses = getEffectiveStatuses(sourceElf);
           Object.keys(sourceStatuses).forEach(stId => {
             const entry = StatusRegistry[stId];
@@ -1137,7 +1180,7 @@ Object.assign(fCtx as any, { fatalDamage: effectiveAmount, fatalIsDamage: true }
               if (m.type === 'SPECIAL_BUFF' && m.params?.bonusTrueDmgPercent && (data.damageType === 'skill_attack' || data.damageType === 'skill')) {
                 const extraTrueDmg = Math.floor(dmg * m.params.bonusTrueDmgPercent);
                 if (extraTrueDmg > 0) {
-                   const ctx = getBattleEventContext(targetSide, true, 0);
+                   const ctx = getBattleEventContext(sourceSide, true, 0);
                    ctx.applyTrueDamage(targetSide, extraTrueDmg, `【${entry.name}】追加傷害`);
                 }
               }
@@ -1173,7 +1216,7 @@ Object.assign(fCtx as any, { fatalDamage: effectiveAmount, fatalIsDamage: true }
         if(!target)break;
         const receipt=settleInstantKill(getBattleEventContext(side,true,0,target),data,closingFatalRound.current ?? cur.turnNumber);
         if(receipt.hpLost>0){
-          damageOriginRef.current[data.targetId]={side:data.sourceSide,id:data.sourceBattleId};
+          damageOriginRef.current[originKey(side,data.targetId)]={side:data.sourceSide,id:data.sourceBattleId};
           if(!props.simulation)recordAdjust(ledger,side,-receipt.hpLost);
           presentation.record({side,elfId:data.targetId,type:'adjust_down',amount:receipt.hpLost,delta:-receipt.hpLost,
             before:receipt.hpBefore,after:receipt.hpAfter,maxHp:target.maxHp,label:data.label});
@@ -1214,7 +1257,7 @@ Object.assign(fCtx as any, { fatalDamage: effectiveAmount, fatalIsDamage: true }
         nextHp = capCurrentHp(cur, targetSide, target, adjustedHp);
         }
         const val = nextHp - target.currentHp;
-        if (val < 0) delete damageOriginRef.current[target.battleId || target.id];
+        if (val < 0) delete damageOriginRef.current[originKey(side,target.battleId || target.id)];
 
         const nextElf = { ...target, currentHp: nextHp };
         const nextTeam = [...syncStateRef.current[teamKey]];
@@ -1277,35 +1320,52 @@ Object.assign(fCtx as any, { fatalDamage: effectiveAmount, fatalIsDamage: true }
         }
         break;
       }
+      case 'environment_damage':
       case 'potion_damage': {
-        // 藥劑反噬傷害（2026-11-07）：只由藥劑附加；無視傷害減免、傷害限制、護盾／護罩、抗性與致命抵抗。
-        // 獨立傷害類型：不觸發「受到真實／非真實傷害時」等反應；播放為綠字黃框負數（與藥劑同通道）。
+        // 第三方事件由佇列種類判定，避免附帶資料讓反噬與環境互相誤觸。
+        // 兩者均繞過一般減傷及盾罩，僅環境實扣觸發通用受傷事件。
         const targetSide = side;
         const teamKey = `${targetSide}Team` as 'p1Team'|'p2Team';
         const activeIdx = cur[`${targetSide}ActiveIndex`];
-        const targetIdx = data.targetId ? cur[teamKey].findIndex(e => (e.battleId || e.id) === data.targetId) : activeIdx;
+        const recipient = data.targetId !== undefined ? findBattleUnit(cur[teamKey],data.targetId) : cur[teamKey][activeIdx];
+        if (!recipient) break;
+        const targetIdx = cur[teamKey].indexOf(recipient);
         if (targetIdx < 0) break;
         const target = cur[teamKey][targetIdx];
-        SoulMarkRegistry[target.name]?.(getBattleEventContext(targetSide,true,0,target),EffectTiming.POTION_DAMAGE,data);
-        const amount = Math.max(0, Math.floor(Number(data.amount) || 0));
-        if (!amount || checkElfDead(target)) break;
-        const outcome = resolveDamageTransition(target.currentHp, target.maxHp, amount, 'true', sealedSurvivalRule(target),{deathFloorRatio:target.heldDeathFloorRatio});
+        const environment = type === 'environment_damage';
+        const damageType = environment ? 'environment' : 'potion_backlash';
+        const amount = thirdPartyAmount(damageType, Number(data.amount));
+        if (!target || !amount || checkElfDead(target)) break;
+        if (!environment) SoulMarkRegistry[target.name]?.(getBattleEventContext(targetSide,true,0,target),EffectTiming.POTION_DAMAGE,data);
+        const outcome = resolveDamageTransition(target.currentHp, target.maxHp, amount, 'third_party', sealedSurvivalRule(target),{deathFloorRatio:target.heldDeathFloorRatio});
         const nextHp = outcome.hp, lost = Math.max(0, target.currentHp - nextHp);
-        const nextElf = { ...target, currentHp: nextHp };
+        const targetBattleId = target.battleId || target.id;
+        if (lost > 0 || !outcome.alive) delete damageOriginRef.current[originKey(targetSide,targetBattleId)];
+        const nextElf = { ...syncStateRef.current[teamKey][targetIdx], currentHp: nextHp };
         const nextTeam = [...syncStateRef.current[teamKey]];
         nextTeam[targetIdx] = nextElf;
         syncStateRef.current = { ...syncStateRef.current, ...(targetIdx === activeIdx ? { [targetSide]: nextElf } : {}), [teamKey]: nextTeam };
         dispatch({ type: 'UPDATE_ELF', side, targetId: data.targetId, elf: { currentHp: nextHp } });
         if (!props.simulation && lost) recordAdjust(ledger, targetSide, -lost);
-        presentation.record({ side: targetSide, elfId: target.battleId || target.id, type: 'potion_backlash', amount, delta: -lost,
+        presentation.record({ side: targetSide, elfId: target.battleId || target.id, type: damageType, amount, delta: -lost,
           before: target.currentHp, after: nextHp, maxHp: target.maxHp, label: data.label, immediate: true, alive: outcome.alive });
+        if (environment) {
+          dispatch({type:'ADD_LOG',log:{turn:cur.turnNumber,type:'damage',text:`⚡ ${data.label}：【${target.name}】受到 ${amount} 點${data.element}系環境傷害！`}});
+          if (lost > 0) {
+            const receipt = {operation:'damage', targetBattleId, damageType, requestedAmount:amount, settledAmount:amount,
+              hpBefore:target.currentHp, hpAfter:nextHp, hpLost:lost, hpGained:0, shieldAbsorbed:0, barrierAbsorbed:0, resistedFatal:false, blocked:false};
+            SoulMarkRegistry[target.name]?.(getBattleEventContext(targetSide,true,0,nextElf), EffectTiming.ON_DAMAGED,
+              {damageType,rawDamageType:damageType,targetSide,targetBattleId,amount,damage:amount,hpReduced:lost,receipt,label:data.label,element:data.element});
+          }
+          break;
+        }
         dispatch({ type: 'ADD_LOG', log: { turn: cur.turnNumber, text: `🧪 【${target.name}】受到 ${amount} 點藥劑反噬傷害${data.label && data.label !== '藥劑反噬傷害' ? `（${data.label}）` : ''}！`, type: 'damage' } });
         break;
       }
       case 'heal': {
         const targetSide = side;
         const teamForHeal = cur[`${side}Team`];
-        let target = data.targetId ? teamForHeal.find(e=>(e.battleId||e.id)===data.targetId) : cur[targetSide];
+        let target = data.targetId !== undefined ? findBattleUnit(teamForHeal,data.targetId) : cur[targetSide];
         // 2026-10-30：已消逝（maxHp 被歸零）或上限<=0 者不可恢復。
         // 否則治療會把 currentHp 補到 400 而上限仍是 0，出現 400/0 並污染消逝判定。
         // 2026-10-30：體力為 0 的目標不觸發恢復（消逝者的上限也會是 0，補血會變成 400/0）。
@@ -1367,6 +1427,7 @@ Object.assign(fCtx as any, { fatalDamage: effectiveAmount, fatalIsDamage: true }
         multiplier *= timedRecoveryMultiplier(recoveryTimers, target, !!data.isPotion);
         const heldRecovery=heldRecoveryModifiers(syncStateRef.current,targetSide,target);
         multiplier*=heldRecovery.multiplier;
+        if(!data.isPotion)multiplier*=props.modeRecoveryRate?.[targetSide]??1;
 
         let maxAllowedHp = target.maxHp;
         // 通用：恢復上限（個體鍵，由魂印設定，例如體力上限被提高但恢復不得超過原上限）
@@ -1424,7 +1485,7 @@ Object.assign(fCtx as any, { fatalDamage: effectiveAmount, fatalIsDamage: true }
         }
         for(const ownerSide of ['p1','p2'] as const){
           const owner=syncStateRef.current[ownerSide];
-          if(owner&&!checkElfDead(owner))SoulMarkRegistry[owner.name]?.(getBattleEventContext(ownerSide,true,0),EffectTiming.RECOVERY_RESOLVED,{targetSide,targetBattleId:target.battleId||target.id,active:targetIdx===activeIdx,hpAfter:nextHp,maxHp:target.maxHp,hpGained:val});
+          if(owner&&!checkElfDead(owner))SoulMarkRegistry[owner.name]?.(getBattleEventContext(ownerSide,true,0),EffectTiming.RECOVERY_RESOLVED,{recoveryOrigin:data.recoveryOrigin,sourceSide:data.recoveryOrigin?.sourceSide,sourceBattleId:data.recoveryOrigin?.sourceBattleId,targetSide,targetBattleId:target.battleId||target.id,active:targetIdx===activeIdx,hpAfter:nextHp,maxHp:target.maxHp,hpGained:val});
         }
         break;
       }
@@ -1482,8 +1543,15 @@ case 'switch': {
         dispatchModeEvent(resourceCtx,EffectTiming.RESOURCE_CHANGED,change);
       }
       const delta=previous?current.shield-previous.shield:0;
+      // 「雙方護盾值每次發生變化時」沒有在場限制：規則持有者可能在場下（persistsOffField），
+      // 過去只拿雙方「在場者」的上下文派發，場下持有者的規則永遠不會被觸發。
+      // 改為走訪雙方所有存活且持有規則的精靈，各自用自己的上下文結算。
       if(delta)for(const observerSide of ["p1","p2"] as const){
-        if(!checkElfDead(syncStateRef.current[observerSide]))dispatchShieldChange(getBattleEventContext(observerSide,true,0),side,delta);
+        for(const holder of syncStateRef.current[`${observerSide}Team`]){
+          if(!holder||holder.isVanished||!holder.shieldChangeMarkRule)continue;
+          if(checkElfDead(holder))continue;
+          dispatchShieldChange(getBattleEventContext(observerSide,true,0,holder),side,delta);
+        }
       }
       const resources=previous?(['shield','barrier'] as const).filter(k=>previous[k]>0&&current[k]<=0):[];
       if(resources.length&&!checkElfDead(elf)){
@@ -1919,7 +1987,9 @@ case 'switch': {
     for (const side of ["p1","p2"] as const) {
       if (side === "p1" ? n1 : n2) {
         node('6.2', { side, node: deathNode });
-        dispatchModeEvent(getBattleEventContext(side), EffectTiming.DEATH_NODE_1, {killerSide:damageOriginRef.current[(side === "p1" ? mid.p1 : mid.p2).battleId || (side === "p1" ? mid.p1 : mid.p2).id]?.side, killerId:damageOriginRef.current[(side === "p1" ? mid.p1 : mid.p2).battleId || (side === "p1" ? mid.p1 : mid.p2).id]?.id, node: deathNode});
+        const origin = damageOriginRef.current[originKey(side,deathKey(mid[side]))];
+        const killer = origin && origin.side !== side ? origin : undefined;
+        dispatchModeEvent(getBattleEventContext(side), EffectTiming.DEATH_NODE_1, {killerSide:killer?.side, killerId:killer?.id, node: deathNode});
       }
     }
     if (n1 && SoulMarkRegistry[mid.p1.name]) {
@@ -1931,6 +2001,7 @@ case 'switch': {
       SoulMarkRegistry[mid.p2.name](dCtx, EffectTiming.DEATH_NODE_1, { defeatedSelf: true, node: deathNode });
     }
     if (n1 || n2) broadcastExtraElfNode(deathNode === 1 ? "死亡節點一" : deathNode === 2 ? "死亡節點二" : "死亡節點三");
+    // 行動者不一定是致死來源，尤其是自傷、第三方傷害及換人後的延遲傷害。
     // Trigger ON_KILL if someone just died and we have a killer
     if (killerSide && (killerSide === "p1" ? n2 : n1)) {
       const oppSide = killerSide === "p1" ? "p2" : "p1";
@@ -1938,7 +2009,7 @@ case 'switch': {
       const killerElf = mid[killerSide];
       const deadElf = mid[oppSide];
       
-      if (oppDead && killerElf && deadElf) {
+      if (oppDead && killerElf && deadElf && creditedKill(oppSide,killerSide,mid)) {
         // §3-2: Concealed elves do NOT trigger ON_KILL effects
         node('6.4', { side: killerSide });
         if (!deadElf.isConcealed && SoulMarkRegistry[killerElf.name]) {
@@ -1961,7 +2032,7 @@ case 'switch': {
       const dead = mid[side];
       node('6.5', { side });
       if (dead && SoulMarkRegistry[dead.name]) SoulMarkRegistry[dead.name](getBattleEventContext(side), EffectTiming.AFTER_DEFEATED, { node: deathNode });
-      if (killerSide && killerSide !== side && !checkElfDead(mid[killerSide]) && !dead?.isConcealed) {
+      if (killerSide && killerSide !== side && creditedKill(side,killerSide,mid) && !checkElfDead(mid[killerSide]) && !dead?.isConcealed) {
         const killerElf = mid[killerSide];
         node('6.6', { side: killerSide });
         if (SoulMarkRegistry[killerElf.name]) SoulMarkRegistry[killerElf.name](getBattleEventContext(killerSide, true, 0), EffectTiming.AFTER_KILL, { defeatedElf: dead, node: deathNode });
@@ -1974,9 +2045,13 @@ case 'switch': {
     if (n1) stripRunesFrom((mid as any).p1Team?.find((e: any) => (e.battleId || e.id) === ((mid as any).p1?.battleId || (mid as any).p1?.id)));
     if (n2) stripRunesFrom((mid as any).p2Team?.find((e: any) => (e.battleId || e.id) === ((mid as any).p2?.battleId || (mid as any).p2?.id)));
 
-    // T0-1: Check team wipe first
-    let p1Alive = mid.p1Team.some(e => !e.isExtra && !checkElfDead(e));
-    let p2Alive = mid.p2Team.some(e => !e.isExtra && !checkElfDead(e));
+    // Death effects may have restored a reserve or the active elf. Resolve outcome
+    // from the resulting roster, not the snapshot that identified the faint.
+    const settled = syncStateRef.current;
+    const needsSwitchP1 = checkElfDead(settled.p1);
+    const needsSwitchP2 = checkElfDead(settled.p2);
+    let p1Alive = settled.p1Team.some(e => !e.isExtra && !checkElfDead(e));
+    let p2Alive = settled.p2Team.some(e => !e.isExtra && !checkElfDead(e));
 
     // §38-3: De-elfed Rebirth Protection: Check if any team member has a pending rebirth (e.g. Scarlett)
     const checkRebirthPending = (side: "p1" | "p2", team: Elf[]) => {
@@ -1989,20 +2064,30 @@ case 'switch': {
       });
     };
 
-    if (!p1Alive && checkRebirthPending("p1", mid.p1Team)) {
+    if (!p1Alive && checkRebirthPending("p1", settled.p1Team)) {
       p1Alive = true;
     }
-    if (!p2Alive && checkRebirthPending("p2", mid.p2Team)) {
+    if (!p2Alive && checkRebirthPending("p2", settled.p2Team)) {
       p2Alive = true;
     }
     
     if (!p1Alive || !p2Alive) {
+      /**
+       * 共鬥（2026-12-14）：首領在這一隊手上被打倒時，不能直接以 game_over 中斷，
+       * 否則首領這回合的「回合結束」與計時效果不會結算；帶復活的首領重生後會少扣一回合。
+       * 這裡先標記並回報未結束，讓 finalizeTurn 照常跑完本回合（首領的 ROUND_END 只補一次），
+       * 回合結束後的死亡節點三再正式判勝。
+       */
+      if (shared?.settleRoundOnOpponentDeath && p1Alive && !p2Alive && !bossRoundEndSettledRef.current) {
+        settleOpponentDeathRef.current = true;
+        return "forced_switch";
+      }
       const w = !p1Alive && !p2Alive ? "draw" : (!p2Alive ? "p1" : "p2");
       pushEffect({ type: 'log', side: 'p1', data: { text: w === "p1" ? "玩家一獲勝！" : w === "p2" ? "對手獲勝！" : "平手！", type: "system" } });
       
       // 廣播 BATTLE_END 給所有精靈魂印（C4：克塔亞特戰鬥結束消逝）
       for (const side of ["p1", "p2"] as const) {
-        const team = side === "p1" ? mid.p1Team : mid.p2Team;
+        const team = side === "p1" ? settled.p1Team : settled.p2Team;
         team.forEach(elf => {
           if (SoulMarkRegistry[elf.name]) {
             const ctx = getBattleEventContext(side, false, 0, elf);
@@ -2019,13 +2104,13 @@ case 'switch': {
       return "game_over";
     }
 
-    if (!f1 && !f2) return false;
+    if (!needsSwitchP1 && !needsSwitchP2) return false;
     // 官方順序：戰鬥階段的陣亡先不換人，回合結束跑完後才換人（避免新上場精靈吃到這回合的回合結束）
     if (deferSwitch) return "forced_switch";
 
     // Handle forced switches
-    if (f1 && f2) dispatch({ type: 'SET_PHASE', phase: "forced_switch_both" });
-    else if (f1) dispatch({ type: 'SET_PHASE', phase: "forced_switch_p1" });
+    if (needsSwitchP1 && needsSwitchP2) dispatch({ type: 'SET_PHASE', phase: "forced_switch_both" });
+    else if (needsSwitchP1) dispatch({ type: 'SET_PHASE', phase: "forced_switch_p1" });
     else dispatch({ type: 'SET_PHASE', phase: "forced_switch_p2" });
     return "forced_switch";
     
@@ -2157,6 +2242,9 @@ case 'switch': {
   }
 
   const finalizeTurnEffects = stable(async (force: boolean) => {
+    // 共鬥：首領在本路倒下時，本路改視同最後一隊，讓首領的回合結束與計時扣減照常跑完一次。
+    const deferOpponentEnd = deferOpponentEndNow();
+    const endingSides = endingSidesNow();
     presentation.setInAction(false);
     // 官方回合流程：4.10 戰鬥階段結束 → 4.11 死亡節點二 → 5 回合結束（效果 → 回合扣減） → 5.4 死亡節點三 → 換人。
     // 陣亡精靈仍在場時照常跑回合結束，換人在本函式最後才進行。
@@ -2165,7 +2253,8 @@ case 'switch': {
 
     // ── 4.10 當回合戰鬥階段結束時 ──
     node('4.10');
-    for (const side of ["p1", "p2"] as const) {
+    // 共鬥（sharedOpponent）：首領的「戰鬥階段結束時」只在最後一隊結算一次，不隨每隊各觸發一次。
+    for (const side of endingSides) {
       const team = side === "p1" ? phaseStart.p1Team : phaseStart.p2Team;
       const oppSide = side === "p1" ? "p2" : "p1";
       const killedOpponentThisRound = checkElfDead(phaseStart[oppSide]);
@@ -2183,7 +2272,7 @@ case 'switch': {
     if (!battleAliveRef.current) return;
 
     for (const side of ['p1', 'p2'] as const) await resolveQueuedExtraActions(side, 0, 'battle_phase_end');
-    for (const side of ['p1', 'p2'] as const) await applyDamageTicks(side, 'PHASE_END');
+    for (const side of endingSides) await applyDamageTicks(side, 'PHASE_END');
 
     // ── 4.11 死亡節點二：戰鬥階段結束效果造成的陣亡（已在死亡節點一結算過的不重複） ──
     if (checkElfDead(syncStateRef.current.p1) || checkElfDead(syncStateRef.current.p2)) {
@@ -2193,7 +2282,7 @@ case 'switch': {
 
     // ── 5 回合結束 ──
     node('5');
-    for(const side of ['p1','p2'] as const)if(!checkElfDead(syncStateRef.current[side]))statusSelectionRoundEnd(getBattleEventContext(side,false,0));
+    for (const side of endingSides)if(!checkElfDead(syncStateRef.current[side]))statusSelectionRoundEnd(getBattleEventContext(side,false,0));
     const mid = syncStateRef.current;
 
     // Always clear selected skills to prevent accidental reuse
@@ -2207,7 +2296,7 @@ case 'switch': {
         runTimerPayload(t, tickCtx, 'p1');
       }
     });
-    const nextP2Timers = tickTimers(mid.p2Timers, 'round_end', (t) => {
+    const nextP2Timers = deferOpponentEnd ? mid.p2Timers : tickTimers(mid.p2Timers, 'round_end', (t) => {
       if ((t.payload?.wraps || t.payload?.wrapItems) && ['per_tick','on_expire'].includes(t.payload?.applyMode)) {
         const tickCtx = getBattleEventContext('p2', true, 0);
         runTimerPayload(t, tickCtx, 'p2');
@@ -2232,7 +2321,7 @@ case 'switch': {
     };
 
     const nextP1DeathImmunity = updateDeathImmunity(mid.p1, false);
-    const nextP2DeathImmunity = updateDeathImmunity(mid.p2, false);
+    const nextP2DeathImmunity = deferOpponentEnd ? mid.p2.deathImmunity : updateDeathImmunity(mid.p2, false);
 
     // 同步更新隊伍中其他精靈的免死回合 (處理 preserveOffField)
     const updateTeamImmunity = (team: Elf[]) => {
@@ -2245,7 +2334,7 @@ case 'switch': {
       });
     };
     const nextP1Team = updateTeamImmunity(mid.p1Team);
-    const nextP2Team = updateTeamImmunity(mid.p2Team);
+    const nextP2Team = deferOpponentEnd ? mid.p2Team : updateTeamImmunity(mid.p2Team);
 
     const tickRegistryTurns = (regState: Record<string, any>) => {
       const nextReg = { ...regState };
@@ -2261,7 +2350,7 @@ case 'switch': {
     const nextP2Reg = tickRegistryTurns(mid.p2RegistryState || {});
 
     // §3: SPECIAL_BUFF PP Regen logic (ppRegenOnEnd)
-    for (const side of ["p1", "p2"] as const) {
+    for (const side of endingSides) {
       const elf = side === "p1" ? mid.p1 : mid.p2;
       const statuses = getEffectiveStatuses(elf);
       Object.keys(statuses).forEach(stId => {
@@ -2306,11 +2395,15 @@ case 'switch': {
     }
 
     // §38-2: Registry-based ROUND_END for all team members (e.g. Wuxu/Scarlett rebirth tracking)
-    for (const side of ["p1", "p2"] as const) {
+    for (const side of endingSides) {
       const team = side === "p1" ? nextP1Team : nextP2Team;
       team.forEach(elf => {
+        // 共鬥：首領在本路被打倒的這一回合，仍要跑一次自己的回合結束（重生在回合外才發生，
+        // 少了這次計時扣減會讓重生後的效果多撐一回合）。
+        const settleDeadBoss = !!shared?.settleRoundOnOpponentDeath && settleOpponentDeathRef.current &&
+          side === 'p2' && (elf.battleId || elf.id) === (mid.p2.battleId || mid.p2.id);
         // 已死亡的精靈不再響應回合節點（避免場下自我回血＝復活）；只有「死後倒數、時間到於背包內重生」的魂印仍需計時
-        if (checkElfDead(elf) && !hasLivingSummonedExtra(team, elf)) return;
+        if (checkElfDead(elf) && !hasLivingSummonedExtra(team, elf) && !settleDeadBoss) return;
         if (SoulMarkRegistry[elf.name]) {
           const ctx = getBattleEventContext(side, false, 0, elf);
           SoulMarkRegistry[elf.name](ctx, EffectTiming.ROUND_END);
@@ -2319,11 +2412,13 @@ case 'switch': {
       });
       triggerSuitEffect(side, EffectTiming.ROUND_END);
     }
+    // 首領在本路倒下時的回合結束已在上面補跑完畢，之後允許正常判勝。
+    if (settleOpponentDeathRef.current) bossRoundEndSettledRef.current = true;
 
     // 回合扣減點：異常扣減與轉化排在回合結束效果之後（以回合結束開始時的快照扣減，結算期間新增的異常本回合不扣）
     const endedStatusEvents: Record<'p1'|'p2', {status:string;duration:number;reason:string}[]> = {p1:[],p2:[]};
     const nextP1Effects = tickStatusEffects(mid.p1, "p1",endedStatusEvents.p1);
-    const nextP2Effects = tickStatusEffects(mid.p2, "p2",endedStatusEvents.p2);
+    const nextP2Effects = deferOpponentEnd ? [] : tickStatusEffects(mid.p2, "p2",endedStatusEvents.p2);
 
     // Re-sync with latest state after team-wide effects
     const curUpdate = syncStateRef.current;
@@ -2331,14 +2426,14 @@ case 'switch': {
     const p2RegUpdated = curUpdate.p2RegistryState || {};
 
     // 全局規則：回合結束（例：守護印記、攻擊技能 PP 消耗提升的回合遞減）
-    for (const side of ["p1", "p2"] as const) {
+    for (const side of endingSides) {
       const reg = side === "p1" ? p1RegUpdated : p2RegUpdated;
       for (const rule of battleRules()) rule.roundEnd?.(ruleApi, side, reg);
       // attackSkillInvalidTurns 由特質引擎每回合遞減；這裡只負責結束提示
       if (reg.attackSkillInvalidTurns === 1) pushEffect({ type: 'log', side, data: { text: "攻擊技能封鎖效果已結束。", type: "effect" } });
     }
 
-    for (const side of ["p1", "p2"] as const) {
+    for (const side of endingSides) {
       const regState = side === "p1" ? p1RegUpdated : p2RegUpdated;
 
       // 3. 公共模板：每回合自動體力恢復 (0008)
@@ -2426,9 +2521,9 @@ case 'switch': {
       return activatePendingTurns(out);
     };
     const finalP1 = finalizeActive("p1");
-    const finalP2 = finalizeActive("p2");
+    const finalP2 = deferOpponentEnd ? live.p2 : finalizeActive("p2");
     const finalP1Team = finalizeTeam("p1");
-    const finalP2Team = finalizeTeam("p2");
+    const finalP2Team = deferOpponentEnd ? live.p2Team.slice() : finalizeTeam("p2");
     if (finalP1) finalP1Team[live.p1ActiveIndex] = finalP1;
     if (finalP2) finalP2Team[live.p2ActiveIndex] = finalP2;
 
@@ -2437,11 +2532,11 @@ case 'switch': {
       p1Team: finalP1Team,
       p2Team: finalP2Team,
       p1Timers: activateRoundEndCreated(mergeById(mid.p1Timers || [], nextP1Timers, live.p1Timers || [])),
-      p2Timers: activateRoundEndCreated(mergeById(mid.p2Timers || [], nextP2Timers, live.p2Timers || [])),
+      p2Timers: deferOpponentEnd ? live.p2Timers : activateRoundEndCreated(mergeById(mid.p2Timers || [], nextP2Timers, live.p2Timers || [])),
       p1: finalP1,
       p2: finalP2,
       p1RegistryState: { ...tickGenericTurns(live.p1RegistryState, mid.p1RegistryState,live.p1Timers), switchedThisTurn: false, itemUsedThisTurn: false },
-      p2RegistryState: { ...tickGenericTurns(live.p2RegistryState, mid.p2RegistryState,live.p2Timers), switchedThisTurn: false, itemUsedThisTurn: false },
+      p2RegistryState: deferOpponentEnd ? live.p2RegistryState : { ...tickGenericTurns(live.p2RegistryState, mid.p2RegistryState,live.p2Timers), switchedThisTurn: false, itemUsedThisTurn: false },
       turnNumber: mid.turnNumber + 1,
       p1SelectedSkill: null,
       p2SelectedSkill: null,
@@ -2453,11 +2548,10 @@ case 'switch': {
       phase: "resolving"
     };
 
-    for(const side of ['p1','p2'] as const) {
+    for (const side of endingSides) {
       const current=syncStateRef.current[side];
       if((current.battleId||current.id)!==(mid[side].battleId||mid[side].id))continue;
-      for(const ended of endedStatusEvents[side]) {
-        // 同名狀態可能在本次收尾被重新施加；仍存在時不發出假解除。
+      for(const ended of endedStatusEvents[side]) {        // 同名狀態可能在本次收尾被重新施加；仍存在時不發出假解除。
         if(Object.keys(getStatuses(syncStateRef.current[side])).some(name=>canonicalStatusName(name)===ended.status))continue;
         SoulMarkRegistry[current.name]?.(getBattleEventContext(side,true,0),EffectTiming.ON_STATUS_ENDED,{...ended,targetSide:side});
       }
@@ -2471,11 +2565,11 @@ case 'switch': {
     // if (SoulMarkRegistry[mid.p1.name]) SoulMarkRegistry[mid.p1.name](p1Ctx, EffectTiming.ROUND_END);
     // if (SoulMarkRegistry[mid.p2.name]) SoulMarkRegistry[mid.p2.name](p2Ctx, EffectTiming.ROUND_END);
     TraitsEngine.triggerRoundEnd(p1Ctx);
-    TraitsEngine.triggerRoundEnd(p2Ctx);
+    if(!deferOpponentEnd)TraitsEngine.triggerRoundEnd(p2Ctx);
 
     // 回合結束觸發的額外行動（例如未出手時的滅靈魔咒）必須在本回合收尾立即結算，
     // 不得拖到下一個精靈出手才執行。這裡沿用與 endOfAction 相同的獨立節點語意。
-    for (const owner of ["p1", "p2"] as const) {
+    for (const owner of endingSides) {
       let resolved = 0;
       const win = extraWindow(owner);
       try {
@@ -2514,9 +2608,9 @@ case 'switch': {
 
     // §1: Apply DAMAGE_TICK at round end
     await applyDamageTicks("p1", "END");
-    await applyDamageTicks("p2", "END");
+    if(!deferOpponentEnd)await applyDamageTicks("p2", "END");
     closingFatalRound.current = null;
-    for (const side of ['p1', 'p2'] as const) {
+    for (const side of endingSides) {
       const state = syncStateRef.current;
       const key = `${side}Team` as const;
       const team = state[key] as Elf[];
@@ -2613,6 +2707,10 @@ case 'switch': {
 
     // DSH 20261020：第 1 回合的「回合開始時」在開局（start）派發後，resolveTurn 首輪跳過，防止雙跑。
   const openingRoundStartDoneRef: { done: boolean; active?: Record<'p1' | 'p2', string> } = { done: false };
+  if(shared?.openingDispatched){
+    openingRoundStartDoneRef.done=true;
+    openingRoundStartDoneRef.active={p1:state.p1.battleId||state.p1.id,p2:state.p2.battleId||state.p2.id};
+  }
   const resolveTurn = stable(async () => {
     if (!battleAliveRef.current) return;
     presentation.setInAction(false); // 回合開始等節點：技能傷害延後
@@ -2762,7 +2860,7 @@ case 'switch': {
       // 開局的回合開始已在操作階段之前派發；第 1 回合操作階段才換上場的精靈沒有收到，在此只補給「新上場者」（其餘精靈不重跑）。
       const opened = openingRoundStartDoneRef.active;
       openingRoundStartDoneRef.done = false; openingRoundStartDoneRef.active = undefined;
-      for (const side of ["p1", "p2"] as const) {
+      for (const side of startingSides) {
         const entered: any = syncStateRef.current[side];
         if (!opened || !entered || String(entered.battleId || entered.id) === opened[side] || checkElfDead(entered)) continue;
         if (SoulMarkRegistry[entered.name]) {
@@ -2775,13 +2873,13 @@ case 'switch': {
     for (const rule of battleRules()) rule.roundStart?.(ruleApi, cur);
 
     // 先同時更新雙方的在場計數，再派發任何回合開始事件；避免P1讀到P2上一回合的值。
-    for (const side of ["p1", "p2"] as const) {
+    for (const side of startingSides) {
       const fieldCtx = getBattleEventContext(side, false, 0, syncStateRef.current[side]);
       const fieldKey = `${side}_turnsInBattle`;
       const curField = Number(fieldCtx.getPlayerState(fieldKey));
       fieldCtx.setPlayerState(fieldKey, Number.isFinite(curField) ? curField + 1 : 1);
     }
-    for (const side of ["p1", "p2"] as const) {
+    for (const side of startingSides) {
       const team = side === "p1" ? cur.p1Team : cur.p2Team;
       team.forEach(elf => {
         if (checkElfDead(elf) && !hasLivingSummonedExtra(team, elf)) return; // 陣亡者不響應回合開始
@@ -3001,8 +3099,8 @@ case 'switch': {
       const clean: Record<string, any> = { vampireDamageTypesThisAction: undefined, damageModifiersThisAction: [], powerMultiplierThisAction: 1, powerAddThisAction: 0, vampireRatio: 0,
         blkIgnoreLimit: false, blkIgnoreBlock: false, blkIgnoreShield: false, ignoreDamageLimitThisAction: false, fixedTypeMultThisAction: 0,
         ignoreAttackImmunityThisAction: false, ignoreShieldThisAction: false, ignoreOppBuffThisAction: false, oppBoostAsDropThisAction: false, oppPriorityCeiling: null, selfDropIgnoredThisAction: false,
-        selfDropAsOppDropThisAction: false, selfDownAsUpThisAction: false, noResistedThisAction: false, mercyThisAction: false, blkAtkSpatkSum: false, blkAtkSpAtkSum: false,ignoreDamageConversionThisAction:false,ignoreDamageReductionThisAction:false,
-        grantStabThisAction: false, minimumTypeMultiplierThisAction: undefined, skillPowerChangedThisAction: false, forceHitReplayDoneThisAction: false, skillRecalculationUsedThisAction: false, skillRecalculationRequest: undefined, forceHitEffectsThisAction: false, forcedHitThisAction: false,
+        selfDropAsOppDropThisAction: false, selfDownAsUpThisAction: false, noResistedThisAction: false, mercyThisAction: false, blkAtkSpatkSum: false, blkAtkSpAtkSum: false,ignoreDamageConversionThisAction:false,ignoreDamageReductionThisAction:false, ignoreDamageReductionSucceededThisAction:false,
+        grantStabThisAction: false, minimumTypeMultiplierThisAction: undefined, skillPowerChangedThisAction: false, forceHitReplayDoneThisAction: false, skillRecalculationUsedThisAction: false, skillRecalculationRequest: undefined, forceHitEffectsThisAction: false, forceHitOnInvalidThisAction:false, forcedHitThisAction: false,
         blkStageAsBoost: 0, blkTypeOverrideCurrentAction: false, critAsHitForcedThisAction: false, forcedCritOverrideThisAction: false };
       const changed = Object.keys(clean).filter(k => k in rg && JSON.stringify(rg[k]) !== JSON.stringify(clean[k]));
       if (!changed.length) return;
@@ -3011,7 +3109,9 @@ case 'switch': {
       dispatch({ type: 'UPDATE_REGISTRY_STATE', side, state: patch });
     };
     const failAction = (side: "p1" | "p2", idx: number, usedSkill: any, kind: "invalid" | "miss" | "evade" | "immune", reason: string, invalidHooksDone = false) => {
-      const forced = hasForcedHitEffects(getBattleEventContext(side, true, idx));
+      const forcedCtx=getBattleEventContext(side,true,idx);
+      const forceInvalidHit=kind==='invalid'&&forcedCtx.getPlayerState('forceHitOnInvalidThisAction')===true;
+      const forced=hasForcedHitEffects(forcedCtx)||forceInvalidHit;
       const h = !invalidHooksDone && usedSkill?.name ? getBattleSkillOnInvalidRegistry()[usedSkill.name] : undefined;
       if (h) {
         try { const c = getBattleEventContext(side, true, idx); (c as any).skill = usedSkill; h(c, { reason, kind }); } catch (e) { console.error("[ON_INVALID]", e); }
@@ -3021,7 +3121,7 @@ case 'switch': {
         runForcedHitEffects(c,usedSkill,kind);
       }
       const retry = takeSkillRecalculation(getBattleEventContext(side, true, idx));
-      if (retry) return retry; // 共用主傷害流程接手；PP、使用技能效果與無效鉤子不重跑。
+      if (retry || forceInvalidHit) return retry || { powerMultiplier: 1, forced: true }; // 共用主傷害公式；不重跑 PP／附加條款。
       const actorTimersFail = (syncStateRef.current as any)[`${side}Timers`] || [];
       const critAsHitTimer = findBlockTimer(actorTimersFail, b => b.critAsHit === true);
       if (critAsHitTimer && usedSkill?.category !== '屬性') {
@@ -3302,6 +3402,20 @@ case 'switch': {
           SoulMarkRegistry[elfToUpdate.name](ctx, EffectTiming.ON_PP_CONSUME, {
             reason: 'normal_cost', consumedSlots: elfToUpdate.skills.flatMap((sk, i) => newSkills[i].pp < sk.pp ? [i] : [])
           });
+        }
+        // 普通出招扣 PP 也必須派發 PP_CHANGED：pp_changed 節點（PP 回響等被動）只由 PP_CHANGED 的 removed>0 衍生，
+        // 過去只有 ON_PP_CONSUME，導致「每次技能PP值若減少」對最常見的普通消耗整條失效。
+        // consumedNotified 標記避免 pp_consumed 節點因兩個事件各觸發一次。
+        {
+          const consumedSlots = elfToUpdate.skills.flatMap((sk, i) => newSkills[i].pp < sk.pp ? [i] : []);
+          const removed = elfToUpdate.skills.reduce((n, sk, i) => n + Math.max(0, (sk.pp ?? 0) - (newSkills[i].pp ?? 0)), 0);
+          if (consumedSlots.length && removed > 0) {
+            const ppCtx = getBattleEventContext(s, true, mIdx);
+            ppCtx.emitElfEvent?.(s, elfToUpdate, EffectTiming.PP_CHANGED, {
+              reason: 'normal_cost', consumedSlots, removed, changed: true, consumedNotified: true, sourceSide: s,
+              emptied: consumedSlots.filter(i => (newSkills[i].pp ?? 0) <= 0),
+            });
+          }
         }
       }
 
@@ -3715,7 +3829,8 @@ case 'switch': {
       let traced37 = false;
       const minimumAttackDamage = Number(ctx.getPlayerState('minimumAttackDamageThisAction')) || 0;
       // 強制重算是候選；公式結算後若技能來源沒有實際變威，仍保留原失敗結果，不因外部增威穿透。
-      const mainAttackAllowed = !retryFailureKind || !retryForced || !!damageCtx.getPlayerState('skillPowerChangedThisAction');
+      const mainAttackAllowed = !retryFailureKind || !retryForced || !!damageCtx.getPlayerState('skillPowerChangedThisAction') ||
+        (retryFailureKind==='invalid' && damageCtx.getPlayerState('forceHitOnInvalidThisAction')===true);
       const transferred=activeSkill.category!=='屬性'?transferredDamageTargets(syncStateRef.current[s],s,oppSide,syncStateRef.current[`${s}Team`],1,rng):null;
       if(mainAttackAllowed&&transferred?.length&&(activeSkill.power||minimumAttackDamage>0)){
         const recipient=transferred[0],source=syncStateRef.current[s];
@@ -4030,6 +4145,7 @@ case 'switch': {
         }
         
         finalizeDamageReductions(damageComp, syncStateRef.current, oppSide, currentOpp);
+        if(damageComp.ignoredIncomingReduction&&damageComp.base>0)damageCtx.setPlayerState('ignoreDamageReductionSucceededThisAction',true);
         // 原有固定加值與跳過一般減傷的加值使用不同乘區。
         const stage1 = (damageComp.base + (damageComp.bonusFixed || 0)) * (1 + damageComp.increasePercent) * Math.max(0, 1 - damageComp.decreasePercent);
         const protectedBonus = damageComp.multiplier > 0 && !damageComp.incomingDamageImmunity ? damageComp.bonusAfterReduction || 0 : 0;
@@ -4203,7 +4319,7 @@ case 'switch': {
         if (!retryFailureKind && !checkElfDead(syncStateRef.current[s]) && SoulMarkRegistry[syncStateRef.current[s].name]) {
           try {
             SoulMarkRegistry[syncStateRef.current[s].name](getBattleEventContext(s, true, mIdx), EffectTiming.ON_SKILL_HIT,
-              { skill: activeSkill, isCrit: mainIsCrit, damage: mainDamageDealt, finalDamage, settledDamage: mainSettledDamage, killed: checkElfDead(syncStateRef.current[oppSide]), targetSide: oppSide, attackerSide: s });
+              { skill: activeSkill, isCrit: mainIsCrit, damage: mainDamageDealt, finalDamage, settledDamage: mainSettledDamage, killed: creditedKill(oppSide,s), targetSide: oppSide, attackerSide: s });
           } catch (e) { console.error("[ON_SKILL_HIT]", e); }
         }
         await processQueue();
@@ -4249,7 +4365,7 @@ case 'switch': {
         if (afterHit) {
           try {
             const c3 = getBattleEventContext(s, true, mIdx); (c3 as any).skill = activeSkill;
-            afterHit(c3, { damageDealt: mainDamageDealt, killed: checkElfDead(syncStateRef.current[oppSide]), hit: true });
+            afterHit(c3, { damageDealt: mainDamageDealt, killed: creditedKill(oppSide,s), hit: true });
           } catch (e) { console.error("[AFTER_HIT]", e); }
           await processQueue();
         }
@@ -4259,7 +4375,7 @@ case 'switch': {
         isCrit: !retryFailureKind && mainIsCrit, hit: !retryFailureKind,
         additionalEffectsEnabled: !addEffectsInvalid || critForceAfter,
         invalid: retryFailureKind === 'invalid', failKind: retryFailureKind,
-        killed: checkElfDead(syncStateRef.current[oppSide]),
+        killed: creditedKill(oppSide,s),
       }); } catch (e) { console.error("[blocks]", e); }
       {
         const bp = findBlockTimer((syncStateRef.current as any)[`${s}Timers`], b => b.prio != null && b && !(b.attackOnly && activeSkill.category === "屬性"));
@@ -4276,7 +4392,7 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
         }
       }
 
-      notifyActionResult(s, mIdx, { actor: s, skill: activeSkill, category: activeSkill.category, isCrit: !retryFailureKind && mainIsCrit, damageDealt: mainDamageDealt, settledDamage:mainSettledDamageForAction, hit: !retryFailureKind, additionalEffectsEnabled: !addEffectsInvalid || critForceAfter, invalid: retryFailureKind === 'invalid', failKind: retryFailureKind, killed: checkElfDead(syncStateRef.current[oppSide]) }, !!retryFailureKind);
+      notifyActionResult(s, mIdx, { actor: s, skill: activeSkill, category: activeSkill.category, isCrit: !retryFailureKind && mainIsCrit, damageDealt: mainDamageDealt, settledDamage:mainSettledDamageForAction, hit: !retryFailureKind, additionalEffectsEnabled: !addEffectsInvalid || critForceAfter, invalid: retryFailureKind === 'invalid', failKind: retryFailureKind, killed: creditedKill(oppSide,s) }, !!retryFailureKind);
       if (retryFailureKind) clearPerActionFlags(s);
       triggerSuitEffect(s, EffectTiming.AFTER_ACTION, { skill: activeSkill, hit: !retryFailureKind });
       triggerSuitEffect(oppSide, EffectTiming.AFTER_ACTION, { skill: activeSkill, isIncoming: true });
@@ -4562,12 +4678,12 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
     (async () => {
       node('1.1');
       // 正式開局通知不借首發登場，場下魂印／特質／攜帶圖紙同樣取得一次開局事件。
-      for(const side of ['p1','p2'] as const)for(const owner of syncStateRef.current[`${side}Team`]){
+      for (const side of openingSides)for(const owner of syncStateRef.current[`${side}Team`]){
         if(checkElfDead(owner)||owner.isVanished||owner.isExtra)continue;
         SoulMarkRegistry[owner.name]?.(getBattleEventContext(side,true,undefined,owner),EffectTiming.BATTLE_START);
       }
-      for (const side of ["p1", "p2"] as const) runTitleEffects(getBattleEventContext(side), side === "p1" ? p1Title : p2Title, EffectTiming.BATTLE_START);
-      for (const side of ["p1", "p2"] as const) {
+      for (const side of openingSides) runTitleEffects(getBattleEventContext(side), side === "p1" ? p1Title : p2Title, EffectTiming.BATTLE_START);
+      for (const side of openingSides) {
         const cur = syncStateRef.current;
         const team = side === "p1" ? cur.p1Team : cur.p2Team;
         const activeIdx = side === "p1" ? cur.p1ActiveIndex : cur.p2ActiveIndex;
@@ -4587,7 +4703,7 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
       // 全隊 ROUND_START/ENFORCE 廣播＋turnsInBattle 初始化，不含回合結束的狀態 tick）。
       // 雷伊「回合開始複製強化」、次元龍詩章等首回合觸發由此恢復；resolveTurn 首輪跳過防雙跑。
       for (const rule of battleRules()) rule.roundStart?.(ruleApi, syncStateRef.current);
-      for (const side0 of ["p1", "p2"] as const) {
+      for (const side0 of openingSides) {
         const cur0 = syncStateRef.current;
         const fieldCtx0 = getBattleEventContext(side0, false, 0, cur0[side0]);
         fieldCtx0.setPlayerState(`${side0}_turnsInBattle`, 1);
@@ -4804,6 +4920,9 @@ syncStateRef.current = { ...syncStateRef.current, [actorRegKey]: { ...rg, attack
     // 需要先選對象的道具：以目錄定義為準，所選精靈必須在當前雙方背包內且未消逝。
     if (catalogItem.pickTarget && !(item.picked && findBagElf({ p1: curForItems.p1Team, p2: curForItems.p2Team }, item.picked.side, item.picked.battleId))) {
       pushEffect({ type: 'log', side, data: { text: '請先選擇背包內未消逝的精靈。', type: 'effect' } }); return;
+    }
+    if(catalogItem.revivalTargetKey&&!(item.picked?.side===side&&curForItems[`${side}Team`].some(e=>(e.battleId||e.id)===item.picked!.battleId&&!e.isExtra&&!e.isVanished&&e.maxHp>0))){
+      pushEffect({type:'log',side,data:{text:'請選擇己方出戰背包內未消逝的精靈。',type:'effect'}});return;
     }
     // 2026-11-02：本回合已使用過道具 → 擋下（避免連續吃藥白吃）。
     if (curForItems[`${side}RegistryState`]?.itemUsedThisTurn === true) {

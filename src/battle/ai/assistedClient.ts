@@ -3,10 +3,21 @@ import { fallbackDecision } from './decision';
 import { decisionKnowledge, repeatedAttack } from './knowledge';
 import { buildDecisionContext } from './decisionContext';
 import { providerPost, providerErrorText } from './providerApi';
+import { briefTeam, cachedStrategicPlan } from './strategicPrefetch';
 import { AI_SETTINGS_EVENT } from './settings';
 import { aiLegalActions } from './actionPolicy';
 import { isCriticalDecision } from './tactics';
-import { actionKey, type DecisionRequest, type DecisionReport } from './types';
+import { evaluatePosition } from './evaluation';
+import { checkElfDead } from '../elfAlive';
+import {
+  activePlanSlot,
+  buildLocalDirective,
+  shouldReplan,
+  switchToFallbackPlan,
+  type BattleDirective,
+  type OpeningFocus,
+} from './strategicDirective';
+import { actionKey, opposite, type AISide, type AIRisk, type AIStyle, type DecisionRequest, type DecisionReport } from './types';
 
 type LocalAI = Omit<ReturnType<typeof createLocalAIClient>, 'cancel'> & {cancel?: () => void};
 type Job = {
@@ -37,7 +48,8 @@ function preparationMismatch(a: DecisionRequest, b: DecisionRequest) {
 function waitBudget(request: DecisionRequest): number {
   const local = request.settings.mode === 'planner' && request.settings.budgetMs >= 600 && isCriticalDecision(request)
     ? Math.max(1200, request.settings.budgetMs) : request.settings.budgetMs;
-  // 2026-11-30：開啟模型時，AI 回合等模型回覆（最多「模型請求上限」），不再只等本地思考時間就放棄模型。
+  // strategic 模式下平時不等待每回合模型請求，僅在 per_turn 模式才延長等待。
+  if (request.settings.modelMode !== 'per_turn') return local;
   return request.settings.modelEnabled ? Math.max(local, (request.settings.modelTimeoutMs || 15000) + 300) : local;
 }
 /** 模型主導時，只有本地引擎「驗算過」會輸掉關鍵局面才否決。 */
@@ -45,9 +57,20 @@ const VETO_WORST_GAP = 120;
 /** 模型主導時，模型自己都沒把握（信心低於此值）就沿用本地選擇。 */
 const LEAD_MIN_CONFIDENCE = 0.35;
 
+/** 模型簡報的威脅排序／分工表：只收我方與對手實際存在的 id，缺的沿用本地戰略圖。 */
+function strategicMap(plan: any, cur: BattleDirective): Pick<BattleDirective, 'threatIds' | 'answers'> {
+  const threatIds = Array.isArray(plan?.threatIds) && plan.threatIds.length ? plan.threatIds.map(String) : cur.threatIds;
+  const answers = { ...(cur.answers || {}) };
+  if (plan?.answers && typeof plan.answers === 'object') for (const [foe, own] of Object.entries(plan.answers)) if (typeof own === 'string') answers[foe] = own;
+  return { threatIds, answers };
+}
+
 export function createAssistedAIClient(local: LocalAI = createLocalAIClient(), call = providerPost,
   isCurrent: (request:DecisionRequest)=>boolean = ()=>true) {
   let disposed = false, calls = 0, prepared: Job | undefined, active: Job | undefined;
+  const directives: Partial<Record<AISide, BattleDirective>> = {};
+  const prevSnapshots: Partial<Record<AISide, { report: DecisionReport; scoreTotal: number; coreAliveIds: string[] }>> = {};
+  const planInFlight: Partial<Record<AISide, boolean>> = {};
   // Only reuse successful answers for the exact public DTO and candidate mapping.
   // Memory-only, short lived and bounded; no credentials or full battle state.
   const answers = new Map<string, {expires: number; answer: Record<string, any>}>();
@@ -63,7 +86,108 @@ export function createAssistedAIClient(local: LocalAI = createLocalAIClient(), c
     window.addEventListener('storage',invalidate);
   }
 
-  function launch(request:DecisionRequest, warm:boolean): Job {
+  const isStrategic = (request: DecisionRequest) => request.settings.modelMode !== 'per_turn';
+
+  const summarizeTeam = (elves: DecisionRequest['state']['p1Team']) => briefTeam(elves);
+
+  function triggerRemotePlan(request: DecisionRequest, phase: 'opening' | 'replan', triggerReason?: string) {
+    const side = request.side;
+    if (!request.settings.modelEnabled || disposed || planInFlight[side] || calls >= 200) return;
+    planInFlight[side] = true;
+    const foe = opposite(side);
+    const ownTeam = summarizeTeam(request.state[`${side}Team`]);
+    const opponentTeam = summarizeTeam(request.state[`${foe}Team`]);
+    const current = directives[side];
+    const slot = current ? activePlanSlot(current) : undefined;
+    const timeoutMs = request.settings.modelTimeoutMs || 15000;
+    // 開局簡報優先用開戰前預取的結果（入場動畫期間已在背景跑），沒有才現場請求。
+    const prefetched = phase === 'opening' ? cachedStrategicPlan(ownTeam, opponentTeam) : undefined;
+    if (!prefetched) calls++;
+    (prefetched ?? call('plan', {
+      input: { phase, ownTeam, opponentTeam, triggerReason, currentPlan: slot ? { style: slot.style, risk: slot.risk } : undefined },
+      timeoutMs,
+      model: request.settings.modelName,
+    })).then((plan: any) => {
+      if (disposed || !plan) return;
+      const cur = directives[side] ?? buildLocalDirective(request.state, side);
+      const nextSlot = {
+        style: plan.planAStyle as AIStyle,
+        risk: plan.risk as AIRisk,
+        openingFocus: plan.openingFocus as OpeningFocus,
+        reason: phase === 'replan' ? `緊急重規劃：${triggerReason || '戰況突變'}` : '開局決策模型定式規劃',
+      };
+      if (phase === 'opening') {
+        directives[side] = {
+          ...cur,
+          activePlan: 'A',
+          planA: nextSlot,
+          planB: { ...cur.planB, style: plan.planBStyle as AIStyle, risk: plan.risk as AIRisk },
+          coreElfIds: Array.isArray(plan.coreElfIds) && plan.coreElfIds.length ? plan.coreElfIds : cur.coreElfIds,
+          starterIndex: Number.isInteger(plan.starterIndex) ? plan.starterIndex : cur.starterIndex,
+          ...strategicMap(plan, cur),
+          source: 'model',
+        };
+      } else {
+        directives[side] = {
+          ...cur,
+          activePlan: 'emergency',
+          emergencyPlan: nextSlot,
+          coreElfIds: Array.isArray(plan.coreElfIds) && plan.coreElfIds.length ? plan.coreElfIds : cur.coreElfIds,
+          ...strategicMap(plan, cur),
+          replanCount: cur.replanCount + 1,
+          lastReplanTurn: request.state.turnNumber,
+          lastReplanReason: triggerReason,
+          source: 'model',
+        };
+      }
+    }).catch(() => {
+      // 背景規劃失敗時保留本地 Plan A/B，絕不影響正常回合推進。
+    }).finally(() => {
+      planInFlight[side] = false;
+    });
+  }
+
+  function applyStrategicDirective(request: DecisionRequest): { req: DecisionRequest; directive?: BattleDirective; replanReason?: string } {
+    if (!isStrategic(request)) return { req: request };
+    const side = request.side;
+    if (!directives[side] || request.state.turnNumber <= 1 && directives[side]!.generatedTurn > request.state.turnNumber) {
+      directives[side] = buildLocalDirective(request.state, side);
+      triggerRemotePlan(request, 'opening');
+    }
+    let dir = directives[side]!;
+    let replanReason: string | undefined;
+    const prev = prevSnapshots[side];
+    if (prev && request.state.turnNumber > prev.report.turn) {
+      const check = shouldReplan({
+        prevReport: prev.report,
+        prevScoreTotal: prev.scoreTotal,
+        currState: request.state,
+        side,
+        directive: dir,
+        prevCoreAliveIds: prev.coreAliveIds,
+        repeatedAttack: repeatedAttack(request.state, side),
+      });
+      if (check.trigger) {
+        replanReason = check.reason;
+        dir = switchToFallbackPlan(dir, request.state.turnNumber, check.reason);
+        directives[side] = dir;
+        triggerRemotePlan(request, 'replan', check.reason);
+      }
+    }
+    const slot = activePlanSlot(dir);
+    return {
+      req: {
+        ...request,
+        directive: dir,
+        settings: { ...request.settings, style: slot.style, risk: slot.risk },
+      },
+      directive: dir,
+      replanReason,
+    };
+  }
+
+  function launch(rawRequest:DecisionRequest, warm:boolean): Job {
+    const { req: request } = applyStrategicDirective(rawRequest);
     const controller = new AbortController();
     let draft:DecisionReport;
     /** 同一份快照與快速評估交給本地推演沿用，不再各自複製一次戰局。 */
@@ -87,7 +211,7 @@ export function createAssistedAIClient(local: LocalAI = createLocalAIClient(), c
       reportLocal,prepared).then(reportLocal,()=>{
         job.local = {...job.local,fallbackReason:'本地推演未完成，沿用最後有效比較。'};
       }).finally(()=>{job.localDone=true;});
-    const provider = request.settings.modelEnabled && !disposed && (warm || isCurrent(request))
+    const provider = !isStrategic(request) && request.settings.modelEnabled && !disposed && (warm || isCurrent(request))
       ? requestModel(job,draft,warm) : Promise.resolve();
     job.complete = Promise.all([planner,provider.finally(()=>{job.modelDone=true;})]);
     return job;
@@ -149,6 +273,20 @@ export function createAssistedAIClient(local: LocalAI = createLocalAIClient(), c
     const legal = aiLegalActions(request);
     if (disposed || !isCurrent(request) || !legal.some(a=>actionKey(a)===actionKey(report.action)))
       return {...fallbackDecision(request,undefined,[],true),model:{status:'stale'}};
+    if (isStrategic(request)) {
+      const dir = directives[request.side];
+      const slot = dir ? activePlanSlot(dir) : undefined;
+      const scoreTotal = evaluatePosition(request.state, request.side, { ...request.settings, style: slot?.style || request.settings.style, risk: slot?.risk || request.settings.risk }, request.battleFormat).total;
+      const team = request.state[`${request.side}Team`].map((e, i) => i === request.state[`${request.side}ActiveIndex`] ? request.state[request.side] : e);
+      const coreAliveIds = (dir?.coreElfIds || []).filter(id => team.some(e => String(e.battleId || e.id) === id && !checkElfDead(e)));
+      const outReport: DecisionReport = {
+        ...report,
+        directivePlan: dir?.activePlan,
+        replanTriggered: dir?.lastReplanTurn === request.state.turnNumber ? dir.lastReplanReason : undefined,
+      };
+      prevSnapshots[request.side] = { report: outReport, scoreTotal, coreAliveIds };
+      return outReport;
+    }
     const suggested = answer?.suggestedAction;
     if (!answer && request.settings.modelEnabled) return {...report,model:{status:job.modelTimedOut?'timeout':'unavailable',error:job.modelTimedOut?providerErrorText('TIMEOUT'):'這一步沒有收到模型回覆'}};
     if (answer && !suggested && answer.choice === 'local') return {...report,model:{...answer,status:'agreed',localAction:report.action}};
@@ -222,5 +360,20 @@ export function createAssistedAIClient(local: LocalAI = createLocalAIClient(), c
         window.removeEventListener('storage',invalidate);
       }
     },
+    getDirective: (side: AISide) => directives[side],
   };
+}
+
+/** 選 Ban / BP 階段專用：透過單次批次決策產出建議禁用順位與首發索引。 */
+export async function requestBanRecommendation(
+  ownTeam: { id: string; name: string; type: string; roleHint?: string }[],
+  opponentTeam: { id: string; name: string; type: string; roleHint?: string }[],
+  settings: Pick<DecisionRequest['settings'], 'modelName' | 'modelTimeoutMs'>,
+  call = providerPost,
+) {
+  return call('plan', {
+    input: { phase: 'ban', ownTeam, opponentTeam },
+    timeoutMs: settings.modelTimeoutMs || 15000,
+    model: settings.modelName,
+  });
 }

@@ -18,7 +18,7 @@ export const TIWAZ_ALLY_MARKS=[
 ];
 export const TIWAZ_ENEMY_MARKS=[
  mark('ᛈ','激活後直到下場前持有者每次選擇該技能轉化為使用自身技能中與對手所選擇使用技能相同位置技能',{mirrorOpponentSlot:true},[],enemyStrip),
- mark('ᛁ','激活後則直到下場前持有者此技能固有效果失效且造成非真實傷害減半',{innateDisabled:true,nonTrueOutputMultiplier:.5},[],enemyStrip),
+ mark('ᛁ','激活後則直到下場前持有者此技能固有效果失效且造成非真實、第三方傷害減半',{innateDisabled:true,nonTrueOutputMultiplier:.5},[],enemyStrip),
  mark('ᚦᚺ','激活後則直到下場前持有者護盾與護罩附加效果失效且回合結束時受到等同於護盾與護罩總和20%的真實傷害',{shieldsBlocked:true},[rule('round_end',[a('held_resources_damage',{resources:['shield','barrier'],ratio:.2})])],enemyStrip),
  mark('ᚾ','激活後則直到下場前持有者失去能力值20%',{statMultiplier:.8},[],enemyStrip),
  mark('ᛃ','持有者無法觸發未擊敗對手時效果且對手每次使用技能時被對手吸取最大體力40%',{notKilledDisabled:true},[rule('opp_skill',[a('drain_to_opponent',{ratio:.4})])],enemyStrip),

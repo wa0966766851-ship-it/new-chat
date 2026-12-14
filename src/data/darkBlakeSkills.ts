@@ -94,7 +94,7 @@ export const NB_DARK=skill('暗.瞢闇无始','暗影','物理',160,5,0,[
   act(a('clear_turn',{side:'opp'})),
   {chain:'success',acts:[a('effect_turns',{keys:{inherentInvalid:true},turns:2,side:'opp'}),a('timed',{turns:1,from:'now',trig:'phase_end',once:true,label:'瞢闇无始·階段末',body:[act(a('dmg',{flat:150,type:'真實'}))]})]},
  ],2),
- line('雙方任一方處於異常狀態時1回合內對手受到非真實傷害額外提升150%','use',[
+ line('雙方任一方處於異常狀態時1回合內對手受到非真實、第三方傷害額外提升150%','use',[
   {cond:[c('abnormal',{side:'any'})],acts:[a('dmg_mod_turns',{side:'opp',dir:'taken',kind:'非真實',boost:1.5,turns:1})]},
  ],3),
  line('3回合內對手體力恢復量降低100%','use',[act(a('heal_reduce_turns',{turns:3,ratio:1}))],4),

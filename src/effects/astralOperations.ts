@@ -4,6 +4,7 @@ import { repeatAgainst } from '../battle/repeatSettlement';
 // 鄰位 PP 竊取、選取者傷害/恢復、幻化接線、通用條件性額外行動容器。
 // 獨立檔案：只透過 helpers 注入依賴，runtime/contract 僅 import 展開（協作分工 20261015）。
 // 原則：op 只提供通用機制（集合、傷害、計數、額外行動容器）；一切數值/條件/範圍由 Kit 條目表達。
+import { reviveBenchAndLink,reviveLinkedOwner } from '../battle/linkedRebirth';
 import type { BattleEventContext } from './types';
 import type { RunState } from '../blocks/runtime';
 import type { Stmt } from '../blocks/model';
@@ -42,6 +43,8 @@ export function astralOperations(helpers: {
   // pickByRelation 已抽出至 ./rosterRelation 共用。
 
   return {
+    revive_bench_and_link:(ctx:BattleEventContext,p:any)=>reviveBenchAndLink(ctx,p.key),
+    revive_linked_owner:(ctx:BattleEventContext,p:any)=>reviveLinkedOwner(ctx,p.key),
     // 首次陣亡發給其餘存活成員：每份印記內保存獨立來源快照。
     attachment_scaled_stat:(ctx:BattleEventContext,p:any)=>{
       const self=helpers.liveElf(ctx,ctx.actor),count=self.skills.filter(s=>!s.isFifthSkill&&s.battleAttachment?.id.startsWith(p.prefix)&&s.battleAttachment.active).length;
@@ -788,8 +791,9 @@ export function astralOperations(helpers: {
      *  標記 rebirth（不開致死保留窗口）→ 傷害鏈尾驅逐雙方在場精靈。
      *  5059 神殞.無終奇談／5060 第五技能重生皆用；數值與開關全由 Kit 給。 */
     // PP 回響：讀 PP_CHANGED 事件的 consumedSlots／removed，回復自身同槽 PP（fromSlots=true 只回復被消耗槽）。
+    // payload 一律在 ctx.effectEventData；st.event.data 在非觀察者路徑等於 ctx，不能先讀它。
     pp_restore_from_event: (ctx: BattleEventContext, p: any, st: RunState): boolean => {
-      const d: any = (st.event?.data || (ctx as any).effectEventData || {});
+      const d: any = ((ctx as any).effectEventData || st.event?.data || {});
       if (!(Number(d.removed) > 0)) return false;
       const side: Side = p.side === 'opp' ? ctx.targetSide : ctx.actor;
       const slots: number[] = Array.isArray(d.consumedSlots) ? d.consumedSlots : [];

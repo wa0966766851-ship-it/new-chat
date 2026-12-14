@@ -131,6 +131,26 @@ export default String.raw`/*
 .dwb-rankcell span { font-size:13px; letter-spacing:.1em; color:rgba(22,48,122,.78); }
 .dwb-rankcell i { position:absolute; left:0; bottom:0; height:3px; display:block; }
 .dwb-rankcell:hover, .dwb-rankcell.on { border-color:var(--cobalt) !important; }
+/* 禁用名單（2026-12-12）：紙面印章風；被禁用＝暖橙封印叉。z-index 高於景深背景（背景 SVG 文字會擋點擊） */
+.dwb-preban { position:relative; z-index:3; margin:0 0 22px; padding:12px 14px; border:1px solid var(--line); background:rgba(242,237,228,.94); display:grid; gap:10px; }
+.dwb-preban header { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.dwb-preban h2 { font-size:17px; letter-spacing:.25em; margin-right:auto; }
+.dwb-preban h2 small { font-size:13px; letter-spacing:.05em; color:var(--cobalt); margin-left:6px; }
+.dwb-preban .dwb-mini.on { background:var(--ink); color:var(--paper); }
+.dwb-preban-slots { display:flex; flex-wrap:wrap; gap:8px; min-height:40px; align-items:center; }
+.dwb-preban-empty { font-size:13px; color:rgba(22,48,122,.6); }
+.dwb-preban-slot { position:relative; width:64px; height:74px; display:grid; place-items:center; padding-bottom:16px; border:1px solid var(--ink); background:var(--paper); }
+.dwb-preban-slot:hover { background:var(--dim); }
+.dwb-preban-slot .av { width:46px; height:46px; border-radius:50%; overflow:hidden; background:var(--ink); color:var(--paper); display:grid; place-items:center; filter:grayscale(.5); }
+.dwb-preban-slot .av img { width:100%; height:100%; object-fit:cover; }
+.dwb-preban-slot i { position:absolute; inset:6px 9px 22px; pointer-events:none;
+  background:linear-gradient(45deg,transparent 46%,var(--warm) 46%,var(--warm) 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,var(--warm) 46%,var(--warm) 54%,transparent 54%); opacity:.85; }
+.dwb-preban-slot em { position:absolute; left:2px; right:2px; bottom:2px; font-style:normal; font-size:11px; line-height:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--ink); }
+.dwb-preban-hint { font-size:13px; color:var(--cobalt); }
+.dwb [data-prebanned] { position:relative; }
+.dwb tr[data-prebanned] td { opacity:.55; } .dwb tr[data-prebanned] .nm::after { content:"禁"; margin-left:6px; padding:0 4px; font-size:11px; color:var(--paper); background:var(--warm); }
+.dwb button[data-prebanned]::after { content:"禁"; position:absolute; top:4px; right:4px; padding:0 4px; font-size:11px; color:var(--paper); background:var(--warm); }
+.dwb-browser { position:relative; z-index:2; }
 .dwb-rules { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:6px 0 26px; }
 @media (min-width:900px) { .dwb-rules { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 .dwb-rule { display:grid; grid-template-columns:auto 1fr; gap:0 8px; align-items:baseline; padding:10px 12px; border-left:2px solid var(--cobalt); background:rgba(242,237,228,.9); }

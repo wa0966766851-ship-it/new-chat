@@ -1,11 +1,21 @@
 @echo off
+setlocal
+cd /d "%~dp0"
+if "%~1"=="--versions" goto portable
+if "%~1"=="--offline" goto portable
+if not "%~1"=="" goto legacy
+:portable
+call npm.cmd run exe -- --offline %*
+exit /b %errorlevel%
+:legacy
+@echo off
 setlocal EnableExtensions
 title Build EXE - Seer Simulator
 cd /d "%~dp0"
 
 rem Build EXE reference bat (mirrors SeerBot build flow)
 rem Usage:
-rem   Build_EXE.bat                  bump patch version then build
+rem   Build_EXE.bat                  single portable, keep version
 rem   Build_EXE.bat --keep-version   rebuild same version
 rem   Build_EXE.bat --version 1.1.0  set version then build
 rem

@@ -105,7 +105,7 @@ export const RELICS: RelicDef[] = [
   { id: "holy_spirit_soul", name: "聖靈之魂", rarity: "legendary", glyph: "聖", desc: "全隊全能力 +200", panel: { hp: 200, atk: 200, def: 200, spatk: 200, spdef: 200, speed: 200 } },
   { id: "eclipse_crown", name: "星蝕之冠", rarity: "legendary", glyph: "冠", desc: "攻擊傷害 + 蝕度 %", lore: "王座熔下來的冠冕：蝕帶越寬，刃口越亮。" },
   { id: "thousand_eyes", name: "千眼聖骸", rarity: "legendary", glyph: "瞳", desc: "攻擊傷害 +40%，對手每有 1 級能力提升再 +10%" },
-  { id: "faceless_mask", name: "無面者面具", rarity: "legendary", glyph: "面", desc: "受到的非真實傷害 −60%；回合結束失去 6% 最大體力", lore: "面具內側墊著隔熱布，替臉擋掉六成衝擊；代價是戴著它的人記不住自己的臉。" },
+  { id: "faceless_mask", name: "無面者面具", rarity: "legendary", glyph: "面", desc: "受到的非真實、第三方傷害 −60%；回合結束失去 6% 最大體力", lore: "面具內側墊著隔熱布，替臉擋掉六成衝擊；代價是戴著它的人記不住自己的臉。" },
   { id: "gaia_fist", name: "戰神之拳", rarity: "legendary", glyph: "拳", desc: "全隊攻擊 +500、防禦 −100", panel: { atk: 500, def: -100 } },
   { id: "twin_core", name: "雙生之核", rarity: "legendary", glyph: "核", desc: "全隊全能力 ×4", lore: "兩顆同步運轉的星核，把全隊的出力推到四倍。", panelMul: ALL_MUL(4) },
   { id: "reverse_hourglass", name: "逆時沙漏", rarity: "legendary", glyph: "沙", desc: "保命（一次）：打輸且生命將歸零時自動觸發（勝利不觸發）：回到戰前狀態（體力、PP、藥劑、生命）可改隊重戰，蝕度 +10；用後碎裂", lore: "倒轉一次戰前狀態，帳單是蝕度再進十。" },

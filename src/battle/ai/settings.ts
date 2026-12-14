@@ -6,12 +6,16 @@ export const AI_SETTINGS_KEY = 'seer_local_battle_ai_v1';
 export const DEFAULT_MODEL_NAME = 'gemini-decision-1';
 export const AI_SETTINGS_EVENT = 'seer-ai-settings';
 export const AI_DECISION_EVENT = 'seer-ai-decision';
-export const DEFAULT_AI_SETTINGS: AISettings = { mode: 'planner', difficulty: 'balanced', style: 'balanced', risk:'balanced', budgetMs: 600, explain: true };
+/** AI 預設稱呼與頭像（2026-12-14）。頭像放 public/seer/nono/nono.png，缺圖時介面改用機器人圖示。 */
+export const DEFAULT_AI_NAME = 'NONO';
+export const AI_AVATAR = '/seer/nono/nono.png';
+export const DEFAULT_AI_SETTINGS: AISettings = { name: DEFAULT_AI_NAME, mode: 'planner', difficulty: 'balanced', style: 'balanced', risk:'balanced', budgetMs: 600, explain: true };
 const number = (v: unknown, lo: number, hi: number, fallback: number) => typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(hi, Math.max(lo, v))) : fallback;
 let sessionSettings: AISettings | undefined;
 let storageWriteFailed = false;
 export function normalizeAISettings(input: Partial<AISettings> | null | undefined): AISettings {
   return {
+    name: cleanAIName(input?.name),
     mode: input?.mode === 'heuristic' ? 'heuristic' : 'planner',
     difficulty: ['easy', 'balanced', 'hard'].includes(input?.difficulty) ? input.difficulty : 'balanced',
     style: Object.hasOwn(AI_STYLES,input?.style || '') ? input.style : 'balanced',
@@ -24,11 +28,19 @@ export function normalizeAISettings(input: Partial<AISettings> | null | undefine
     modelTimeoutMs: number(input?.modelTimeoutMs, 1000, 120000, 15000),
     modelName: typeof input?.modelName === 'string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(input.modelName) ? input.modelName : DEFAULT_MODEL_NAME,
     modelAuthority: input?.modelAuthority === 'assist' ? 'assist' : 'lead',
+    modelMode: input?.modelMode === 'per_turn' ? 'per_turn' : 'strategic',
     allowOffensivePotions: input?.allowOffensivePotions !== false,
     allowStatusPotions: input?.allowStatusPotions !== false,
     allowDamagePotions: input?.allowDamagePotions !== false,
   };
 }
+/** 1–12 字，去頭尾空白與控制字元；空白時回到 NONO。 */
+export function cleanAIName(raw: unknown): string {
+  const name = typeof raw === 'string' ? raw.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12) : '';
+  return name || DEFAULT_AI_NAME;
+}
+/** 介面顯示用的 AI 名稱（讀目前設定）。 */
+export const aiName = () => readAISettings().name || DEFAULT_AI_NAME;
 export function settingsForSide(settings:AISettings,side:'p1'|'p2'):AISettings {
   if(side!=='p1')return settings;
   return {...settings,style:settings.ownStyle&&settings.ownStyle!=='follow'?settings.ownStyle:settings.style,

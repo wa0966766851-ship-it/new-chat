@@ -18,13 +18,28 @@ mk(path.join(tmp, 'package.json'));
 mk(path.join(tmp, '神秘檔.txt'));
 mk(path.join(proj, '_u_breakdown.json'));
 mk(path.join(proj, 'preview-server.log'));
-execFileSync('git', ['init', '-q'], { cwd: proj });
-execFileSync('git', ['add', 'preview-server.log'], { cwd: proj });
-const run = (...a) => execFileSync(process.execPath, ['scripts/workspace_tidy.mjs', ...a], { cwd: proj, encoding: 'utf8' });
+mk(path.join(tmp,'修一個精確的-example-bug-3994'));
+mk(path.join(proj,'_patch_1212b.tgz'));
+mk(path.join(tmp,'site-tracked.zip'));
+mk(path.join(tmp,'site-independent','.git','HEAD'));
+fs.utimesSync(path.join(tmp,'site-independent'),old,old);
+// Windows 受限帳戶的暫存目錄可能由管理員群組擁有，僅信任本次建立的測試倉庫。
+const env = { ...process.env, GIT_CONFIG_COUNT:'2', GIT_CONFIG_KEY_0:'safe.directory',
+  GIT_CONFIG_KEY_1:'safe.directory', GIT_CONFIG_VALUE_1:tmp.replaceAll('\\','/'),
+  GIT_CONFIG_VALUE_0:proj.replaceAll('\\','/') };
+execFileSync('git', ['init', '-q'], { cwd: proj, env });
+execFileSync('git', ['init', '-q'], { cwd: tmp, env });
+execFileSync('git', ['add','site-tracked.zip'], { cwd: tmp, env });
+execFileSync('git', ['add', 'preview-server.log'], { cwd: proj, env });
+const run = (...a) => execFileSync(process.execPath, ['scripts/workspace_tidy.mjs', ...a], { cwd: proj, env, encoding: 'utf8' });
 const preview = run();
-assert.match(preview, /預覽：可搬移 4 項/, preview);
+assert.match(preview, /預覽：可搬移 6 項/, preview);
 assert.ok(fs.existsSync(path.join(tmp, 'seer-site-20261105.zip')), '預覽不動檔');
 const out = run('--apply');
+assert.ok(fs.existsSync(path.join(tmp,'site-tracked.zip')));
+assert.ok(fs.existsSync(path.join(tmp,'site-independent','.git','HEAD')));
+assert.ok(!fs.existsSync(path.join(tmp,'修一個精確的-example-bug-3994')));
+assert.ok(!fs.existsSync(path.join(proj,'_patch_1212b.tgz')));
 assert.ok(fs.existsSync(path.join(tmp, '_發佈封存', 'seer-site-20261105.zip')));
 assert.ok(fs.existsSync(path.join(tmp, '_參考資料', '給Claude的提示詞.txt')));
 assert.ok(fs.readdirSync(path.join(tmp, '_封存')).some(d => fs.existsSync(path.join(tmp, '_封存', d, '_dom.html'))));

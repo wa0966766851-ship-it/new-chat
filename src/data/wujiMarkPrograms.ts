@@ -4,8 +4,8 @@
 
 export const WEIYUE_PROGRAM = {
   id: 'arena.weiyue', name: '威怯', side: 'opp', mode: 'set', count: 1, maxCount: 1, scope: 'elf', persistsOffField: true,
-  turns: 3, displayChar: '怯', unit: '回合', description: '3回合內持有者造成的非真實傷害額外減少60%',
-  rules: [{ raw: '造成的非真實傷害減少60%', trig: 'outgoing', parsed: true, body: [{ acts: [{ op: 'dmg_mod', p: { dir: 'out_reduce', kind: '非真實', reduce: .6 }, label: 'dmg_mod' }] }] }],
+  turns: 3, displayChar: '怯', unit: '回合', description: '3回合內持有者造成的非真實、第三方傷害額外減少60%',
+  rules: [{ raw: '造成的非真實、第三方傷害減少60%', trig: 'outgoing', parsed: true, body: [{ acts: [{ op: 'dmg_mod', p: { dir: 'out_reduce', kind: '非真實', reduce: .6 }, label: 'dmg_mod' }] }] }],
 };
 
 /** 亮節：3 回合；持有者 ≤50% 機率的異常附加效果歸 0；每回合結束為對手 PP 為 0 的技能恢復 5 點 PP。 */

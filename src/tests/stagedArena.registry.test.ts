@@ -3,6 +3,14 @@ import type { Elf } from '../types';
 import type { BattleEventContext } from '../effects/types';
 import { EffectTiming } from '../effects/types';
 import { STAGED_ARENA_ELVES } from '../data/stagedArenaElves';
+import { DEFAULT_ELVES } from '../data/defaultElvesLoaded';
+
+for (const id of ['arena_14','arena_16']) {
+  const soul = DEFAULT_ELVES.find(elf => elf.id === id)?.soulMark;
+  assert.ok(soul?.description.includes('非真實、第三方傷害'), id);
+  assert.equal(soul.effectMode, 'kit', id);
+  assert.ok(soul.kit?.length, id);
+}
 import { STAGED_ARENA_SKILLS, STAGED_ARENA_SOULS, TIANFENG_AFTER_HIT } from '../effects/elves/staged-arena/index';
 import { read } from '../effects/elves/staged-arena/shared';
 import { awake, triggerDragonSoulMarks } from '../effects/elves/staged-arena/dragonHealingRegistry';

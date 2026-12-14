@@ -12,12 +12,22 @@ import {spawn} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const dir=path.resolve(import.meta.dirname,'..','.tmp-esbuild');
-fs.mkdirSync(dir,{recursive:true});
-// 只清掉超過一天的殘留檔；不碰這次可能同時使用中的檔案。
-try{for(const name of fs.readdirSync(dir)){const file=path.join(dir,name);if(Date.now()-fs.statSync(file).mtimeMs>86_400_000)fs.rmSync(file,{recursive:true,force:true});}}catch{}
+import {assertBuildChild} from './lib/buildWorkspace.mjs';
 const [command,...args]=process.argv.slice(2);
 if(!command){console.error('用法：node scripts/with_tmp.mjs <指令> [參數…]');process.exit(2);}
-const child=spawn(command,args,{stdio:'inherit',shell:true,env:{...process.env,TEMP:dir,TMP:dir,TMPDIR:dir}});
-child.on('exit',(code,signal)=>process.exit(code??(signal?1:0)));
-child.on('error',error=>{console.error(error);process.exit(1);});
+const root=path.resolve(import.meta.dirname,'..');
+const base=path.join(root,'.tmp-esbuild');
+assertBuildChild(root,path.join(base,'run-'),'.tmp-esbuild');
+fs.mkdirSync(base,{recursive:true});
+const dir=fs.mkdtempSync(path.join(base,'run-'));
+try{
+  process.exitCode=await new Promise((resolve,reject)=>{
+    const cli=command==='npm' && (process.env.npm_execpath || (process.platform==='win32' && path.join(path.dirname(process.execPath),'node_modules/npm/bin/npm-cli.js')));
+    const child=spawn(cli?process.execPath:command,cli?[cli,...args]:args,{stdio:'inherit',shell:false,windowsHide:true,env:{...process.env,TEMP:dir,TMP:dir,TMPDIR:dir}});
+    child.once('error',reject);
+    child.once('close',(code,signal)=>resolve(code??(signal?1:0)));
+  });
+}finally{
+  // 不掃描別人的暫存，也不按日期刪除未確認用途的目錄。
+  fs.rmSync(assertBuildChild(root,dir,'.tmp-esbuild'),{recursive:true,force:true,maxRetries:4,retryDelay:250});
+}

@@ -23,6 +23,7 @@ type AddBlockTimer = (ctx: BattleEventContext, side: 'p1' | 'p2', name: string, 
 /** 契約欄位（登記於 sequenceContract.SEQUENCE_ACTION_FIELDS）。 */
 export const ITEM_USE_ACTION_FIELDS: Record<string, readonly string[]> = {
   use_stolen_item: ['itemId'],
+  unlock_item_on_resource_spend:['itemId','resourceId'],
   grant_item: ['side', 'itemId', 'count', 'snapshotStats'],
   convert_item: ['side', 'fromId', 'ids'],
   use_items_in_order:['side','ids'],
@@ -73,6 +74,7 @@ export function itemUseActionIssue(op: string, p: any, trig?:string): string | n
     if(!sideOk(p.side)||typeof p.itemId!=='string'||!p.itemId||p.itemId.length>100||!Array.isArray(p.stats)||!p.stats.length||new Set(p.stats).size!==p.stats.length||p.stats.some((k:string)=>!['hp','atk','def','spatk','spdef','speed'].includes(k))||!Number.isFinite(p.ratio)||p.ratio<=0||p.ratio>10)return '道具來源同種族面板調整需明確陣營、道具、能力與正比例';
     return null;
   }
+  if(op==='unlock_item_on_resource_spend')return trig==='resource_changed'&&[p.itemId,p.resourceId].every(v=>typeof v==='string'&&/^[a-z0-9_]{1,100}$/.test(v))?null:'道具解鎖需正式資源變動及物品識別碼';
   if (op === 'grant_item') {
     if (!sideOk(p.side) || typeof p.itemId !== 'string' || !p.itemId || p.itemId.length > 100 || !Number.isSafeInteger(p.count) || p.count < 1 || p.count > 1000) return '加入道具需明確陣營、物品識別碼與正整數數量';
     if (p.snapshotStats !== undefined && typeof p.snapshotStats !== 'boolean') return '加入時紀錄能力必須為是／否';
@@ -189,6 +191,10 @@ export function itemUseOperations(deps: { addBlockTimer?: AddBlockTimer } = {}) 
         ctx.updateAnyElf(side,elf.battleId||elf.id,{calculatedStats:stats,...(p.stats.includes('hp')?{maxHp:stats.hp,currentHp:Math.min(elf.currentHp,stats.hp)}:{})});changed=true;
       }
       return changed;
+    },
+    unlock_item_on_resource_spend:(ctx:BattleEventContext,p:any,st:RunState)=>{
+      const data=(ctx as any).effectEventData||st.event?.data;
+      return data?.id===p.resourceId&&data.side===ctx.actor&&data.after<data.before&&ctx.unlockBattleItem?.(ctx.actor,p.itemId)===true;
     },
     grant_item: (ctx: BattleEventContext, p: any): boolean => {
       // 來源可能在板凳，不能拿在場隊友的面板冒充來源能力。

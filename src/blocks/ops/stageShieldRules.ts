@@ -41,7 +41,7 @@ export const STAGE_SHIELD_ACTION_FIELDS: Record<string, readonly string[]> = {
   // 為對象附加 kind（shield／barrier）：未持有時附加等量（上一數值），已持有時刷新為 of 最大體力×refreshRatio。
   protection_add_or_refresh: ['sides', 'kind', 'refreshRatio', 'refreshOf'],
   // 吸取對手所有技能各 amount 點PP並恢復自身相同位置；吸取後PP不大於 lowThreshold 的技能所屬類型 N回合內附加效果失效。
-  pp_steal_all_slots: ['amount', 'lowThreshold', 'lowSealTurns'],
+  pp_steal_all_slots: ['amount', 'lowThreshold', 'lowSealTurns', 'sealOnLow'],
   // 持有者存活（含背包）期間，雙方處於指定異常時異常回合數不會減少。
   status_tick_freeze_while_alive: ['statuses'],
   // 受到的異常（非衍化類、非附屬類）於當回合結束時衍化為指定異常。
@@ -111,7 +111,10 @@ export function stageShieldActionIssue(op: string, p: any): string | null {
   if (op === 'cure_status_except') return ['self', 'opp'].includes(p.side) && names(p.exclude) ? null : '保留異常的解除需對象與異常清單';
   if (op === 'snapshot_protections' || op === 'damage_floor_from_state') return key(p.key) ? null : '需狀態鍵';
   if (op === 'protection_add_or_refresh') return SIDES.includes(p.sides) && ['shield', 'barrier'].includes(p.kind) && p.refreshRatio > 0 && p.refreshRatio <= 1 && ['self', 'opp'].includes(p.refreshOf) ? null : '護盾／護罩刷新需對象、種類與刷新比例';
-  if (op === 'pp_steal_all_slots') return int(p.amount, 1, 99) && int(p.lowThreshold, 0, 99) && int(p.lowSealTurns, 1, 99) ? null : 'PP吸取需數量、門檻與回合數';
+  // sealOnLow=false 時只做純吸取＋自身同位回復，不附加低 PP 的技能失效（向後相容：預設 true）。
+  if (op === 'pp_steal_all_slots') return int(p.amount, 1, 99)
+    && (p.sealOnLow === false || int(p.lowThreshold, 0, 99) && int(p.lowSealTurns, 1, 99))
+    ? null : 'PP吸取需數量，啟用低PP附加時另需門檻與回合數';
   if (op === 'status_tick_freeze_while_alive') return names(p.statuses) ? null : '需異常清單';
   if (op === 'evolve_received_status') return typeof p.to === 'string' && !!StatusRegistry[p.to] && int(p.turns, 1, 99) ? null : '衍化目標需已登記異常與回合數';
   if (op === 'vanish_weaker_extras') return int(p.max, 1, 6) && p.ratio > 0 && p.ratio <= 10 ? null : '額外精靈消逝需上限與比例';
@@ -280,7 +283,7 @@ export function stageShieldOperations(h: {
       ctx.updateElf(ctx.targetSide, { skills: oppSkills } as any);
       ctx.updateElf(ctx.actor, { skills: selfSkills } as any);
       ctx.addLog(`🔋 吸取對手所有技能各${p.amount}點PP，恢復自身相同位置！`, 'effect');
-      for (const kind of kinds) h.runAct(ctx, { op: 'add_invalid_turns', p: { kind, turns: p.lowSealTurns }, label: `${kind}技能附加效果失效` }, { last: null, lastAmount: 0 } as RunState);
+      if (p.sealOnLow !== false) for (const kind of kinds) h.runAct(ctx, { op: 'add_invalid_turns', p: { kind, turns: p.lowSealTurns }, label: `${kind}技能附加效果失效` }, { last: null, lastAmount: 0 } as RunState);
       return true;
     },
     status_tick_freeze_while_alive: (ctx: BattleEventContext, p: any) => {
@@ -298,7 +301,7 @@ export function stageShieldOperations(h: {
       return h.runAct(ctx, { op: 'convert_status', p: { side: 'self', status: p.to, turns: p.turns, from: p.from }, label: `衍化為${p.to}` }, st);
     },
     stop_status_tick_if_owner: (ctx: BattleEventContext, p: any, st: RunState) => {
-      const data = st.event?.data?.effectEventData || st.event?.data;
+      const data = (ctx as any).effectEventData || st.event?.data?.effectEventData || st.event?.data;
       if (!data?.status || !p.statuses.some((n: string) => canonicalStatusName(n) === canonicalStatusName(data.status))) return false;
       const owner = (ctx.getFullTeam?.(p.ownerSide) || []).find((e: any) => String(e.battleId || e.id) === p.ownerId);
       if (!owner || checkElfDead(owner) || owner.isVanished) return false;

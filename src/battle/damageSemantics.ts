@@ -1,3 +1,4 @@
+import {sameSource,type Side} from './battleTargeting';
 export type RuntimeDamageType =
   | "skill"
   | "skill_attack"
@@ -14,7 +15,8 @@ const DAMAGE_TYPE_ALIASES: Record<string, RuntimeDamageType> = {
   "固定傷害": "fixed", "固定": "fixed",
   "真實傷害": "true", "真實": "true", "true_dmg": "true",
   "攻擊傷害": "skill_attack", "技能傷害": "skill", "額外行動傷害": "skill_extra_action",
-  "藥劑反噬傷害": "potion_backlash", "藥劑反噬": "potion_backlash", "potion": "potion_backlash",
+  "環境傷害": "environment", "environment_damage": "environment", "藥劑傷害": "potion_backlash",
+  "藥劑反噬傷害": "potion_backlash", "藥劑反噬": "potion_backlash", "potion": "potion_backlash", "potion_damage": "potion_backlash",
 };
 
 /** 將歷史事件名稱正規化成戰鬥引擎使用的傷害分類（'skill_attack'|'skill_attribute'|'skill_extra_action'|'skill'(泛技能)|'fixed'|'percent'|'true'）。 */
@@ -96,4 +98,21 @@ export function settleDamageAbsorption(
     shieldAbsorbed,
     barrierAbsorbed,
   };
+}
+
+export type ThirdPartyDamage = 'environment' | 'potion_backlash';
+export function isThirdPartyDamageType(type: string): type is ThirdPartyDamage {
+  return type === 'environment' || type === POTION_BACKLASH_DAMAGE;
+}
+
+// 僅接收第三方專用減傷比例，禁止傳入一般傷害修正或傷害上限。
+export function thirdPartyAmount(type: ThirdPartyDamage, base: number,
+  reductions: Partial<Record<ThirdPartyDamage, number>> = {}): number {
+  const ratio = reductions[type] ?? 0;
+  return Number.isFinite(base) ? Math.max(0, Math.floor(base * (1 - (Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : 0)))) : 0;
+}
+
+export function matchesDamageSource(data: {sourceSide?:Side; sourceBattleId?:string; damageType?:string},
+  side:Side, elf: {battleId?:string; id:string} | undefined): boolean {
+  return !!elf && !isThirdPartyDamageType(normalizeDamageType(data)) && sameSource(data,{side,battleId:elf.battleId||elf.id});
 }

@@ -112,7 +112,7 @@ npm start      # node dist/server.cjs
 | `npm run test:ui` | `uiFoundation` + `elfEditorLayout` |
 | `npm run audit:bundle` | 打包體積稽核（要在 `build` 之後跑） |
 | `npm run audit:blocks` | block 覆蓋率明細 |
-| `npm run data:pack` | 產生 `codex.packed.json` / `blockLibrary.packed.json` 等衍生檔 |
+| `npm run data:pack` | 產生 `codex.compressed.json` / `blockLibrary.packed.json` 等衍生檔 |
 | `npm run data:skills` | 產生 `skillReferences.generated.json` |
 | `npm run gen:handled-skills` | 產生 handled-skills 清單 |
 | `npm run package:portable` / `package:zip` | 可攜包（`scripts/package_portable.ps1`） |
@@ -179,7 +179,7 @@ launcher/ / packaging/     # 本地啟動與可攜包腳本
 ## 資料管線
 
 - `codex.json`（全量）→ `codexRegistry.ts` + `codexEntry.ts`（`atoms` 延遲到第一次讀取才解析 + 快取，可被編輯器覆寫）。
-- `npm run data:pack` 產生 `codex.packed.json` / `blockLibrary.packed.json`；`npm run data:skills` 產生 `skillReferences.generated.json`。這些是衍生檔，改源頭後要重跑，`test:data` 會檢查是否過期。
+- `npm run data:pack` 產生 `codex.compressed.json` / `blockLibrary.packed.json`；`npm run data:skills` 產生 `skillReferences.generated.json`。這些是衍生檔，改源頭後要重跑，`test:data` 會檢查是否過期。
 - 精靈描述物已搬到 `src/data/elfProfiles/`（目前 17 份），`src/effects/*Registry.ts` 只留 handler + `re-export`，行為不變。
 - `vite.config.ts` 用 `manualChunks` 拆 `vendor-lucide / vendor-charts / vendor-blockly / vendor-motion / vendor-core`，頁面靠 `React.lazy` 切分；`@` 指向 repo 根。
 

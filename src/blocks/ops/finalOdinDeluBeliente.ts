@@ -293,7 +293,7 @@ export function finalOdbOperations(addTimer: (ctx: BattleEventContext, side: Sid
       return true;
     },
     team_status_replace(ctx: BattleEventContext, p: any, st: RunState) {
-      const data = st.event?.data || (ctx as any).effectEventData; if (!data?.status) return false;
+      const data = (ctx as any).effectEventData || st.event?.data; if (!data?.status) return false;
       const status = canonicalStatusName(data.status), recorded: string[] = ctx.getPlayerState(p.recordKey) || [];
       const form = ctx.getPlayerState(stateKey(p.key));
       if (status === canonicalStatusName(p.status) || (!(form?.energy > 0) && !recorded.includes(status))) return false;
@@ -307,7 +307,7 @@ export function finalOdbOperations(addTimer: (ctx: BattleEventContext, side: Sid
       return true;
     },
     energy_conversion_reward(ctx: BattleEventContext, p: any, st: RunState) {
-      const data = st.event?.data || (ctx as any).effectEventData;
+      const data = (ctx as any).effectEventData || st.event?.data;
       const conversion = data?.portableConversions?.find((v: any) => v.key === p.key && v.ownerBattleId === idOf(ctx.self));
       const form = ctx.getPlayerState(stateKey(p.key));
       if (!conversion || !(form?.pendingReward > 0)) return false;

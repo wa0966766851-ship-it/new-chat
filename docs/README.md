@@ -4,6 +4,8 @@
 
 ## 現行入口
 
+- [工作台與開發流程](guides/project-hub.md) · [歷程總覽](HISTORY.md) · [多人目標設計](design/battle-targeting.md) · [GitHub 協作](REPOSITORY.md)
+
 - [現行工作清單](現行工作清單.md)：兩個 DSH 會話接續、未完成事項與驗收。
 - [專案開發規範](../AGENTS.md)：Kit-only、通用 op、禁止雙軌。
 - [精靈清單權威事實源](精靈清單_權威事實源.md)：基礎／完整名冊及宣告模式，由 node tools/gen_elf_facts.mjs 產生，稽核 JSON 只是時點快照。

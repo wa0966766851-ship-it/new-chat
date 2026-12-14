@@ -323,7 +323,7 @@ export const StatusRegistry: Record<string, StatusRegistryEntry> = {
   '遲鈍': {
     name: '遲鈍',
     categories: ['WEAKENING'],
-    description: '弱化類異常，處於該異常狀態時速度能力值、正先制等級、造成非真實傷害減半（向下取整），受到非真實傷害翻倍',
+    description: '弱化類異常，處於該異常狀態時速度能力值、正先制等級、造成非真實、第三方傷害減半（向下取整），受到非真實、第三方傷害翻倍',
     mechanics: [
       { type: 'SPECIAL_BUFF', params: { speedMultiplier: 0.5, priorityMultiplier: 0.5, nonTrueDmgDealtMultiplier: 0.5, nonTrueDmgTakenMultiplier: 2.0 } }
     ]

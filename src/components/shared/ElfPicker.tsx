@@ -123,9 +123,10 @@ export function ElfFilterBar({ state, variant = "slate", placeholder = ELF_SEARC
 }
 
 /** 搜尋＋篩選＋卡片格。卡片內容由呼叫端決定（renderItem），點擊交給 onPick。 */
-export function ElfPicker<E extends Elf>({ elves, onPick, renderItem, variant = "slate", gridClassName, itemClassName, isDisabled, emptyText = "沒有符合的精靈", placeholder, getKey, groupBy }: {
+export function ElfPicker<E extends Elf>({ elves, onPick, renderItem, variant = "slate", gridClassName, itemClassName, isDisabled, emptyText = "沒有符合的精靈", placeholder, getKey, groupBy, groupOrder }: {
   elves: readonly E[]; onPick: (elf: E) => void; renderItem: (elf: E, index: number) => React.ReactNode; variant?: PickerVariant;
   gridClassName?: string; itemClassName?: string; isDisabled?: (elf: E) => string | false; emptyText?: string; placeholder?: string; getKey?: (elf: E, index: number) => string; groupBy?: (elf: E) => string;
+  /** 分組顯示順序（不在清單的組排在最後）。 */ groupOrder?: readonly string[];
 }) {
   const f = useElfFilter();
   const shown = f.filter(elves);
@@ -139,7 +140,7 @@ export function ElfPicker<E extends Elf>({ elves, onPick, renderItem, variant = 
   return (
     <div className="space-y-4">
       <ElfFilterBar state={f} showExtra={elves.some(elf => elf.isExtra)} variant={variant} placeholder={placeholder} count={`${shown.length} / ${elves.length}`} />
-      {Array.from(groups, ([label, group]) => (
+      {Array.from(groups).sort(([a], [b]) => { if (!groupOrder) return 0; const ia = groupOrder.indexOf(a), ib = groupOrder.indexOf(b); return (ia < 0 ? 1e9 : ia) - (ib < 0 ? 1e9 : ib); }).map(([label, group]) => (
         <section key={label} aria-label={label || undefined}>
           {label && <h4 className="mb-2 text-sm font-bold text-slate-200">{label}</h4>}
           <div className={gridClassName ?? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"}>

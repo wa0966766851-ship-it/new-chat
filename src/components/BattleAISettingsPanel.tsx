@@ -8,6 +8,7 @@ import { actionKey, type AISettings, type DecisionReport } from '../battle/ai/ty
 import { BattleAIProviderPanel } from './BattleAIProviderPanel';
 import { BattleTimerSettingsPanel } from './BattleTimerSettingsPanel';
 import {BattleRecordsPanel} from './BattleRecordsPanel';
+import { AIAvatar } from './AIIdentity';
 
 /** 控制中心只訂閱精簡決策報告，不讀取或保存完整戰局。 */
 export function BattleAISettingsPanel() {
@@ -23,8 +24,10 @@ export function BattleAISettingsPanel() {
   const styleOptions: SegmentOption<AISettings['style']>[] = Object.entries(AI_STYLES).map(([value,info]) => ({ value: value as AISettings['style'], label: info.label, tip: info.description }));
   const riskOptions: SegmentOption<NonNullable<AISettings['risk']>>[] = Object.entries(AI_RISKS).map(([value,info]) => ({ value: value as NonNullable<AISettings['risk']>, label: info.label, tip: `${info.description} 風險與戰術風格分開；激進不等於只攻擊，保守不等於只防守。` }));
   return <section className="space-y-3 text-xs text-slate-300" data-testid="battle-ai-settings">
-    <div className="flex items-center justify-between"><h3 className="font-bold" title="本地推演不消耗 token；只有另行開啟 Gemini 輔助才會連線。設定適用於敵方 AI 與己方託管，隱匿／幻化依公開資訊判斷。">對戰 AI 與計時器</h3>
+    <div className="flex items-center justify-between"><h3 className="font-bold" title="本地推演不消耗 token；只有另行開啟 Gemini 輔助才會連線。設定適用於敵方 AI 與己方託管，隱匿／幻化依公開資訊判斷。"><AIAvatar size={18} className="mr-1 -mt-0.5" />{settings.name || 'NONO'} · 對戰與計時器</h3>
       <button type="button" onClick={() => setSettings(writeAISettings(DEFAULT_AI_SETTINGS))} className="text-slate-400 hover:text-white">重設</button></div>
+    <label className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 p-2" title="AI 的稱呼，空白時回到 NONO">名稱
+      <input aria-label="AI 名稱" maxLength={12} key={settings.name} defaultValue={settings.name ?? ''} placeholder="NONO" onBlur={e => update({ name: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} className="w-32 rounded bg-slate-900 px-2 py-1 text-right" /></label>
     <div>
       <SegmentRow compact label="決策方式" ariaLabel="AI決策方式" value={settings.mode} onChange={mode => update({ mode })} options={[
         {value:'planner',label:'背景推演',tip:'背景推演己方行動與對手可能回應；尚未載入、逾時或效果無法安全複製時會回退。'},

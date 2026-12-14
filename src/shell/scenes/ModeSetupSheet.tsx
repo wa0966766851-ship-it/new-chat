@@ -34,12 +34,13 @@ export function ModeSetupSheet({ kind, b, onClose }: { kind: SetupKind; b: Shell
   const setRules = (r: PeakRuleSet) => { setRulesState(r); writePeakRuleSet(r); };
   const format: BattleFormat = kind === 'free' ? free : peakFormat;
   const preset = kind === 'ranked' ? 'competitive' : rules.preset;
-  const going = kind !== 'free' ? ongoingSeries(format, preset) : undefined;
+  const current = kind !== 'free' ? ongoingSeries(format, preset) : undefined;
+  const going = current?.kind === (series.ranked ? 'ranked' : 'casual') && current.bestOf === series.bestOf ? current : undefined;
   const choosePreset = (p: PeakPreset) => { setRules(withPreset(rules, p)); if (p !== 'custom') writeCounts(peakFormat, PEAK_COUNTS[peakFormat]); };
   const start = () => {
     if (kind === 'ranked') { setRules(withPreset(rules, 'competitive')); writeCounts('peak_6v6', PEAK_COUNTS.peak_6v6); writeSeriesPref({ bestOf: 1, ranked: true }); b.setBattleMode('PVE'); }
     else if (kind === 'free') { writeSeriesPref({ ...series, ranked: false }); if (series.bestOf === 1) clearMatchSession(); }
-    else writeSeriesPref({ ...series, ranked: series.ranked && b.battleMode === 'PVE' });
+    else { writeSeriesPref(series); if (series.ranked) b.setBattleMode('PVE'); }
     b.setBattleFormat(format); b.setEditingElf(null); b.setEditorTab(undefined); onClose(); b.setView('bag');
   };
   const [title, en] = TITLE[kind];
@@ -57,16 +58,18 @@ export function ModeSetupSheet({ kind, b, onClose }: { kind: SetupKind; b: Shell
           <section className="msetup-section"><h3>系列賽</h3><div className="msetup-row"><div className="msetup-seg">{([1, 3, 5] as BestOf[]).map(n => <button type="button" key={n} aria-pressed={series.bestOf === n} onClick={() => setSeries({ ...series, bestOf: n })}>BO{n}</button>)}</div></div></section>
         </>}
         {(kind === 'peak6' || kind === 'peak3') && <>
-          <section className="msetup-section"><h3>規則</h3><div className="msetup-options">
+          <section className="msetup-section"><h3>巔峰天梯 · 各規則獨立計分</h3>
+            <div className="msetup-seg">{[false,true].map(ranked=><button key={String(ranked)} aria-pressed={series.ranked===ranked} onClick={()=>setSeries({...series,ranked})}>{ranked?'天梯 · 對戰 AI':'一般對戰'}</button>)}</div>
+            <div className="msetup-options">
             {(['wild', 'competitive', 'expert', 'master', 'custom'] as const).filter(p => p !== 'expert' || kind === 'peak6').map(p => <button type="button" key={p} className="msetup-option" aria-pressed={rules.preset === p} onClick={() => choosePreset(p)}>
               <strong>{p === 'custom' ? '自訂' : PEAK_PRESETS[p].label}</strong><small>{p === 'custom' ? '禁選數量、不可重複、限制池、競技點自行設定' : PEAK_PRESETS[p].detail}</small></button>)}
-          </div></section>
+          </div><div className="msetup-panel"><RankedCard format={peakFormat} preset={rules.preset} /></div></section>
           <section className="msetup-section"><h3>系列賽</h3><div className="msetup-row">
             <div className="msetup-seg">{([1, 3, 5] as BestOf[]).map(n => <button type="button" key={n} aria-pressed={series.bestOf === n} onClick={() => setSeries({ ...series, bestOf: n })}>BO{n}</button>)}</div>
             <span style={{ fontSize: 12, color: '#8fb3c4' }}>第 10 回合起可撤退，撤退判負</span>
           </div></section>
           <details className="msetup-panel"><summary style={{ cursor: 'pointer', color: '#7dd3fc' }}>詳細規則（限制池、競技點）</summary>
-            <div style={{ paddingTop: 10 }}><PeakRulesPanel rules={rules} onChange={setRules} elves={b.allElvesCombined} team={b.p1Team} format={peakFormat} showSeries={false} onPreset={p => { if (p !== 'custom') writeCounts(peakFormat, PEAK_COUNTS[peakFormat]); }} /></div></details>
+            <div style={{ paddingTop: 10 }}><PeakRulesPanel rules={rules} onChange={setRules} elves={b.allElvesCombined} team={b.p1Team} teams={{ p1: b.p1Team, p2: b.p2Team }} format={peakFormat} showSeries={false} onPreset={p => { if (p !== 'custom') writeCounts(peakFormat, PEAK_COUNTS[peakFormat]); }} /></div></details>
         </>}
         {kind === 'ranked' && <>
           <section className="msetup-section"><h3>目前段位</h3><div className="msetup-panel"><RankedCard /></div></section>
@@ -77,7 +80,7 @@ export function ModeSetupSheet({ kind, b, onClose }: { kind: SetupKind; b: Shell
       <footer className="msetup-foot">
         <button type="button" className="msetup-ghost" onClick={onClose}>返回大廳</button>
         <button type="button" className="lobby-launch" onClick={start} disabled={!b.allElvesCombined.length}>
-          <Swords size={22} /><span>{going ? '繼續系列賽' : '進入編成'}<small>{title} · {kind === 'ranked' ? '對戰 AI' : b.battleMode === 'PVP' ? '雙人同屏' : '對戰 AI'}</small></span><ArrowUpRight size={22} />
+          <Swords size={22} /><span>{going ? '繼續系列賽' : '進入編成'}<small>{title} · {series.ranked ? '天梯 · 對戰 AI' : b.battleMode === 'PVP' ? '雙人同屏' : '對戰 AI'}</small></span><ArrowUpRight size={22} />
         </button>
       </footer>
     </div>

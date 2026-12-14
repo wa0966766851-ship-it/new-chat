@@ -125,7 +125,7 @@ const soulKit: KitEntry[] = [
         a('immune_statdown_turns', { turns: 999 })),
   ], 6, { soul: true }),
   // Q5：受到非真實傷害 ×½^(1+n)（n=在場神印數）——X-175 指數減傷（raw 逐字取原文同一行）。
-  entry('自身免疫所有異常狀態和能力下降狀態且受到非真實傷害減半1+n次', 'incoming_nontrue', [
+  entry('自身免疫所有異常狀態和能力下降狀態且受到非真實、第三方傷害減半1+n次', 'incoming_nontrue', [
     act(a('mark_count_reduce_exponential', { ratio: 0.5, markId: 'qiling_divine_seal', side: 'opp' })),
   ], 6, { soul: true }),
   entry('>若自身任意結點結算時體力低於最大體力的1/2則為自身附加一個等同於自身最大體力值60%的護盾', 'any_node', [
@@ -218,7 +218,7 @@ export const QILING_NEEDS_NEW_BLOCKS: string[] = [
   '（已解決）神印汲取：X-184／X-185 來源綁定、最大體力分層、同槽PP與在場才回復；雙側正式引擎測試通過',
   '（已解決）神印層數直接由正式持有者印記記錄；舊全局神印與結界停用',
   '（已解決）神照：己方登場事件由 team_entrance + shield.fromOwner 讀來源最大體力；舊全局對 Kit 路由禁用',
-  '（已解決）神啟：受到非真實傷害 ×½^(1+n)（n=在場神印數）——已用通用 op mark_count_reduce_exponential（X-175）接入 incoming_nontrue 時點',
+  '（已解決）神啟：受到非真實、第三方傷害 ×½^(1+n)（n=在場神印數）——已用通用 op mark_count_reduce_exponential（X-175）接入 incoming_nontrue 時點',
   '第五技能重生／驅逐時點——通用 op fatal_rebirth_recycle（X-173）已封裝消耗雙方第五 PP＋重置 HP/PP＋rebirth 標記＋鏈尾驅逐；PP 鎖／秒殺／幻滅死亡印記仍待核，不得恢復專屬 handler',
 ];
 

@@ -2,6 +2,8 @@
 
 ## AI 專案工作指引
 
+讀完下列入口後，執行 `npm run dev:hub -- status` 核對工作樹，`npm run dev:hub -- elf <ID或名稱>` 定位原文、Kit 及測試。工具搜尋、封裝驗證、歷程與多目標盤點見 [開發工作台](docs/guides/project-hub.md)。歷史命中只供追溯。
+
 接手先讀 [實作注意事項](docs/skills/new-chat-implementation/SKILL.md)；設計、實裝及圖鑑內容讀 [設計精靈](docs/skills/elf-design/SKILL.md)，圖片、皮膚、朝向及播放讀 [精靈動畫](docs/skills/elf-animation/SKILL.md)。以原文與最新裁定為準，不從摘要重新翻譯規格。
 
 ## 獨立精靈圖鑑內容工作

@@ -1,3 +1,4 @@
+import {findBattleUnit,sameSource} from './battleTargeting';
 import {scaleDamageByPowerOfTwo} from "./damageBinaryScale";
 import { itemRestrictions } from './actionRestrictions';
 import {retainShield} from './markCapabilities';
@@ -52,6 +53,8 @@ import { SuitEffectRegistry } from "../effects/suitEffectRegistry";
 import { runRelicEffects, fixedValueMul } from "../effects/relicEffectRegistry";
 import { runFieldEnvironmentEffects, shiftEnvironmentStatus } from '../effects/fieldEnvironmentEffects';
 import { runBossTraitEffects } from "../blocks/ops/bossTraits";
+import { runStmts } from "../blocks/runtime";
+import { runAuraStatusInflict } from "../effects/hermesAura";
 import { applyStatChanges } from "../utils/statChangeManager";
 import { TraitsEngine } from "../utils/traitsEngine";
 import { getStatuses, shuffleArray, clampSkillPp } from "../utils/battleHelpers";
@@ -103,10 +106,10 @@ export interface SharedContextDeps {
   skill: Skill | null;
 }
 
-export type DamageAPIs = Pick<BattleEventContext, "applyInstantKill" | "applyPinkDamage" | "applyTrueDamage" | "applySkillTypeDamage" | "applyAbsorb" | "applyHeal" | "applyPotionBacklashDamage" | "adjustHp" | "applyPercentDamage" | "applyFixedDamage">;
+export type DamageAPIs = Pick<BattleEventContext, "applyInstantKill" | "applyPinkDamage" | "applyTrueDamage" | "applySkillTypeDamage" | "applyAbsorb" | "applyHeal" | "applyEnvironmentDamage" | "applyPotionBacklashDamage" | "adjustHp" | "applyPercentDamage" | "applyFixedDamage">;
 export type StatusAPIs = Pick<BattleEventContext, "applyStatusWithImmunityCheck" | "getStatuses" | "clearTurnEffectsOf" | "hasTurnEffectOn" | "applyStatChange" | "applyShield">;
 export type StateAPIs = Pick<BattleEventContext, 
-  "useBattleItem" | "grantBattleItem" | "getBattleItem" | "convertBattleItem" | "discardBattleItem" | "applyDeathImmunity" | "vanishElf" | "addExtraElf" | "moveElfToEnd" | "killExtraElf" | "setMark" | "clearMark" | "getMarks" | "getAllMarks" | "addTimerTo" | "consumeTimer" | "queueExtraAction" | "updateElf" | "updateAnyElf" | "emitElfEvent" | "contextForElf" |
+  "useBattleItem" | "unlockBattleItem" | "grantBattleItem" | "getBattleItem" | "convertBattleItem" | "discardBattleItem" | "applyDeathImmunity" | "vanishElf" | "addExtraElf" | "moveElfToEnd" | "killExtraElf" | "setMark" | "clearMark" | "getMarks" | "getAllMarks" | "addTimerTo" | "consumeTimer" | "queueExtraAction" | "updateElf" | "updateAnyElf" | "emitElfEvent" | "contextForElf" |
   "getPlayerState" | "setPlayerState" | "getOpponentState" | "setOpponentState" |
   "shuffleArray" | "getEligibleTeam" | "getFullTeam" | "getFirstStarter" | "getNthElf" | "getAdjacentElves" | "getSeparatedElves" | "trackCodeExec" | "setNextTurns"
 >;
@@ -228,7 +231,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
             type: 'log',
             side: actorSide,
             data: {
-              text: `🌀 【${mark.name}】：使造成的非真實傷害調整為 ${Math.round(mark.effects.nonTrueDamageDealtMultiplier * 100)}%！`,
+              text: `🌀 【${mark.name}】：使造成的非真實、第三方傷害調整為 ${Math.round(mark.effects.nonTrueDamageDealtMultiplier * 100)}%！`,
               type: "effect"
             }
           });
@@ -252,7 +255,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
             type: 'log',
             side: tSide,
             data: {
-              text: `🌀 【${mark.name}】：使受到的非真實傷害調整為 ${Math.round(mark.effects.nonTrueDamageTakenMultiplier * 100)}%！`,
+              text: `🌀 【${mark.name}】：使受到的非真實、第三方傷害調整為 ${Math.round(mark.effects.nonTrueDamageTakenMultiplier * 100)}%！`,
               type: "effect"
             }
           });
@@ -351,7 +354,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
             type: 'log',
             side: actorSide,
             data: {
-              text: `🌀 【${mark.name}】：使造成的非真實傷害調整為 ${Math.round(mark.effects.nonTrueDamageDealtMultiplier * 100)}%！`,
+              text: `🌀 【${mark.name}】：使造成的非真實、第三方傷害調整為 ${Math.round(mark.effects.nonTrueDamageDealtMultiplier * 100)}%！`,
               type: "effect"
             }
           });
@@ -368,7 +371,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
             type: 'log',
             side: tSide,
             data: {
-              text: `🌀 【${mark.name}】：使受到的非真實傷害調整為 ${Math.round(mark.effects.nonTrueDamageTakenMultiplier * 100)}%！`,
+              text: `🌀 【${mark.name}】：使受到的非真實、第三方傷害調整為 ${Math.round(mark.effects.nonTrueDamageTakenMultiplier * 100)}%！`,
               type: "effect"
             }
           });
@@ -450,7 +453,8 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
     },
     applyHeal: (tSide, amt, opts) => pushEffect({ type: 'heal', side: tSide, data: { amount: Math.floor(amt), ...opts } }),
     // 藥劑反噬傷害：只供藥劑結算（battle/itemInventory.ts）使用；無視減免與限制，獨立傷害類型。
-    applyPotionBacklashDamage: (tSide, amt, label, targetId) => pushEffect({ type: 'potion_damage', side: tSide, data: { amount: Math.max(0, Math.floor(amt)), label: label || '藥劑反噬傷害', targetId, damageType: 'potion_backlash', sourceSide: side, sourceBattleId: self.battleId || self.id } }),
+    applyEnvironmentDamage: (side, amount, label, element, targetId) => pushEffect({type:'environment_damage', side, data:{amount,label,element,targetId,damageType:'environment'}}),
+    applyPotionBacklashDamage: (tSide, amt, label, targetId) => pushEffect({ type: 'potion_damage', side: tSide, data: { amount: Math.max(0, Math.floor(amt)), label: label || '藥劑反噬傷害', targetId, damageType: 'potion_backlash' } }),
     adjustHp: (tSide, amt, opts) => pushEffect({ type: 'adjust_hp', side: tSide, data: { amount: Math.floor(amt), ...opts } }),
     applyInstantKill:(targetSide,label,opts)=>queueInstantKill(shared.getBattleEventContext(side,true,shared.moveIndex,self),targetSide,label,opts,pushEffect),
     applyPercentDamage: (tSide, p) => {
@@ -486,7 +490,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
             type: 'log',
             side: actorSide,
             data: {
-              text: `🌀 【${mark.name}】：使造成的非真實傷害調整為 ${Math.round(mark.effects.nonTrueDamageDealtMultiplier * 100)}%！`,
+              text: `🌀 【${mark.name}】：使造成的非真實、第三方傷害調整為 ${Math.round(mark.effects.nonTrueDamageDealtMultiplier * 100)}%！`,
               type: "effect"
             }
           });
@@ -517,7 +521,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
             type: 'log',
             side: tSide,
             data: {
-              text: `🌀 【${mark.name}】：使受到的非真實傷害調整為 ${Math.round(mark.effects.nonTrueDamageTakenMultiplier * 100)}%！`,
+              text: `🌀 【${mark.name}】：使受到的非真實、第三方傷害調整為 ${Math.round(mark.effects.nonTrueDamageTakenMultiplier * 100)}%！`,
               type: "effect"
             }
           });
@@ -576,7 +580,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
             type: 'log',
             side: actorSide,
             data: {
-              text: `🌀 【${mark.name}】：使造成的非真實傷害調整為 ${Math.round(mark.effects.nonTrueDamageDealtMultiplier * 100)}%！`,
+              text: `🌀 【${mark.name}】：使造成的非真實、第三方傷害調整為 ${Math.round(mark.effects.nonTrueDamageDealtMultiplier * 100)}%！`,
               type: "effect"
             }
           });
@@ -607,7 +611,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
             type: 'log',
             side: tSide,
             data: {
-              text: `🌀 【${mark.name}】：使受到的非真實傷害調整為 ${Math.round(mark.effects.nonTrueDamageTakenMultiplier * 100)}%！`,
+              text: `🌀 【${mark.name}】：使受到的非真實、第三方傷害調整為 ${Math.round(mark.effects.nonTrueDamageTakenMultiplier * 100)}%！`,
               type: "effect"
             }
           });
@@ -652,9 +656,12 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
   
   return {
     applyStatusWithImmunityCheck: (tSide, s, d, _ignoreDeluImmune, targetBattleId,statusOrigin) => {
-      if(_statusInflictHookDepth===0){
+      const external = statusOrigin?.kind === 'environment' || statusOrigin?.kind === 'potion';
+      const attribution = {statusOrigin, sourceSide: external ? undefined : statusOrigin?.sourceSide ?? side,
+        sourceBattleId: external ? undefined : statusOrigin?.sourceBattleId ?? (self.battleId || self.id)};
+      if(!external && _statusInflictHookDepth===0){
         const sourceCtx=getBattleEventContext(side,true,moveIndex,self);
-        const request={status:s,duration:d,targetSide:tSide,targetBattleId,transformed:false};
+        const request={...attribution,status:s,duration:d,targetSide:tSide,targetBattleId,transformed:false};
         _statusInflictHookDepth++;
         try{SoulMarkRegistry[self.name]?.(sourceCtx,EffectTiming.BEFORE_STATUS_INFLICT,request);}finally{_statusInflictHookDepth--;}
         s=request.status;d=request.duration;tSide=request.targetSide;targetBattleId=request.targetBattleId;
@@ -669,7 +676,7 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
         return { success: false, immune: false };
       }
       // 「本回合執行過附加異常狀態的效果」：對自身或他方的附加均記錄，不論成敗。
-      {
+      if (!external) {
         const c0 = syncStateRef.current;
         // 場下來源的附加行為屬於該個體，不能污染同側正在受擊者。
         syncStateRef.current = writeScopedRegistry(c0, side, self, { statusAttachTurn: c0.turnNumber });
@@ -677,7 +684,7 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
       _statusApplyDepth++;
       try { const result=((): { success: boolean; immune: boolean; status?: string } => {
       const c = syncStateRef.current;
-      const target = targetBattleId?c[`${tSide}Team`].find(e=>(e.battleId||e.id)===targetBattleId):recipient(c,tSide);
+      const target = targetBattleId!==undefined?findBattleUnit<import('../types').Elf>(c[`${tSide}Team`],targetBattleId):recipient(c,tSide);
       if(!target)return {success:false,immune:false};
       // 夜之主權（通用積木 status_immunity_bypass；DSH 20261018）：受方列入保護的異常，
       // 任何「異常免疫類效果」都無法免疫——下方免疫／反彈／分類防護／次數免疫／套裝與魂印附加前防護／特性免疫全部讓路；
@@ -686,7 +693,7 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
       let sovereignStatus = sovereignOf(s);
       const source=recipient(c,side);
       const sourceGemContext=getBattleEventContext(side,true,shared.moveIndex||0,source);
-      const statusResistanceReduction=sourceGemContext.getPlayerState('inscriptionGemStatusBypass');
+      const statusResistanceReduction=!external && sourceGemContext.getPlayerState('inscriptionGemStatusBypass');
       if(statusResistanceReduction)sourceGemContext.setPlayerState('inscriptionGemStatusBypass',undefined);
       const blockedThisAction = statusOrigin?.kind === 'skill' && statusOrigin.skillCategory === '屬性' &&
         shared.actionId !== undefined && c.phase === 'resolving' && readScopedRegistry(c, side, source, 'utilityStatusBlockedAction') === shared.actionId;
@@ -703,7 +710,7 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
       // 原本只有 runtime.status 等入口補預設，直接呼叫本函式（至少 15 處）會傳 undefined，
       // 而 advanceStatusEffect 的 duration-1 對 undefined 得 NaN，導致「附加後立刻結束」。
       if (d === undefined || d === null || !Number.isFinite(Number(d)) || Number(d) <= 0) d = 3;
-      const statusData: { [key:string]:any; status:string; duration:number; prevented:boolean; prevent?:boolean; immunized?:boolean; targetSide:'p1'|'p2'; sourceSide:'p1'|'p2' } = {status:s,duration:d,prevented:false,targetSide:tSide,sourceSide:side,targetBattleId:targetId,sourceMoveIndex:shared.moveIndex,teamObserverPhase:'beforeImmunity',applicationBlocked};
+      const statusData: { [key:string]:any; status:string; duration:number; prevented:boolean; prevent?:boolean; immunized?:boolean; targetSide:'p1'|'p2'; sourceSide?:'p1'|'p2' } = {status:s,duration:d,prevented:false,targetSide:tSide,...attribution,targetBattleId:targetId,sourceMoveIndex:external ? undefined : shared.moveIndex,teamObserverPhase:'beforeImmunity',applicationBlocked};
       notifyTeamKitObservers(targetContext(),EffectTiming.BEFORE_STATUS_APPLY,statusData);
       delete statusData.teamObserverPhase;
       { // 場地環境：免疫判定前把異常換成環境強化版本（只在環境場地）。
@@ -725,7 +732,7 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
           const tElf = cur[`${tSide}Team`].find(e=>(e.battleId||e.id)===targetId)||target;
           const sId = tSide === 'p1' ? cur.p1Suit : cur.p2Suit;
           const ictx = getBattleEventContext(tSide, true, 0,tElf);
-          const payload = { status: s, duration: d, targetSide: tSide, sourceSide: side, reason };
+          const payload = { status: s, duration: d, targetSide: tSide, ...attribution, reason };
           if (sId && SuitEffectRegistry[sId]) SuitEffectRegistry[sId](ictx, EffectTiming.ON_STATUS_IMMUNIZED, payload);
           if (tElf && SoulMarkRegistry[tElf.name]) SoulMarkRegistry[tElf.name](ictx, EffectTiming.ON_STATUS_IMMUNIZED, payload);
         } catch (e) { console.error("[ON_STATUS_IMMUNIZED]", e); }
@@ -766,7 +773,7 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
         const targetRegState = {reflectStatusTurns:readScopedRegistry(c,tSide,target,'reflectStatusTurns'),immuneStatusTurns:readScopedRegistry(c,tSide,target,'immuneStatusTurns')};
         const protectionTimers = targetTimers.filter(t => t.remaining > 0 && !t.pendingActivation &&
           (t.scope === 'team' || !t.ownerBattleId || t.ownerBattleId === (target.battleId || target.id)));
-        const acceptsStatus = (t: Timer) => (!t.payload?.statusGuardSourceSide || t.payload.statusGuardSourceSide === side) &&
+        const acceptsStatus = (t: Timer) => (!t.payload?.statusGuardSourceSide || t.payload.statusGuardSourceSide === attribution.sourceSide) &&
           (!(t.payload as any)?.excludeStatusCategory || !StatusRegistry[s]?.categories?.includes((t.payload as any).excludeStatusCategory));
         const reflectionTimer = protectionTimers.find(t => t.payload?.reflectStatus && acceptsStatus(t));
         const blkGuard = blockStatusGuard(targetTimers, target, s); // 積木：分類異常免疫／反彈
@@ -806,6 +813,13 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
           if (reflectedSuccess) filterCtx.emitElfEvent?.(tSide, target, EffectTiming.STATUS_REFLECTED, { status: s, sourceSide: tSide, targetSide: side, targetBattleId: self.battleId || self.id });
           return { success: false, immune: true };
         }
+        // 2026-12-12：異常資料庫的「免疫異常」（神話、免疫等 SPECIAL_BUFF immuneStatus）原本只有顯示、從未讀取。
+        const statusShield = Object.keys(getStatuses(target) || {}).find(name => name !== s && StatusRegistry[name]?.mechanics?.some((m: any) => m.type === 'SPECIAL_BUFF' && m.params?.immuneStatus));
+        if (statusShield) {
+          pushEffect({ type: 'log', side: tSide, data: { text: `🛡️ 【${statusShield}】：【${target.name}】免疫了【${s}】！`, type: "info" } });
+          notifyImmunized("immuneStatus");
+          return { success: false, immune: true };
+        }
         const immunityTimer = protectionTimers.find(t => (t.payload?.immuneStatus || t.payload?.reflectStatus) && acceptsStatus(t));
         if (blkGuard || (targetRegState.immuneStatusTurns || 0) > 0 || (targetRegState.reflectStatusTurns || 0) > 0 || immunityTimer) {
           if (immunityTimer?.kind === 'use_counter') targetContext().consumeTimer?.(tSide, immunityTimer.id);
@@ -815,7 +829,7 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
         }
       }
 
-      if (readScopedRegistry(c,side,self,'DarkScarTurns') > 0) {
+      if (!external && readScopedRegistry(c,side,self,'DarkScarTurns') > 0) {
         pushEffect({ type: 'log', side: side, data: { text: `🚫 【黯痕】：處於黯痕狀態下，無法附加任何異常狀態！`, type: "info" } });
         return { success: false, immune: true };
       }
@@ -941,6 +955,7 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
         id: s, 
         name: s, 
         duration: d, 
+        ...(statusOrigin ? {statusOrigin} : {}),
         isLateMover: isLate,
         stacks: nextStacks,
       };
@@ -948,7 +963,7 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
       
       const nextElf: any = { ...latestTarget, effects: nextEffects };
       // 狂信：進入狀態時將對方當前在場精靈（本次來源）設為信仰對象；已處於狂信時維持原對象。
-      if (s === '狂信' && (!nextElf.faithTarget || !(Number(getStatuses(latestTarget)['狂信']) > 0))) {
+      if (!external && s === '狂信' && (!nextElf.faithTarget || !(Number(getStatuses(latestTarget)['狂信']) > 0))) {
         const src = self;
         if (src && tSide !== side) {
           nextElf.faithTarget = src.name;
@@ -972,7 +987,7 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
       
       if (SoulMarkRegistry[nextElf.name]) {
         const targetCtx = getBattleEventContext(tSide, true, 0,nextElf);
-        SoulMarkRegistry[nextElf.name](targetCtx, EffectTiming.SELF_STATUS_APPLIED, { ...statusData,status: s, duration: d,targetSide:tSide,sourceSide:side });
+        SoulMarkRegistry[nextElf.name](targetCtx, EffectTiming.SELF_STATUS_APPLIED, { ...statusData,status: s, duration: d,targetSide:tSide });
       }
       if (_statusApplyDepth <= 1) {
         try { emitStatusApplied([getBattleEventContext("p1", true, 0,tSide==='p1'?nextElf:undefined), getBattleEventContext("p2", true, 0,tSide==='p2'?nextElf:undefined)], { side: tSide, status: s, duration: d }); } catch (e) { console.error("[blocks]", e); }
@@ -980,9 +995,22 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
 
       return { success: true, immune: false, status: s };
       })();
+      if (external) return result;
+      const inflictData={...result,status:result.status||s,duration:d,targetSide:tSide,targetBattleId,...attribution};
       const latestSource=syncStateRef.current[`${side}Team`].find(e=>(e.battleId||e.id)===(self.battleId||self.id))||self;
-      SoulMarkRegistry[latestSource.name]?.(getBattleEventContext(side,true,moveIndex,latestSource),EffectTiming.AFTER_STATUS_INFLICT,
-        {...result,status:result.status||s,duration:d,targetSide:tSide,targetBattleId,sourceSide:side});
+      SoulMarkRegistry[latestSource.name]?.(getBattleEventContext(side,true,moveIndex,latestSource),EffectTiming.AFTER_STATUS_INFLICT,inflictData);
+      // 5059 H3：界主餘暉成功附加被記錄異常的計數／面板，由來源側單一入口處理。
+      // 用 sourceBattleId 找真正施加者，不用 with_active_elf 猜；失敗／免疫／己方／環境／藥劑皆不結算。
+      if (result.success===true && inflictData.sourceSide && inflictData.sourceBattleId
+          && inflictData.targetSide!==inflictData.sourceSide) {
+        const sourceSide=inflictData.sourceSide;
+        const sourceElf=syncStateRef.current[`${sourceSide}Team`].find(e=>(e.battleId||e.id)===inflictData.sourceBattleId);
+        if (sourceElf) {
+          try { runAuraStatusInflict(getBattleEventContext(sourceSide,true,moveIndex,sourceElf),
+            inflictData.sourceBattleId, inflictData.status, inflictData.targetSide as 'p1'|'p2'); }
+          catch (e) { console.error('[hermesAura H3]', e); }
+        }
+      }
       return result;
       } finally { _statusApplyDepth--; }
     },
@@ -1015,6 +1043,23 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
       syncStateRef.current=result.state;
       dispatch({type:'SET_SCOPED_TIMERS',side:s,ownerId,timers:result.state[`${s}Timers`],ownerTimers:result.state[`${s}ElfState`]?.[ownerId]?.timers});
       if (Object.keys(zeroKeys).length) dispatch({ type: 'UPDATE_SCOPED_REGISTRY_STATE', side: s,owner:protectedElf, state: zeroKeys });
+      // 「效果結束或被消除時…」：計時器被消除也算結束，須執行 expireBody（與自然到期同一子流程）。
+      // 必須在 syncStateRef／dispatch 之後執行，否則 revive／PP 寫入會被舊快照覆蓋。
+      // 只處理 payload.block.expireBody，一次性戳記防止 round_end 自然到期時重複結算。
+      for (const t of removed) {
+        const b: any = t.payload?.block;
+        // 只有明確標記 expireOnClear 的計時器（目前 evade_turns「結束或被消除時重置」）在被消除時執行，
+        // 一般 timed 的 onExpire 仍只在自然到期執行，避免與「監聽清除事件」的計時器雙重觸發。
+        if (b?.expireOnClear !== true || !Array.isArray(b?.expireBody)) continue;
+        const firedKey = `expireBodyFired:${t.id}`;
+        const expireCtx = getBattleEventContext(s, true, 0, protectedElf);
+        if (expireCtx.getPlayerState?.(firedKey) === 1) continue;
+        expireCtx.setPlayerState?.(firedKey, 1);
+        try { runStmts(expireCtx, b.expireBody, { last:null, lastAmount:0, originName:b.src,
+          sourceKind:b.sourceKind || (t.kind === 'turn_effect' ? 'skill' : 'soul'),
+          event:{ trig:'round_end', data:{} } } as any); }
+        catch (e) { console.error('[clearTurnEffectsOf expireBody]', e); }
+      }
       if (cleared > 0) {
         try { SoulMarkRegistry[protectedElf.name]?.(getBattleEventContext(s, true, 0,protectedElf), EffectTiming.TURN_EFFECTS_CLEARED, { cleared, removed, removedRegistry, observerTimers:ownTimers, sourceSide: side, side: s }); } catch (e) { console.error(e); }
       }
@@ -1222,6 +1267,14 @@ export function buildStateAPIs(shared: SharedContextDeps): StateAPIs {
       dispatch({ type: 'SET_ITEM_INVENTORY', side: inventorySide, inventory: next });
       return true;
     },
+    unlockBattleItem:(teamSide,id)=>{
+      const state=syncStateRef.current, old=state[`${teamSide}ItemInventory`], entry=old?.[id];
+      if(!entry?.locked)return false;
+      const inventory={...old,[id]:{...entry,locked:false}};
+      syncStateRef.current={...state,[`${teamSide}ItemInventory`]:inventory};
+      dispatch({type:'SET_ITEM_INVENTORY',side:teamSide,inventory});
+      return true;
+    },
     grantBattleItem: (inventorySide, itemId, count = 1, snapshot) => {
       const current = syncStateRef.current;
       const next = grantBattleItem(current[`${inventorySide}ItemInventory`], itemId, count, snapshot);
@@ -1238,6 +1291,7 @@ export function buildStateAPIs(shared: SharedContextDeps): StateAPIs {
       const current = syncStateRef.current;
       // 需選擇對象的道具：對象不合法時不扣庫存、不產生任何效果。
       if (item?.pickTarget && !(picked && findBagElf({ p1: current.p1Team, p2: current.p2Team }, picked.side, picked.battleId))) return false;
+      if(item?.revivalTargetKey&&!(picked?.side===recipient&&current[`${recipient}Team`].some(e=>(e.battleId||e.id)===picked.battleId&&!e.isExtra&&!e.isVanished&&e.maxHp>0)))return false;
       const holder = recipient === side ? current[`${side}Team`].find(elf => (elf.battleId || elf.id) === (self.battleId || self.id)) || current[side] : current[recipient];
       if (!item || isElfItemDisabled(holder) || itemRestrictions(current, recipient, holder).blocked) return false;
       const inventory = current[`${inventorySide}ItemInventory`];
@@ -1259,7 +1313,8 @@ export function buildStateAPIs(shared: SharedContextDeps): StateAPIs {
       const actorSide = targetSide || side; 
       const marksKey = `${actorSide}Marks` as "p1Marks" | "p2Marks";
       const curMarks = c[marksKey] || [];
-      const holder = actorSide === side ? self : c[actorSide];
+      const holder = m.ownerBattleId !== undefined ? findBattleUnit<import('../types').Elf>(c[`${actorSide}Team`],m.ownerBattleId) : actorSide === side ? self : c[actorSide];
+      if (!holder) return;
       // 來源紀錄由執行容器推導（this＝呼叫的 ctx，可能是幻化／延後交付的衍生容器）；已帶 origin 者不覆蓋。
       const origin = (m as Mark).origin ?? buildEffectOrigin(this && typeof this === 'object' ? this : { self, actor: side, skill: undefined }, self, side, findTeamElf);
       const nextMark = bindMarkToElf({ ...m, origin, source: m.source || (self.name + " / " + (self.soulMark?.badgeChar || "")) } as Mark, holder);
@@ -1270,11 +1325,11 @@ export function buildStateAPIs(shared: SharedContextDeps): StateAPIs {
       dispatch({ type: 'SET_MARKS', side: actorSide, marks: nextMarks });
     },
     getAllMarks: (targetSide) => syncStateRef.current[`${targetSide}Marks` as "p1Marks" | "p2Marks"] || [],
-    getMarks: (targetSide) => {
+    getMarks: (targetSide, targetId, source) => {
       const c = syncStateRef.current;
       const marksKey = `${targetSide}Marks` as "p1Marks" | "p2Marks";
-      const holder = targetSide === side ? self : c[targetSide];
-      return (c[marksKey] || []).filter(mark => markAppliesToElf(mark, holder));
+      const holder = targetId!==undefined ? findBattleUnit<import('../types').Elf>(c[`${targetSide}Team`],targetId) : targetSide === side ? self : c[targetSide];
+      return holder ? (c[marksKey] || []).filter(mark => markAppliesToElf(mark, holder) && (!source || sameSource(mark.origin,source))) : [];
     },
     clearMark: (id, targetSide, ownerBattleId) => {
       const c = syncStateRef.current;
@@ -1390,6 +1445,16 @@ export function buildStateAPIs(shared: SharedContextDeps): StateAPIs {
       if (!current) return;
       const ctx = getBattleEventContext(ownerSide, true, 0, current);
       SoulMarkRegistry[current.name]?.(ctx, event, data);
+      // PP 變化屬於「場上／場下皆可觀察」的持有者事件：原文「自身位於出戰背包內時：自身與雙方任一方在場精靈
+      // 每次技能PP值若減少」要求背包內的魂印也能收到。過去只通知 PP 變化的那一隻本身，場下持有者永遠收不到。
+      // 只廣播 PP_CHANGED（資源／狀態等其他事件已有各自的持有者與觀察者派發路徑），避免重複觸發。
+      if (event === EffectTiming.PP_CHANGED) {
+        for (const side of ['p1', 'p2'] as const) for (const elf of syncStateRef.current[`${side}Team`]) {
+          if (!elf || elf.isVanished || (elf.battleId || elf.id) === (current.battleId || current.id)) continue;
+          if (!elf.soulMark?.observeStateChanges) continue;
+          SoulMarkRegistry[elf.name]?.(getBattleEventContext(side, true, 0, elf), event, data);
+        }
+      }
     },
     updateAnyElf: (tSide, battleId, patch) => {
       shared.checkResourceTransitions?.();

@@ -8,6 +8,7 @@ import VoyageLaunchView from "./VoyageLaunchView";
 import { SUIT_CATALOG } from "../../../data/suitsAndEyewears";
 import { TITLE_CATALOG } from "../../../data/titles";
 import { DIFFICULTY_MODIFIERS } from "../../../data/interstellarData";
+import { clampLevel, sanitizeBans, voyageBanCap, elfBaseId } from "../../../modes/interstellar/legacy/voyageLevels";
 
 interface InterstellarHubProps {
   allElves: Elf[];
@@ -15,7 +16,36 @@ interface InterstellarHubProps {
   onStartBattle: (p1: Elf[], p2: Elf[], mode: any, options?: any) => void;
 }
 
-type MenuState = "mode_select" | "basic_setup" | "in_run";
+type MenuState = "mode_select" | "gear" | "setup" | "team" | "in_run";
+const PREFS_KEY = "LEGACY_VOYAGE_PREFS";
+function readPrefs(): { level: number; bans: string[]; modifiers: string[]; equipType: "suit" | "title"; equipId: string; startTeam: string[] } {
+  try { const r = JSON.parse(localStorage.getItem(PREFS_KEY) || "null") || {}; const level = clampLevel(r.level);
+    return { level, bans: sanitizeBans(r.bans, level), modifiers: Array.isArray(r.modifiers) ? r.modifiers.filter((x: unknown) => DIFFICULTY_MODIFIERS.some(m => m.id === x)) : [], equipType: r.equipType === "title" ? "title" : "suit", equipId: typeof r.equipId === "string" ? r.equipId : "morning_star", startTeam: Array.isArray(r.startTeam) ? r.startTeam.filter((x: unknown) => typeof x === "string").slice(0, 3) : [] };
+  } catch { return { level: 0, bans: [], modifiers: [], equipType: "suit", equipId: "morning_star", startTeam: [] }; }
+}
+
+/** 局內畫面崩潰時不讓整個遠航卡死（對照星蝕迴廊 RunRecoveryBoundary）。 */
+type RecoveryProps = { onToMenu: () => void; onAbandon: () => void; children: React.ReactNode };
+class VoyageRecoveryBoundary extends React.Component<RecoveryProps, { error: Error | null }> {
+  declare props: RecoveryProps;
+  declare setState: React.Component<RecoveryProps, { error: Error | null }>["setState"];
+  state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) { return { error }; }
+  componentDidCatch(error: Error) { console.error("[遠航航道] 局內畫面錯誤", error); }
+  render() {
+    if (!this.state.error) return this.props.children;
+    return <div className="voyage-ui voyage-launch grid place-items-center p-6" data-battle-theme="default" role="alert" data-voyage-recovery>
+      <section className="bt-panel voyage-dialog text-center">
+        <h2 className="text-2xl font-black">航程存檔需要修復</h2>
+        <p className="bt-muted text-sm mt-3" title={String(this.state.error?.message || "")}>這一局的畫面讀取失敗（通常是版本更新後的舊資料）。進度仍保留在存檔中。</p>
+        <div className="voyage-dialog-actions justify-center mt-5">
+          <button className="bt-btn" onClick={() => { this.setState({ error: null }); this.props.onToMenu(); }}>返回航道首頁</button>
+          <button className="bt-btn text-rose-300" onClick={() => { this.setState({ error: null }); this.props.onAbandon(); }}>放棄本局</button>
+        </div>
+      </section>
+    </div>;
+  }
+}
 
 export default function InterstellarHub({ allElves, onBack, onStartBattle }: InterstellarHubProps) {
   // 對戰返回（仿 v2 ECLIPSE_RETURN）：有標記一律進 in_run，確保落在 Run 並顯示結算 modal。
@@ -25,7 +55,7 @@ export default function InterstellarHub({ allElves, onBack, onStartBattle }: Int
     return run&&(back || run.lastBattleResult || run.pendingBattle) ? "in_run" : "mode_select";
   });
   const [hasActiveRun, setHasActiveRun] = useState(false);
-  usePageBack(()=>{if(menuState==='mode_select')onBack();else setMenuState('mode_select');},menuState!=='in_run');
+  usePageBack(()=>{if(menuState==='mode_select')onBack();else setMenuState(menuState==='team'?'setup':menuState==='setup'?'gear':'mode_select');},menuState!=='in_run');
   const corruptSave = !!localStorage.getItem("INTERSTELLAR_ACTIVE_RUN") && !loadRun(localStorage);
 
   useEffect(() => {
@@ -46,16 +76,22 @@ export default function InterstellarHub({ allElves, onBack, onStartBattle }: Int
   }, [metaData]);
 
   // Equipment Selection for basic setup
-  const [selectedEquipType, setSelectedEquipType] = useState<"suit" | "title">("suit");
-  const [selectedEquipId, setSelectedEquipId] = useState<string>("morning_star");
-  const [selectedModifiers, setSelectedModifiers] = useState<string[]>([]);
+  const [prefs0] = useState(readPrefs);
+  const [selectedEquipType, setSelectedEquipType] = useState<"suit" | "title">(prefs0.equipType);
+  const [selectedEquipId, setSelectedEquipId] = useState<string>(prefs0.equipId);
+  const [selectedModifiers, setSelectedModifiers] = useState<string[]>(prefs0.modifiers);
+  const [voyageLevel, setVoyageLevel] = useState(prefs0.level);
+  const [bans, setBans] = useState<string[]>(prefs0.bans);
+  const [startTeam, setStartTeam] = useState<string[]>(prefs0.startTeam);
+  useEffect(() => { try { localStorage.setItem(PREFS_KEY, JSON.stringify({ level: voyageLevel, bans, modifiers: selectedModifiers, equipType: selectedEquipType, equipId: selectedEquipId, startTeam })); } catch { /* 無痕模式 */ } }, [voyageLevel, bans, selectedModifiers, selectedEquipType, selectedEquipId, startTeam]);
+  const setLevel = (n: number) => { const lv = clampLevel(n); setVoyageLevel(lv); setBans(b => b.slice(0, voyageBanCap(lv))); };
 
   const handleAbandonRun = () => {
     localStorage.removeItem('INTERSTELLAR_ACTIVE_RUN');
     localStorage.removeItem('LEGACY_BATTLE_RETURN');
     localStorage.removeItem('interstellar_run_data');
     setHasActiveRun(false);
-    setMenuState("basic_setup");
+    setMenuState("gear");
   };
 
   const availableSuits = useMemo(() => Object.values(SUIT_CATALOG).map(s => ({
@@ -85,11 +121,12 @@ export default function InterstellarHub({ allElves, onBack, onStartBattle }: Int
     );
   };
 
+  const banPool = useMemo(() => { const seen = new Set<string>(); return allElves.filter(e => e && !e.isExtra && !seen.has(elfBaseId(e)) && seen.add(elfBaseId(e))); }, [allElves]);
+
   const handleStartBasicRun = () => {
     if (corruptSave) return;
-    if (!hasActiveRun) {
-      localStorage.removeItem("INTERSTELLAR_ACTIVE_RUN");
-    }
+    // 從設定頁啟航一律是新局（有存檔時首頁只會「返回航道」，不會走到這裡）
+    localStorage.removeItem("INTERSTELLAR_ACTIVE_RUN");
     setMenuState("in_run");
   };
 
@@ -102,22 +139,29 @@ export default function InterstellarHub({ allElves, onBack, onStartBattle }: Int
 
   if (menuState === "in_run") {
     return (
+      <VoyageRecoveryBoundary onToMenu={() => setMenuState("mode_select")} onAbandon={handleAbandonRun}>
         <InterstellarRun
           allElves={allElves}
           startingDiamonds={startingDiamonds}
           initialEquipType={selectedEquipType}
           initialEquipId={selectedEquipId}
           selectedModifiers={selectedModifiers}
+          voyageLevel={voyageLevel}
+          bans={bans}
+          startTeam={startTeam}
           onEndRun={(layer, exp) => handleRunEnd(layer, exp)}
           onStartBattle={onStartBattle}
           onLeave={() => setMenuState("mode_select")}
         />
+      </VoyageRecoveryBoundary>
     );
   }
 
-  return <VoyageLaunchView setup={menuState==='basic_setup'} meta={metaData} run={hasActiveRun?loadRun(localStorage):null} corrupt={corruptSave} diamonds={startingDiamonds}
+  return <VoyageLaunchView view={menuState==='gear'||menuState==='setup'||menuState==='team'?menuState:'command'} onView={v=>setMenuState(v==='command'?'mode_select':v)}
+    startTeam={startTeam} onStartTeam={setStartTeam}
+    level={voyageLevel} onLevel={setLevel} bans={bans} onBans={ids=>{const next=sanitizeBans(ids,voyageLevel);setBans(next);setStartTeam(t=>t.filter(id=>!next.includes(id)));}} pool={banPool} meta={metaData} run={hasActiveRun?loadRun(localStorage):null} corrupt={corruptSave} diamonds={startingDiamonds}
     equipType={selectedEquipType} equipId={selectedEquipId} suits={availableSuits} titles={availableTitles} modifiers={selectedModifiers} multiplier={scoreMultiplier}
     onEquip={(type,id)=>{setSelectedEquipType(type);setSelectedEquipId(id);}} onModifier={toggleModifier}
-    onBack={()=>menuState==='mode_select'?onBack():setMenuState('mode_select')}
-    onPrepare={()=>setMenuState(hasActiveRun&&!corruptSave?'in_run':'basic_setup')} onStart={handleStartBasicRun} onAbandon={handleAbandonRun}/>;
+    onBack={()=>menuState==='mode_select'?onBack():setMenuState(menuState==='team'?'setup':menuState==='setup'?'gear':'mode_select')}
+    onPrepare={()=>setMenuState(hasActiveRun&&!corruptSave?'in_run':'gear')} onStart={handleStartBasicRun} onAbandon={handleAbandonRun}/>;
 }

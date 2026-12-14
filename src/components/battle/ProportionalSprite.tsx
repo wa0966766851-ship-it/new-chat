@@ -72,13 +72,13 @@ interface ProportionalSpriteProps {
   appearanceState?:Record<string,unknown>;
   action?:PetAction;actionToken?:unknown;
   canvasW?:number;
-  targetX?:number;heightRatio?:number;
+  targetX?:number;targetBox?:()=>DOMRect|null;heightRatio?:number;
   fieldH?:number;
   overlay: (visibleHeight: number) => React.ReactNode;
 }
 /** 第五技能且素材登記了絕招序列才改播 ultimate；否則維持既有對應。 */
 const routeFifth=(action:PetAction,token:unknown,asset:Parameters<typeof ultimateSequenceOf>[0]):PetAction=>(action==='attack'||action==='sa'||action==='cp')&&isFifthSkillAnim(token)&&ultimateSequenceOf(asset)?'ultimate':action;
-export const ProportionalSprite: React.FC<ProportionalSpriteProps> = ({ elf, side, anchorX, stageW, stageH, anim, animDuration, dead, opacity, overlay,appearanceState,action='standby',actionToken,canvasW,targetX,heightRatio,fieldH }) => {
+export const ProportionalSprite: React.FC<ProportionalSpriteProps> = ({ elf, side, anchorX, stageW, stageH, anim, animDuration, dead, opacity, overlay,appearanceState,action='standby',actionToken,canvasW,targetX,targetBox,heightRatio,fieldH }) => {
   const disguised=!!elf.illusion;
   elf = appearanceElf(elf);
   const requestedAsset=battleFormAsset(elf,disguised?undefined:appearanceState);
@@ -204,7 +204,7 @@ export const ProportionalSprite: React.FC<ProportionalSpriteProps> = ({ elf, sid
       </motion.div>
       {!dead&&opacity>0&&mode!=='static'&&settings.skill&&!useActions&&(concealed||m?.src.includes('/unknown_myth_ghost_'))&&<UnknownElfAction elf={elf} side={side} action={action as PetAction} actionToken={actionToken}/>}
       {useSpine&&spineAsset&&<React.Suspense fallback={null}><SpinePetSprite key={`${elf.battleId||elf.id}:${spineAsset}`} assetId={spineAsset} meta={SPINE_PET_ASSETS[spineAsset]} elf={elf} side={side} action={action as PetAction} actionToken={actionToken}
-        width={stageW} height={Math.max(1,visible)} viewport={canvasW?{width:canvasW,height:stageH,anchorX:displayAnchor,targetX}:undefined} sink={sink}
+        width={stageW} height={Math.max(1,visible)} viewport={canvasW?{width:canvasW,height:stageH,anchorX:displayAnchor,targetX,targetBox}:undefined} sink={sink}
         onReady={setSpineReady} onLoadError={()=>setSpineReady(false)}/></React.Suspense>}
       {useActions&&<React.Suspense fallback={null}>{form.assets.map(asset=><PetActionSprite
         key={form.slotKey(asset)} assetId={asset} active={asset===form.active}
@@ -212,7 +212,7 @@ export const ProportionalSprite: React.FC<ProportionalSpriteProps> = ({ elf, sid
         elf={elf} side={side} action={asset===form.active?routeFifth(action as PetAction,actionToken,asset):'standby'}
         actionToken={asset===form.active?actionToken:undefined}
         width={stageW*(colossal?3:1)} height={Math.max(1,visible)}
-        viewport={canvasW?{width:canvasW,height:colossal?Math.max(layoutH,visible):stageH,anchorX:displayAnchor,targetX}:undefined}
+        viewport={canvasW?{width:canvasW,height:colossal?Math.max(layoutH,visible):stageH,anchorX:displayAnchor,targetX,targetBox}:undefined}
         onReady={ready=>form.report(asset,ready?'ready':undefined)}
         onLoadError={()=>form.report(asset,'failed')} sink={sink}/>)}</React.Suspense>}
       <div className="absolute left-1/2 -translate-x-1/2 w-40 h-4 rounded-[50%] bg-black/35 blur-md -z-10" style={{ bottom: -6 }} />

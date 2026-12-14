@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { loadRun, saveRun, prepareBattle, settleStoredBattle, consumePotion, moveRun, newRunId, recruitRun, isFuelStranded, strandRun,acknowledgeBattleResult } from "../../../modes/interstellar/legacy/runState";
+import { loadRun, saveRun, prepareBattle, settleStoredBattle, consumePotion, moveRun, newRunId, recruitRun, isFuelStranded, rescueRun,acknowledgeBattleResult } from "../../../modes/interstellar/legacy/runState";
+import { clampLevel, sanitizeBans, voyagePool, voyageStart, voyageEnemyStats, voyageTraits, withVoyageTraits, voyageEnemyPool, voyageEnemyLevel } from "../../../modes/interstellar/legacy/voyageSetup";
 import {usePageBack} from '../../../shell/pageBack';
 import { generateLayerMap,nodeTravelCost } from "../../../modes/interstellar/legacy/map";
 import { buildExplorationSnapshot,snapshotRunMember } from "../../../modes/interstellar/legacy/battleSnapshot";
@@ -7,9 +8,10 @@ import { markLegacyBattleReturn } from "../../../modes/interstellar/legacy/meta"
 import { Elf } from "../../../types";
 import VoyageRunHeader from "./VoyageRunHeader";
 import VoyageBag from "./VoyageBag";
+import BeanIcon from "./BeanIcon";
 import VoyageRecruit from "./VoyageRecruit";
 import VoyageEquipmentDialog from "./VoyageEquipmentDialog";
-import {changeRunEquipment,moveRunMember,setRunStarter,restoreExpeditionMember,legacyRecruitPrice,canRecruitWith,legacyGrade,type RecruitPayment} from "../../../modes/interstellar/legacy/management";
+import {changeRunEquipment,moveRunMember,setRunStarter,restoreExpeditionMember,legacyRecruitPrice,canRecruitWith,legacyGrade,advanceRunMember,canAdvance,memberLevel,ADVANCE_STEP,type RecruitPayment} from "../../../modes/interstellar/legacy/management";
 import { isAliveBySurvivalRule } from "../../../battle/survivalRules";
 
 import { ElfAvatar, TypeIcon } from "../../SeerImages";
@@ -31,6 +33,12 @@ interface InterstellarRunProps {
   initialEquipType: "suit" | "title";
   initialEquipId: string;
   selectedModifiers: string[];
+  /** 航道等級 0–10（敵方／首領數值、經驗倍率）。 */
+  voyageLevel?: number;
+  /** 禁用精靈本體編號：從招募池與敵方池移除。 */
+  bans?: string[];
+  /** 開局自選的隊伍（精靈本體編號）；空的話開局直接打開招募。 */
+  startTeam?: string[];
   onEndRun: (layer: number, earnedExp: number) => void;
   onStartBattle: (p1: Elf[], p2: Elf[], mode: any, options?: any) => void;
   /** 暫離：保留進度回到模式選擇（仿 v2 InterstellarRun）。 */
@@ -58,27 +66,34 @@ interface LayerData {
 }
 
 export default function InterstellarRun({
-  allElves,
+  allElves: allElvesRaw,
   startingDiamonds,
   initialEquipType,
   initialEquipId,
   selectedModifiers: initialModifiers,
   onEndRun,
   onStartBattle,
-  onLeave
+  onLeave,
+  voyageLevel: initialLevel = 0,
+  bans: initialBans = [],
+  startTeam = []
 }: InterstellarRunProps) {
   const [savedRun] = useState(() => loadRun(localStorage));
   const runId = useRef(savedRun?.runId || newRunId());
   const revision = useRef(savedRun?.revision || 0);
   const getSavedRunValue = <T,>(key: string, defaultValue: T): T => savedRun?.[key] ?? defaultValue;
   const [selectedModifiers] = useState<string[]>(() => getSavedRunValue('selectedModifiers', initialModifiers));
+  const [voyageLevel] = useState<number>(() => clampLevel(getSavedRunValue('voyageLevel', initialLevel)));
+  const [bans] = useState<string[]>(() => sanitizeBans(getSavedRunValue('bans', initialBans), voyageLevel));
+  const allElves = useMemo(() => voyagePool(allElvesRaw, bans), [allElvesRaw, bans]);
+  const start = voyageStart(voyageLevel, startingDiamonds);
   const [piratePrincipal, setPiratePrincipal] = useState(() => getSavedRunValue('piratePrincipal', 0));
   const movementLock = useRef(false);
   // Run States with Sync Initialization
   const [diamonds, setDiamonds] = useState(() => getSavedRunValue("diamonds", startingDiamonds));
-  const [fuel, setFuel] = useState(() => getSavedRunValue("fuel", 5));
+  const [fuel, setFuel] = useState(() => getSavedRunValue("fuel", start.fuel));
   const [maxFuel] = useState(10);
-  const [saerBeans, setSaerBeans] = useState(() => getSavedRunValue("saerBeans", 200));
+  const [saerBeans, setSaerBeans] = useState(() => getSavedRunValue("saerBeans", start.beans));
   const [bankBalance, setBankBalance] = useState(() => getSavedRunValue("bankBalance", 0));
   const [currentLayer, setCurrentLayer] = useState(() => getSavedRunValue("currentLayer", 1));
   const [equipType, setEquipType] = useState<"suit" | "title">(() => getSavedRunValue("equipType", initialEquipType));
@@ -317,7 +332,7 @@ export default function InterstellarRun({
   const getRunSnapshot = () => ({
     runId: runId.current, revision: revision.current, diamonds, fuel, maxFuel, saerBeans, bankBalance,
     currentLayer, equipType, equipId, potionUsage, maxPotionUsage, hasSpecialEquip, earnedExp,
-    runElves,warehouse,recruitOffer,chronicle,layers, collectibles, vouchers, selectedModifiers, piratePrincipal,
+    runElves,warehouse,recruitOffer,chronicle,layers, collectibles, vouchers, selectedModifiers, voyageLevel, bans, piratePrincipal,
     shopDiscountRate, healBonusRate, bankRateBonus, lastBattleResult,
     pendingBattle,
     lastSettledBattleId: loadRun(localStorage)?.lastSettledBattleId??savedRun?.lastSettledBattleId,
@@ -328,29 +343,13 @@ export default function InterstellarRun({
     const saved = saveRun(localStorage, getRunSnapshot()); revision.current = saved.revision;
   }, [diamonds, fuel, saerBeans, bankBalance, currentLayer, equipType, equipId, potionUsage, maxPotionUsage, hasSpecialEquip, earnedExp, runElves,warehouse,recruitOffer,layers, collectibles, vouchers, shopDiscountRate, healBonusRate, bankRateBonus, lastBattleResult, piratePrincipal]);
 
-  // Initial Elf Generation (Starts with 3 B-grade Elves as requested)
+  // 開局隊伍（2026-12-12）：不再隨機，使用出航前自選的隊伍；沒選就直接打開招募。
   useEffect(() => {
-    if (runElves.length === 0 && warehouse.length===0 && allElves.length > 0) {
-      // 2026-12-05：起始 3 隻改用命運之輪 B 級（原本的種族值 580–630 區間在現有圖鑑裡沒有精靈，等於全圖鑑隨機）。
-      const bPool = allElves.filter(e => !e.isExtra && legacyGrade(e) === 'B' && canRecruitWith(e, 'diamond'));
-      const pool = bPool.length >= 3 ? bPool : allElves;
-
-      const selected: Elf[] = [];
-      const tempPool = [...pool];
-      for (let i = 0; i < 3; i++) {
-        if (tempPool.length === 0) break;
-        const idx = Math.floor(Math.random() * tempPool.length);
-        const elf = tempPool.splice(idx, 1)[0];
-        selected.push({
-          ...elf,
-          battleId: `player-${elf.id}-${Date.now()}-${i}`
-        });
-      }
-      setRunElves(selected);
-      // 開局直接打開招募：可用起始鑽石依等級招募，或用 C 級令自選。
-      setActiveAction("recruit");
-    }
-  }, [allElves, runElves.length,warehouse.length]);
+    if (runElves.length || warehouse.length || !allElves.length) return;
+    const chosen = startTeam.map(id => allElvesRaw.find(e => String(e.id).split('__')[0] === id && !e.isExtra)).filter(Boolean) as Elf[];
+    if (chosen.length) setRunElves(chosen.map((elf, i) => ({ ...buildExplorationSnapshot({ ...elf, level: 100 }, elf.baseStats), battleId: `player-${elf.id}-${Date.now()}-${i}` })));
+    else setActiveAction("recruit");
+  }, [allElves, runElves.length, warehouse.length]);
 
   // Determine Bank Type based on current node
   useEffect(() => {
@@ -466,8 +465,9 @@ export default function InterstellarRun({
     if(activeAction||movementLock.current)return;
     const run=getRunSnapshot();if(!isFuelStranded(run))return;
     const current=loadRun(localStorage);if(current&&(current.runId!==run.runId||current.revision>run.revision))return;
-    const next=strandRun(run),saved=saveRun(localStorage,next);revision.current=saved.revision;
-    setChronicle(saved.chronicle??[]);setLastBattleResult(saved.lastBattleResult);
+    const next=rescueRun(run),saved=saveRun(localStorage,next);revision.current=saved.revision;
+    setChronicle(saved.chronicle??[]);setSaerBeans(saved.saerBeans);setFuel(saved.fuel);setLayers(saved.layers);
+    if(saved.lastBattleResult)setLastBattleResult(saved.lastBattleResult);else setActionOutcome(saved.chronicle?.[0]??'燃料耗盡，已緊急拖航。');
   },[fuel,layers,saerBeans,pendingBattle,lastBattleResult,activeAction]);
 
   const launchStoredBattle=(saved:any)=>{
@@ -506,37 +506,19 @@ export default function InterstellarRun({
     let enemyTeam: Elf[] = [];
     const count = currentNode.type === "boss" ? 1 : currentNode.type === "elite" ? 3 : 1;
 
-    let pool = allElves;
-    if (currentNode.type === "boss") {
-      pool = allElves.filter(e => getStatsTotal(e.baseStats) >= 700);
-    } else if (currentNode.type === "elite") {
-      pool = allElves.filter(e => getStatsTotal(e.baseStats) >= 670 && getStatsTotal(e.baseStats) < 710);
-    } else {
-      pool = allElves.filter(e => getStatsTotal(e.baseStats) < 680);
-    }
+    // 2026-12-12：依命運之輪等級分池（跟著圖鑑同步），敵方等級一般 100／精英最高 115／首領 120。
+    const pool = voyageEnemyPool(allElves, currentNode.type as 'combat' | 'elite' | 'boss', currentLayer);
+    const enemyLevel = voyageEnemyLevel(currentNode.type as 'combat' | 'elite' | 'boss', currentLayer);
 
-    if (pool.length === 0) pool = allElves;
-
-    // Scale up stats per layer after layer 1 (+20% base stat multiplier per layer)
-    const scaling = 1 + (currentLayer - 1) * 0.2;
-    const isBossRage = selectedModifiers.includes("strong_boss") && currentNode.type === "boss";
-    // 遠航 boss 強化（2026-12-06）：守護者原本與一般精靈共用 1+0.2/層 的曲線，實測偏軟。
-    // 基本再 ×1.8；strong_boss 挑戰條件由 1.2 提到 1.5（合計 ×2.7），讓首領戰有壓力但不出現秒殺。
-    const bossBase = currentNode.type === "boss" ? 1.8 : 1;
-    const extraBossScaling = bossBase * (isBossRage ? 1.5 : 1);
-
+    // 2026-12-06 敵方數值：層數＋航道等級；首領另有倍率、體力下限與 BOSS 特性（voyageSetup）
+    const kind = currentNode.type as 'combat' | 'elite' | 'boss';
+    const playerTopHp = Math.max(0, ...runElves.map(e => e.baseStats?.hp || 0));
+    const traitSeed = Math.floor(Math.random() * 2 ** 31);
     for (let i = 0; i < count; i++) {
       const e = pool[Math.floor(Math.random() * pool.length)];
-      const scaledStats = {
-        ...e.baseStats,
-        hp: Math.floor((e.baseStats.hp || 0) * scaling * extraBossScaling),
-        atk: Math.floor((e.baseStats.atk || 0) * scaling * extraBossScaling),
-        def: Math.floor((e.baseStats.def || 0) * scaling * extraBossScaling),
-        spatk: Math.floor((e.baseStats.spatk || 0) * scaling * extraBossScaling),
-        spdef: Math.floor((e.baseStats.spdef || 0) * scaling * extraBossScaling),
-        speed: Math.floor((e.baseStats.speed || 0) * scaling * extraBossScaling),
-      };
-      enemyTeam.push({ ...buildExplorationSnapshot(e, scaledStats), battleId: `enemy-${e.id}-${i}-${Date.now()}` });
+      const scaledStats = voyageEnemyStats(e.baseStats, { kind, layer: currentLayer, level: voyageLevel, strongBoss: selectedModifiers.includes("strong_boss"), playerTopHp });
+      const built = { ...buildExplorationSnapshot({ ...e, level: enemyLevel }, scaledStats), battleId: `enemy-${e.id}-${i}-${Date.now()}` };
+      enemyTeam.push(withVoyageTraits(built, voyageTraits(kind, currentLayer, voyageLevel, traitSeed, currentNode.id, i)));
     }
 
     const finalMaxPotions = effectiveMaxPotionUsage;
@@ -567,7 +549,7 @@ export default function InterstellarRun({
 
   return (
     <div className="voyage-ui voyage-run" data-battle-theme="default" data-testid="voyage-run">
-      <VoyageRunHeader layer={currentLayer} name={currentLayerData.name} fuel={fuel} maxFuel={maxFuel} diamonds={diamonds} beans={saerBeans} count={runElves.length} equipment={getEquipName()} onBag={()=>setShowBackpack(true)} onEquipment={()=>setShowEquipSwitcher(true)} onLeave={onLeave} onEnd={()=>onEndRun(currentLayer,earnedExp)}/>
+      <VoyageRunHeader team={runElves.map(e=>snapshotRunMember(getRunSnapshot(),e))} layer={currentLayer} name={currentLayerData.name} fuel={fuel} maxFuel={maxFuel} diamonds={diamonds} beans={saerBeans} count={runElves.length} equipment={getEquipName()} onBag={()=>setShowBackpack(true)} onEquipment={()=>setShowEquipSwitcher(true)} onLeave={onLeave} onEnd={()=>onEndRun(currentLayer,earnedExp)}/>
 
       {pendingBattle&&<section className="voyage-pending" role="status"><div><b>有一場待處理的戰鬥</b><p>繼續原戰鬥，或撤退解除待處理狀態後返回航道。</p></div><button className="bt-btn" data-testid="voyage-resume-battle" onClick={startRealBattle}>繼續戰鬥</button><button className="bt-btn" data-testid="voyage-retreat-pending" onClick={retreatPendingBattle}>撤退並返回地圖</button></section>}
       {/* Main Container: Map & Actions */}
@@ -632,7 +614,7 @@ export default function InterstellarRun({
                     星際交易所
                   </h3>
                   <div className="flex items-center gap-2 text-yellow-400 bg-yellow-400/10 px-3 py-1.5 rounded-xl border border-yellow-400/20">
-                    <Coins className="w-4 h-4" />
+                    <BeanIcon size={16} />
                     <span className="font-bold">{saerBeans}</span>
                     <span className="text-xs text-slate-500">賽爾豆</span>
                   </div>
@@ -725,7 +707,7 @@ export default function InterstellarRun({
                 <div className="flex items-center justify-between mb-6">
                   <div className="flex items-center gap-3">
                     <div className="w-12 h-12 bg-yellow-500/10 rounded-2xl flex items-center justify-center text-yellow-400">
-                      <Coins className="w-6 h-6" />
+                      <BeanIcon size={24} />
                     </div>
                     <div>
                       <h3 className="text-xl font-black text-white">
@@ -929,6 +911,23 @@ export default function InterstellarRun({
                     ) : (
                       <div className="space-y-4">
                         <h4 className="text-sm font-black text-slate-400 uppercase tracking-wider">選擇注入重組基因</h4>
+                        {canAdvance(runElves[selectedGrowthElfIdx]) && <div
+                          data-growth-advance
+                          onClick={() => {
+                            const name = runElves[selectedGrowthElfIdx!].name, lv = memberLevel(runElves[selectedGrowthElfIdx!]);
+                            if (!applyManagedRun(advanceRunMember(getRunSnapshot(), { zone: 'team', index: selectedGrowthElfIdx! }, true))) { setActionOutcome('目前無法進階，請稍後再試。'); return; }
+                            setSelectedGrowthElfIdx(null);
+                            occupyCurrentNode(`進階突破！【${name}】Lv.${lv} → Lv.${lv + ADVANCE_STEP}，本局有效。`);
+                            setActiveAction(null);
+                          }}
+                          className="p-4 bg-amber-950/30 hover:bg-amber-900/30 border border-amber-400/40 hover:border-amber-300 rounded-2xl cursor-pointer transition-all"
+                        >
+                          <div className="flex items-center justify-between mb-1.5">
+                            <span className="font-bold text-amber-200">進階突破</span>
+                            <span className="text-[10px] bg-amber-500/20 text-amber-200 font-bold px-2 py-0.5 rounded">Lv.{memberLevel(runElves[selectedGrowthElfIdx])} → Lv.{memberLevel(runElves[selectedGrowthElfIdx]) + ADVANCE_STEP}・免費</span>
+                          </div>
+                          <p className="text-[10px] text-slate-400 leading-relaxed">本局內等級上限 120；全部能力依等級提升，傷害公式的等級係數也一起提高。</p>
+                        </div>}
 
                         {[
                           { name: "力量突變基因 💪", bonus: "攻擊屬性額外永久 +40", statKey: "atk", amount: 40, desc: "大幅增強物理與特攻破壞力，使其每次打擊更具威脅。" },
@@ -1084,7 +1083,7 @@ export default function InterstellarRun({
             </div>
           )}
 
-          {showBackpack&&<VoyageBag run={getRunSnapshot()} snapshot={elf=>snapshotRunMember(getRunSnapshot(),elf)} onMove={(from,to)=>applyManagedRun(moveRunMember(getRunSnapshot(),from,to))} onStarter={index=>applyManagedRun(setRunStarter(getRunSnapshot(),index))} onRecruit={()=>{setShowBackpack(false);setActiveAction('recruit');}} onClose={()=>setShowBackpack(false)}/>}
+          {showBackpack&&<VoyageBag run={getRunSnapshot()} snapshot={elf=>snapshotRunMember(getRunSnapshot(),elf)} onMove={(from,to)=>applyManagedRun(moveRunMember(getRunSnapshot(),from,to))} onStarter={index=>applyManagedRun(setRunStarter(getRunSnapshot(),index))} onRecruit={()=>{setShowBackpack(false);setActiveAction('recruit');}} onAdvance={loc=>applyManagedRun(advanceRunMember(getRunSnapshot(),loc))} onClose={()=>setShowBackpack(false)}/>}
 
           {lastBattleResult && (
             <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-slate-950/90 backdrop-blur-xl">
@@ -1115,7 +1114,7 @@ export default function InterstellarRun({
                     <div className="p-5 bg-slate-950/80 rounded-3xl border border-white/5 flex flex-col items-center">
                       <div className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mb-2">獲得賽爾豆</div>
                       <div className="text-2xl font-black text-amber-400 flex items-center gap-2">
-                        <Coins className="w-6 h-6" /> +{lastBattleResult.beans + (lastBattleResult.recoveredPrincipal || 0)}
+                        <BeanIcon size={24} /> +{lastBattleResult.beans + (lastBattleResult.recoveredPrincipal || 0)}
                       </div>
                     </div>
                     <div className="p-5 bg-slate-950/80 rounded-3xl border border-white/5 flex flex-col items-center">

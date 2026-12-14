@@ -1,3 +1,4 @@
+import { voyageLevelInfo } from './voyageLevels';
 import { DIFFICULTY_MODIFIERS, INTERSTELLAR_COLLECTIBLES } from '../../../data/interstellarData';
 import { generateLayerMap,nodeTravelCost } from './map';
 import { isAliveBySurvivalRule } from '../../../battle/survivalRules';
@@ -43,8 +44,9 @@ export function settleBattle(run: any, id: string, winner: string, team?: any[])
   if (!battle || battle.id !== id || !['p1','p2','exit','draw'].includes(winner)) return run;
   if ((run as any).runOver) return run;
   const win = winner === 'p1'; const boss = battle.type === 'boss'; const elite = battle.type === 'elite';
-  const beans = win ? boss ? 400 : elite ? 200 : 80 : 0;
-  const multiplier = (run.selectedModifiers ?? []).reduce((m: number, key: string) => m + (DIFFICULTY_MODIFIERS.find(x => x.id === key)?.multiplier ?? 0), 1);
+  const lvInfo = voyageLevelInfo(run.voyageLevel ?? 0);
+  const beans = win ? Math.round((boss ? 400 : elite ? 200 : 80) * (1 + lvInfo.level * 0.05)) : 0;
+  const multiplier = (run.selectedModifiers ?? []).reduce((m: number, key: string) => m + (DIFFICULTY_MODIFIERS.find(x => x.id === key)?.multiplier ?? 0), 1) * lvInfo.exp;
   const exp = win ? Math.floor((boss ? 300 : 100) * multiplier) : 0;
   const [drop, which, order, tier] = battle.rolls;
   const collectible = win && drop < (boss ? 1 : elite ? .6 : .2) ? INTERSTELLAR_COLLECTIBLES[Math.min(INTERSTELLAR_COLLECTIBLES.length-1, Math.floor(which*INTERSTELLAR_COLLECTIBLES.length))] : null;
@@ -55,7 +57,7 @@ export function settleBattle(run: any, id: string, winner: string, team?: any[])
   // Boss 失敗懲罰：除扣 2 燃料外，加收 10% 賽爾豆撤退費（P0-B，不改其他經濟）
   let retreatFee = 0;
   if (!win && boss && winner === 'p2') { retreatFee = Math.floor((run.saerBeans ?? 0) * 0.1); }
-  if (win && boss && battle.layer < 6) { currentLayer = battle.layer+1; if (!layers.some((l: any) => l.id === currentLayer)) layers = [...layers,{id:currentLayer,name:`第 ${currentLayer} 星區`,nodes:generateLayerMap(currentLayer)}]; fuel = Math.min(run.maxFuel ?? 10,fuel+3); }
+  if (win && boss && battle.layer < 6) { currentLayer = battle.layer+1; if (!layers.some((l: any) => l.id === currentLayer)) layers = [...layers,{id:currentLayer,name:`第 ${currentLayer} 星區`,nodes:generateLayerMap(currentLayer)}]; fuel = run.maxFuel ?? 10; } // 2026-12-12：進入新星區直接補滿燃料（原本只 +3，常在新星區一開始就卡住）
   // P0-A 續：打贏後若隊伍已無存活（同歸類邊界），同樣視為滅團，避免以傷換傷白嫖 Boss 獎勵後繼續走圖
   const runElves = (run.runElves ?? []).map((elf: any) => {
     const after = team?.find(x => (x.battleId || x.id) === (elf.battleId || elf.id));
@@ -117,6 +119,24 @@ export function isFuelStranded(run: any): boolean {
   if (!done) return false;
   const costs=layer.nodes.filter((n: any)=>n.id!==cur.id).map((n: any)=>nodeTravelCost(cur,n)).filter((c: number|null): c is number=>c!==null);
   return costs.length>0&&run.fuel<Math.min(...costs);
+}
+/**
+ * 緊急拖航（2026-12-12）：燃料不夠飛到任何節點時不再直接判定失敗。
+ * 拖到本星區最近的補給站（沒有就給剛好夠飛到最近節點的燃料），收 25% 賽爾豆（至少 60，不夠就收光）。
+ */
+export const RESCUE_MIN_FEE = 60;
+export function rescueRun(run: any): any {
+  const layer=run.layers?.find((l: any)=>l.id===run.currentLayer);
+  const cur=layer?.nodes.find((n: any)=>n.status==='current') ?? layer?.nodes.find((n: any)=>n.id.endsWith('-start'));
+  if (!layer||!cur) return strandRun(run);
+  const beans=Math.max(0,run.saerBeans??0),fee=Math.min(beans,Math.max(RESCUE_MIN_FEE,Math.floor(beans*.25)));
+  const heals=layer.nodes.filter((n: any)=>n.type==='heal'&&n.id!==cur.id).map((n: any)=>({n,c:nodeTravelCost(cur,n)??99})).sort((a: any,b: any)=>a.c-b.c);
+  if (heals.length) {
+    const to=heals[0].n;
+    return recordRunEvent({...run,saerBeans:beans-fee,layers:run.layers.map((l: any)=>l!==layer?l:{...l,nodes:l.nodes.map((n: any)=>n.id===to.id?{...n,status:'current',occupied:false}:n===cur?{...n,status:n.occupied?'occupied':'unvisited'}:n)})},`緊急拖航：燃料耗盡，被拖回${to.name??'補給站'}，支付${fee}賽爾豆。`);
+  }
+  const need=Math.min(...layer.nodes.filter((n: any)=>n.id!==cur.id).map((n: any)=>nodeTravelCost(cur,n)??99));
+  return recordRunEvent({...run,saerBeans:beans-fee,fuel:Math.max(run.fuel??0,need)},`緊急補給：燃料耗盡，補到 ${need} 點，支付${fee}賽爾豆。`);
 }
 export function strandRun(run: any): any {
   const result={isWin:false,outcome:'fuel_out',beans:0,exp:0,runOver:true,runResult:'fuel_out'};

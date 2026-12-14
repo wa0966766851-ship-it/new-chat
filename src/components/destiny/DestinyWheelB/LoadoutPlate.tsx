@@ -2,6 +2,7 @@ import React, {useState,useRef,useEffect} from "react";
 import type { DestinyDraft } from "../useDestinyDraft";
 import { loadoutLabel, type Loadout, type LoadoutOptions } from "../../../utils/destinyLoadout";
 import { Plate } from "./Plate";
+import { useAIName } from '../../AIIdentity';
 
 type Key = keyof Loadout;
 const ROWS: { key: Key; name: string; en: string; list: (o: LoadoutOptions) => string[] }[] = [
@@ -19,7 +20,7 @@ function Side({ side, label, options, value, locked, onPick }: {
   useEffect(()=>{if(!expanded)return;const close=(event:PointerEvent)=>{if(!root.current?.contains(event.target as Node))setExpanded(null);};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close);},[expanded]);
   return (
     <div ref={root} className="dwb-lo-side" data-testid={`b-loadout-${side}`}>
-      <h4>{label}{locked && <small>AI 已選</small>}</h4>
+      <h4>{label}{locked && <small>對手已選</small>}</h4>
       {ROWS.map(r => (
         <div key={r.key} className="dwb-lo-row" onKeyDown={(event:React.KeyboardEvent<HTMLDivElement>)=>{if(expanded!==r.key)return;if(event.key==='Escape'){event.preventDefault();event.stopPropagation();setExpanded(null);event.currentTarget.querySelector<HTMLButtonElement>('.dwb-lo-summary')?.focus();}else if(event.key.startsWith('Arrow'))event.stopPropagation();}}>
           <span className="dwb-lo-key"><b>{r.name}</b><i>{r.en}</i></span>
@@ -46,6 +47,7 @@ function Side({ side, label, options, value, locked, onPick }: {
 
 /** 04 編隊章的「命運配裝」圖版：雙方套裝／目鏡／稱號（不重複）與火焰（2 選 1）。說明在 tooltip。 */
 export function LoadoutPlate({ d, side }: { d: DestinyDraft; side?: "p1" | "p2" }) {
+  const aiLabel = useAIName();
   if (!d.loadoutOptions) return null;
   const pve = d.battleMode === "PVE";
   return (
@@ -53,7 +55,7 @@ export function LoadoutPlate({ d, side }: { d: DestinyDraft; side?: "p1" | "p2" 
       right={<span className="dwb-counts" title="套裝、目鏡、稱號雙方不重複；火焰各抽 2 種選 1">雙方不重複</span>}>
       <div className="dwb-lo">
         {side !== "p2" && <Side side="p1" label={`P1 ${d.p1Title}`} options={d.loadoutOptions.p1} value={d.p1Loadout} locked={false} onPick={(k, id) => d.chooseLoadout("p1", k, id)} />}
-        {side !== "p1" && <Side side="p2" label={pve ? "對手 AI" : `P2 ${d.p2Title}`} options={d.loadoutOptions.p2} value={d.p2Loadout} locked={pve} onPick={(k, id) => d.chooseLoadout("p2", k, id)} />}
+        {side !== "p1" && <Side side="p2" label={pve ? `對手 ${aiLabel}` : `P2 ${d.p2Title}`} options={d.loadoutOptions.p2} value={d.p2Loadout} locked={pve} onPick={(k, id) => d.chooseLoadout("p2", k, id)} />}
       </div>
     </Plate>
   );

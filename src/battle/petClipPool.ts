@@ -1,5 +1,6 @@
 /** 只有不再播放的圖集可以進入同場快取。兩種播放器共用 LRU，活動中的圖集不被淘汰。 */
-export function createBattleClipCache(limitBytes:number) {
+export function createBattleClipCache(limit:number|(()=>number)) {
+ const limitOf=()=>typeof limit==='function'?limit():limit;
  const idle=new Map<object,{bytes:number;evict:()=>void}>();
  let used=0, battles=0;
  function forget(key:object) {
@@ -23,7 +24,9 @@ export function createBattleClipCache(limitBytes:number) {
    };
   },
   forget,
+  has:(key:object)=>idle.has(key),
   retain(key:object,bytes:number,evict:()=>void){
+   const limitBytes=limitOf();
    if(!battles||bytes>limitBytes)return false;
    forget(key);
    while(used+bytes>limitBytes)evictOldest();
@@ -32,7 +35,18 @@ export function createBattleClipCache(limitBytes:number) {
   }
  };
 }
-export const battleClipCache=createBattleClipCache(128*1024*1024);
+/**
+ * 2026-12-12：同場快取上限隨裝置調整。換人再換回來時直接沿用已解碼的圖集（只需重新上傳 GPU），
+ * 不再重新下載／解碼。圖集中位數約 32 MB、大的 256 MB，原本 128 MB＋單張 64 MB 的門檻讓多數精靈一換下就被丟掉。
+ * 一般桌面 768 MB；記憶體 ≤4 GB 或省效能模式 192 MB。只在戰鬥中保留，離開戰鬥全部釋放。
+ */
+export function battleCacheLimitBytes(nav:{deviceMemory?:number;hardwareConcurrency?:number}|undefined=typeof navigator==='undefined'?undefined:navigator as any,lite=false):number{
+ const mem=Number(nav?.deviceMemory)||8;
+ return (lite||mem<=4?192:768)*1024*1024;
+}
+let liteHint=false;
+export function setBattleCacheLite(lite:boolean){liteHint=lite;}
+export const battleClipCache=createBattleClipCache(()=>battleCacheLimitBytes(undefined,liteHint));
 
 
 export function createPetClipPool<K,T>(options:{battleCache?:ReturnType<typeof createBattleClipCache>;decodedBytes?:(clip:T)=>number;bytes:(id:K)=>number;load:(id:K,signal:AbortSignal,stage:(name:string)=>void)=>Promise<T>;dispose:(clip:T)=>void|Promise<void>;limitBytes:number;idleBytes:number;maxIdleEntryBytes?:number;idleMs?:number;handoffMs?:number;now?:()=>number;schedule?:(fn:()=>void,ms:number)=>unknown;cancel?:(timer:unknown)=>void}){
@@ -48,11 +62,12 @@ export function createPetClipPool<K,T>(options:{battleCache?:ReturnType<typeof c
   entry.stage=name;entry.stageStarted=time;
  }
  function remove(e:Entry){if(entries.get(e.id)!==e)return;if(e.timer!==undefined)cancel(e.timer);options.battleCache?.forget(e);entries.delete(e.id);e.abort.abort();void e.promise.then(clip=>options.dispose(clip),()=>{});}
- function trimIdle(){const idle=[...entries.values()].filter(e=>!e.users&&e.state==='ready'&&e.bytes<=maxIdleEntryBytes);let used=idle.reduce((n,e)=>n+e.bytes,0);for(const e of idle.sort((a,b)=>a.last-b.last)){if(used<=options.idleBytes)break;used-=e.bytes;remove(e);}}
+ function trimIdle(){const idle=[...entries.values()].filter(e=>!e.users&&e.state==='ready'&&e.bytes<=maxIdleEntryBytes&&!options.battleCache?.has(e));let used=idle.reduce((n,e)=>n+e.bytes,0);for(const e of idle.sort((a,b)=>a.last-b.last)){if(used<=options.idleBytes)break;used-=e.bytes;remove(e);}}
  function releaseLater(e:Entry){
   if(e.timer!==undefined){cancel(e.timer);e.timer=undefined;}
   const reusable=e.state==='ready'&&e.bytes<=maxIdleEntryBytes;
-  if(reusable && options.battleCache?.retain(e,e.bytes,()=>remove(e))){
+  // 同場快取不受單張閒置上限限制：戰鬥中換下的精靈整張保留，由同場 LRU 控制總量。
+  if(e.state==='ready' && options.battleCache?.retain(e,e.bytes,()=>remove(e))){
    trimIdle();
    return;
   }

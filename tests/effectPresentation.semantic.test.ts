@@ -58,7 +58,7 @@ try {
   assert.equal(buildEffectViewModels([], [negative])[0].polarity, 'negative'); checks++;
   assert.equal(buildEffectViewModels([], [{ ...negative, clearable: false }])[0].clearable, false); checks++;
   assert.equal(payloadPresentation({ block: { dmgIn: 0.2, kind: '技能' } }).polarity, 'negative');
-  assert.match(payloadPresentation({ block: { dmgOut: -0.2, kind: '非真實' } }).label, /非真實傷害降低20%/); checks++;
+  assert.match(payloadPresentation({ block: { dmgOut: -0.2, kind: '非真實' } }).label, /非真實、第三方傷害降低20%/); checks++;
   const mirrored = { ...negative, polarity: undefined, payload: { mirrorRegistryKeys: ['attackSkillInvalidTurns'] } };
   assert.equal(buildEffectViewModels([], [mirrored])[0].polarity, 'negative'); checks++;
   assert.equal(visibleEffectSourceText({ ...elf, isConcealed: true }, 'p2'), '');

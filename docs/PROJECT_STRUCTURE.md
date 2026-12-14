@@ -1,5 +1,11 @@
 # 專案檔案地圖
 
+[開發工具](guides/project-hub.md) · [歷程](HISTORY.md) · [多人與來源](design/battle-targeting.md) · [GitHub](REPOSITORY.md)
+
+- 多目標與個體判定集中在 src/battle/battleTargeting.ts。傷害投影在 targetedDamage.ts，轉移在 damageTargeting.ts。
+- 資料編碼共用 scripts/lib/databaseCodec.ts，解碼沿用 src/data/packedReviewedKits.ts。
+- 建置中繼目錄由 scripts/lib/buildWorkspace.mjs 約束。日常用 scripts/portable_release.mjs，完整發布用 scripts/package_electron.mjs。
+
 ## 2026-12-10 權威目錄分工
 
 | 區域 | 唯一用途 |

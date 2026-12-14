@@ -1,8 +1,9 @@
 import React from 'react';
-import { baseElfCatalog } from '../../data/defaultElfSeedsSource';
+import type { BaseElfEntry } from '../../data/defaultElfSeedsSource';
+import BASE_CATALOG from '../../data/baseElfCatalog.generated.json';
 
-/** 原始內建基底清單（2026-12-05 效能）：完整種子原碼約 90 kB，只在展開這一區時才載入。 */
-const BASE_ELVES = baseElfCatalog();
+/** 原始內建基底清單：摘要由 scripts/pack_base_elf_catalog.ts 預先產生（2026-12-12：避免為了清單載入整份種子與 Kit，約 1.37 MB）。 */
+const BASE_ELVES = BASE_CATALOG as BaseElfEntry[];
 export default function BaseElfCatalogList() {
   return <>
     <p className="mt-2 text-[11px] text-slate-400" data-base-elf-count={BASE_ELVES.length}>共 {BASE_ELVES.length} 隻。即內建基底（SEED_ELVES），在玩家覆寫、刪除隱藏與封裝校正之前；提供預設值與舊存檔校正，不能出戰也不進存檔。</p>

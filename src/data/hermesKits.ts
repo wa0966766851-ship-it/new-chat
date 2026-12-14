@@ -63,6 +63,9 @@ const nodes: Record<string, string> = {
   incoming: 'before_damage', outgoing: 'before_damage', out_power: 'modify_power',
   invalid: 'on_invalid', self_invalid: 'on_invalid', pp_consumed: 'pp_consumed', not_killed: 'on_not_killed', nokill: 'on_not_killed',
   fatal: 'self_fatal', pp_changed: 'pp_changed', before_status: 'before_status_apply',
+  // 場下 observer 路徑用 team_ 前綴；runConnectedKit 的 TEAM_KIT_TRIGGERS 閘門只認 team_ 前綴，
+  // 同一 clause 只能走一條路徑，故魂印條目同時註冊在場／場下兩份。
+  team_before_status: 'before_status_apply',
 };
 const c = (name: string, p: any, label?: string) => ({ c: name, p, label: label ?? name });
 const act = (...acts: any[]) => ({ acts });
@@ -103,21 +106,33 @@ const soulKit: KitEntry[] = [
     act(a('status_turns_compare_reduce_bench', { cmp: 'gt', maxHpRatio: 0.01, includeExtra: true, vanishAtMost: 1 })),
   ], 3, { soul: true }),
   entry('>己方獲得界主餘暉', 'battle_start', [act(a('mark_program', AURA))], 0, { soul: true }),
-  // H3：六項能力總和 50% 分攤提升／30% 分攤下降（含逐項下限 1，排除命中/閃避）。
-  entry('>己方精靈首次附加被界主餘暉紀錄的異常狀態後提升該精靈所有能力值均提升當前總和的50%(附加的精靈被界主標記)', 'before_status', [
-    act(a('stat_ratio_share', { ratio: 0.5, direction: 'add', floor: 1 })),
-  ], 1, { soul: true }),
-  entry('>己方被界主標記精靈本次戰鬥累計附加對手3次被界主餘暉紀錄的異常狀態後界主餘清除該項異常紀錄且該被標記精靈所有能力值精靈下降當前總和的30%', 'before_status', [
-    act(a('stat_ratio_share', { ratio: 0.3, direction: 'sub', floor: 1 })),
-  ], 2, { soul: true }),
+  // H3：界主餘暉「首次附加 +50%／累計 3 次 -30%」已由成功附加事件單一入口處理，
+  // 見 src/effects/hermesAura.ts::runAuraStatusInflict（contextBuilders AFTER_STATUS_INFLICT 派發）。
+  // 不再使用 before_status 的無條件 stat_ratio_share，避免提早改面板與雙軌重複。
   // H4：界主餘暉按（精靈,異常）二維記錄己方受到紀錄異常的次數（S-073），供 c(player_state) 讀取。
   entry('>己方精靈每次受到被界主餘暉紀錄的異常狀態後立即將所處的控制類、弱化類、限制類異常狀態轉化為驚醒', 'before_status', [
     act(a('tagged_count_snapshot', { side: 'self', source: 'status', tag: '驚醒', setKey: 'hermes_aura_count' })),
   ], 1, { soul: true }),
-  // H2： PP 被動同槽回響 — 自身與雙方在場精靈 PP 減少（removed>0）時回復自身被耗槽。
-  // 每個被消耗槽按己方在場精靈該槽 PP 上限的 1/3 向上取整。
+  entry('>己方精靈每次受到被界主餘暉紀錄的異常狀態後立即將所處的控制類、弱化類、限制類異常狀態轉化為驚醒', 'team_before_status', [
+    act(a('with_active_elf', { body: [{ acts: [a('tagged_count_snapshot', { side: 'self', source: 'status', tag: '驚醒', setKey: 'hermes_aura_count' })] }] })),
+  ], 1, { soul: true }),
+  // H2： PP 被動同槽回響 — 自身與雙方在場精靈 PP 減少（removed>0）時依原文三段連續結算：
+  // 回血1/3＋等量百分比傷害 → 每個被消耗槽回復該槽 PP 上限 1/3（向上取整） → 排入對手下次技能的 150 點遠古.超能傷害。
+  // 原文三句的主體都是「己方在場精靈」（不是背包內的持有者本人），且本段位於「自身位於出戰背包內時」，
+  // 因此以 with_active_elf 把子流程的 self 換成己方在場精靈再結算。
   entry('>自身與雙方任一方在場精靈每次技能PP值若減少', 'pp_changed', [
-    { cond: [c('pp_changed', { side: 'both' })], acts: [a('pp_restore_from_event', { side: 'self', fromSlots: true, maxPpRatio: 1 / 3 })] },
+    { cond: [c('pp_changed', { side: 'both' })], acts: [
+      a('with_active_elf', { body: [
+        // >>恢復己方在場精靈最大體力1/3並附加對手在場精靈等量百分比傷害
+        { acts: [a('heal', { side: 'self', ratio: 1 / 3 }), a('dmg_equal', { type: '百分比' })] },
+        // >>恢復己方在場精靈該技能PP值上限1/3的技能PP值(向上取整)
+        { acts: [a('pp_restore_from_event', { side: 'self', fromSlots: true, maxPpRatio: 1 / 3 })] },
+        // >>對方在場精靈下次使用技能時直接附加該精靈150點遠古.超能技能傷害
+        // 一次性監看：對手下次使用技能時結算 150 點遠古.超能技能傷害，觸發後即消耗。
+        { acts: [a('timed', { turns: 1, from: 'now', once: true, trig: 'opp_skill', label: 'PP回響·遠古.超能150',
+          body: [{ acts: [a('dmg', { flat: 150, type: '技能', elem: '遠古.超能' })] }] })] },
+      ] }),
+    ] },
   ], 1, { soul: true }),
   // 回合開始「本次在場回合數總和=2」：field_rounds 有等價查詢；未觸發→沉睡＋下次受擊致命（後者靠 registry state，见 NEEDS）。
   entry('>每回合開始時若雙方場上精靈本次在場回合數總和=2', 'round_start', [
@@ -138,7 +153,7 @@ const soulKit: KitEntry[] = [
   entry('>雙方在場精靈若能力等級發生變化', 'stat_changed', [
     act(a('stat_clear', { side: 'both', kind: 'all' }), a('status', { side: 'opp', status: '魘昧', chance: 100, turns: 3 })),
   ], 5, { soul: true }),
-  entry('>>1回合內將首次受到的非真實傷害35%轉化為等量護盾、護罩', 'status_immune', [
+  entry('>>1回合內將首次受到的非真實、第三方傷害35%轉化為等量護盾、護罩', 'status_immune', [
     act(a('timed', { turns: 1, from: 'now', trig: 'incoming_nontrue', body: [{ acts: [a('shield', { ratio: 0.35, kind: 'shield' }), a('shield', { ratio: 0.35, kind: 'barrier' })] }] })),
   ], 6, { soul: true }),
   // 「受到界主餘暉紀錄異常→清除控制／弱化／限制異常並轉化為驚醒」已寫入界主餘暉 mark 的 rules（見 AURA）；
@@ -269,8 +284,8 @@ const boundlessDream: KitEntry[] = [
  * 效果只留在 description，由 Kit 處理（handler 已停用）。純資料字串，不參戰。
  */
 export const HERMES_NEEDS_NEW_BLOCKS: string[] = [
-  'pp_changed：上限 1/3 向上取整的同槽恢復已接 maxPpRatio；仍須驗證場下持有者、雙方事件派發與其餘回血／傷害鏈',
-  'settlement_percent_damage：回血後依實際恢復量造成等量百分比傷害（heal_then/dmg_equal 可表达自身回血鏈，但 PP 回響的遙控 150 點遠古.超能技能傷害與跨持有者收據仍缺）',
+  '（已解決）pp_changed：上限 1/3 向上取整的同槽恢復已接 maxPpRatio；普通出招扣 PP 已由引擎派發 PP_CHANGED（consumedNotified 防止攜帶效果重播），場下持有者與雙方事件派發均已驗證',
+  '（已解決）settlement_percent_damage：PP 回響三句已齊——heal(1/3)＋dmg_equal(百分比) 造成等量傷害、pp_restore_from_event 回同槽 1/3、timed(once, opp_skill) 附加 150 點遠古.超能技能傷害',
   '（已解決）six_stat_ratio_floor：六項能力值總和 50%/30% 分攤、逐項下限 1、排除命中/閃避——已用通用 op stat_ratio_share（A-059）接入 soulKit 兩條',
   '（已解決）two_dimensional_status_count：界主餘暉按（精靈,異常）二維分別紀錄計數——已在 soulKit 的 before_status 條目接 tagged_count_snapshot（S-073），寫 hermes_aura_count:<battleId>|驚醒',
   'huge_damage_multiplier：巨額傷害倍增採有限數值表示（屬引擎數值表示，無 op）',

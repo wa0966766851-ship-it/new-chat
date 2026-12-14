@@ -45,7 +45,9 @@ try {
  assert.ok(passive,'有常駐列');
  const expectedNames=effectDefinitionEntries(value.p1).filter((x:any)=>!x.soul).map((x:any)=>x.name);
  for(const n of [traitName,alienName])assert.ok(expectedNames.includes(n));
- for(const n of expectedNames)assert.ok(passive.textContent!.includes(n),`常駐列顯示 ${n}`);
+ // 2026-12-14 狀態欄圖標化：名稱只在 title。
+ const passiveText=[...passive.querySelectorAll('[title]')].map(e=>e.getAttribute('title')).join(' ');
+ for(const n of expectedNames)assert.ok(passiveText.includes(n),`常駐列顯示 ${n}`);
  assert.ok(passive.querySelector('[data-sig="特性"]')&&passive.querySelector('[data-sig="特質"]'),'特性／特質分開標示');
  assert.ok([...passive.querySelectorAll('img')].some(img=>img.getAttribute('src')==='/seer/signbuff/1.png'),'抗性用印記 1 號圖');
  ok('常駐列：抗性＋實際特性／特質');

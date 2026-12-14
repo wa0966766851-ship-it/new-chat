@@ -70,14 +70,14 @@ export const MIGRATED_5016_MECH_SOUL_KIT = {
       { acts: [a('archive_status_until_battle_end', {})] },
     ], 4),
     // 堅壁機甲：回合開始附加⅓護盾護罩；存在時首次受非真實傷害減半1次
-    e('round_start', 'round_start', '堅壁機甲：回合開始時附加等同於自身最大體力⅓的護盾與護罩且護盾與護罩存在時自身首次受到的非真實傷害減半1次', [
+    e('round_start', 'round_start', '堅壁機甲：回合開始時附加等同於自身最大體力⅓的護盾與護罩且護盾與護罩存在時自身首次受到的非真實、第三方傷害減半1次', [
       { acts: [
         a('shield', { ratio: 1 / 3, kind: 'shield' }),
         a('shield', { ratio: 1 / 3, kind: 'barrier' }),
         a('watch',{key:'heldResourceEarlyRecovery',trig:'held_resource_lost',text:'盾罩消失提前回復',body:[{acts:[a('heal_then',{side:'self',ratio:1/3,body:[{acts:[a('dmg_from_last',{ratio:1,type:'百分比'})]}]})]}]}),
       ] },
     ], 6),
-    e('before_damage','incoming','護盾與護罩同時存在時，每回合首次受到的非真實傷害減半1次',[
+    e('before_damage','incoming','護盾與護罩同時存在時，每回合首次受到的非真實、第三方傷害減半1次',[
       {acts:[a('damage_reduce_first',{id:'wall_guard',ratio:0.5,types:['non_true'],resources:['shield','barrier']})]},
     ],102),
     // 堅壁機甲：回合結束恢復⅓並附加等量百分比傷害

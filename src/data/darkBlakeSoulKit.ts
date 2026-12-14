@@ -14,7 +14,7 @@ export const DARK_BLAKE_SOUL_KIT=[
   {cond:[c('opp_selected',{kind:'技能'})],acts:[a('evade_turns',{turns:2,chance:100,kind:'all'})]},
  ],6),
  soul('對手選擇技能時：對手使用技能後解除自身異常狀態並附加自身狂暴異常3回合','opp_after_skill',[act(a('cure_status',{side:'self'}),a('status',{side:'self',status:'狂暴',turns:3,chance:100}))],7),
- soul('若對手選擇使用必中技能：直到回合結束時自身每次受到非真實傷害降低80%，下次自身使用攻擊技能時造成的非真實傷害提升160%；雙方每處於1種異常狀態則上述提升非真實傷害效果翻倍10次，且每次降低非真實傷害效果額外降低10次','round_start',[
+ soul('若對手選擇使用必中技能：直到回合結束時自身每次受到非真實、第三方傷害降低80%，下次自身使用攻擊技能時造成的非真實、第三方傷害提升160%；雙方每處於1種異常狀態則上述提升非真實、第三方傷害效果翻倍10次，且每次降低非真實、第三方傷害效果額外降低10次','round_start',[
   {cond:[c('opp_selected',{kind:'技能'}),c('opp_selected_sure')],acts:[a('status_doubling_mods',{reduce:.8,boost:1.6,perStatus:10})]},
  ],8),
  soul('若對手使用技能未命中或未選擇使用攻擊技能：自身下次攻擊汲取對手自身攻擊值80%的體力','opp_after_skill',[

@@ -29,7 +29,7 @@ export const ABYSS_SOLANT_SOUL_KIT=[
   {cond:[c('player_state',{key:CALM,equals:true})],acts:[a('prio_bonus',{v:1}),a('priority_offset_round',{amount:1})]},
  ],11),
  soul('自身每回合結束時恢復自身擁有護盾、護罩總和100%的體力','round_end',[act(a('heal_shield_sum',{ratio:1}))],12),
- soul('自身不在場期間：若己方技能造成非真實傷害前對手存在護盾、護罩，將其變為200，自身受到與變化前差值的真實傷害（最高為自身當前體力-1）','team_before_damage',[
+ soul('自身不在場期間：若己方技能造成非真實、第三方傷害前對手存在護盾、護罩，將其變為200，自身受到與變化前差值的真實傷害（最高為自身當前體力-1）','team_before_damage',[
   {cond:[{...onField,p:{neg:true}},c('event_damage_type',{type:'非真實'})],acts:[a('opp_shield_cap_with_cost',{cap:200})]},
  ],13),
 ];

@@ -1,6 +1,7 @@
 import { heuristicRanking } from './heuristic';
 import { evaluatePosition } from './evaluation';
 import { strategyAdjustment } from './hooks';
+import { directiveAdjustment } from './strategicDirective';
 import { decisionKnowledge } from './knowledge';
 import { fallbackDecision } from './decision';
 import { searchLimits } from './settings';
@@ -80,14 +81,15 @@ export async function planDecision(request: DecisionRequest, simulate: Simulator
       const worst = Math.min(...outcomes.map(s => s.total));
       const best = Math.max(...outcomes.map(s => s.total));
       const strategic = strategyAdjustment(request.state, request.side, candidate.action);
+      const directiveAdj = directiveAdjustment(request.state, request.side, candidate.action, request.directive);
       const stalled = request.repeatedAttack && request.repeatedAttack===candidate.label &&
         repeatableFatalSurvival(request.state[opposite(request.side)]) && mean - base.total <= 5;
-      const bonus = strategic.bonus - (stalled ? 5 : 0);
+      const bonus = strategic.bonus + directiveAdj.bonus - (stalled ? 5 : 0);
       const losesToLethalPotion = !!potion && lookaheadSamples.get(actionKey(candidate.action))?.winner===opposite(request.side);
       const keys = new Set(outcomes.flatMap(s => s.parts.map(p => p.key)));
       return { ...candidate, samples: outcomes.length, losesToLethalPotion, worst: worst - base.total, best:best-base.total, strategyBonus: bonus,
         positionDelta: mean - base.total, score: riskAdjustedScore(mean,worst,best,request.settings.risk) - base.total + bonus,
-        reason: losesToLethalPotion ? '推演被對手的優先藥劑擊敗' : strategic.reason || (stalled ? '重複攻擊後局面未改善' : '真實引擎推演：局面平均差、最差與最佳回應風險'),
+        reason: losesToLethalPotion ? '推演被對手的優先藥劑擊敗' : directiveAdj.reason || strategic.reason || (stalled ? '重複攻擊後局面未改善' : '真實引擎推演：局面平均差、最差與最佳回應風險'),
         parts: [...keys].map(key => ({ key, label: outcomes.flatMap(s => s.parts).find(p => p.key === key)!.label,
           value: outcomes.reduce((n, s) => n + (s.parts.find(p => p.key === key)?.value || 0), 0) / outcomes.length - (base.parts.find(p => p.key === key)?.value || 0) })),
       };

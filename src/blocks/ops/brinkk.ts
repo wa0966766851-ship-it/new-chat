@@ -24,8 +24,8 @@ export function extraElfSoulMarkByName(name: string): any | undefined { return E
  */
 export const CTHYAAT_SELF_KIT: any[] = [
   { codeId: 'effect_sequence', source: 'soulmark', role: 'innate', node: 'ally_entered', order: 0,
-    customText: '克塔亞特：己方精靈每次出戰時令其漸凍1回合，未觸發則3回合內造成非真實傷害減半n次（n=本次在場期間所受到真實傷害次數）',
-    params: { clause: { raw: '克塔亞特：己方精靈每次出戰時令其漸凍1回合，未觸發則3回合內造成非真實傷害減半n次', trig: 'ally_entered', parsed: true, body: [
+    customText: '克塔亞特：己方精靈每次出戰時令其漸凍1回合，未觸發則3回合內造成非真實、第三方傷害減半n次（n=本次在場期間所受到真實傷害次數）',
+    params: { clause: { raw: '克塔亞特：己方精靈每次出戰時令其漸凍1回合，未觸發則3回合內造成非真實、第三方傷害減半n次', trig: 'ally_entered', parsed: true, body: [
       { cond:[{c:'entered_not_owner',p:{includeOwner:true}}], acts: [{ op: 'status', p: { side: 'self', status: '漸凍', turns: 1, chance: 100 } }] },
       { chain:'fail', acts:[{op:'dmg_mod_turns',p:{side:'self',dir:'out_reduce',kind:'非真實',reduce:0.5,turns:3,countDamageType:'true'}}]},
     ] } } },

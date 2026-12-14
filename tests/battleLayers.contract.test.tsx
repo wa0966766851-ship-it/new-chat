@@ -56,7 +56,7 @@ const outside=[
  {label:'右上：靜音／控制中心（ControlHub）',z:ctx(hub,/className="fixed top-2\.5 right-6 sm:right-8 z-\[(\d+)\]/,'ControlHub')},
  {label:'左上：展開側邊欄選單鈕（Legacy）',z:ctx(legacy,/className="fixed top-4 left-0 z-\[(\d+)\]/,'選單鈕')},
  {label:'Legacy 側邊欄（compact）',z:ctx(legacy,/isCompactLayout \? "fixed inset-y-0 left-0 z-\[(\d+)\]"/,'側邊欄')},
- {label:'殼切換鈕（右下，portal）',z:ctx(legacy,/zIndex: (\d+) \}\}\s+className="flex items-center gap-2 px-3 py-2\.5/,'殼切換鈕')},
+ {label:'殼切換鈕（右下，portal）',z:ctx(read('src/shell/ShellSwitchButton.tsx'),/zIndex: (\d+) \}\}\s+className="flex items-center gap-2 px-3 py-2\.5/,'殼切換鈕')},
 ];
 for(const e of outside){assert.ok(e.z>legacyContent,`${e.label} z(${e.z}) > Legacy 內容容器(${legacyContent})`);}
 for(const e of outside.filter(e=>!/側邊欄|選單鈕/.test(e.label)))assert.ok(e.z>aegisContent,`${e.label} z(${e.z}) > Aegis 內容容器(${aegisContent})`);

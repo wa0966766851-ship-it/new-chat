@@ -1,6 +1,6 @@
 import type {MaterialResolver,SwfClipData} from '@seer-pet-anim/swf-bundle';
 import {PET_ANIMATION_ASSETS,type PetAnimationAssetId} from './petAnimationAssets';
-import {battleClipCache,createPetClipPool} from './petClipPool';
+import {battleClipCache,createPetClipPool,setBattleCacheLite} from './petClipPool';
 import {perfLiteActive,readPerfPreference} from '../shell/perfMode';
 
 
@@ -83,7 +83,8 @@ import {registerPurger} from '../utils/memoryGovernor';
 let parsing:Promise<unknown>=Promise.resolve();
 const pool=createPetClipPool<PlaybackKey,SwfClipData>({
  battleCache:battleClipCache,
- limitBytes:512*1024*1024,idleBytes:128*1024*1024,maxIdleEntryBytes:64*1024*1024,idleMs:15000,handoffMs:250,
+ // 總量＝同時播放（雙方＋過場約 512 MB）＋同場快取（battleCacheLimitBytes，最多 768 MB）。
+ limitBytes:1280*1024*1024,idleBytes:128*1024*1024,maxIdleEntryBytes:64*1024*1024,idleMs:15000,handoffMs:250,
  bytes:key=>{const size=PET_ANIMATION_ASSETS[playbackAsset(key)].atlas;const [w,h]=isCompact(key)?compactDimensions(size[0],size[1]):size;return w*h*4;},
  load:async(key,signal,stage)=>{
   const id=playbackAsset(key);
@@ -117,6 +118,7 @@ export function acquirePetClip(id:PetAnimationAssetId='rey70'){
  const lowMemory=preference==='auto'&&memory>0&&memory<=8;
  const atlas=PET_ANIMATION_ASSETS[id].atlas;
  const compact=typeof createImageBitmap==='function'&&Math.max(...atlas)>MAX_LITE_ATLAS_SIDE&&(perfLiteActive(preference)||lowMemory);
+ setBattleCacheLite(perfLiteActive(preference));
  return pool.acquire(compact?`${id}:lite`:id);
 }
 export const petClipLeaseSnapshot=()=>pool.snapshot().map(view=>({...view,id:playbackAsset(view.id),compact:isCompact(view.id)}));

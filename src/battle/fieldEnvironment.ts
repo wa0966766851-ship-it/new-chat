@@ -207,7 +207,7 @@ export function shiftStatus(env: FieldEnvironment, status: string, turns: number
   return s ? { status: s.to, turns: Math.max(1, Math.ceil(turns * s.turnMult(env))), reason: s.reason } : { status, turns };
 }
 
-/** 雷暴：導電離子＋水氣（vapor）→ 每回合結束落雷 k 次（合併為一筆 k 倍百分比傷害）；電系改為恢復。 */
+/** 雷暴：導電離子＋水氣（vapor）→ 每回合結束落雷 k 次（合併為一筆 k 倍電系環境傷害）；電系改為恢復。 */
 export function lightningStrikes(env: FieldEnvironment): number {
   const ions = pct(env, 'Cu') + pct(env, 'Li') + pct(env, 'Na');
   return ions >= 6 && (env.vapor ?? 0) >= 15 ? Math.floor(ions / 2) : 0;

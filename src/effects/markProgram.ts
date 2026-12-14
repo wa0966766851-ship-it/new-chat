@@ -49,7 +49,7 @@ export function markProgramIssue(p:any):string|null {
   if(p.incomingDamageReduction!==undefined){const issue=markDamageReductionIssue(p.incomingDamageReduction);if(issue)return issue;}
   // 引擎讀取端效果欄位：空規則陣列亦可（效果本身即持有者限制），數值需有限。
   for(const key of ['nonTrueDamageDealtMultiplier','nonTrueDamageTakenMultiplier'] as const)
-    if(p[key]!==undefined&&(!Number.isFinite(p[key])||p[key]<=0||p[key]>1000))return '印記非真實傷害倍率需為有限正數';
+    if(p[key]!==undefined&&(!Number.isFinite(p[key])||p[key]<=0||p[key]>1000))return '印記非真實、第三方傷害倍率需為有限正數';
   if(p.guaranteedMaxHpDamageChance!==undefined&&(!Number.isFinite(p.guaranteedMaxHpDamageChance)||p.guaranteedMaxHpDamageChance<0||p.guaranteedMaxHpDamageChance>1))return '印記保底傷害機率需0至1';
   if(p.guaranteedMaxHpDamageChancePerStack!==undefined&&(!Number.isFinite(p.guaranteedMaxHpDamageChancePerStack)||p.guaranteedMaxHpDamageChancePerStack<0))return '印記每層保底機率需非負有限數';
   if(p.statusChanceZeroAtMost50!==undefined&&p.statusChanceZeroAtMost50!==true)return '低機率異常歸零需為true';

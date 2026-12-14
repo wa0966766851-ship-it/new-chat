@@ -16,6 +16,9 @@ const DAY = 24 * 3600 * 1000;
 
 /** 外層工作區分類（名稱或樣式）。沒列到的項目一律保留並標「未分類」。 */
 export const OUTER_RULES = [
+  { bucket: 'keep', names: ['.git', '.github', 'AGENTS.md', 'encyclopedia', 'node_modules'] },
+  { bucket: 'repair', dest: path.join('_封存', '精靈修復', STAMP), patterns: [/^修一個精確的-.+-bug-/i] },
+  { bucket: 'reference', dest: path.join('_參考資料', '精靈動畫'), patterns: [/^動畫素材_.+/] },
   { bucket: 'keep', names: [path.basename(PROJECT), 'elf_source_files', '工作區入口.md', '啟動對戰模擬器.bat', '停止對戰模擬器.bat', '整理工作區.bat', '_參考資料', '_發佈封存', '_封存'] },
   { bucket: 'confirm', names: ['SeerBattleSim', 'SeerSim_share'] },
   { bucket: 'reference', dest: '_參考資料', names: ['交給Claude_BOSS特性數值計畫與指示.txt', '給Claude的提示詞.txt', 'BOSS特性_效果對照整理.txt', '次數免疫_圖片與判定現況查核.txt',
@@ -31,6 +34,8 @@ export const OUTER_RULES = [
 ];
 /** 專案根目錄的零散工作檔（未被 Git 追蹤時才搬）。 */
 export const PROJECT_RULES = [
+  { bucket: 'patch', dest: path.join('.local-archives', '補丁與交接', STAMP),
+    patterns: [/^_(?:voyage_)?patch_\d{4}[a-z]?\.tgz$/i, /^_pc_(?:head_chg\.tgz|deleted\.txt)$/] },
   { bucket: 'scratch', dest: path.join('.local-archives', `tidy-${STAMP}`, 'root-scratch'), names: ['_u_breakdown.json', 'preview-server.log', '_claude_archive_20261107.cmd', '_claude_git_status.cmd', '_claude_src_snapshot.cmd', '_anim_import', '_asset_backup', 'logs'],
     patterns: [/^_split_.*\.json$/] },
 ];
@@ -41,13 +46,16 @@ export function classify(name, rules) {
 }
 
 function gitTracked(root) {
-  try { return new Set(execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean).map(f => f.split('/')[0])); } catch { return new Set(); }
+  if (!fs.existsSync(path.join(root,'.git'))) return new Set();
+  // 讀不到索引時中止，不能把整個倉庫視為未追蹤檔案。
+  const files = execFileSync('git', ['ls-files', '-z'], {cwd:root, encoding:'utf8', maxBuffer:32*1024*1024});
+  return new Set(files.split('\0').filter(Boolean).map(f => f.split('/')[0]));
 }
 
 export function plan({ includeOldCopy = false, now = Date.now() } = {}) {
   const items = [];
-  const tracked = gitTracked(PROJECT);
   const scan = (base, rules, projectScope) => {
+    const tracked = gitTracked(base);
     for (const name of fs.readdirSync(base)) {
       const full = path.join(base, name);
       let st; try { st = fs.lstatSync(full); } catch { continue; }
@@ -57,7 +65,8 @@ export function plan({ includeOldCopy = false, now = Date.now() } = {}) {
       if (rule.bucket === 'keep') entry.reason = '保留';
       else if (rule.bucket === 'confirm' || rule.bucket === 'unclassified') entry.reason = '用途不明，保留待確認';
       else if (st.isSymbolicLink()) entry.reason = '連結，不搬';
-      else if (projectScope && tracked.has(name)) entry.reason = 'Git 追蹤中，不搬';
+      else if (tracked.has(name)) entry.reason = 'Git 追蹤中，不搬';
+      else if (st.isDirectory() && fs.existsSync(path.join(full,'.git'))) entry.reason = '獨立 Git 倉庫，不搬';
       else if (now - st.mtimeMs < DAY) entry.reason = '24 小時內修改過，不搬';
       else if (rule.bucket === 'old-copy' && !includeOldCopy) entry.reason = '舊專案副本：需加 --include-old-copy';
       else if (entry.dest && fs.existsSync(entry.dest)) entry.reason = '目的地已存在，不覆蓋';
@@ -96,7 +105,7 @@ function restore(manifestPath) {
   return { back, failed };
 }
 
-const LABEL = { reference: '參考資料', release: '發佈封存', scratch: '暫存', 'old-copy': '舊專案副本', keep: '保留', confirm: '待確認', unclassified: '未分類' };
+const LABEL = { repair: '精靈修復', patch: '補丁與交接', reference: '參考資料', release: '發佈封存', scratch: '暫存', 'old-copy': '舊專案副本', keep: '保留', confirm: '待確認', unclassified: '未分類' };
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const restoreAt = args.indexOf('--restore');

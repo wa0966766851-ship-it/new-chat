@@ -107,7 +107,7 @@ export function typeMemoryOperations(h:{liveElf:Function;ops:()=>any;runStmts:Fu
    h.addTimer(ctx,p.side==='self'?ctx.actor:ctx.targetSide,'後續攻擊性質',p.uses,'uses',{attackProperty:{...p},attackOnly:true,startAfterActionId:ctx.actionId});return true;
   },
   align_status_duration:(ctx:BattleEventContext,p:any,st:RunState)=>{
-   const data=st.event?.data?.effectEventData||st.event?.data;
+   const data=(ctx as any).effectEventData||st.event?.data?.effectEventData||st.event?.data;
    const n=ctx.getStatuses(h.liveElf(ctx,ctx.actor))[p.status];
    if(!data?.status||data.status===p.status||!(n>0))return false;
    data.duration=n;return true;

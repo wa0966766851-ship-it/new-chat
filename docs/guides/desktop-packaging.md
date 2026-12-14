@@ -1,5 +1,17 @@
 # Windows EXE 建置與驗收
 
+## 本機單檔優先
+
+雙擊 `Build_EXE.bat` 或執行 `npm run exe -- --offline` 產生 `dist-electron/portable/Seer.exe`。用 `Build_EXE.bat --versions` 或 `npm run exe -- --offline --versions` 保留各版的 `Seer-<版本>.exe`。這些指令沿用現有版本號，同名檔會更新。
+
+離線封裝使用 Windows x64 的 .NET Framework 編譯器、已安裝的 npm 依賴、符合 Electron 校驗碼的 `build/electron-complete-v<版本>-win32-x64.zip` 和本機 electron-builder 快取中經校驗的 7za。其他版本的 7za 可透過 `ELECTRON_BUILDER_7ZIP_PATH` 指定可信的執行檔。electron-builder 僅產生 dir，接著編譯單檔啟動器，驗證內嵌 ZIP 的 SHA-256、解壓及必要檔案。可用 EXE 參數 `--verify-package` 重驗，不會進入遊戲。這個版本未簽章，執行時需要 .NET Framework 和暫存解壓空間，正常退出會清理該次目錄，強制中止可能殘留。
+
+`npm run exe` 仍走 NSIS。已指定 `ELECTRON_BUILDER_NSIS_DIR` 時會先檢查 `Bin\makensis.exe /VERSION`。遇到 DLL 重新定位錯誤時可用上方離線方式。各流程都會檢查 PE 檔頭和大小才替換成品。執行中的 EXE 若被鎖住，先關閉舊版再試。
+
+`npm run exe:versions` 以版本號命名，保留其他版本。同一版本重建會更新同名檔。兩種模式均以獨立工作目錄建置，在 finally 移除本次暫存和 electron-app。不生成分享專案副本、ZIP 或網路安裝包。標準 dist 仍供網頁測試使用。完整發布繼續用 package:electron。舊 EXE 與安裝器不會被自動刪除。
+
+本機捷徑只保留已啟用的版本和前一版，失敗時清理本次未完成目錄。啟動器、EXE 和網頁發布是不同流程。沒有完成標記的舊目錄需先查證，禁止任意刪除。
+
 ## 桌面捷徑的本機自動更新
 
 本機捷徑使用`desktop_update.mjs`建立獨立完成版本，全部驗收成功後才切換；失敗保留上一版，不會把玩家存檔回退。這與Electron安裝版的GitHub下載更新是不同入口。

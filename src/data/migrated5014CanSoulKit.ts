@@ -57,7 +57,7 @@ export const MIGRATED_5014_CAN_SOUL_KIT = {
       ] },
     ], 15),
     // 受到非真實傷害：降低至⅓；每次成功則己方+1層燦界聖芒；恢復1/3並於回合結束造成等量百分比傷害
-    e('before_damage', 'incoming_nontrue', '自身每次受到非真實傷害時降低至原始傷害的⅓；降低成功後聖芒+1，恢復最大體力⅓，回合末造成實際恢復量的百分比傷害', [
+    e('before_damage', 'incoming_nontrue', '自身每次受到非真實、第三方傷害時降低至原始傷害的⅓；降低成功後聖芒+1，恢復最大體力⅓，回合末造成實際恢復量的百分比傷害', [
       { acts: [a('incoming_reduction_branch', { ratio: 2 / 3, threshold: 0, bodyHigh: [
         { acts: [glory, a('heal_as_percent_damage', { ratio: 1 / 3, next: false })] },
       ] })] },

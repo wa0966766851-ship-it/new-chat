@@ -5,7 +5,7 @@ export async function providerStatus(signal?: AbortSignal) {
   if (!status.supported || typeof status.session !== 'string') throw Error('本機決策服務尚未就緒');
   return status as {supported:boolean; configured:boolean; remembered:boolean; canRemember:boolean; session:string};
 }
-export async function providerPost(route: 'key'|'decide'|'models', body: unknown, signal?: AbortSignal) {
+export async function providerPost(route: 'key'|'decide'|'plan'|'models', body: unknown, signal?: AbortSignal) {
   const status = await providerStatus(signal);
   const response = await fetch(`/api/battle-ai/${route}`,{method:'POST',signal,headers:{'Content-Type':'application/json','x-seer-ai-session':status.session},body:JSON.stringify(body)});
   if (!response.ok) {

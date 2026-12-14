@@ -1,7 +1,7 @@
 import type {BattleEventContext} from '../effects/types';
-export type RecoveryOrigin = {kind:'skill'|'soul'|'trait';sourceSide:'p1'|'p2';sourceBattleId:string};
+export type RecoveryOrigin = {kind:'environment'|'potion';sourceSide?:never;sourceBattleId?:never}|{kind:'skill'|'soul'|'trait';sourceSide:'p1'|'p2';sourceBattleId:string};
 /** 回復分類由執行容器決定，不從技能名字／日誌或當前選招猜測。 */
-export function withRecoveryOrigin(ctx:BattleEventContext,kind:RecoveryOrigin['kind']):BattleEventContext {
+export function withRecoveryOrigin(ctx:BattleEventContext,kind:'skill'|'soul'|'trait'):BattleEventContext {
   const current=(ctx as any).recoveryOrigin;
   if(!(ctx as any).effectSource&&current?.kind===kind&&current.sourceSide===ctx.actor&&current.sourceBattleId===String(ctx.self?.battleId||ctx.self?.id||''))return ctx;
   const next=Object.create(ctx);

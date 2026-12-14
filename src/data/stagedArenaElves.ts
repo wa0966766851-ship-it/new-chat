@@ -5,7 +5,8 @@ import { normalizeSkillText } from './skillTextNormalize';
 type Seed = Omit<Elf, 'calculatedStats' | 'currentHp' | 'maxHp'>;
 const art: Record<number, number | undefined> = { 12: 4661, 13: 4903, 14: 4800, 15: 4275 };
 
-/** Prepared roster. Intentionally not imported by defaultElves until all five registries are verified. */
+// 原始來源保留舊稱。必須在審核 Kit 逐字匹配前與現行詞條對齊。
+const currentWording = (text: string) => text.replaceAll('非真實傷害', '非真實、第三方傷害');
 export const STAGED_ARENA_ELVES: Seed[] = source.filter(e => e.sourceId !== 17).map(e => {
   const skills: Skill[] = e.skills.map((s, index) => normalizeSkillText<Skill>({
     name: s.name,
@@ -22,7 +23,7 @@ export const STAGED_ARENA_ELVES: Seed[] = source.filter(e => e.sourceId !== 17).
     isFifthSkill: index === 4,
     effectType: 'custom',
     effectDetail: `staged_arena_${e.sourceId}`,
-    description: s.description,
+    description: currentWording(s.description),
   }));
   return {
     id: `arena_${e.sourceId}`,
@@ -31,7 +32,7 @@ export const STAGED_ARENA_ELVES: Seed[] = source.filter(e => e.sourceId !== 17).
     level: 100,
     seerId: art[e.sourceId],
     baseStats: { hp: e.baseStats.hp, atk: e.baseStats.atk, spatk: e.baseStats.spa, def: e.baseStats.def, spdef: e.baseStats.spd, speed: e.baseStats.speed },
-    soulMark: { name: e.trait, description: e.traitDetail.replaceAll('<br>', '\n'), effectType: 'custom', effectValue: 0, ...(e.sourceId === 12 ? { ignorePpLimit: true } : {}) },
+    soulMark: { name: e.trait, description: currentWording(e.traitDetail.replaceAll('<br>', '\n')), effectType: 'custom', effectValue: 0, ...(e.sourceId === 12 ? { ignorePpLimit: true } : {}) },
     skills,
     skillPool: skills.map(s => ({ ...s })),
   };

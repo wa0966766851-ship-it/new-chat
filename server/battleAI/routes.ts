@@ -1,7 +1,7 @@
 import type { Express, Request } from 'express';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createSecretStore } from './secretStore';
-import { geminiDecision, listDecisionModels, validModelName, DEFAULT_DECISION_MODEL, type ModelInput } from './geminiDecision';
+import { geminiDecision, geminiStrategicPlan, listDecisionModels, validModelName, DEFAULT_DECISION_MODEL, type ModelInput, type StrategicPlanInput } from './geminiDecision';
 import {validDecisionKey} from './keyFormat';
 import {registerBattleRecords} from './recordRoutes';
 import {createDecisionLog} from './decisionLog';
@@ -65,6 +65,33 @@ export function registerBattleAI(app: Express, root: string) {
     catch (error) {
       const code = res.destroyed ? 'CLIENT_GONE' : providerErrorCode(error);
       log({model,timeoutMs,ms:Date.now()-started,status:code,candidates});
+      if (!res.destroyed) res.status(502).json({error:code});
+    }
+    finally { busy = false; }
+  });
+  // 開局定式／選Ban／失算重規劃：單次批次多題評估，不在平時回合阻塞。
+  app.post('/api/battle-ai/plan', async (req,res) => {
+    if (!authorized(req)) return res.status(403).json({error:'LOCAL_ONLY'});
+    const input = req.body?.input as StrategicPlanInput | undefined;
+    if (!input || !['opening', 'replan', 'ban'].includes(input.phase) || !Array.isArray(input.ownTeam) || !Array.isArray(input.opponentTeam) || JSON.stringify(req.body).length > 48000) {
+      return res.status(400).json({error:'INVALID_INPUT'});
+    }
+    const timeoutMs = req.body.timeoutMs ?? 15000, model = req.body.model ?? DEFAULT_DECISION_MODEL;
+    if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 120000) return res.status(400).json({error:'INVALID_TIMEOUT'});
+    if (!validModelName(model)) return res.status(400).json({error:'INVALID_MODEL'});
+    if (busy || Date.now()-lastRequest < 500) return res.status(429).json({error:'BUSY'});
+    const key = await store.get(); if (!key) return res.status(503).json({error:'KEY_MISSING'});
+    busy = true; lastRequest = Date.now();
+    const abort = new AbortController(); res.once('close', () => abort.abort());
+    const started = Date.now();
+    try {
+      const plan = await geminiStrategicPlan(key, input, timeoutMs, abort.signal, fetch, model);
+      log({model,timeoutMs,ms:Date.now()-started,status:'ok',candidates:input.ownTeam.length,choice:'other',confidence:1,inputTokens:plan.inputTokens});
+      if (!res.destroyed) res.json(plan);
+    }
+    catch (error) {
+      const code = res.destroyed ? 'CLIENT_GONE' : providerErrorCode(error);
+      log({model,timeoutMs,ms:Date.now()-started,status:code,candidates:input.ownTeam.length});
       if (!res.destroyed) res.status(502).json({error:code});
     }
     finally { busy = false; }

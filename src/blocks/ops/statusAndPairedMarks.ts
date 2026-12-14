@@ -152,8 +152,8 @@ export function statusPairOperations(deps: {
       const cured = st.lastAmount;
       if (cured < 1) return false;
       for (let n = 0; n < cured; n++) ctx.applyHeal(ctx.actor, Math.floor(self(ctx).maxHp * p.healRatio));
-      addBlockTimer(ctx, ctx.actor, '下次非真實傷害減半', 1, 'uses', { trig: 'incoming_nontrue', consumeOnFire: true,
-        body: [{ acts: [{ op: 'halve_next_damage', p: { ratio: p.damageMultiplier ** cured }, label: '非真實傷害減半' }] }] });
+      addBlockTimer(ctx, ctx.actor, '下次非真實、第三方傷害減半', 1, 'uses', { trig: 'incoming_nontrue', consumeOnFire: true,
+        body: [{ acts: [{ op: 'halve_next_damage', p: { ratio: p.damageMultiplier ** cured }, label: '非真實、第三方傷害減半' }] }] });
       return true;
     },
     halve_next_damage: (_ctx: Ctx, p: any, st: RunState) => {

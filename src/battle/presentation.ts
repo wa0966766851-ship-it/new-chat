@@ -8,7 +8,7 @@ import { damagePopupLabel, noticeVariant } from './damagePopupStyle';
 import { formatCompactHud } from '../utils/formatBigNumber';
 import {readyPetTiming,observePetPlayback,petRecoveryTimeout,degradePet,type PetAction} from './petAnimationRegistry';
 import {routeUltimate} from './petActionRouting';
-export type PresentationKind = 'skill' | 'fixed' | 'percent' | 'heal' | 'true' | 'adjust_up' | 'adjust_down' | 'notice' | 'potion_backlash';
+export type PresentationKind = 'skill' | 'fixed' | 'percent' | 'heal' | 'true' | 'adjust_up' | 'adjust_down' | 'notice' | 'potion_backlash' | 'environment';
 export interface PresentationEvent {
   side: 'p1' | 'p2'; elfId: string; type: PresentationKind;
   amount: number; delta: number; before: number; after: number; maxHp: number;

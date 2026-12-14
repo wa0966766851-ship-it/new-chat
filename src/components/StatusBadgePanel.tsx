@@ -9,6 +9,7 @@ import { bossTraitInstanceText } from '../data/bossTraits';
 import { ChainImage } from './SeerImages';
 import {displayTurnValue} from '../battle/displayTurnValue';
 import { RichDescription } from './RichDescription';
+import { StatusIcon } from './battle/StatusIconTray';
 
 interface StatusBadgePanelProps {
   elf: Elf;
@@ -212,15 +213,12 @@ export const StatusBadgePanel: React.FC<StatusBadgePanelProps> = ({ elf, registr
                       exit={{ opacity: 0, scale: 0.8, x: -5, transition: { duration: 0.3 } }}
                       className="group relative"
                     >
-                      <span
-                        onClick={() => setSelectedEffect(inst)}
-                        title={inst.isStandardStatus ? `${label}｜${inst.data.categories.map((c: string) => categories[c]?.label.replace(/[【】]/g, '') || c).join('／')}｜點擊查看詳細效果說明` : `點擊查看【${label}】詳細效果說明`}
-                        className={`text-[9px] px-1.5 py-0.5 rounded border flex items-center gap-1 font-mono cursor-pointer select-none transition-all hover:brightness-125 hover:scale-105 active:scale-95 ${color}`}
-                      >
-                        {(() => { const ic = statusVisual(label)?.icon || catalogEffectIcon(inst.catalogId, label); return <ChainImage urls={[ic]} className="w-3.5 h-3.5 rounded-sm" fallback={<span className="font-extrabold">◇</span>} />; })()}
-                        <span>{label}</span>
-                        {displayValue && <span className="opacity-80 scale-90">{displayValue}</span>}
-                      </span>
+                      <StatusIcon size="sm" onInspect={() => setSelectedEffect(inst)} chip={{
+                        key: String(inst.catalogId), name: label, cls: color, desc: inst.isStandardStatus ? inst.data.categories.map((c: string) => categories[c]?.label.replace(/[【】]/g, '') || c).join('／') : '',
+                        icon: statusVisual(label)?.icon || catalogEffectIcon(inst.catalogId, label),
+                        turns: inst.stacks === undefined && inst.remainingTurns > 0 && inst.remainingTurns < 99 ? inst.remainingTurns : undefined,
+                        amount: inst.stacks !== undefined ? `${inst.stacks}${inst.maxStacks ? `/${inst.maxStacks}` : ''}` : undefined,
+                      }} />
                     </motion.div>
                   );
                 })}

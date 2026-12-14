@@ -43,6 +43,8 @@ const puniSharedRoundEnd = (context: BattleEventContext) => {
  */
 const puniSkillStateEffects = (context: BattleEventContext, event: EffectTiming | string, extraData?: any) => {
   const { getPlayerState, addLog } = context;
+  // 2026-12-12：「下2回合必定先手」原本只寫入回合數並顯示，出手順序從未讀取。
+  if (event === EffectTiming.MODIFY_PRIORITY && extraData?.priorityComp && getPlayerState("puniAlwaysFirstTurns") > 0) extraData.priorityComp.forcedFirst = true;
   if (event === EffectTiming.BEFORE_SKILL && context.skill && context.skill.category !== "屬性" && getPlayerState("puniDoubleDamageTurns") > 0) {
     queueActionPowerMultiplier(context, 2);
   }
@@ -58,9 +60,59 @@ const puniSkillStateEffects = (context: BattleEventContext, event: EffectTiming 
   }
 };
 
+/** 舊版璨靈聖光／聖光吟誦的回合計數：回合結束遞減；璨靈聖光「5回合內每回合恢復自身體力1/3」原本只寫入未實作。 */
+const puniTickSkillStates = (context: BattleEventContext) => {
+  const { getPlayerState, setPlayerState } = context;
+  const heal = getPlayerState("puniCanLingHealTurns") || 0;
+  if (heal > 0) {
+    const self = context.self;
+    if (self && self.currentHp > 0) { context.applyHeal?.(context.actor, Math.floor(self.maxHp / 3)); context.addLog(`✨ 【璨靈聖光】：恢復 1/3 最大體力（剩 ${heal - 1} 回合）`, "heal"); }
+    setPlayerState("puniCanLingHealTurns", heal - 1);
+  }
+  for (const key of ["puniVoidShieldTurns", "puniDoubleDamageTurns", "puniAlwaysFirstTurns", "puniDamageBoostTurns"]) {
+    if (getPlayerState(key) > 0) setPlayerState(key, getPlayerState(key) - 1);
+  }
+};
+
 export const handleShenglingPuniSoulMark = (_context: BattleEventContext, _event: EffectTiming | string, _extraData?: any) => {
   // 5000 魂印「神」已遷真 Kit（migratedGroup5HolyPuniSoulKit.ts；DSH 20261018 組 5）——規則3.3 空殼化。
   return false;
+};
+
+/**
+ * 2026-12-12：舊版（未套 Kit）璨靈聖光／聖光吟誦寫入的持續狀態，原本只有 300 譜尼的魂印會讀；
+ * 聖靈譜尼（5000）或其他學到這招的精靈只看得到顯示。改為全精靈共用讀取端，譜尼本體仍由自己的魂印處理避免重複。
+ */
+/** 舊版聖影流光破／神靈救世光的「未擊敗對手則…」：原本只寫入旗標、沒有任何讀取端（譜尼本體也一樣）。 */
+const puniLegacyAfterAction = (context: BattleEventContext, event: EffectTiming | string, extraData?: any) => {
+  if (event !== EffectTiming.AFTER_ACTION || !extraData || extraData.actor !== context.actor) return;
+  const { getPlayerState, setPlayerState, addLog } = context;
+  const self: any = context.self;
+  // 上一次神靈救世光未擊敗對手 → 本次自身技能附加自身最大體力 1/3 傷害（同一次行動不會觸發）。
+  if (getPlayerState("puniJiuShiArmed") && extraData.hit && !extraData.invalid) {
+    setPlayerState("puniJiuShiArmed", false);
+    const amount = Math.floor((self?.maxHp || 0) / 3);
+    if (amount > 0 && !extraData.killed) { context.applyFixedDamage(context.targetSide, amount, "神靈救世光"); addLog(`✨ 【神靈救世光】：追加自身最大體力 1/3（${amount}）傷害！`, "damage"); }
+  }
+  if (getPlayerState("puniJiuShiPursuit")) {
+    setPlayerState("puniJiuShiPursuit", false);
+    if (!extraData.killed) setPlayerState("puniJiuShiArmed", true);
+  }
+  if (getPlayerState("puniShengYingBuffIfAlive")) {
+    setPlayerState("puniShengYingBuffIfAlive", false);
+    if (!extraData.killed) { context.applyStatChange(context.actor, { spatk: 1, speed: 1 }); addLog(`✨ 【聖影流光破】：未擊敗對手，自身特攻、速度 +1！`, "status"); }
+  }
+};
+
+export const PUNI_GLOBAL_LIFECYCLES = {
+  legacyAfterAction: puniLegacyAfterAction,
+  legacyCanling: (context: BattleEventContext, event: EffectTiming | string, extraData?: any) => {
+    const self: any = context.self;
+    if (!self || self.name === "譜尼" || String(self.id) === "300" || String(self.id) === "1000") return;
+    if (benchSkip(context, event)) return;
+    puniSkillStateEffects(context, event, extraData);
+    if (event === EffectTiming.ROUND_END) puniTickSkillStates(context);
+  },
 };
 
 /**
@@ -110,9 +162,7 @@ export const handlePuniBaseSoulMark = (context: BattleEventContext, event: Effec
 
     // 技能計數器更新與結算
     puniSharedRoundEnd(context);
-    for (const key of ["puniVoidShieldTurns", "puniDoubleDamageTurns", "puniAlwaysFirstTurns", "puniDamageBoostTurns"]) {
-      if (getPlayerState(key) > 0) setPlayerState(key, getPlayerState(key) - 1);
-    }
+    puniTickSkillStates(context);
     if (getPlayerState("puniShengGuangQiTurns") > 0) {
       setPlayerState("puniShengGuangQiTurns", getPlayerState("puniShengGuangQiTurns") - 1);
     }

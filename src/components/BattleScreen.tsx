@@ -13,6 +13,7 @@ import { createBattleEngine, type BattleEngine, type LockstepSelection } from ".
 import { Elf, BattleMode } from "../types";
 import { createAssistedAIClient } from '../battle/ai/assistedClient';
 import { useTurnTimer } from './battle/useTurnTimer';
+import { useLocalRelay } from './battle/useLocalRelay';
 import { useBattlePause } from './battle/useBattlePause';
 import { decisionStillCurrent } from '../battle/ai/decisionContext';
 import {createBattleRecorder} from '../battle/records/recorder';
@@ -47,6 +48,7 @@ export function useBattle() {
 }
 
 interface BattleScreenProps {
+  localRelay?: boolean;
   key?: any;
   initialP1Team: Elf[];
   initialP2Team: Elf[];
@@ -180,7 +182,8 @@ export default function BattleScreen(props: BattleScreenProps) {
   presentRef.current = () => updatePresentation();
   if (!presentation.view) void presentation.stage(engine.getState());
   const state: BattleState = presentation.view ?? engineState;
-  const turnTimer = useTurnTimer(engine,engineState,props.battleMode,introOn,battlePause.isPaused,props.lockstep?.localSide);
+  const relay = useLocalRelay(engine,state,!!props.localRelay && !props.lockstep && props.battleMode==='PVE',props.initialP1Team,introOn);
+  const turnTimer = useTurnTimer(engine,engineState,props.battleMode,introOn || relay.active,battlePause.isPaused,props.lockstep?.localSide);
   useEffect(() => { aiRef.current?.sync(); }, [engineState]);
 
   useEffect(() => {
@@ -212,6 +215,7 @@ export default function BattleScreen(props: BattleScreenProps) {
   }, [engineState.winner]);
 
   useEffect(() => {
+    if (relay.active) return;
     propsRef.current.onDriverInit?.({
       getState: () => engine.getState(),
       getSyncState: () => engine.getState(),
@@ -227,7 +231,8 @@ export default function BattleScreen(props: BattleScreenProps) {
   }, []);
 
   const potionLimit = props.interstellarOptions?.onPotionUse ? { max: Number((props.interstellarOptions as any).maxPotionUsage) || 0, left: Math.max(0, (Number((props.interstellarOptions as any).maxPotionUsage) || 0) - potionsUsed) } : undefined;
-  const { onSkillSelect, onSwitchElf, onUseItem, dispatch, pushEffect } = engine;
+  const { dispatch, pushEffect } = engine;
+  const { onSkillSelect, onSwitchElf, onUseItem } = relay.controls;
 
   // Provider value 只在 state 改變時重建
   // 連線 P2 的預選時間：畫面當作已輪到 P2（動畫播完、畫面追上引擎後才開放）。
@@ -262,7 +267,7 @@ export default function BattleScreen(props: BattleScreenProps) {
       const side = props.lockstep ? props.lockstep.localSide : props.battleMode === 'PVP' && state.phase === 'p2_select' ? 'p2' : 'p1';
       onUseItem(side, item);
     }
-  }), [state, presentationVersion, props.battleMode, preselectPhase, lockstepVersion]);
+  }), [state, presentationVersion, props.battleMode, preselectPhase, lockstepVersion, relay.controls]);
 
   const leaveBattle=()=>{const st=engine.getState();if(countsForMatch&&!st.winner&&!matchRecordedRef.current){matchRecordedRef.current=true;recordMatchResult('exit',st.turnNumber-1);}if(!endDeliveryRef.current?.delivered())endDeliveryRef.current?.notify(st.winner||'exit',structuredClone(st.p1Team));props.onBackToMenu();};
   usePageBack(leaveBattle,props.specialMode==='interstellar');
@@ -274,7 +279,7 @@ export default function BattleScreen(props: BattleScreenProps) {
         onSkillSelect={onSkillSelect}
         onSwitchElf={onSwitchElf}
         onUseItem={onUseItem}
-        onPass={engine.onPass}
+        onPass={relay.controls.onPass}
         potionLimit={potionLimit}
         specialMode={props.specialMode}
         interstellarVariant={props.interstellarOptions?.variant}
@@ -287,7 +292,7 @@ export default function BattleScreen(props: BattleScreenProps) {
         onBackToMenu={leaveBattle}
         paused={battlePause.paused}
         onPauseToggle={engineState.winner || introOn || props.lockstep ? undefined : battlePause.toggle}
-        onAutoBattleToggle={() => { if (props.lockstep) return; if(battlePause.isPaused())return; if(engine.getState().isAutoBattle)aiRef.current?.cancel();dispatch({ type: 'SET_AUTO_BATTLE', isAuto: !engine.getState().isAutoBattle }); }}
+        onAutoBattleToggle={() => { if (props.lockstep || relay.active) return; if(battlePause.isPaused())return; if(engine.getState().isAutoBattle)aiRef.current?.cancel();dispatch({ type: 'SET_AUTO_BATTLE', isAuto: !engine.getState().isAutoBattle }); }}
         activeSkillAnim={presentation.skillAnim}
         floatingDamagePopups={presentation.popups}
         consoleShake={{ p1: false, p2: false }}
@@ -301,7 +306,7 @@ export default function BattleScreen(props: BattleScreenProps) {
         seriesOver={matchResult?.seriesOver ?? true}
         confirmHome={matchResult && !matchResult.seriesOver ? '系列賽尚未結束，離開後目前比分仍會保留；下次以相同賽制開戰可續戰。' : undefined}
         retreat={countsForMatch ? { allowed: canRetreat(props.battleFormat, engineState.turnNumber - 1), loss: retreatCountsAsLoss(props.battleFormat) } : undefined}
-        turnClock={(turnTimer.enabled || turnTimer.autoP2 || (battlePause.paused && !engineState.winner)) && (
+        turnClock={relay.active ? <span className="rounded-full bg-cyan-950 px-3 py-1 text-xs text-cyan-100">共鬥 · {relay.seat || '換人中'}</span> : (turnTimer.enabled || turnTimer.autoP2 || (battlePause.paused && !engineState.winner)) && (
           <div className="flex items-center gap-2 whitespace-nowrap rounded-full border border-cyan-400/25 bg-slate-950/90 px-2 py-0.5 text-xs font-semibold tabular-nums text-cyan-200" data-testid="turn-timer">
             {(turnTimer.enabled || battlePause.paused) && <span role={battlePause.paused ? 'status' : 'timer'}>
               {battlePause.paused
@@ -312,6 +317,7 @@ export default function BattleScreen(props: BattleScreenProps) {
           </div>
         )}
       />
+      {relay.overlay}
       {introOn && <BattleIntro p1={state.p1} p2={state.p2} format={formatLabel(props.battleFormat)} plan={intro}
         onDone={() => { gateRef.current.open(); setIntroOn(false); }} />}
       </BattleViewModeContext.Provider>

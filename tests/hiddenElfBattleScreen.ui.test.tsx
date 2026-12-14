@@ -97,7 +97,8 @@ try {
         assert.ok(hp.textContent?.includes('？/？'));
         assert.ok(!hp.textContent?.includes('%'), '不顯示百分比');
       }
-      assert.ok(page.textContent?.includes('隱匿'));
+      // 2026-12-14 狀態欄圖標化：隱匿只顯示圖標，名稱在 title。
+      assert.ok(page.textContent?.includes('隱匿') || page.querySelector('[title="隱匿"],[aria-label="隱匿"]'));
       assert.ok(!page.textContent?.includes('123456') && !page.textContent?.includes('654321'));
     });
   }

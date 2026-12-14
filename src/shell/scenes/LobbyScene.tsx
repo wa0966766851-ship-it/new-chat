@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Swords, Medal, Trophy, Flame, Disc, Rocket, Settings2, ArrowUpRight, Package, BookOpen, ScrollText, Network, Globe2 } from 'lucide-react';
+import { Swords, Orbit, Trophy, Flame, Disc, Rocket, Settings2, ArrowUpRight, Package, BookOpen, ScrollText, Network, Globe2 } from 'lucide-react';
 import type { SetupKind } from './ModeSetupSheet';
+const WorldBoss = lazy(()=>import('../../components/WorldBoss'));
 const ModeSetupSheet = lazy(() => import('./ModeSetupSheet').then(m => ({ default: m.ModeSetupSheet })));
 const FieldManager = lazy(() => import('../../components/fields/FieldManager'));
 import type { ShellBridge, BattleFormat } from '../bridge';
@@ -17,7 +18,7 @@ const NoticeSheet = lazy(() => import('../art/NoticeSheet').then(m => ({ default
 import { requestOnlineRoom } from '../../online/onlineEntry';
 import { writeDestinyView, type DestinyView } from '../../components/destiny/destinyViewPref';
 
-type ModeId = 'free' | 'ranked' | 'peak6' | 'peak3' | 'destiny' | 'interstellar';
+type ModeId = 'free' | 'boss' | 'peak6' | 'peak3' | 'destiny' | 'interstellar';
 /**
  * 玩法清單：命運之輪只有一個入口（2026-12-03）。
  * 舊版／新版是同一頁的兩種版面，由頁內「經典版」／「B 頁」按鈕切換並記在 localStorage；
@@ -25,14 +26,14 @@ type ModeId = 'free' | 'ranked' | 'peak6' | 'peak3' | 'destiny' | 'interstellar'
  * 這裡固定寫 B（拾光行記版），使用者在頁內切回經典後仍會被記住，下次從大廳進來才回到 B。
  */
 /**
- * 2026-12-05：大廳維持 6 顆。自由（含單挑 1V1）、巔峰 6V6、巔峰 3V3、段位天梯先開「玩法中間頁」選賽制與規則，
+ * 2026-12-05：大廳維持 6 顆。自由（含單挑 1V1）、巔峰 6V6、巔峰 3V3先開「玩法中間頁」選賽制與規則，
  * 命運之輪、星際探索直接進入。單挑移進自由對戰的中間頁。
  */
 const MODES: { id: ModeId; title: string; detail: string; icon: typeof Swords; format?: BattleFormat; setup?: SetupKind; nav?: 'destiny_wheel' | 'interstellar_exploration'; destinyView?: DestinyView }[] = [
   { id: 'free', title: '自由對戰', detail: '6V6／單挑 · 場地環境', icon: Swords, format: 'normal_6v6', setup: 'free' },
   { id: 'peak6', title: '巔峰 6V6', detail: '狂野／競技／專家／大師', icon: Trophy, format: 'peak_6v6', setup: 'peak6' },
   { id: 'peak3', title: '巔峰 3V3', detail: '狂野／競技／大師', icon: Flame, format: 'peak_3v3', setup: 'peak3' },
-  { id: 'ranked', title: '段位天梯', detail: '競技規則 · 對戰 AI', icon: Medal, format: 'peak_6v6', setup: 'ranked' },
+  { id: 'boss', title: '世界首領', detail: '雙隊共鬥 · 坍縮因子', icon: Orbit },
   { id: 'destiny', title: '命運之輪', detail: '挑戰與隊伍養成', icon: Disc, nav: 'destiny_wheel', destinyView: 'B' },
   { id: 'interstellar', title: '星際探索', detail: '探索星域與迴廊', icon: Rocket, nav: 'interstellar_exploration' },
 ];
@@ -41,11 +42,9 @@ const MODES: { id: ModeId; title: string; detail: string; icon: typeof Swords; f
 export function LobbyScene({ b }: { b: ShellBridge }) {
   const [activeMode, setActiveMode] = useState<ModeId>(() => b.battleFormat === 'solo_1v1' ? 'free' : MODES.find(m => m.format === b.battleFormat)?.id ?? 'free');
   const [setup, setSetup] = useState<SetupKind | null>(null), [fieldsOpen, setFieldsOpen] = useState(false);
-  // 天梯只由天梯中間頁開啟；回到大廳就取消，避免之後的一般巔峰被計分。
+  // 天梯只由巔峰中間頁開啟；回到大廳就取消，避免之後的一般巔峰被計分。
   useEffect(() => { void import('../../battle/matchSession').then(m => { const p = m.readSeriesPref(); if (p.ranked) m.writeSeriesPref({ ...p, ranked: false }); }).catch(() => {}); }, []);
-  // 場次模組延後載入（首頁初次載入預算）：段位名稱與「回到大廳取消天梯旗標」。
-  const [tier, setTier] = useState('學徒');
-  useEffect(() => { void import('../../battle/matchSession').then(m => setTier(m.tierOf(m.readLadder().points).name)).catch(() => {}); }, [setup]);
+  const [bossOpen,setBossOpen] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const p1 = useMemo(() => {
@@ -57,6 +56,7 @@ export function LobbyScene({ b }: { b: ShellBridge }) {
   }, [b.allElvesCombined]);
   const op = MODES.find(m => m.id === activeMode)!;
   const launch = () => {
+    if (op.id === 'boss') { setBossOpen(true); return; }
     if (op.nav) { if (op.destinyView) writeDestinyView(op.destinyView); b.setView(op.nav); return; }
     if (op.setup) { setSetup(op.setup); return; }
     b.setBattleFormat(op.format!);
@@ -76,11 +76,11 @@ export function LobbyScene({ b }: { b: ShellBridge }) {
         </div>
         <div className="lobby-modes" aria-label="選擇玩法">
           {MODES.map(m => <button type="button" key={m.id} aria-pressed={m.id === activeMode} onClick={() => setActiveMode(m.id)} className={`lobby-mode mode-${m.id}`}>
-            <m.icon size={24} strokeWidth={1.5} /><span><strong>{m.title}</strong><small>{m.id === 'ranked' ? `${tier} · ${m.detail}` : m.detail}</small></span><ArrowUpRight size={16} />
+            <m.icon size={24} strokeWidth={1.5} /><span><strong>{m.title}</strong><small>{m.detail}</small></span><ArrowUpRight size={16} />
           </button>)}
         </div>
         <button type="button" className="lobby-launch" onClick={launch} disabled={!b.allElvesCombined.length}>
-          <Swords size={24} /><span>{op.nav ? '開始探索' : '開始對戰'}<small>{op.title} · {b.battleMode === 'PVP' ? '雙人同屏' : '對戰 AI'}</small></span><ArrowUpRight size={24} />
+          <Swords size={24} /><span>{op.id === 'boss' ? '進入共鬥' : op.nav ? '開始探索' : '開始對戰'}<small>{op.title} · {op.id === 'boss' ? '雙席自由接管' : b.battleMode === 'PVP' ? '雙人同屏' : '對戰 AI'}</small></span><ArrowUpRight size={24} />
         </button>
         <div className="lobby-squad">
           <span className="shell-eyebrow">SQUAD · {p1.hasTeam ? '已存陣容' : '預覽陣容'}</span>
@@ -99,6 +99,7 @@ export function LobbyScene({ b }: { b: ShellBridge }) {
     </div>
     {drawer && <SettingsDrawer b={b} onClose={() => setDrawer(false)} onSetup={() => { setDrawer(false); b.setEditingElf(null); b.setEditorTab(undefined); b.setView('bag'); }} />}
       {noticeOpen && <Suspense fallback={null}><NoticeSheet onClose={() => setNoticeOpen(false)} elves={b.allElvesCombined} /></Suspense>}
+      {bossOpen && <Suspense fallback={<div role="status">正在開啟共鬥…</div>}><WorldBoss elves={b.allElvesCombined} p1={b.p1Team} p2={b.p2Team} onClose={()=>setBossOpen(false)} /></Suspense>}
       {setup && <Suspense fallback={null}><ModeSetupSheet kind={setup} b={b} onClose={() => setSetup(null)} /></Suspense>}
       {fieldsOpen && <Suspense fallback={null}><FieldManager onClose={() => setFieldsOpen(false)} /></Suspense>}
   </section>;

@@ -67,6 +67,18 @@ try {
     await render(state, side, layout); assert.ok(document.querySelector('[data-extra-attack-target="true"]')); assert.ok(document.querySelector('[data-extra-target-legend]'));
     state[side] = target; state[`${side}ActiveIndex`] = 1;
     await render(state, side, layout); assert.equal(document.querySelector('[data-extra-attack-target="true"]'), null);
+    if(layout==='game'){
+      const btn=(s:string)=>document.querySelector<HTMLButtonElement>(s)!;
+      const click=async(s:string)=>act(async()=>btn(s).click());
+      const old=passed;
+      await click('[data-battle-controls] [data-pass-button]');
+      assert.equal(passed,old+1);
+      await click('.battle-speed-cycle');
+      assert.ok(JSON.parse(localStorage.getItem((await import('../src/battle/animationSettings')).BATTLE_ANIMATION_KEY)!).speed>1);
+      await click('[aria-label="收合快捷操作"]');
+      assert.equal(btn('.battle-speed-cycle'),null);
+      await click('[aria-label="展開快捷操作"]');
+    }
     const pause = () => document.querySelector<HTMLButtonElement>('[data-battle-pause]')!;
     assert.equal(pause().getAttribute('aria-label'), '暫停對戰');
     const clicks = pauseTaps; await act(async () => pause().click()); assert.equal(pauseTaps, clicks + 1);

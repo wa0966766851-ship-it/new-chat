@@ -91,7 +91,6 @@ export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
   rebirth_after_ally_turns:['afterRounds','ratio'],
   dmg_sum:['terms','type'],
   attack_type_view_uses:['uses','attackType','targetType'],change_type:['side','type','untilSwitch','permanentBattle','affectSkills'],peel_types:['side'],
-  strip_and_set_skill_type:['side','from','to','skillSlot'],
   stage_guard_turns:['kind','turns','side','from'],
   instant_kill:['chance'], prevent_instant_kill:['dir','scope'], instant_kill_same_hp_targets:[],
   damage_to_heal_turns:['turns','kind','next','instant','body'],
@@ -202,7 +201,8 @@ export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
   snapshot_mark_count:['key','side','id','minus'],
   snapshot_hit_damage:['key'],
   dmg_from_state:['key','ratio','type','side'],
-  reflect_event_damage:['ratio'],
+  opponent_last_settled_damage:['kind','type'],
+  reflect_event_damage:['ratio','type'],
   recoil: ['ratio'], incoming_utility_invalid_turns:['turns'],
   reflect_received_skill:['ratio','floor','ignoreBlock','ignoreLimit'],
   reflect_received_damage:['ratio','type'],flat_reduction_uses:['uses','flat','kind'],
@@ -488,7 +488,7 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(c.c==='summoned_extra_alive'&&(typeof c.p?.name!=='string'||!c.p.name||c.p.name.length>200))return '額外精靈存活查詢需明確名稱';
       if(c.c==='event_status'&&(!['before_status','status_end','status_received','status_immune','status_tick','team_before_status','team_status_received','team_opponent_status_received','status_mechanic','team_status_mechanic'].includes(value.trig)||!Array.isArray(c.p?.statuses)))return '本次異常查詢需正式異常事件及明確名稱';
       if(c.c==='event_hp_unchanged'&&value.trig!=='opp_damage_settled')return '扣血未減少需正式對手扣血結算事件';
-      if(c.c==='ignore_success'&&!['攻擊免疫','傷害限制'].includes(c.p?.what))return '無視成功查詢需明確攻擊免疫或傷害限制';
+      if(c.c==='ignore_success'&&!['攻擊免疫','傷害限制','百分比減傷'].includes(c.p?.what))return '無視成功查詢需明確攻擊免疫、傷害限制或百分比減傷';
       if(c.c==='roster_relation'){const rels=['active','adjacent','separated','first','last'],sts=['alive','dead','any'],sides=['self','opp','both'];if(!rels.includes(c.p?.relation)||!sts.includes(c.p?.state)||!sides.includes(c.p?.side)||(c.p.match!==undefined&&!['any','all'].includes(c.p.match)))return '背包位置條件需明確 relation/state/side 及比對範圍';}
     }
     return null;
@@ -564,7 +564,6 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(act.op==='change_type'&&(!['self','opp'].includes(act.p.side)||!isKnownBattleType(act.p.type)||(act.p.permanentBattle!==true&&act.p.untilSwitch!==true)))return '屬性轉變需明確持有者、已知屬性與下場復原或本場永久';
       if(act.op==='change_type'&&act.p.affectSkills!==undefined&&(typeof act.p.affectSkills!=='boolean'||!act.p.permanentBattle))return '技能系別鎖定需本場永久及布林旗標';
       if(act.op==='change_type'&&act.p.permanentBattle!==undefined&&typeof act.p.permanentBattle!=='boolean')return '本場永久鎖定需明確布林值';
-      if(act.op==='strip_and_set_skill_type'&&(act.p.side!==undefined&&act.p.side!=='self'||!isKnownBattleType(act.p.from)||!isKnownBattleType(act.p.to)||act.p.skillSlot!==undefined&&!Number.isInteger(act.p.skillSlot)))return '技能系別剝離改設需明確自身、已知新舊系別與整數技能槽';
       if(act.op==='maxhp'&&(!Number.isFinite(act.p.ratio)||act.p.direction!==undefined&&!['increase','decrease'].includes(act.p.direction)||act.p.direction==='decrease'&&act.p.ratio>1))return '體力上限更改需有限比例與增加／減少方向，減少比例不得超過100%';
       if(act.op==='stat_value'&&(!['self','opp'].includes(act.p.side)||!['increase','decrease'].includes(act.p.direction)||!Number.isInteger(act.p.amount)||act.p.amount<=0||!Number.isInteger(act.p.floor)||act.p.floor<1||!Array.isArray(act.p.stats)||!act.p.stats.length||new Set(act.p.stats).size!==act.p.stats.length||act.p.stats.some((key:string)=>!['hp','atk','def','spatk','spdef','speed'].includes(key))))return '固定能力點數需單一目標、明確六項能力、正整數點數／下限與增減方向';
       if(act.op==='shield'&&act.p.fromOwner!==undefined&&(act.p.fromOwner!==true||value.trig!=='team_entrance'||!(act.p.ratio>0)||act.p.flat!==undefined||act.p.base!==undefined||act.p.perMark!==undefined))return '來源最大體力盾罩需隊伍登場事件與正比例';
@@ -602,7 +601,7 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(act.op==='power_add_hp_iv'&&(!['self','opp'].includes(act.p.side)||!(act.p.ratio>0)||!['hp','atk','def','spatk','spdef','speed'].includes(act.p.iv)||!['use','self_skill','self_attack'].includes(value.trig)))return '體力上限威力加值需基數、比例、自身個體項及使用事件';
       if(act.op==='damage_cap_turns'&&(!['self','opp'].includes(act.p.side)||!['in','out'].includes(act.p.dir)||!['全部','攻擊','物理','特殊','技能','非真實','固定','百分比'].includes(act.p.kind)||!(act.p.turns>0)||( !Number.isFinite(act.p.cap)&&!(Number.isFinite(act.p.capRatio)&&act.p.capRatio>0&&act.p.capRatio<=1) )||act.p.cap<0))return '傷害上限需持有者、方向、傷害類別、期限及有限或0至100%比例上限';
       if(act.op==='damage_to_heal_turns'){
-        if(!['攻擊','技能','非真實','固定','百分比'].includes(act.p.kind))return '傷害轉療需明確非真實傷害範圍';
+        if(!['攻擊','技能','非真實','固定','百分比','全部'].includes(act.p.kind))return '傷害轉療需明確傷害範圍';
         if(act.p.instant===true){if(!['incoming_attack','incoming_skill','incoming_nontrue'].includes(value.trig)||act.p.turns!==undefined||act.p.next!==undefined)return '當次轉療需受傷事中事件';
           if(act.p.body!==undefined){const issue=sequenceIssue({...value,trig:'damaged',body:act.p.body},'on_damaged');if(issue)return issue;}
         }else if(!(act.p.turns>0)||act.p.body!==undefined)return '持續轉療需正期限';
@@ -772,7 +771,8 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(act.op==='incoming_utility_invalid_turns'&&(!Number.isInteger(act.p.turns)||act.p.turns<=0))return '對持有者使用的屬性技能無效需正整數期限';
       if(act.op==='reflect_received_skill'&&(!(act.p.ratio>0)||typeof act.p.floor!=='boolean'||typeof act.p.ignoreBlock!=='boolean'||typeof act.p.ignoreLimit!=='boolean'||!['use','self_skill','self_attack'].includes(value.trig)))return '技能受傷反饋需明確比例、保底／抵擋／上限與使用時事件';
       if(act.op==='reflect_received_damage'&&(!(act.p.ratio>0)||!['技能','固定','百分比','真實'].includes(act.p.type)||!['use','self_skill','self_attack'].includes(value.trig)))return '全部受傷反饋需比例、明確傷害類型及使用事件';
-      if(act.op==='reflect_event_damage'&&(!(act.p.ratio>0)||!value.trig.startsWith('damaged')))return '本次傷害反彈需正比例與正式受傷事件';
+      if(act.op==='opponent_last_settled_damage'&&(!['after_hit','use'].includes(value.trig)||!['any','skill'].includes(act.p.kind)||!['固定','百分比'].includes(act.p.type)))return '讀取對手上次結算傷害需使用或命中、明確類別';
+      if(act.op==='reflect_event_damage'&&(!(act.p.ratio>0)||!value.trig.startsWith('damaged')||(act.p.type!==undefined&&act.p.type!=='百分比')))return '本次傷害反彈需正比例與正式受傷事件';
       if(act.op==='flat_reduction_uses'&&(!Number.isInteger(act.p.uses)||act.p.uses<=0||!(act.p.flat>0)||!['','非真實','攻擊','技能','固定','百分比'].includes(act.p.kind)))return '固定點數防護需次數、減少值與非真實傷害範圍';
       if(act.op==='crit_received_turns'&&(!Number.isInteger(act.p.turns)||act.p.turns<=0))return '受攻擊必定致命一擊需回合期限';
       if(act.op==='damage_multiplier_turns'&&(!['self','opp'].includes(act.p.side)||!['in','out'].includes(act.p.dir)||!['攻擊','技能','非真實','固定','百分比'].includes(act.p.kind)||!Number.isInteger(act.p.turns)||act.p.turns<=0||!(act.p.mult>0)))return '持續傷害倍率需目標、方向、非真實範圍、期限及正倍率';
@@ -1009,7 +1009,7 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(act.op==='heal_overflow'&&(!(act.p.unit>0)||(act.p.reduce===undefined&&act.p.shield===undefined)||(act.p.reduce!==undefined&&!(act.p.reduce>0&&act.p.reduce<=1))||(act.p.kind!==undefined&&act.p.kind!=='攻擊')))return '溢出換算需單位、減傷比例或護盾';
       if(act.op==='heal_overflow_damage'&&(!(act.p.ratio>0)||(act.p.type!==undefined&&!['真實','固定','百分比'].includes(act.p.type))))return '溢出轉傷害需正比例與有效傷害類型';
       if(act.op==='battle_boost'&&(!(act.p.inc>0)||(act.p.cap!==undefined&&!(act.p.cap>=act.p.inc))||(act.p.kind??'攻擊')!=='攻擊'))return '本場累積增傷需每次增量與上限（目前只限攻擊傷害）';
-      if(act.op==='ignore_next'&&!['攻擊免疫','傷害限制'].includes(act.p.what))return '下次無視範圍不明';
+      if(act.op==='ignore_next'&&!['攻擊免疫','傷害限制','百分比減傷'].includes(act.p.what))return '下次無視範圍不明';
       if(act.op==='heal_reduce_turns'&&(!(act.p.turns>0)||!(act.p.ratio>0&&act.p.ratio<=1)))return '恢復減少需期限與0至100%';
       if(act.op==='at_round_end') {
         const issue=sequenceIssue({raw:'回合結束時',trig:'round_end',parsed:true,body:act.p.body},undefined,depth+1);
@@ -1117,4 +1117,3 @@ export function skillPropertyIssue(entry: KitEntry): string | null {
   if(!Array.isArray(conditions)||conditions.some(c=>!['previous_round_event','weak_to_type','phase','dragon_soul','elf_group','mark_count','pp_full','pp_not_full','has_status','abnormal','stage','hp_ratio','hp_value','hp_cmp','hp_full','max_hp_cmp','shield','type_is','enemy','self_enemy','stat_cmp','atk_gap'].includes(c?.c)))return '技能本體查詢不能引用尚未發生的出手／成敗結果';
   return sequenceIssue({raw:'技能本體查詢',trig:'use',parsed:true,cond:conditions,body:[{acts:[{op:'heal_flat',p:{amount:0},label:''}]}]});
 }
-

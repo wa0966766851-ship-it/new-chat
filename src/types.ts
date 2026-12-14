@@ -525,6 +525,9 @@ export interface BattleItem {
   retainStatusDuration?: string[];
   /** 使用前需先選一隻精靈：bag_elf＝雙方背包（出戰＋待命）內未消逝的任一隻。 */
   pickTarget?: 'bag_elf';
+  initiallyLocked?: boolean;
+  /** Store the selected allied battle member for a later revival rule. */
+  revivalTargetKey?: string;
   /** 使用時由 UI 帶入的所選精靈（side + battleId）；不屬於目錄定義。 */
   picked?: { side: 'p1' | 'p2'; battleId: string };
 }

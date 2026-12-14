@@ -6,6 +6,6 @@ docs/sources/3994-glaurui.txt text eol=lf
 src/data/glauruiSource.ts text eol=lf
 docs/audits/op-usage.json text eol=lf
 docs/audits/積木解析與執行統計.* text eol=lf
-src/data/codex.packed.json text eol=lf
+src/data/codex.compressed.json text eol=lf
 src/data/blockLibrary.packed.json text eol=lf
 src/data/skillReferences.generated.json text eol=lf

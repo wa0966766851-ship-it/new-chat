@@ -10,6 +10,7 @@ import { readHeroLayout, writeHeroLayout, heroImageStyle, HeroLayoutPanel, type 
 import { isHapticsEnabled, toggleHaptics, haptic } from '../haptics';
 import { isUiSoundEnabled, setUiSoundEnabled, isRippleEnabled, setRippleEnabled, playUiSound } from '../feedback';
 import { cueCss } from '../../design/cues';
+import { useAIName } from '../../components/AIIdentity';
 
 /** 換立繪抽屜只在點擊後才需要：獨立延後載入，搜尋規則與清單排序不進首頁初始 JS。 */
 const HeroPicker = React.lazy(() => import('./HeroPicker'));
@@ -138,6 +139,7 @@ export function HeroStage({ summary, isPreview, onEdit, b }: {
 
 
 export function SettingsDrawer({ b, onClose, onSetup }: { b: ShellBridge; onClose: () => void; onSetup: () => void }) {
+  const aiLabel = useAIName();
   return (
     <div className="fixed inset-0 z-40 flex flex-col justify-end" role="dialog" data-shell-drawer aria-label="設定">
       <button type="button" aria-label="關閉" onClick={onClose} className="absolute inset-0 bg-black/70" />
@@ -160,7 +162,7 @@ export function SettingsDrawer({ b, onClose, onSetup }: { b: ShellBridge; onClos
         </div>
 
         <div className="grid grid-cols-2 gap-1.5">
-          <Choice active={b.battleMode === "PVE"} onClick={() => b.setBattleMode("PVE")} title="對戰 AI" sub="PVE" />
+          <Choice active={b.battleMode === "PVE"} onClick={() => b.setBattleMode("PVE")} title={`對戰 ${aiLabel}`} sub="PVE" />
           <Choice active={b.battleMode === "PVP"} onClick={() => b.setBattleMode("PVP")} title="雙人同屏" sub="PVP" />
           <Choice active={b.hostPlayer === "p1"} onClick={() => b.setHostPlayer("p1")} title="房主 P1" sub="HOST" />
           <Choice active={b.hostPlayer === "p2"} onClick={() => b.setHostPlayer("p2")} title={b.battleMode === "PVE" ? "房主 AI（P2）" : "房主 P2"} sub="HOST" />

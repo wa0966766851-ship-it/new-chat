@@ -78,5 +78,15 @@ console.log('原生解碼共用、有限保溫、錯誤重試、取消回收、2
  assert.equal(await inUse.clip,'third','回收不碰播放中的素材');
  inUse.release();leave();leave();await advance(1);
  assert.deepEqual(freed,['other','skin','third']);
+ // 2026-12-12：同場快取不受單張閒置上限（64）限制，換下的大圖集（200）也保留；閒置修剪不碰同場快取
+ {
+  const big=createBattleClipCache(512),out=big.enter();let loads2=0;const gone:string[]=[];
+  const pool2=createPetClipPool<string,string>({battleCache:big,limitBytes:1024,idleBytes:32,maxIdleEntryBytes:64,bytes:id=>id==='huge'?200:8,load:async id=>{loads2++;return id;},dispose:id=>{gone.push(id);},now:()=>time,
+   schedule:(fn,ms)=>{const id=++nextId;timers.set(id,{at:time+ms,fn});return id;},cancel:id=>{timers.delete(id as number);}});
+  for(const id of ['huge','a','b']){const l=pool2.acquire(id);await l.clip;l.release();}
+  await advance(60000);assert.deepEqual(gone,[],'戰鬥中換下的大圖集不因單張上限或閒置修剪被丟');
+  const back=pool2.acquire('huge');await back.clip;assert.equal(loads2,3,'換回時直接重用，不重新解碼');back.release();
+  out();await advance(1);assert.deepEqual(gone.sort(),['a','b','huge'],'離開戰鬥全部釋放');
+ }
  assert.equal(spine.snapshot().length,0);
 }

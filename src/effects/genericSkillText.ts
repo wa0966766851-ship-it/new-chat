@@ -120,8 +120,8 @@ const RULES: Rule[] = [
     re: /^(?:使用時)?(\d+)%機率(?:一|1)回合受到傷害減半$/,
     apply: (m, ctx) => {
       if (!chanceOf(ctx, 'damage-half-on-use', Number(m[1]))) return;
-      ctx.addTimerTo(ctx.actor, { id: 'skill_on_use_damage_half', name: '非真實傷害減半', source: 'skill', kind: 'turn_effect',
-        presentation: { semanticId: 'received_damage', label: '非真實傷害減半', description: '受到非真實傷害降低50%。', iconTag: '減傷', sourceName: ctx.skill?.name, polarity: 'positive' },
+      ctx.addTimerTo(ctx.actor, { id: 'skill_on_use_damage_half', name: '非真實、第三方傷害減半', source: 'skill', kind: 'turn_effect',
+        presentation: { semanticId: 'received_damage', label: '非真實、第三方傷害減半', description: '受到非真實、第三方傷害降低50%。', iconTag: '減傷', sourceName: ctx.skill?.name, polarity: 'positive' },
         remaining: 1, tickAt: 'round_end', payload: { block: { dmgIn: -0.5, kind: '非真實' } } }, false);
     },
   },
@@ -274,7 +274,7 @@ const RULES: Rule[] = [
   // 威力／傷害倍率（通常搭配條件）
   { re: /(?:本技能)?威力加倍$/, apply: (_m, ctx) => boostDamage(ctx, 2, "威力加倍") },
   {
-    re: /(?:本技能)?(?:威力|造成的?(?:攻擊|技能|非真實)?傷害|技能傷害|攻擊傷害|非真實傷害|傷害)提升\s*(\d+)%/,
+    re: /(?:本技能)?(?:威力|造成的?(?:攻擊|技能|非真實)?傷害|技能傷害|攻擊傷害|非真實(?:、第三方)?傷害|傷害)提升\s*(\d+)%/,
     apply: (m, ctx, _st, clause) => {
       boostDamage(ctx, 1 + Number(m[1]) / 100, m[0]);
       if (/恢復等量體力/.test(clause)) ctx.setPlayerState("vampireRatio", 1);

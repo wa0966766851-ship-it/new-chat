@@ -4,7 +4,6 @@ import type { Elf } from "../types";
 import { battleTypeParts } from '../utils/typeQuery';
 import { appearanceElf } from './illusionPresentation';
 import {selectedElfSkin} from '../data/elfSkins';
-import {PET_ANIMATION_ASSETS} from './petAnimationAssets';
 
 export interface SeerIndex {
   /** 正規化名稱 → [[寵物ID, 屬性組合ID, 圖片旗標(1=頭像,2=全身)]] */
@@ -235,7 +234,6 @@ export const BODY_SOURCE_FACING: Record<string, SpriteFacing> = {
  "/seer/body/3590.png": "left",
  "/seer/body/4766.png": "left",
   // 已核對 70.pet 待機／頭部：原生動畫朝右，與普通雷伊靜態圖分別登記。
-  ...Object.fromEntries(Object.entries(PET_ANIMATION_ASSETS).map(([id,meta])=>[`/api/pet-animations/bundle/${id}`,meta.facing])),
   "/elf-skins/rey-thunder-dragon-v1.png": "right", // 已查看原圖：金色本體頭部朝右。
   "/seer/body/70.png": "left", // 已查看本機原圖：頭部朝左；兩隻自訂雷伊共用。
   "/elf-art/jiuqing_body.png": "left", // BWIKI留檔原圖：頭部、眼睛與伸手指向畫面左側。
@@ -316,7 +314,13 @@ export function mirrorSourceFacing(facing: SpriteFacing | undefined, side: "p1" 
   return facing !== (side === "p1" ? "right" : "left");
 }
 
-/** 解析一張素材的原圖方向：實際素材 URL 優先，其次已登記的精靈名稱，最後才是未核對預設。 */
+/**
+ * 原生動畫素材的朝向登記在 petAnimationAssets（55 kB）；2026-12-12 改由該模組載入時自行登記，
+ * 首頁不必為了這張表把整份動畫資產清單帶進初始 JS。用到動畫素材時該模組必定已載入。
+ */
+export function registerAnimationFacings(entries: Record<string, SpriteFacing>) {
+  for (const [id, facing] of Object.entries(entries)) BODY_SOURCE_FACING[`/api/pet-animations/bundle/${id}`] = facing;
+}
 export function resolveSpriteFacing(name: string, hasCustomPath = false, source?: string): SpriteFacing | undefined {
   if (source) return BODY_SOURCE_FACING[source] ?? UNVERIFIED_FACING;
   if (hasCustomPath) return UNVERIFIED_FACING;

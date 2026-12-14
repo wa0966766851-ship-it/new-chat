@@ -101,6 +101,10 @@ export default defineConfig(({ command }) => {
             if(normalized.endsWith('/src/battle/contextBuilders.ts'))return 'battle-context';
             if(normalized.endsWith('/src/blocks/runtime.ts'))return 'battle-operations';
             if(normalized.endsWith('/src/effects/battleEventRegistry.ts'))return 'battle-registry';
+            // 2026-12-12：動畫圖集共用池（同場快取）被 BattleScreen 與兩種播放器共用；獨立成小塊，
+            // 避免 Rollup 把它併進 BattleScreen，讓延後載入的 Spine 播放器靜態依賴整個戰鬥畫面。
+            if(normalized.endsWith('/src/battle/petClipPool.ts'))return 'pet-clip-pool';
+            if(normalized.endsWith('/src/battle/spinePetAssets.ts'))return 'spine-pet-assets';
             // 赫爾墨斯獨立註冊表群組（2026-12-04）：模組較大且被 global lifecycles 共用，
             // 不讓它自動併入 turnTimer 等入口造成的 500kB 超標；與 battle-registry 分塊避免循環。
             if (/\/src\/effects\/hermes(?:Aura|Field|Fifths|Pp|Registry|Skills|StatusLifecycle)?\.ts$/.test(normalized)) return 'elf-hermes';

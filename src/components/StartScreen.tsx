@@ -1,5 +1,5 @@
 import { hasAlienGroup } from '../data/elfGroups';
-import { PoolUsageBar } from './PoolBadges';
+import { ElfTierTags, PoolUsageBar } from './PoolBadges';
 import { fifthSkillSlot } from '../battle/skillSlot';
 import { ElfSkinPicker } from './ElfSkinPicker';
 import { TeamSetupTools } from "./TeamSetupTools";
@@ -26,9 +26,10 @@ import { GENERAL_TRAITS } from "../data/generalTraits";
 import { ALIEN_TRAITS } from "../data/alienTraits";
 import { InscriptionSlot } from "./InscriptionSlot";
 import { motion, AnimatePresence } from "motion/react";
-import { Globe2, Medal, Swords, Plus, Bot, User, Trash2, Crown, Sparkles, Check, AlertCircle, Copy, Shuffle, Cpu, Edit3, Eye, Zap, MessageSquare, X, Briefcase, Save, FolderOpen, Bookmark, Shield, RotateCcw, ShieldAlert, ArrowUpDown, ArrowLeftRight, Layers, BookOpen, Disc, Rocket } from "lucide-react";
+import { Globe2, Orbit, Swords, Plus, Bot, User, Trash2, Crown, Sparkles, Check, AlertCircle, Copy, Shuffle, Cpu, Edit3, Eye, Zap, MessageSquare, X, Briefcase, Save, FolderOpen, Bookmark, Shield, RotateCcw, ShieldAlert, ArrowUpDown, ArrowLeftRight, Layers, BookOpen, Disc, Rocket } from "lucide-react";
 import { EffectBlockToggle } from './EffectBlockToggle';
 import { useBackpackController, type StartScreenProps } from "./useBackpackController";
+import { useAIName } from './AIIdentity';
 
 const ElfSpotlight = lazy(() => import('./ElfSpotlight').then(m=>({default:m.ElfSpotlight})));
 const EvNaturePanel = lazy(() => import("./EvNaturePanel"));
@@ -50,7 +51,7 @@ const OnlineFromBackpack = lazy(() => import("../online/OnlineFromBackpack").the
 /** 新版背包頁的巔峰選禁（2026-11-30）：用目前背包；舊版殼仍用原本的選禁畫面。 */
 // 巔峰規則與段位卡延後載入（首頁初次載入預算）。
 const PeakRulesPanel = lazy(() => import("./PeakRulesPanel").then(m => ({ default: m.PeakRulesPanel })));
-const RankedCard = lazy(() => import("./RankedCard").then(m => ({ default: m.RankedCard })));
+const WorldBoss = lazy(() => import("./WorldBoss"));
 const FieldManager = lazy(() => import("./fields/FieldManager"));
 const AegisPeakDraftView = lazy(() => import("../shell/scenes/AegisPeakDraft").then(m => ({ default: m.AegisPeakDraftView })));
 const AegisElfPickerSheet = lazy(() => import("../shell/art/AegisElfPickerSheet").then(m => ({ default: m.AegisElfPickerSheet })));
@@ -62,7 +63,8 @@ interface TeamInstance extends Elf {
 }
 
 export default function StartScreen(props: StartScreenProps) {
-  const [fieldManagerOpen, setFieldManagerOpen] = useState(false), [rankedOpen, setRankedOpen] = useState(false);
+  const aiLabel = useAIName();
+  const [fieldManagerOpen, setFieldManagerOpen] = useState(false), [bossOpen, setBossOpen] = useState(false);
   const {
   presentation = "legacy",
   onBackToLobby,
@@ -103,10 +105,7 @@ export default function StartScreen(props: StartScreenProps) {
             online={() => setOnlineOpen(true)}
             host={hostPlayer} setHost={h => onHostPlayerChange?.(h)} format={battleFormat} setFormat={setBattleFormat}
             banCount={banCount} setBanCount={setBanCount} pickCount={pickCount} setPickCount={setPickCount}
-            peakRules={battleFormat.startsWith('peak') && peakRules.usePool ? peakRules : undefined}
-            onPeakRulesChange={setPeakRules}
-            allElves={allElves}
-            battleFormat={battleFormat}
+            peakRules={battleFormat.startsWith('peak') ? peakRules : undefined} setPeakRules={setPeakRules}
             sides={{
               p1: { team:p1Preview, starterId:p1StarterId, annual:p1AnnualBonus, suit:p1Suit, eyewear:p1Eyewear, title:p1Title,
                 presets:backpackPresets, hasRecord:!!lastUsedRecord?.team?.length, setAnnual:setP1AnnualBonus,
@@ -150,7 +149,7 @@ export default function StartScreen(props: StartScreenProps) {
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-white/[0.06]">
             <span className="text-[15px] text-slate-100" title="單機對戰電腦 AI，或同一台電腦雙人輪流操作">模式</span>
             <div className="ios-segment">
-              <button id="btn-mode-pve" data-active={battleMode === "PVE"} onClick={() => setBattleMode("PVE")}><Bot className="w-4 h-4 inline -mt-0.5 mr-1" />對戰 AI</button>
+              <button id="btn-mode-pve" data-active={battleMode === "PVE"} onClick={() => setBattleMode("PVE")}><Bot className="w-4 h-4 inline -mt-0.5 mr-1" />對戰 {aiLabel}</button>
               <button id="btn-mode-pvp" data-active={battleMode === "PVP"} onClick={() => setBattleMode("PVP")}><User className="w-4 h-4 inline -mt-0.5 mr-1" />雙人同屏</button>
             </div>
           </div>
@@ -170,7 +169,7 @@ export default function StartScreen(props: StartScreenProps) {
           {battleFormat !== "normal_6v6" && battleFormat !== "solo_1v1" && (
             <>
               <div className="px-4 py-3 border-b border-white/[0.06]">
-                <Suspense fallback={null}><PeakRulesPanel rules={peakRules} onChange={setPeakRules} elves={allElves} team={p1Team} format={battleFormat} onPreset={p => { if (p !== "custom") { setBanCount(battleFormat === "peak_3v3" ? 2 : 3); setPickCount(battleFormat === "peak_3v3" ? 3 : 6); } }} /></Suspense>
+                <Suspense fallback={null}><PeakRulesPanel rules={peakRules} onChange={setPeakRules} elves={allElves} team={p1Team} teams={{ p1: p1Team, p2: p2Team }} format={battleFormat} onPreset={p => { if (p !== "custom") { setBanCount(battleFormat === "peak_3v3" ? 2 : 3); setPickCount(battleFormat === "peak_3v3" ? 3 : 6); } }} /></Suspense>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-white/[0.06]">
                 <span className="text-[15px] text-slate-100 pl-4" title="賽前禁用對手精靈數量">禁用</span>
@@ -199,7 +198,7 @@ export default function StartScreen(props: StartScreenProps) {
             <div className="flex items-center gap-2">
               <div className="ios-segment">
                 <button data-active={hostPlayer === "p1"} onClick={() => onHostPlayerChange?.("p1")}>P1</button>
-                <button data-active={hostPlayer === "p2"} onClick={() => onHostPlayerChange?.("p2")}>{battleMode === "PVE" ? "AI" : "P2"}</button>
+                <button data-active={hostPlayer === "p2"} onClick={() => onHostPlayerChange?.("p2")}>{battleMode === "PVE" ? aiLabel : "P2"}</button>
               </div>
               <button
                 onClick={handleSwapTeams}
@@ -237,15 +236,15 @@ export default function StartScreen(props: StartScreenProps) {
                 <Globe2 className="w-4 h-4" />場地管理
               </button>
               <button
-                onClick={() => setRankedOpen(v => !v)}
+                onClick={() => setBossOpen(v => !v)}
                 className="px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[13px] text-amber-100 flex items-center gap-1.5"
-                title="段位與戰績；在巔峰規則勾選「計入天梯」後對戰 AI 即計分"
+                title="雙隊共鬥 · 坍縮因子"
               >
-                <Medal className="w-4 h-4" />天梯
+                <Orbit className="w-4 h-4" />世界首領
               </button>
               {fieldManagerOpen && <Suspense fallback={null}><FieldManager onClose={() => setFieldManagerOpen(false)} onPick={() => setFieldManagerOpen(false)} /></Suspense>}
             </div>
-            {rankedOpen && <div className="w-full rounded-xl border border-white/10 p-3"><Suspense fallback={null}><RankedCard /></Suspense></div>}
+            {bossOpen && <Suspense fallback={null}><WorldBoss elves={allElves} p1={p1Team} p2={p2Team} onClose={()=>setBossOpen(false)} /></Suspense>}
           </div>
         </div>
 
@@ -691,9 +690,7 @@ export default function StartScreen(props: StartScreenProps) {
                     <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-400">
                       <TypeIcon type={elf.type} size={14} showLabelWhenMissing={false} />
                       <span>{elf.type}</span>
-                      {getElfDestinyRank(elf) && (
-                        <span className="px-1.5 rounded-full bg-cyan-500/15 text-cyan-300 font-semibold" title="命運之輪等級">命運 {getElfDestinyRank(elf)}</span>
-                      )}
+                      <ElfTierTags elf={elf} rules={battleFormat.startsWith("peak") ? peakRules : undefined} />
                     </div>
                   </div>
                   <button
@@ -2339,7 +2336,7 @@ export default function StartScreen(props: StartScreenProps) {
         onClose={() => setIsEffectModalOpen(false)}
         onSelectModule={(mod) => setAnalyzeText((prev) => prev ? prev + "\n[引用系統庫-" + mod.name + "]: " + mod.standardSyntax : mod.standardSyntax)}
       /></Suspense>}
-      {showSelectionModal && presentation === "aegis" && <Suspense fallback={null}><AegisElfPickerSheet elves={allElves} side={showSelectionModal.player} slot={showSelectionModal.slotIndex}
+      {showSelectionModal && presentation === "aegis" && <Suspense fallback={null}><AegisElfPickerSheet peakRules={battleFormat.startsWith('peak') ? peakRules : undefined} elves={allElves} side={showSelectionModal.player} slot={showSelectionModal.slotIndex}
         onPick={pickForSelectionSlot} onClose={() => setShowSelectionModal(null)} /></Suspense>}
       {showSelectionModal && presentation !== "aegis" && createPortal(
         <div role="dialog" aria-modal="true" aria-label="選擇替換精靈" className="fixed inset-0 z-[230] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
@@ -2385,7 +2382,7 @@ export default function StartScreen(props: StartScreenProps) {
                       <div className="flex items-center gap-2 mb-1 text-[8px] text-slate-500">
                         <span>📏 {elf.height ?? 0}cm</span>
                         <span>⚖️ {elf.weight ?? 0}kg</span>
-                        {getElfDestinyRank(elf) && <span className="text-cyan-400 font-bold">🎡 {getElfDestinyRank(elf)}</span>}
+                        <ElfTierTags elf={elf} rules={battleFormat.startsWith('peak') ? peakRules : undefined} />
                       </div>
                       <p className="text-[10px] text-slate-500 truncate italic">{elf.soulMark.name}</p>
                     </div>

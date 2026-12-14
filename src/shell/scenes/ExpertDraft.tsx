@@ -7,6 +7,7 @@ import { peakId, type DraftSide, type PeakSelection } from '../peakDraft';
 import * as X from '../../battle/expertDraft';
 import { evaluateElfStrength } from '../../utils/elfStrength';
 import { DEFAULT_BUDGET, elfPoints, type PeakRuleSet } from '../../battle/peakRuleSet';
+import { useAIName } from '../../components/AIIdentity';
 // @ts-ignore 純樣式模組（由 Vite 處理）
 const loadCss = () => { void import('../art/aegisPeakDraft.css').catch(() => {}); };
 
@@ -15,6 +16,7 @@ const stepKey = (d: X.ExpertDraft) => (d.phase === 'ban1' ? `ban1-${d.step}` : d
 
 /** 專家模式選禁畫面（沿用巔峰選禁的版面與樣式）。完成後交給 onLaunch（與巔峰相同的開戰流程）。 */
 export function ExpertDraftView({ mode, teams, rules, onBack, onLaunch }: { mode: string; teams: Record<DraftSide, Elf[]>; rules?: PeakRuleSet; onBack: () => void; onLaunch: (draft: PeakSelection, teams: Record<DraftSide, Elf[]>, count: number) => void }) {
+  const aiLabel = useAIName();
   useEffect(loadCss, []);
   const ai = mode === 'PVE';
   const byId = useMemo(() => Object.fromEntries((['p1', 'p2'] as const).map(s => [s, Object.fromEntries(teams[s].map(e => [peakId(e), e]))])) as Record<DraftSide, Record<string, Elf>>, [teams]);
@@ -38,7 +40,7 @@ export function ExpertDraftView({ mode, teams, rules, onBack, onLaunch }: { mode
   }, [draft, ai]);
   if (!draft) return <section className="apd-root" data-expert-draft><header className="apd-header"><button type="button" className="atr-icon" aria-label="返回編成" onClick={onBack}><ArrowLeft size={18} /></button><div><small>巔峰 · 專家</small><h1>候選不足</h1></div></header><p role="alert" className="apd-error">{poolError}。專家模式需要 {X.EXPERT_POOL_MIN}–{X.EXPERT_POOL_MAX} 隻候選，請返回編成。</p></section>;
   const turn = X.currentTurn(draft);
-  const actorLabel = turn?.actor === 'both' ? '雙方' : turn?.actor === 'p2' && ai ? 'AI' : turn?.actor.toUpperCase();
+  const actorLabel = turn?.actor === 'both' ? '雙方' : turn?.actor === 'p2' && ai ? aiLabel : turn?.actor.toUpperCase();
   const title = draft.phase === 'ban1' || draft.phase === 'ban2' ? `${actorLabel} 禁用對手 ${turn!.need} 隻` : draft.phase === 'pick' ? '選擇 7 隻並排序（3 號位為防護位）' : draft.phase === 'starter' ? '指定首發' : '完成';
   const confirm = () => {
     if (draft.phase === 'starter') {

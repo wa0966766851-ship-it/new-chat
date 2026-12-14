@@ -85,7 +85,7 @@ try {
       assert.equal(last(r).self.shield, 1000, '固定傷害不扣護盾');
       assert.equal(BIG - last(r).self.currentHp, 100);
     });
-    await check(`${side} 魂印：超額非真實傷害 > 當前護盾 → 本次傷害無法造成；戰鬥階段結束消耗護盾50%並恢復在場精靈消耗量25%體力`, async () => {
+    await check(`${side} 魂印：超額非真實、第三方傷害 > 當前護盾 → 本次傷害無法造成；戰鬥階段結束消耗護盾50%並恢復在場精靈消耗量25%體力`, async () => {
       const fixed = h.dmgSkill('固傷2000', '固定', 2000);
       const r = await benchBattle(side, [fixed], [0], { withCassius: true, shield: 400, frontHp: 100000, frontExtra: { currentHp: 90000 } });
       // 固傷 2000 穿透量 2000 > 護盾 400 → 無法造成；階段結束消耗 200 護盾、恢復 50 體力
@@ -113,7 +113,7 @@ try {
       const r = await benchBattle(side, [big], [0], { withCassius: true, shield: 400, frontHp: 100000, frontExtra: { currentHp: 90000 } });
       assert.equal(last(r).self.currentHp, 90000 + 50, `600 > 護盾400 → 無法造成，階段結束回 50：${last(r).self.currentHp}`);
       const atk = await benchBattle(side, [h.hit(300, { name: '重擊' })], [0], { withCassius: true, shield: 10, frontHp: 100000, frontExtra: { currentHp: 90000 } });
-      assert.ok(atk.flatMap((x: any) => x.logs).join('').includes('超額非真實傷害'), '攻擊傷害高於護盾10 → 攔截日誌');
+      assert.ok(atk.flatMap((x: any) => x.logs).join('').includes('超額非真實、第三方傷害'), '攻擊傷害高於護盾10 → 攔截日誌');
       assert.equal(last(atk).self.currentHp, 90000 + 1, `攻擊傷害無法造成；階段結束消耗5盾回1：${last(atk).self.currentHp}`);
       assert.equal(last(atk).self.shield, 5);
     });

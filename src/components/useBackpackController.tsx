@@ -1,3 +1,5 @@
+import { backpackRandomizers } from './backpackRandomize';
+import { relayEnabled, relayOwners } from '../battle/localRelay';
 /**
  * 背包頁控制邏輯（2026-11-30 從 StartScreen 機械式抽出，內容未改）。
  * 狀態、存檔同步、開戰／選禁／連線等規則都在這裡；新舊兩版背包畫面共用同一份。
@@ -26,7 +28,7 @@ import { consumeOnlineRequest } from "../online/onlineEntry";
 import { useGameData } from "../contexts/GameDataContext";
 import { applySavedSkillCorrections } from '../data/savedSkillCorrections';
 import { PoolBadge, PoolUsageBar, overPoolIds } from './PoolBadges';
-import { canAddToPeakTeam, peakPickIssues, peakTeamIssues, readPeakRuleSet, writePeakRuleSet, type PeakRuleSet } from '../battle/peakRuleSet';
+import { canAddToPeakTeam, peakPickIssues, peakTeamIssues, readPeakRuleSet, splitPools, writePeakRuleSet, type PeakRuleSet } from '../battle/peakRuleSet';
 import { ensureMatchSession } from '../battle/matchSession';
 import { EXPERT_POOL_MIN } from '../battle/expertDraft';
 
@@ -262,6 +264,8 @@ export function useBackpackController(props: StartScreenProps) {
   const [pickCount, setPickCount] = useState<number>(6);
   const [peakRules, setPeakRulesState] = useState<PeakRuleSet>(() => readPeakRuleSet());
   const setPeakRules = (next: PeakRuleSet) => { setPeakRulesState(next); writePeakRuleSet(next); };
+  // 2026-12-12：第一次使用限制池時直接拆好（禁止 3 隻＋限二 ABC＋限三 ABC，依強度評分）。
+  useEffect(() => { if (peakRules.usePool && !peakRules.split && allElves.length) setPeakRules(splitPools(peakRules, allElves)); }, [peakRules.usePool, peakRules.split, allElves.length]);
   const [bpPhase, setBpPhase] = useState<"closed" | "ban_p1" | "ban_p2" | "pick_p1" | "pick_p2" | "pick_standby_p1" | "pick_standby_p2">("closed");
   const [p1BannedIds, setP1BannedIds] = useState<string[]>([]);
   const [p2BannedIds, setP2BannedIds] = useState<string[]>([]);
@@ -632,32 +636,11 @@ export function useBackpackController(props: StartScreenProps) {
     }
   };
 
-  // Automated AI configuration functions
-  const handleRandomizeAI = () => {
-    if (allElves.length === 0) return;
-    const tempTeam: TeamInstance[] = [];
-    const shuffled = [...allElves].sort(() => Math.random() - 0.5);
-    const size = Math.min(12, Math.max(12, allElves.length));
-    for (let i = 0; i < 12; i++) {
-      const randElf = shuffled[i % shuffled.length];
-      tempTeam.push(createInstance(randElf));
-    }
-    setP2Team(tempTeam);
-    setP2StarterId(tempTeam[0]?.battleId || "");
-  };
-
-  const handleRandomizeP1 = () => {
-    if (allElves.length === 0) return;
-    const tempTeam: TeamInstance[] = [];
-    const shuffled = [...allElves].sort(() => Math.random() - 0.5);
-    const size = Math.min(12, Math.max(12, allElves.length));
-    for (let i = 0; i < 12; i++) {
-      const randElf = shuffled[i % shuffled.length];
-      tempTeam.push(createInstance(randElf));
-    }
-    setP1Team(tempTeam);
-    setP1StarterId(tempTeam[0]?.battleId || "");
-  };
+  const { handleRandomizeP1, handleRandomizeAI } = backpackRandomizers(
+    allElves, battleFormat, peakRules, pickCount, createInstance,
+    { team: setP1Team, starter: setP1StarterId },
+    { team: setP2Team, starter: setP2StarterId },
+  );
 
   const handleSaveLastUsed = () => {
     if (p1Team.length === 0) {
@@ -1025,6 +1008,10 @@ export function useBackpackController(props: StartScreenProps) {
         return withAnnualBonus(asRosterMember(e), p2AnnualBonus);
       });
       p1Active = bindInitialCounterparts(p1Active, 6).slice(0, 6);
+      if (battleMode === 'PVE' && battleFormat === 'normal_6v6' && relayEnabled() && !relayOwners(p1Active)) {
+        alert('同屏共鬥要有 6 隻可辨識的出戰精靈。請重新編隊，或在場地／火焰設定關閉共鬥。');
+        return;
+      }
       p2Active = bindInitialCounterparts(p2Active, 6).slice(0, 6);
       const st1 = p1Active.find(e => e.battleId === p1StarterId)?.battleId || p1Active[0]?.battleId || p1StarterId;
       const st2 = p2Active.find(e => e.battleId === p2StarterId)?.battleId || p2Active[0]?.battleId || p2StarterId;

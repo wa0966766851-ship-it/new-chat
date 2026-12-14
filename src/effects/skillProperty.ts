@@ -14,11 +14,15 @@ import {readStageLevels} from './stageQueries';
 import type {ReductionPolicy} from '../battle/damageReduction';
 import {skillTransformPatch} from '../blocks/ops/thunderGod';
 import {getTypeMatchup} from '../utils/statCalculator';
+import {StatusRegistry} from './statusRegistry';
+import {getStatuses} from '../utils/battleHelpers';
 export { skillPropertyIssue } from './sequenceContract';
 
 export function readAttachedSureHit(skill:any,ctx:any):boolean {
   const field=activeSideField(ctx.getPlayerState?.(SIDE_FIELD_KEY),ctx.roundNumber);
   if(field?.remaining>0&&field.sureHit)return true;
+  // 2026-12-12：異常資料庫 SPECIAL_BUFF 的 sureHit（神話：所有技能必中）原本沒有讀取端。
+  if(ctx.self&&Object.keys(getStatuses(ctx.self)||{}).some(n=>StatusRegistry[n]?.mechanics?.some((m:any)=>m.type==='SPECIAL_BUFF'&&m.params?.sureHit)))return true;
   const timers=ctx.actor==='p1'?ctx.p1Timers:ctx.p2Timers;
   if((timers||[]).some((t:any)=>t.remaining>0&&!t.pendingActivation&&(!t.ownerBattleId||t.ownerBattleId===(ctx.self.battleId||ctx.self.id))&&t.payload?.block?.sureHit&&(t.payload.block.allSkills||skill?.category!=='屬性')))return true;
   // 純命中預覽的pseudoCtx沒有狀態API；正式引擎已在前置轉換讀過完整上下文。
@@ -108,7 +112,9 @@ export function applyPowerProperties(skill:any,ctx:any){
 
 /** 先於裝備／魂印／狀態減傷，僅攻擊傷害，不等於繞過傷害上限、抵擋或護盾。 */
 export function skillReductionPolicy(ctx:any,skill:any,policy:ReductionPolicy):ReductionPolicy{
-  return (ctx.getPlayerState?.('ignoreDamageReductionThisAction')===true||readSkillProperty(skill,'ignore_damage_reduction',ctx)===true)?{...policy,attenuation:0}:policy;
+  const ignoreNext=skill?.category!=='屬性'&&ctx.getPlayerState?.('ignoreDamageReductionNext')===true;
+  if(ignoreNext)ctx.setPlayerState?.('ignoreDamageReductionNext',false);
+  return (ignoreNext||ctx.getPlayerState?.('ignoreDamageReductionThisAction')===true||readSkillProperty(skill,'ignore_damage_reduction',ctx)===true)?{...policy,attenuation:0,measureIgnoredReduction:policy.attenuation>0}:policy;
 }
 
 /**

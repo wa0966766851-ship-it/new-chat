@@ -1,3 +1,4 @@
+import { getTypeMatchup } from '../utils/statCalculator';
 import { EffectTiming, type BattleEventContext } from './types';
 import { damageTakenMultiplier, hazardsFor, lightningStrikes, powerMultiplier, shiftStatus, type FieldEnvironment } from '../battle/fieldEnvironment';
 import { resolveTypeQuery } from '../utils/typeQuery';
@@ -23,12 +24,16 @@ export function runFieldEnvironmentEffects(ctx: BattleEventContext, event: Effec
   if (event === EffectTiming.ROUND_END) {
     const self = ctx.self;
     if (!self || !(self.currentHp > 0)) return;
-    for (const h of hazardsFor(env, self.type)) ctx.applyStatusWithImmunityCheck(ctx.actor, h.status, h.turns);
+    for (const h of hazardsFor(env, self.type)) ctx.applyStatusWithImmunityCheck(ctx.actor, h.status, h.turns, false, self.battleId || self.id, {kind:'environment'});
     const k = lightningStrikes(env);
     if (k > 0) {
       const amount = Math.floor(self.maxHp / 16) * k;
-      if ((resolveTypeQuery(self.type) ?? [self.type]).includes('電')) { ctx.applyHeal(ctx.actor, amount); ctx.addLog(`⚡ 【${env.name}】雷暴 ${k} 次：【${self.name}】吸收落雷恢復 ${amount}。`, 'heal'); }
-      else { ctx.applyPinkDamage(ctx.actor, amount, `雷暴×${k}`, undefined, undefined, 'percent'); ctx.addLog(`⚡ 【${env.name}】雷暴 ${k} 次合併結算：【${self.name}】受到最大體力 ${k}/16 的百分比傷害。`, 'damage'); }
+      if ((resolveTypeQuery(self.type) ?? [self.type]).includes('電')) { ctx.applyHeal(ctx.actor, amount, {recoveryOrigin:{kind:'environment'}}); ctx.addLog(`⚡ 【${env.name}】雷暴 ${k} 次：【${self.name}】吸收落雷恢復 ${amount}。`, 'heal'); }
+      else {
+        const element = '電';
+        const total = amount * getTypeMatchup(element, self.type) * damageTakenMultiplier(env, self.type);
+        ctx.applyEnvironmentDamage?.(ctx.actor, total, `【${env.name}】雷暴×${k}`, element, self.battleId || self.id);
+      }
     }
   }
 }

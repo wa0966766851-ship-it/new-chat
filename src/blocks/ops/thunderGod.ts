@@ -114,12 +114,12 @@ export function thunderGodActionIssue(op: string, p: any, trig: string): string 
     return null;
   }
   if (op === 'nullify_incoming') {
-    if (p.kind !== '非真實') return '免疫受到傷害目前只開放非真實傷害';
+    if (p.kind !== '非真實') return '免疫受到傷害目前只開放非真實、第三方傷害';
     if (!['incoming', 'incoming_nontrue'].includes(trig)) return '免疫受到傷害需受方公式前事件';
     return null;
   }
   if (op === 'round_fact') {
-    if (p.key !== 'nonTrueDamaged') return '回合事實目前只開放受到非真實傷害';
+    if (p.key !== 'nonTrueDamaged') return '回合事實目前只開放受到非真實、第三方傷害';
     return null;
   }
   return null;

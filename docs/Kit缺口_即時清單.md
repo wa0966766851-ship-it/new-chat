@@ -1,13 +1,13 @@
 # Kit NEEDS 即時清單（5058–5062）
 
-> 自動產生：2026-12-10T13:29:32.735Z；執行 node --import tsx tools/gen_kit_needs.ts。
+> 自動產生：2026-12-13T10:37:37.248Z；執行 node --import tsx tools/gen_kit_needs.ts。
 > 直接載入實際 Kit 模組，包含初始化時由合約過濾器動態追加的項目。
 > 這是待核字串清單，不是一條字串等於一條機制。已解決標記不是驗收，空陣列也不代表完整。不得手改本檔。
 
 | 對象 | 全部字串／項目 | 合約過濾 | 源碼標記已解決 | 其他／待分類 |
 |---|---:|---:|---:|---:|
 | 5058 幻世·海瑟薇 | 6 | 0 | 2 | 4 |
-| 5059 夢境之神·赫爾墨斯 | 11 | 0 | 4 | 7 |
+| 5059 夢境之神·赫爾墨斯 | 11 | 0 | 6 | 5 |
 | 5060 啟靈元神 | 6 | 0 | 5 | 1 |
 | 5061 薇爾詩 | 8 | 0 | 5 | 3 |
 | 5062 聖光·莫妮卡 | 0 | 0 | 0 | 0 |
@@ -16,15 +16,15 @@
 
 - **其他／待分類**：幻世套裝（仙冠／仙衣／仙履／仙仗）附加於四個一般技能、依序激活、第五技能排除——battleAttachment 在 773 op 中完全不存在
 - **其他／待分類**：套裝各件的 ppFree／ppUnrestricted／specialBadge 切換（Skill 物件級欄位）——無對應 op
-- **其他／待分類**：滿血回合快照→額外5次減半＋每次受非真實傷害逐次套用——缺複合容器
+- **其他／待分類**：滿血回合快照→額外5次減半＋每次受非真實、第三方傷害逐次套用——缺複合容器
 - **源碼標記已解決（尚需證據）**：（已解決）減傷「實際擋下的量」一半轉回血——soulKit special-case 已接 prevented_damage_to_heal（H-085）於 incoming_nontrue
 - **其他／待分類**：噩夢：通道傷害目標由對方改為包含自身在內的己方精靈——StatusRegistry 噩夢 mechanics（DAMAGE_TARGET_TRANSFER，random_alive_allies）＋引擎 transfer 已完整，Kit 只要 a(status:噩夢) 即生效；原 NEEDS 文字「敵方 n 位」有誤（原文與 StatusRegistry 皆為己方），一般重定向已可表達
 - **源碼標記已解決（尚需證據）**：（已解決）歸魂血光以「原基數」重算百分比——soulKit noop 分支已接 damage_complement_from_last（X-172）
 
 ## 5059 夢境之神·赫爾墨斯
 
-- **其他／待分類**：pp_changed：上限 1/3 向上取整的同槽恢復已接 maxPpRatio；仍須驗證場下持有者、雙方事件派發與其餘回血／傷害鏈
-- **其他／待分類**：settlement_percent_damage：回血後依實際恢復量造成等量百分比傷害（heal_then/dmg_equal 可表达自身回血鏈，但 PP 回響的遙控 150 點遠古.超能技能傷害與跨持有者收據仍缺）
+- **源碼標記已解決（尚需證據）**：（已解決）pp_changed：上限 1/3 向上取整的同槽恢復已接 maxPpRatio；普通出招扣 PP 已由引擎派發 PP_CHANGED（consumedNotified 防止攜帶效果重播），場下持有者與雙方事件派發均已驗證
+- **源碼標記已解決（尚需證據）**：（已解決）settlement_percent_damage：PP 回響三句已齊——heal(1/3)＋dmg_equal(百分比) 造成等量傷害、pp_restore_from_event 回同槽 1/3、timed(once, opp_skill) 附加 150 點遠古.超能技能傷害
 - **源碼標記已解決（尚需證據）**：（已解決）six_stat_ratio_floor：六項能力值總和 50%/30% 分攤、逐項下限 1、排除命中/閃避——已用通用 op stat_ratio_share（A-059）接入 soulKit 兩條
 - **源碼標記已解決（尚需證據）**：（已解決）two_dimensional_status_count：界主餘暉按（精靈,異常）二維分別紀錄計數——已在 soulKit 的 before_status 條目接 tagged_count_snapshot（S-073），寫 hermes_aura_count:<battleId>|驚醒
 - **其他／待分類**：huge_damage_multiplier：巨額傷害倍增採有限數值表示（屬引擎數值表示，無 op）
@@ -41,7 +41,7 @@
 - **源碼標記已解決（尚需證據）**：（已解決）神印汲取：X-184／X-185 來源綁定、最大體力分層、同槽PP與在場才回復；雙側正式引擎測試通過
 - **源碼標記已解決（尚需證據）**：（已解決）神印層數直接由正式持有者印記記錄；舊全局神印與結界停用
 - **源碼標記已解決（尚需證據）**：（已解決）神照：己方登場事件由 team_entrance + shield.fromOwner 讀來源最大體力；舊全局對 Kit 路由禁用
-- **源碼標記已解決（尚需證據）**：（已解決）神啟：受到非真實傷害 ×½^(1+n)（n=在場神印數）——已用通用 op mark_count_reduce_exponential（X-175）接入 incoming_nontrue 時點
+- **源碼標記已解決（尚需證據）**：（已解決）神啟：受到非真實、第三方傷害 ×½^(1+n)（n=在場神印數）——已用通用 op mark_count_reduce_exponential（X-175）接入 incoming_nontrue 時點
 - **其他／待分類**：第五技能重生／驅逐時點——通用 op fatal_rebirth_recycle（X-173）已封裝消耗雙方第五 PP＋重置 HP/PP＋rebirth 標記＋鏈尾驅逐；PP 鎖／秒殺／幻滅死亡印記仍待核，不得恢復專屬 handler
 
 ## 5061 薇爾詩

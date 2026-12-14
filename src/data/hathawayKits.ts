@@ -72,14 +72,14 @@ const entry = (raw: string, trig: string, body: any[], order: number, opts: { so
 });
 
 const soulKit:KitEntry[]=[
- entry('>自身受到的非真實傷害減半','incoming_nontrue',[act(a('hp_step_damage_reduce',{key:'hpStepsSnapshot',base:1,ratio:.5}))],0,{soul:true}),
+ entry('>自身受到的非真實、第三方傷害減半','incoming_nontrue',[act(a('hp_step_damage_reduce',{key:'hpStepsSnapshot',base:1,ratio:.5}))],0,{soul:true}),
  entry('>>若回合開始時自身當前體力每有最大體力的20%','round_start',[act(a('hp_step_snapshot',{key:'hpStepsSnapshot',steps:5}))],1,{soul:true}),
- entry('>>>當回合自身受到的非真實傷害減半次數+1且選擇屬性技能時先制等級額外+1','modify_priority',[act(a('hp_step_priority',{key:'hpStepsSnapshot',allBelow:.5}))],2,{soul:true}),
+ entry('>>>當回合自身受到的非真實、第三方傷害減半次數+1且選擇屬性技能時先制等級額外+1','modify_priority',[act(a('hp_step_priority',{key:'hpStepsSnapshot',allBelow:.5}))],2,{soul:true}),
  entry('>>使用技能後汲取對手最大體力⅓','self_after_skill',[{cond:[{c:'hp_ratio',p:{side:'self',op:'低於',ratio:.5},label:'自身低於半血'}],acts:[a('drain',{ratio:1/3})]}],3,{soul:true}),
  entry('>每次受到任意非致死傷害時若自身體力不為0則恢復自身等同於自身減少傷害量50%的體力','incoming_nontrue',[act(a('prevented_damage_to_heal',{ratio:.5}))],4,{soul:true}),
  entry('>>若體力為滿則依序為自身附加不存在幻世套裝的首位技能幻世套裝','recovery_resolved',[act(a('advance_skill_attachments',{prefix:'hathaway_gear_',names:['仙冠','仙衣','仙履','仙仗'],list:['仙冠','仙衣','仙履','仙仗'].map(n=>'/seer/signbuff/custom/印記_幻世'+n+'.svg'),text:source.suit,pp:2}))],5,{soul:true}),
  entry('>下場後不保留','switch_out',[act(a('clear_skill_attachments',{prefix:'hathaway_gear_',key:'hpStepsSnapshot'}))],6,{soul:true}),
- entry('>若均激活則使用第五技能時不受PP值限制且自身造成非真實傷害提升150%','outgoing',[act(a('complete_attachments_boost',{prefix:'hathaway_gear_',boost:1.5}))],7,{soul:true}),
+ entry('>若均激活則使用第五技能時不受PP值限制且自身造成非真實、第三方傷害提升150%','outgoing',[act(a('complete_attachments_boost',{prefix:'hathaway_gear_',boost:1.5}))],7,{soul:true}),
  entry('>>將對手體力調整為350','round_end',[{cond:[{c:'hp_cmp',p:{side:'self',op:'低於',ratio:1},label:'體力低於對手'},{c:'hp_value',p:{side:'self',op:'不低於',amount:350},label:'至少350'}],acts:[a('equalize_hp_and_mark_loss',{cap:350,id:'hathaway_returning_blood',name:'歸魂血光',displayChar:'血',description:source.blood})]}],8,{soul:true})
 ];
 
@@ -129,7 +129,7 @@ soulKit.push(entry('仙履：未激活時若對手處於回合類效果則對手
 export const HATHAWAY_NEEDS_NEW_BLOCKS: string[] = [
   '幻世套裝（仙冠／仙衣／仙履／仙仗）附加於四個一般技能、依序激活、第五技能排除——battleAttachment 在 773 op 中完全不存在',
   '套裝各件的 ppFree／ppUnrestricted／specialBadge 切換（Skill 物件級欄位）——無對應 op',
-  '滿血回合快照→額外5次減半＋每次受非真實傷害逐次套用——缺複合容器',
+  '滿血回合快照→額外5次減半＋每次受非真實、第三方傷害逐次套用——缺複合容器',
   '（已解決）減傷「實際擋下的量」一半轉回血——soulKit special-case 已接 prevented_damage_to_heal（H-085）於 incoming_nontrue',
   '噩夢：通道傷害目標由對方改為包含自身在內的己方精靈——StatusRegistry 噩夢 mechanics（DAMAGE_TARGET_TRANSFER，random_alive_allies）＋引擎 transfer 已完整，Kit 只要 a(status:噩夢) 即生效；原 NEEDS 文字「敵方 n 位」有誤（原文與 StatusRegistry 皆為己方），一般重定向已可表達',
   '（已解決）歸魂血光以「原基數」重算百分比——soulKit noop 分支已接 damage_complement_from_last（X-172）',

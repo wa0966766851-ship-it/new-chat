@@ -26,30 +26,36 @@ assert.deepEqual(R.sanitizeRuleSet({ preset: 'competitive', unique: false, usePo
 assert.deepEqual(R.sanitizeRuleSet('垃圾'), R.DEFAULT_RULESET);
 const mem = new Map<string, string>(), st = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
 R.writePeakRuleSet(tuned, st); assert.deepEqual(R.readPeakRuleSet(st), tuned);
-// 2026-12-05 多個限二／限三池（各自計數）、禁止池只能 1 個、池子順序可調、刪除池子成員改為不限
+// 2026-12-06 固定 ABC 池：禁止池 1 個＋限二 ABC＋限三 ABC，各自計數；批次移入；分享碼；舊版自建池 id 對應
 {
-  let r = R.addPoolGroup(comp, 'limit2');
-  const g2 = R.poolGroups(r).find(g => g.kind === 'limit2' && g.id !== 'limit2')!;
-  assert.equal(g2.name, '限二 B');
-  assert.equal(R.addPoolGroup(r, 'banned'), r, '禁止池只能 1 個');
-  r = R.setElfPool(R.setElfPool(r, S[2], g2.id), S[3], g2.id);
-  assert.deepEqual(R.peakTeamIssues([S[0], S[1], S[2], S[3]], r), [], '兩個限二池各帶 2 隻合法');
+  assert.deepEqual(R.poolGroups(comp).map(g => g.id), ['banned', 'limit2', 'limit2-b', 'limit2-c', 'limit3', 'limit3-b', 'limit3-c']);
+  let r = R.setElvesPool(comp, [S[2], S[3]], 'limit2-b');
+  assert.deepEqual(R.peakTeamIssues([S[0], S[1], S[2], S[3]], r), [], '限二 A、B 各帶 2 隻合法');
   assert.ok(R.peakTeamIssues([S[0], S[1], S[2], S[3], S[4]], r).some(t => t.includes('限二 A 3／2')), '限二 A 超量');
-  assert.equal(R.canAddToPeakTeam([S[2], S[3]], S[4], r), true, 'S[4] 在限二 A，可加入');
+  assert.equal(R.canAddToPeakTeam([S[2], S[3]], S[4], r), true);
   assert.equal(R.canAddToPeakTeam([S[0], S[1]], S[4], r), false);
-  const usage = R.poolUsage([S[0], S[2], S[3]], r).map(u => `${u.group.name}:${u.count}/${u.limit}`);
-  assert.deepEqual(usage, ['禁止池:0/0', '限二 A:1/2', '限三 A:0/3', '限二 B:2/2']);
-  assert.equal(R.poolBadge(S[2], r)?.text, '限2B'); assert.equal(R.poolBadge(A[0], r)?.text, '限3');
-  const moved = R.movePoolGroup(r, g2.id, -1);
-  assert.deepEqual(R.poolGroups(moved).map(g => g.id), ['banned', 'limit2', g2.id, 'limit3']);
-  assert.equal(R.renamePoolGroup(moved, g2.id, '天梯限二').pools!.find(g => g.id === g2.id)!.name, '天梯限二');
-  const removed = R.removePoolGroup(r, g2.id);
-  assert.equal(R.poolGroupOf(S[2], removed), null, '刪除池子：成員改為不限');
-  // 對手送來：重複禁止池、壞 id 剔除；成員只認存在的池
-  const clean = R.sanitizeRuleSet({ ...r, pools: [...r.pools!, { id: 'banned-x', kind: 'banned', name: '二號禁止' }, { id: 'x y', kind: 'limit2', name: 'bad' }], pool: { ...r.pool, z: 'nope' } });
-  assert.deepEqual(clean.pools!.map(g => g.id), r.pools!.map(g => g.id)); assert.equal(clean.pool.z, undefined); assert.equal(clean.pool[S[2].id], g2.id);
-  assert.deepEqual(R.sanitizeRuleSet({ ...comp, pools: [] }).pools, [], '全部刪除＝沒有池子');
-  assert.deepEqual(R.peakTeamIssues([S[0], S[1], S[2]], { ...comp, pools: [] }), []);
+  const usage = R.poolUsage([S[0], S[2], S[3]], r).filter(u => u.count).map(u => `${u.group.name}:${u.count}/${u.limit}`);
+  assert.deepEqual(usage, ['限二 A:1/2', '限二 B:2/2']);
+  assert.equal(R.poolBadge(S[2], r)?.text, '限2B'); assert.equal(R.poolBadge(A[0], r)?.text, '限3A'); assert.equal(R.poolBadge(S[0], { ...r, pool: { [S[0].id]: 'banned' } })?.text, '禁');
+  // 移回預設池＝刪除覆寫
+  assert.equal(R.setElvesPool(r, [S[2], S[3]], 'limit2').pool[S[2].id], undefined);
+  // 舊版（v2）自建池 id → 固定 B／C 池
+  const legacy = { ...comp, pool: { [S[2].id]: 'limit2-0', [A[0].id]: 'limit3-1' } };
+  assert.equal(R.poolGroupOf(S[2], legacy)?.id, 'limit2-b'); assert.equal(R.poolGroupOf(A[0], legacy)?.id, 'limit3-c');
+  assert.equal(R.sanitizeRuleSet(legacy).pool[S[2].id], 'limit2-0', '清理時保留舊 id，讀取時對應');
+  // 競技點批次設定：等於預設刪除、超範圍夾住
+  let p = R.setElvesPoints(comp, [S[0], B[0]], 6);
+  assert.deepEqual(p.points, { [S[0].id]: 6, [B[0].id]: 6 });
+  assert.equal(R.setElvesPoints(p, [S[0]], 35).points![S[0].id], undefined);
+  assert.equal(R.setElvesPoints(comp, [B[0]], 999).points![B[0].id], 100);
+  // 分享碼往返；壞碼回 null；對手塞的壞欄位被清掉
+  r = { ...R.setElvesPoints(r, [A[0]], 6), pools: [{ id: 'limit2-b', kind: 'limit2' as const, name: '天梯 B' }] };
+  const code = R.encodePoolCode(r); assert.ok(code.startsWith('SPOOL1:'));
+  const back = R.decodePoolCode(code, comp)!;
+  assert.deepEqual([back.pool, back.points, R.poolGroups(back).find(g => g.id === 'limit2-b')!.name], [r.pool, r.points, '天梯 B']);
+  assert.equal(R.decodePoolCode('SPOOL1:@@@', comp), null); assert.equal(R.decodePoolCode('hello', comp), null);
+  const evil = 'SPOOL1:' + btoa(JSON.stringify({ pool: { 'x y': 'banned', ok: 'nope', [S[0].id]: 'banned' }, points: { [S[1].id]: -5 } }));
+  const ev = R.decodePoolCode(evil, comp)!; assert.deepEqual(ev.pool, { [S[0].id]: 'banned' }); assert.equal(ev.points, undefined);
 }
 console.log('巔峰規則組通過');
 // 大師：競技點只看出戰陣容；預算可調；專家不重複
@@ -66,3 +72,83 @@ console.log('巔峰規則組通過');
   assert.equal(expert.unique, true); assert.equal(expert.usePoints, true); assert.equal(expert.budget, 100, '專家預設 100');
   assert.deepEqual(R.poolLimits(expert), { min: 20, max: 30 }); assert.deepEqual(R.poolLimits(master), { min: 6, max: 30 }); assert.equal(R.poolLimits(wild2), undefined);
 }
+// 2026-12-12 預設拆池：最強 3 隻 S 禁止；其餘 S 三等分限二 ABC；A 三等分限三 ABC；B/C 不限；保留手動指定
+{
+  const comp = R.withPreset(R.DEFAULT_RULESET, 'competitive');
+  const split = R.splitPools(comp, DEFAULT_ELVES);
+  assert.equal(split.split, true);
+  const count = (id: string) => DEFAULT_ELVES.filter(e => R.poolGroupOf(e, split)?.id === id).length;
+  assert.equal(count('banned'), Math.min(R.BANNED_DEFAULT, S.length));
+  for (const id of ['limit2', 'limit2-b', 'limit2-c', 'limit3', 'limit3-b', 'limit3-c']) assert.ok(count(id) > 0, `${id} 有成員`);
+  assert.ok(Math.abs(count('limit2') - count('limit2-c')) <= 1, '三等分');
+  assert.ok(B.every(e => R.poolGroupOf(e, split) === null), 'B 級不限');
+  const manual = R.splitPools({ ...comp, pool: { [S[0].id]: 'free' } }, DEFAULT_ELVES);
+  assert.equal(R.poolGroupOf(S[0], manual), null, '保留手動指定');
+  assert.equal(R.sanitizeRuleSet(split).split, true);
+}
+console.log('預設拆池通過');
+
+// 2026-12-12 隨機部署：限制池上限、不重複、競技點（出戰位）都不會被隨機結果打破
+{
+  let seed = 1; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const comp = R.splitPools(R.withPreset(R.DEFAULT_RULESET, 'competitive'), DEFAULT_ELVES);
+  const master = { ...comp, usePoints: true, budget: 90, preset: 'master' as const };
+  for (let i = 0; i < 300; i++) {
+    const team = R.randomPeakTeam(DEFAULT_ELVES, comp, 12, 6, rng);
+    assert.equal(team.length, 12, '可用精靈足夠時補滿');
+    assert.deepEqual(R.peakTeamIssues(team, comp), [], `限制池不超標：${R.peakTeamIssues(team, comp)}`);
+    const m = R.randomPeakTeam(DEFAULT_ELVES, master, 12, 6, rng);
+    assert.deepEqual(R.peakTeamIssues(m, master), []);
+    assert.deepEqual(R.peakPickIssues(m.slice(0, 6), master), [], `競技點不超標：${R.teamPoints(m.slice(0, 6), master)}`);
+  }
+  const tight = { ...master, budget: 20 };
+  const t = R.randomPeakTeam(DEFAULT_ELVES, tight, 12, 6, rng);
+  assert.ok(R.teamPoints(t.slice(0, 6), tight) <= 20, '低預算也守住');
+  assert.equal(R.randomPeakTeam(DEFAULT_ELVES.slice(0, 3), undefined, 12, 6, rng).length, 12, '無規則時照舊可重複補滿');
+}
+console.log('隨機部署遵守規則通過');
+
+{
+  const sample = DEFAULT_ELVES.slice(0, 4).map((e,i)=>({...e,id:String(i)}));
+  const rules = {...R.DEFAULT_RULESET, unique:true, usePool:false, usePoints:true, budget:6, points:{0:4,1:2,2:2,3:2}};
+  const team=R.randomPeakTeam(sample,rules,4,3,()=>0.99);
+  assert.equal(team.length,4);
+  assert.equal(R.teamPoints(team.slice(0,3),rules),6);
+  assert.equal(R.randomPeakTeam(sample.slice(0,1),{...rules,unique:false,usePoints:false},20,6).length,20);
+  assert.equal(R.randomPeakTeam(sample,{...rules,budget:3},4,3).length,1);
+}
+import { backpackRandomizers } from '../src/components/backpackRandomize';
+
+{
+  const elves = DEFAULT_ELVES.slice(0, 24).map((elf,i) => ({ ...elf, id: String(i) }));
+  type Unit = import('../src/types').Elf & { battleId: string };
+  let serial = 0;
+  for (const format of ['peak_3v3','peak_6v6','normal_6v6','solo_1v1'] as const) {
+    const peak = format.startsWith('peak');
+    const active = format === 'peak_3v3' ? 3 : 6;
+    const rules = { ...R.DEFAULT_RULESET, preset: 'expert' as const, unique: true, usePool: false,
+      usePoints: true, budget: active * 2, points: Object.fromEntries(elves.map(e => [e.id,2])) };
+    const teams: Unit[][] = [[],[]];
+    const starters = ['',''];
+    const writer = (i: number) => ({
+      team: (team: Unit[]) => { teams[i] = team; },
+      starter: (id: string) => { starters[i] = id; },
+    });
+    const actions = backpackRandomizers(peak ? elves : elves.slice(0,1), format, rules, 6,
+      elf => ({...elf, battleId: String(++serial)}), writer(0), writer(1));
+    actions.handleRandomizeP1();
+    assert.equal(teams[1].length,0);
+    const first = teams[0];
+    actions.handleRandomizeAI();
+    assert.equal(teams[0],first);
+    teams.forEach((team,i) => {
+      assert.equal(team.length,peak ? 20 : 12,format);
+      assert.equal(starters[i],team[0].battleId);
+      if (peak) {
+        assert.deepEqual(R.peakTeamIssues(team,rules),[]);
+        assert.equal(R.teamPoints(team.slice(0,active),rules),rules.budget);
+      }
+    });
+  }
+}
+console.log('P1 / AI randomize and starters passed');

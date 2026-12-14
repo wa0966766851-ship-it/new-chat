@@ -51,7 +51,7 @@ function markOnMogosEnemy(c: C, skill: any, markedSide = c.targetSide, ownerCont
   const before = stacks(c, markedSide), count = Math.min(3, before + 1);
   c.setMark({ id: MOGOS_MARK, name: '埒殘銜闕', displayChar: '闕', count, maxCount: 3, unit: '道',
     source: NAME, scope: 'elf', ownerBattleId: identity(markedElf), persistsOffField: true, clearable: false,
-    description: '非真實傷害提升50%；每道獨立吸取該傷害50%；上限3道，下場後保留。',
+    description: '非真實、第三方傷害提升50%；每道獨立吸取該傷害50%；上限3道，下場後保留。',
     effects: { nonTrueDamageTakenMultiplier: 1.5 } }, markedSide);
   const actual = stacks(c, markedSide);
   if (!(actual > before || before === 3)) return;

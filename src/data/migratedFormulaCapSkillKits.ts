@@ -19,10 +19,10 @@ export const MIGRATED_FORMULA_CAP_SKILL_KITS:ReviewedSequenceSkill[]=[{
     sequence('🎯 2回合內免疫能力下降狀態',[{acts:[a('immune_statdown_turns',{turns:2})]}],3),
   ],
 },{
-  elfIds:['5029'],name:'天雷誅殺',description:'■ 先制+4\n■ 必中\n🎯 令對手全屬性+1，對手處於能力提升狀態則額外令對手全屬性+1\n🎯 出手時令對手本次受到非真實傷害提升70%，先出手時效果翻倍，處於能力提升狀態時變為3倍\n🎯 吸取對手70點體力\n🎯 2回合對手屬性技能無效',kit:[
+  elfIds:['5029'],name:'天雷誅殺',description:'■ 先制+4\n■ 必中\n🎯 令對手全屬性+1，對手處於能力提升狀態則額外令對手全屬性+1\n🎯 出手時令對手本次受到非真實、第三方傷害提升70%，先出手時效果翻倍，處於能力提升狀態時變為3倍\n🎯 吸取對手70點體力\n🎯 2回合對手屬性技能無效',kit:[
     property('■ 先制+4','base_priority',4,0),property('■ 必中','sure_hit',true,1),
     sequence('🎯 令對手全屬性+1，對手處於能力提升狀態則額外令對手全屬性+1',[{acts:[a('stat',{side:'opp',stats:['全屬性'],v:1,x2If:stage('opp')})]}],2),
-    sequence('🎯 出手時令對手本次受到非真實傷害提升70%，先出手時效果翻倍，處於能力提升狀態時變為3倍',[
+    sequence('🎯 出手時令對手本次受到非真實、第三方傷害提升70%，先出手時效果翻倍，處於能力提升狀態時變為3倍',[
       {cond:[stage('self')],acts:[a('boost',{mult:3.1,kind:'非真實',power:false})]},
       {cond:[stage('self',true),stage('opp')],acts:[a('boost',{mult:3.1,kind:'非真實',power:false})]},
       {cond:[stage('self',true),stage('opp',true),c('first',{})],acts:[a('boost',{mult:2.4,kind:'非真實',power:false})]},

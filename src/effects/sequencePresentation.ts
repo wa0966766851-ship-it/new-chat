@@ -27,10 +27,10 @@ export function sequenceActionLabel(a: Act, triggerLabels: Record<string, string
   switch (a.op) {
     case 'damage_cap_with_fallback':return `受到指定傷害不超過${p.cap}點；上限被無視時傷害乘${p.fallbackRatio}${p.reflectTrueDifference?'；上限生效時反彈超出上限部分的真實傷害':''}`;
     case 'priority_exponential_damage':return `技能傷害×（1＋${pct(p.boost)}×2的雙方先制絕對值總和次方）`;
-    case 'status_duration_damage':return `非真實傷害×${p.remaining}^(1＋雙方異常回合合計)${p.increase?`，另受傷增傷${pct(p.increase)}×2^(雙方異常回合合計)`:''}`;
-    case 'status_duration_damage_boost':return `造成非真實傷害提升${pct(p.increase)}×2^(雙方異常回合合計)`;
+    case 'status_duration_damage':return `非真實、第三方傷害×${p.remaining}^(1＋雙方異常回合合計)${p.increase?`，另受傷增傷${pct(p.increase)}×2^(雙方異常回合合計)`:''}`;
+    case 'status_duration_damage_boost':return `造成非真實、第三方傷害提升${pct(p.increase)}×2^(雙方異常回合合計)`;
     case 'prevented_damage_drain':return `汲取實際減免傷害${pct(p.ratio)}的體力（真實傷害）`;
-    case 'damage_values_record':return '逐筆紀錄本次行動造成的非真實傷害';
+    case 'damage_values_record':return '逐筆紀錄本次行動造成的非真實、第三方傷害';
     case 'damage_values_drain':return `逐筆汲取記錄傷害；任一筆低於${p.threshold}或對手體力上限${pct(p.maxHpThreshold)}，下次攻擊威力×${p.nextPower}`;
     case 'pp_attack_absorb_to':return `吸取對手攻擊技能PP至${p.remaining}，按對應槽恢復自身`;
     case 'zero_pp_max_zero':return '對手目前PP為0的技能，PP上限歸0';
@@ -186,7 +186,7 @@ export function sequenceActionLabel(a: Act, triggerLabels: Record<string, string
     case 'entrance_reset': return `重置登場紀錄${p.bothSides ? '（雙方）' : ''}`;
     case 'stage_sum_damage': return `依${p.sides === 'both' ? '敵我雙方' : p.sides === 'self' ? '自身' : '對手'}能力等級總和附加${p.flat}點固定傷害`;
     case 'pp_cap_floor_bench': return `對手場下精靈PP上限扣除至當前PP（最低${p.min}）`;
-    case 'incoming_reduction_branch': return `受到非真實傷害減少${pct(p.ratio)}；減免量與${p.threshold}比較觸發分支`;
+    case 'incoming_reduction_branch': return `受到非真實、第三方傷害減少${pct(p.ratio)}；減免量與${p.threshold}比較觸發分支`;
     case 'damage_cap_by_mark': return `對手「${p.id}」點數＝其技能傷害上限`;
     case 'survive': return '致死時保留1點體力（不是對手手下留情）';
     case 'status_guard': return `在異常附加前免疫${p.cls || '所有'}異常`;

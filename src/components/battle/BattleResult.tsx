@@ -5,6 +5,7 @@ import { SOURCE_KIND_LABEL, type LedgerSummary, type Side, type ElfTally } from 
 import { outcomeView, kindSlices, KIND_COLOR, rankRows, topLabels, heroView, rankMvpSides, labelDisplay, niceScale, trendKind, type OutcomeView, type KindSlice } from "../../battle/resultView";
 import { prefersReducedMotion } from "../../battle/introPlan";
 import { formatBigNumber, formatFullNumber, safePct } from "../../utils/formatBigNumber";
+import { useAIName } from '../AIIdentity';
 
 const fmt = formatBigNumber, full = formatFullNumber;
 /** 超過此量級不做線性 count-up（中間值無意義），直接淡入最終值。 */
@@ -273,6 +274,7 @@ export interface BattleResultProps {
 
 /** 普通對戰結算：全螢幕可捲動面板。數字全部來自傷害帳本彙總。 */
 export function BattleResult({ winner, battleMode, summary, p1Team, p2Team, format, onRestart, onHome, homeLabel = "回到首頁", note, onNextGame, seriesOver, confirmHome }: BattleResultProps) {
+  const aiLabel = useAIName();
   const view = useMemo(() => outcomeView(winner, battleMode), [winner, battleMode]);
   const reduced = useReduced();
   const animate = !reduced;
@@ -327,7 +329,7 @@ export function BattleResult({ winner, battleMode, summary, p1Team, p2Team, form
             <div className="br-hero-text">
               <ResultBadge tone={view.tone} />
               <div>
-                <p className="br-kicker">{format}<span>·</span>{battleMode === "PVE" ? "對戰 AI" : "雙人同屏"}<span>·</span>{summary.turns} 回合</p>
+                <p className="br-kicker">{format}<span>·</span>{battleMode === "PVE" ? `對戰 ${aiLabel}` : "雙人同屏"}<span>·</span>{summary.turns} 回合</p>
                 <h2 id="battle-result-title" className="br-title" data-testid="result-title"><span className="en">{view.en}</span><span className="zh" data-testid="result-zh">{view.zh}</span></h2>
                 {heroes.length > 0 && <p className="br-mvpline" data-testid="hero-mvp">
                   <em>{hv.primaryLabel}</em>{heroes.map(h => h.name).join(" / ")}{heroes[0].dealt > 0 && <b title={heroes.map(h => full(h.dealt)).join(" / ")}>{heroes.map(h => fmt(h.dealt)).join(" / ")}</b>}

@@ -34,7 +34,14 @@ export function runEffectSequence(clause: Clause, ctx: BattleEventContext & {eff
   if(ctx.effectNode==='passive_always'&&!ctx.damageComp)return;
   const state=ctx.sequenceFrame || prepareSequenceFrame([{codeId:'effect_sequence',params:{clause},node:ctx.effectNode!,source:'skill',order:0}],ctx.effectNode!,ctx);
   if(ctx.effectEntrySource)state.sourceKind=ctx.effectEntrySource==='skill'?'skill':ctx.effectEntrySource==='soulmark'?'soul':'trait';
-  const eventData=(ctx as any).teamKitObserver ? (ctx as any).effectEventData : ctx;
+  // 正式事件 payload 由 connectedEffects／teamKitObservers 寫在 ctx.effectEventData。
+  // 觀察者路徑原本就直接把 payload 當 event.data（正確，維持物件身分不動）。
+  // 非觀察者路徑過去把整個 ctx 當 payload，導致 st.event.data.removed／damage／status／id… 一律讀不到
+  // （PP 回響、資源變化、狀態轉化整條靜默失效）；改以原型衍生做「payload 優先、ctx 補位」的唯讀視圖。
+  // 注意：視圖唯讀。需要回寫 payload 的原子必須讀 ctx.effectEventData，寫在視圖上不會回到真正的 payload。
+  const payload=(ctx as any).effectEventData;
+  const eventData=(ctx as any).teamKitObserver ? (payload||ctx)
+    : payload ? Object.create(ctx,Object.getOwnPropertyDescriptors(payload)) : ctx;
   if((ctx as any).teamKitObserver&&eventData){
     eventData.eventSide=(ctx as any).eventSide;
     eventData.eventOwnerBattleId=(ctx as any).eventOwnerBattleId;

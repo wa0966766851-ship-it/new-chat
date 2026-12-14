@@ -1,3 +1,4 @@
+import {findBattleUnit} from './battleTargeting';
 import type { SharedContextDeps } from './contextBuilders';
 import { buildDamageAPIs } from './contextBuilders';
 import type { BattleState } from '../components/BattleManager';
@@ -10,7 +11,7 @@ import {isolationBlocks,isolationNote} from './isolation';
 /** 用同一傷害管線投影指定持有者，僅讀取投影、不改在場指標。 */
 export function targetedDamageAPI(shared: SharedContextDeps): NonNullable<BattleEventContext['applyDamageToElf']> {
   return (side, id, amount, type, opts) => {
-    const find = () => shared.syncStateRef.current[`${side}Team`].find(e => (e.battleId || e.id) === id);
+    const find = () => findBattleUnit<import('../types').Elf>(shared.syncStateRef.current[`${side}Team`],id);
     const target = find();
     if (!target) return 0;
     const current=shared.syncStateRef.current;

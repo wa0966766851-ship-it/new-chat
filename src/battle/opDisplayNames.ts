@@ -4,6 +4,9 @@
  * 稽核：tests/effectLabels.semantic.test.ts 以 OPS 全部 key 檢查本表無缺漏。
  */
 export const OP_DISPLAY_NAMES: Record<string, string> = {
+  unlock_item_on_resource_spend:"消耗指定資源時解鎖道具",
+  immune_reflect_fixed:"免疫並反彈固定傷害",opponent_last_settled_damage:"依對手上次結算傷害追加",
+  revive_bench_and_link:"復活後備並建立連鎖", revive_linked_owner:"後備登場復活原持有者",
   stat_ratio_share: '依能力總和各項增減',
   typed_skill_invalid_passive: '指定技能類型無效',
   pp_restore_previous_ally: '恢復上一位己方精靈PP',

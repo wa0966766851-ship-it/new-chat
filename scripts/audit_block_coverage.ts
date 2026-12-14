@@ -129,7 +129,9 @@ if (check) {
   // 2026-12-11（同日晚）：3994 暴亂·格勞瑞的 Kit 詞條改為逐字引用 177 行原文（含 `>` 階層的整段），
   //   可稽核子句因此變多：技能 1949→1992、魂印 1257→1290。已解析同步上升（技能 1030→1051、魂印 142→143），
   //   不是退步；門檻提高到本次實測值，維持「只升不降」。
-  if (skills.parsed < 1051 || skills.total !== 1992) failures.push(`技能覆蓋率退步或資料集改變：${skills.parsed}/${skills.total}`);
+  // 2026-12-14：2987 重生之翼（11 招 + 魂印）加入可稽核名冊，資料集分母 1992→2032、1290→1304；
+  //   已解析下限維持原值（只升不降），不把資料集擴充當成解析退步。
+  if (skills.parsed < 1051 || skills.total !== 2032) failures.push(`技能覆蓋率退步或資料集改變：${skills.parsed}/${skills.total}`);
   // 5029 異境神霆·雷伊加入 16 個可稽核魂印子句；資料集基準由 409 更新為 427。
   // 競技場五隻魂印走專屬 handler：431 → 449，已解析維持 104。
   // 20261003-2：無極聖武補英雄之耀／武誅／亮節／威怯官方定義、龍之治癒補赤龍與四龍追加效果：449 → 456，已解析 104 → 105。
@@ -143,7 +145,7 @@ if (check) {
   // 20261127：蒂朵魂印新增10句，布萊克原文修訂新增1句；已解析門檻維持135。
   // 2026-12-11：實際載入魂印資料 142/1257；解析門檻不得退步。
   // 2026-12-11（同日晚）：3994 詞條改為逐字原文後魂印子句 1257→1290、已解析 142→143；門檻同步提高到 143。
-  if (souls.parsed < 143 || souls.total !== 1290) failures.push(`魂印覆蓋率退步或資料集改變：${souls.parsed}/${souls.total}`);
+  if (souls.parsed < 143 || souls.total !== 1304) failures.push(`魂印覆蓋率退步或資料集改變：${souls.parsed}/${souls.total}`);
 
   for (const name of Object.keys(SKILL_MODE)) {
     const skill = DEFAULT_ELVES.flatMap(elf => elf.skills || []).find(item => item.name === name);

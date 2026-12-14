@@ -27,7 +27,7 @@ export const DIFU_READY_SOUL_KIT=[
   act(a('status_seq',{side:'opp',list:['流血','害怕'],chance:100,turns:3,countFailures:true})),
   {cond:[c('last_amount',{op:'高於',amount:0})],acts:[a('cure_status',{side:'self'}),a('prio_turns',{side:'opp',v:-3,turns:1,next:false})]},
  ],2,'soulmark',true,[c('owner_on_field'),c('selected_attack')]),
- e('紀錄對手於本節點前各次正式非真實傷害的最大、最小值，不將真實傷害混入。','team_opponent_damage_settled',[
+ e('紀錄對手於本節點前各次正式非真實、第三方傷害的最大、最小值，不將真實傷害混入。','team_opponent_damage_settled',[
   act(a('damage_extrema_record',{key:historyKey})),
  ],3,'soulmark',true,[c('owner_on_field')]),
  e(raw('吸取對手最大體力'),'self_after_use',afterSkill,4,'soulmark',true,[c('owner_on_field')]),

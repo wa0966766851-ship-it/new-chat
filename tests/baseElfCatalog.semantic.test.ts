@@ -31,7 +31,9 @@ assert.notEqual(baseElfCatalog()[0].name, '竄改', '回傳物件不影響基底
 const enc = await (await import('node:fs/promises')).readFile('src/components/Encyclopedia.tsx', 'utf8');
 // 2026-12-05 效能：完整種子原碼改在展開時才載入（BaseElfCatalogList 延後載入）。
 assert.ok(/lazy\(\(\) => import\('\.\/encyclopedia\/BaseElfCatalogList'\)\)/.test(enc), '圖鑑延後載入基底清單');
-assert.ok((await (await import('node:fs/promises')).readFile('src/components/encyclopedia/BaseElfCatalogList.tsx', 'utf8')).includes('baseElfCatalog()'), '圖鑑引用基底');
+// 2026-12-12 效能：清單改讀預先產生的摘要，不再靜態載入整份種子與 Kit；摘要必須與基底一致（過期時 data:kit-pack 重產）。
+assert.ok((await (await import('node:fs/promises')).readFile('src/components/encyclopedia/BaseElfCatalogList.tsx', 'utf8')).includes('baseElfCatalog.generated.json'), '圖鑑引用基底摘要');
+assert.deepEqual(JSON.parse(await (await import('node:fs/promises')).readFile('src/data/baseElfCatalog.generated.json', 'utf8')), base, '基底摘要與 SEED_ELVES 同步（不同步請執行 npm run data:kit-pack）');
 assert.ok(enc.includes('data-testid="base-elf-section"'), '圖鑑有基底區塊');
 assert.ok(enc.includes('<details'), '基底區塊預設收合');
 assert.ok(enc.includes('非可出戰名冊'), '明確標示唯讀');

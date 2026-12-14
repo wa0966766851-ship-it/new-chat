@@ -2,39 +2,46 @@
  * 巔峰規則組（2026-12-05）：巔峰＝自由選禁；「狂野」「競技」是預設組合。
  * - 狂野：禁 3 選 6，精靈可重複，無限制池。
  * - 競技：禁 3 選 6，精靈不可重複，套用限制池（禁止池不可帶、限二池最多 2 隻、限三池最多 3 隻）。
- *   限制池（2026-12-05 第二版）：禁止池 1 個、限二／限三池可各有多個（每個池各自計數），池子順序與成員都可由玩家調整。
- *   未指定的精靈預設依分級（S→第一個限二池、A→第一個限三池）。
+ *   限制池（2026-12-06 第三版）：固定 禁止池＋限二 A／B／C＋限三 A／B／C（各池分開計數），成員由玩家在「限制池與競技點」管理介面調整。
+ *   未指定的精靈預設依分級（S→限二 A、A→限三 A）。
  * - 自訂：自行切換不可重複與限制池。
  * 雙人連線以房主規則為準（見 online）。
  */
 import type { Elf } from '../types';
 import { getElfDisplayRank } from '../utils/elfDisplayRank';
+import { evaluateElfStrength } from '../utils/elfStrength';
 
 export type PeakPreset = 'wild' | 'competitive' | 'expert' | 'master' | 'custom';
 export type PoolTier = 'banned' | 'limit2' | 'limit3' | 'free';
 export const POOL_TIERS: PoolTier[] = ['banned', 'limit2', 'limit3', 'free'];
 export const POOL_LABEL: Record<PoolTier, string> = { banned: '禁止', limit2: '限二（≤2）', limit3: '限三（≤3）', free: '不限' };
 export const POOL_LIMIT: Record<PoolTier, number> = { banned: 0, limit2: 2, limit3: 3, free: Infinity };
-/**
- * 池內容量（2026-12-08 使用者裁定）：每個池子最多容納的精靈數。
- * 超過容量時自動拆成同種類的 A／B／C… 池，讓每池都不超額。
- * 與 POOL_LIMIT（出戰時該池最多帶幾隻）是兩件事。
- */
-export const POOL_CAPACITY: Record<PoolKind, number> = { banned: 3, limit2: 6, limit3: 12 };
 /** 背包圖標文字。 */
 export const POOL_BADGE: Record<Exclude<PoolTier, 'free'>, string> = { banned: '禁', limit2: '限2', limit3: '限3' };
 export type PoolKind = Exclude<PoolTier, 'free'>;
 /** 一個限制池：禁止池只能有 1 個；限二／限三可各有多個，各自計數。 */
 export interface PoolGroup { id: string; kind: PoolKind; name: string }
 export const DEFAULT_POOL_GROUPS: readonly PoolGroup[] = [
-  { id: 'banned', kind: 'banned', name: '禁止池' }, { id: 'limit2', kind: 'limit2', name: '限二 A' }, { id: 'limit3', kind: 'limit3', name: '限三 A' },
+  { id: 'banned', kind: 'banned', name: '禁止池' },
+  { id: 'limit2', kind: 'limit2', name: '限二 A' }, { id: 'limit2-b', kind: 'limit2', name: '限二 B' }, { id: 'limit2-c', kind: 'limit2', name: '限二 C' },
+  { id: 'limit3', kind: 'limit3', name: '限三 A' }, { id: 'limit3-b', kind: 'limit3', name: '限三 B' }, { id: 'limit3-c', kind: 'limit3', name: '限三 C' },
 ];
+/** 第二版自行新增的池 id → 第三版固定池。 */
+const LEGACY_POOL_ID: Record<string, string> = { 'limit2-0': 'limit2-b', 'limit2-1': 'limit2-c', 'limit3-0': 'limit3-b', 'limit3-1': 'limit3-c' };
+const DEFAULT_POOL_IDS = new Set(DEFAULT_POOL_GROUPS.map(g => g.id));
+/** 池子簡稱（圖標用）：禁、限2A、限3B…。 */
+export function poolShort(g: PoolGroup): string {
+  if (g.kind === 'banned') return '禁';
+  const letter = /([A-Za-z0-9])\s*$/.exec(g.name)?.[1] ?? '';
+  return POOL_BADGE[g.kind] + letter.toUpperCase();
+}
 export const MAX_POOL_GROUPS = 12;
 export interface PeakRuleSet {
   preset: PeakPreset; unique: boolean; usePool: boolean;
   /** 精靈本體編號 → 池子 id（或 'free'）。舊存檔的 'limit2'／'limit3'／'banned' 恰好是預設池 id。 */ pool: Record<string, string>;
   /** 池子清單與順序；未設定＝DEFAULT_POOL_GROUPS。 */ pools?: PoolGroup[];
   /** 大師：競技點預算（隊伍總點數上限）。 */ usePoints?: boolean; budget?: number; points?: Record<string, number>;
+  /** 已套用預設拆池（禁止／限二 ABC／限三 ABC）。 */ split?: boolean;
 }
 export const PEAK_PRESETS: Record<Exclude<PeakPreset, 'custom'>, { label: string; ban: number; pick: number; unique: boolean; usePool: boolean; usePoints?: boolean; detail: string }> = {
   wild: { label: '狂野', ban: 3, pick: 6, unique: false, usePool: false, detail: '禁 3 選 6 · 可重複' },
@@ -65,10 +72,16 @@ export function defaultPoolTier(elf: Elf): PoolTier {
   const r = getElfDisplayRank(elf);
   return r === 'S' ? 'limit2' : r === 'A' ? 'limit3' : 'free';
 }
-export function poolGroups(rules: PeakRuleSet): readonly PoolGroup[] { return rules.pools ?? DEFAULT_POOL_GROUPS; }
+/** 固定的禁止池＋限二 ABC＋限三 ABC；規則中只保存改名與額外池（向下相容）。 */
+export function poolGroups(rules: PeakRuleSet): readonly PoolGroup[] {
+  if (!rules.pools?.length) return DEFAULT_POOL_GROUPS;
+  const names = new Map<string, string>(), extra: PoolGroup[] = [];
+  for (const g of rules.pools) { const id = LEGACY_POOL_ID[g.id] ?? g.id; if (DEFAULT_POOL_IDS.has(id)) { if (!LEGACY_POOL_ID[g.id]) names.set(id, g.name); } else extra.push(g); }
+  return [...DEFAULT_POOL_GROUPS.map(g => names.has(g.id) ? { ...g, name: names.get(g.id)! } : g), ...extra];
+}
 /** 精靈所在的池子（null＝不限）。指定的池子被刪掉時，舊值若是池種類（舊存檔）就落到該種類的第一個池。 */
 export function poolGroupOf(elf: Elf, rules: PeakRuleSet): PoolGroup | null {
-  const groups = poolGroups(rules), v = rules.pool[baseElfId(elf)];
+  const groups = poolGroups(rules), raw = rules.pool[baseElfId(elf)], v = raw ? LEGACY_POOL_ID[raw] ?? raw : raw;
   if (v === 'free') return null;
   const byId = v ? groups.find(g => g.id === v) : undefined;
   if (byId) return byId;
@@ -80,8 +93,7 @@ export function poolLimitOf(group: PoolGroup): number { return POOL_LIMIT[group.
 /** 背包圖標：池種類＋池名（同種類有多個池時才需要分辨）。 */
 export function poolBadge(elf: Elf, rules: PeakRuleSet): { text: string; group: PoolGroup; title: string } | null {
   const g = poolGroupOf(elf, rules); if (!g) return null;
-  const many = poolGroups(rules).filter(x => x.kind === g.kind).length > 1;
-  return { text: POOL_BADGE[g.kind] + (many ? g.name.replace(/^限[二三]\s*/, '').slice(0, 2) : ''), group: g, title: `${g.name}${g.kind === 'banned' ? '：不可攜帶' : `：最多 ${POOL_LIMIT[g.kind]} 隻`}` };
+  return { text: poolShort(g), group: g, title: `${g.name}${g.kind === 'banned' ? '：不可攜帶' : `：最多 ${POOL_LIMIT[g.kind]} 隻`}` };
 }
 export interface PoolUsage { group: PoolGroup; names: string[]; count: number; limit: number; over: boolean }
 /** 隊伍在各池子的使用量（背包即時顯示）。 */
@@ -99,6 +111,7 @@ export function sanitizePoolGroups(raw: unknown): PoolGroup[] | undefined {
     if (!g || typeof g !== 'object') continue;
     const { id, kind, name } = g as Record<string, unknown>;
     if (typeof id !== 'string' || !POOL_ID.test(id) || id === 'free' || seen.has(id) || !isTier(kind) || kind === 'free') continue;
+    if (kind === 'banned' && out.some(x => x.kind === 'banned')) continue;
     seen.add(id); out.push({ id, kind, name: typeof name === 'string' && name.trim() ? name.trim().slice(0, 12) : POOL_LABEL[kind] });
   }
   return out.length ? out : undefined;
@@ -110,39 +123,36 @@ export function setElfPool(rules: PeakRuleSet, elf: Elf, groupId: string): PeakR
   if (groupId === dfltGroup) delete pool[id]; else pool[id] = groupId;
   return { ...rules, pool };
 }
-const KIND_LETTERS = 'ABCDEFGHIJKL';
-export function addPoolGroup(rules: PeakRuleSet, kind: PoolKind): PeakRuleSet {
-  const groups = [...poolGroups(rules)];
-  if (groups.length >= MAX_POOL_GROUPS) return rules;
-  const same = groups.filter(g => g.kind === kind).length;
-  let n = 0, id = `${kind}-${n}`; while (groups.some(g => g.id === id)) id = `${kind}-${++n}`;
-  groups.push({ id, kind, name: kind === 'banned' ? '禁止池' : `${kind === 'limit2' ? '限二' : '限三'} ${KIND_LETTERS[same] ?? same + 1}` });
-  return { ...rules, pools: groups };
+/** 多隻一次移入同一池。 */
+export function setElvesPool(rules: PeakRuleSet, elves: Elf[], groupId: string): PeakRuleSet {
+  return elves.reduce((r, e) => setElfPool(r, e, groupId), rules);
 }
-/** 刪除池子：成員改為不限（明確寫 free，避免落回分級預設）。 */
-export function removePoolGroup(rules: PeakRuleSet, id: string): PeakRuleSet {
-  const groups = poolGroups(rules).filter(g => g.id !== id);
-  const pool: Record<string, string> = {};
-  for (const [k, v] of Object.entries(rules.pool)) pool[k] = v === id ? 'free' : v;
-  return { ...rules, pools: groups, pool };
+/** 官方競技點檔位（大師）：35／20／10／6／0。 */
+export const POINT_TIERS = [35, 20, 10, 6, 0] as const;
+export function setElvesPoints(rules: PeakRuleSet, elves: Elf[], value: number): PeakRuleSet {
+  const points = { ...(rules.points ?? {}) }, v = Math.max(0, Math.min(100, Math.round(value)));
+  for (const e of elves) { if (v === defaultElfPoints(e)) delete points[baseElfId(e)]; else points[baseElfId(e)] = v; }
+  return { ...rules, points: Object.keys(points).length ? points : undefined };
 }
-export function renamePoolGroup(rules: PeakRuleSet, id: string, name: string): PeakRuleSet {
-  const n = name.trim().slice(0, 12); if (!n) return rules;
-  return { ...rules, pools: poolGroups(rules).map(g => g.id === id ? { ...g, name: n } : g) };
+/** 分享碼：只含限制池成員、改名與競技點（規則組本身不變）。 */
+export function encodePoolCode(rules: PeakRuleSet): string {
+  const data = { v: 3, pool: rules.pool, pools: rules.pools, points: rules.points, budget: rules.budget };
+  return 'SPOOL1:' + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
 }
-/** 調整池子順序（dir：-1 往前、+1 往後）。 */
-export function movePoolGroup(rules: PeakRuleSet, id: string, dir: -1 | 1): PeakRuleSet {
-  const groups = [...poolGroups(rules)], i = groups.findIndex(g => g.id === id), j = i + dir;
-  if (i < 0 || j < 0 || j >= groups.length) return rules;
-  [groups[i], groups[j]] = [groups[j], groups[i]];
-  return { ...rules, pools: groups };
+export function decodePoolCode(code: string, rules: PeakRuleSet): PeakRuleSet | null {
+  const m = /^SPOOL1:([A-Za-z0-9+/=]+)$/.exec(code.trim()); if (!m) return null;
+  try {
+    const data = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+    const clean = sanitizeRuleSet({ ...rules, pool: data.pool, pools: data.pools, points: data.points, budget: data.budget ?? rules.budget });
+    return { ...rules, pool: clean.pool, pools: clean.pools, points: clean.points, ...(rules.usePoints && clean.budget !== undefined ? { budget: clean.budget } : {}) };
+  } catch { return null; }
 }
 const isTier = (v: unknown): v is PoolTier => POOL_TIERS.includes(v as PoolTier);
 /** 讀入（本機或對手送來）的規則組：格式不符的欄位回到預設，不丟例外。 */
 export function sanitizeRuleSet(raw: unknown): PeakRuleSet {
   const r = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
   const preset: PeakPreset = r.preset === 'competitive' || r.preset === 'expert' || r.preset === 'master' || r.preset === 'custom' ? r.preset : 'wild';
-  const pools = sanitizePoolGroups(r.pools), ids = new Set((pools ?? (Array.isArray(r.pools) ? [] : DEFAULT_POOL_GROUPS)).map(g => g.id));
+  const pools = sanitizePoolGroups(r.pools), ids = new Set([...DEFAULT_POOL_IDS, ...Object.keys(LEGACY_POOL_ID), ...(pools ?? []).map(g => g.id)]);
   const pool: Record<string, string> = {};
   if (r.pool && typeof r.pool === 'object') for (const [k, v] of Object.entries(r.pool as object).slice(0, 400)) if (/^[A-Za-z0-9_-]{1,32}$/.test(k) && typeof v === 'string' && (v === 'free' || ids.has(v) || isTier(v))) pool[k] = v;
   const base = preset === 'custom' ? { unique: r.unique === true, usePool: r.usePool === true, usePoints: r.usePoints === true } : PEAK_PRESETS[preset];
@@ -150,9 +160,10 @@ export function sanitizeRuleSet(raw: unknown): PeakRuleSet {
   if (r.points && typeof r.points === 'object') for (const [k, v] of Object.entries(r.points as object).slice(0, 400)) if (/^[A-Za-z0-9_-]{1,32}$/.test(k) && Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 100) points[k] = v as number;
   const budget = Number.isInteger(r.budget) && (r.budget as number) >= 0 && (r.budget as number) <= 300 ? r.budget as number : PRESET_BUDGET[preset] ?? DEFAULT_BUDGET;
   const out: PeakRuleSet = { preset, unique: base.unique, usePool: base.usePool, pool };
-  if (pools) out.pools = pools; else if (Array.isArray(r.pools)) out.pools = [];
+  if (pools) out.pools = pools;
   if (base.usePoints) { out.usePoints = true; out.budget = budget; }
   if (Object.keys(points).length) out.points = points;
+  if (r.split === true) out.split = true;
   return out;
 }
 export function readPeakRuleSet(storage?: Pick<Storage, 'getItem'>): PeakRuleSet {
@@ -194,46 +205,63 @@ export function canAddToPeakTeam(team: Elf[], elf: Elf, rules: PeakRuleSet): boo
 }
 
 /**
- * 依容量自動分配（2026-12-08 使用者裁定）：
- * 把每隻精靈依預設分級（S→限二、A→限三、其餘→不限）歸類，
- * 同種類超過容量就拆成 A／B／C… 池，每池不超過 POOL_CAPACITY。
- * 已手動指定的精靈維持原池；只重排「未指定」與「超過容量」的部分。
+ * 依規則隨機組隊（2026-12-12）：不重複、限制池上限、競技點（只看前 active 隻出戰位）都不會被隨機結果打破。
+ * 不啟用任何規則時與舊行為相同（可重複補滿）。可用精靈不足時回傳較短的隊伍，不硬塞違規精靈。
  */
-export function autoSplitPools(rules: PeakRuleSet, elves: Elf[]): PeakRuleSet {
-  const list = elves.filter(e => e && !e.isExtra);
-  const groups: PoolGroup[] = [], pool: Record<string, string> = {};
-  const used: Record<string, number> = {};
-  const letters = 'ABCDEFGHIJKL';
-  const ensure = (kind: PoolKind): PoolGroup => {
-    const n = used[kind] = (used[kind] ?? -1) + 1;
-    const cap = POOL_CAPACITY[kind];
-    // 沿用既有同名池，否則建立
-    const want = kind === 'banned' ? (n === 0 ? '禁止池' : `禁止 ${letters[n]}`) : `${kind === 'limit2' ? '限二' : '限三'} ${letters[n] ?? n + 1}`;
-    const exist = poolGroups(rules).find(g => g.name === want && g.kind === kind);
-    const g: PoolGroup = exist ? { ...exist } : { id: `${kind}-${n}`, kind, name: want };
-    groups.push(g);
-    return g;
-  };
-  const assign = (kind: PoolKind, bucket: Elf[]) => {
-    const cap = POOL_CAPACITY[kind];
-    let g: PoolGroup | null = null, inPool = 0;
-    for (const e of bucket) {
-      if (!g || inPool >= cap) { g = ensure(kind); inPool = 0; }
-      pool[baseElfId(e)] = g.id; inPool++;
+export function randomPeakTeam<T extends Elf>(elves: readonly T[], rules: PeakRuleSet | undefined, size: number, active: number, rng: () => number = Math.random): T[] {
+  const pool = elves.filter(e => e && !(e as any).isExtra);
+  if (!pool.length || size <= 0) return [];
+  const shuffled = [...pool];
+  for (let i = shuffled.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
+  if (!rules) return Array.from({ length: size }, (_, i) => shuffled[i % shuffled.length]);
+  const budget = rules.usePoints ? rules.budget ?? DEFAULT_BUDGET : Infinity;
+
+  const team: T[] = [];
+  let spent = 0;
+  // 在每個池的剩餘名額內選最便宜的可行組合。隨機選擇卡住時，回退到能填最多出戰位的組合。
+  const cheapest = rules.usePoints ? [...shuffled].sort((a,b)=>elfPoints(a,rules)-elfPoints(b,rules)) : [];
+  function fill(order: T[], limit: number) {
+    while (team.length < limit) {
+      const before = team.length;
+      for (const elf of order) {
+        if (!canAddToPeakTeam(team, elf, rules)) continue;
+        const cost = rules.usePoints && team.length < active ? elfPoints(elf, rules) : 0;
+        if (spent + cost > budget) continue;
+        spent += cost;
+        team.push(elf);
+        if (team.length >= limit) break;
+        // 成本排序時允許同一隻重複，優先用完低價名額。
+        if (order === cheapest && !rules.unique) break;
+      }
+      if (team.length === before) break;
     }
-  };
-  const buckets: Record<PoolKind, Elf[]> = { banned: [], limit2: [], limit3: [] };
-  for (const e of list) {
-    const explicit = rules.pool[baseElfId(e)];
-    const g = explicit && explicit !== 'free' ? poolGroups(rules).find(x => x.id === explicit) : undefined;
-    if (explicit === 'free') continue; // 明確設為不限者保留
-    const dflt = defaultPoolTier(e);
-    if (!g && dflt === 'free') continue; // 不分級的精靈留在不限
-    const kind: PoolKind = g ? g.kind : dflt as PoolKind;
-    buckets[kind].push(e);
   }
-  // 禁止池容量小，先分；限二、限三依序
-  for (const kind of ['banned', 'limit2', 'limit3'] as PoolKind[]) if (buckets[kind].length) assign(kind, buckets[kind]);
-  const merged = groups.length ? groups : [...DEFAULT_POOL_GROUPS];
-  return { ...rules, pools: merged, pool };
+  fill(shuffled, size);
+  if (rules.usePoints && team.length < Math.min(active, size)) {
+    const partial = team.splice(0);
+    spent = 0;
+    fill(cheapest, Math.min(active, size));
+    if (team.length <= partial.length) return partial;
+    fill(shuffled, size);
+  }
+  return team;
+}
+
+/**
+ * 預設拆池（2026-12-12）：依強度評分（種族值＋機制密度）把精靈分進固定池。
+ * - S 級最強 BANNED_DEFAULT 隻 → 禁止池；其餘 S 依強度三等分 → 限二 A／B／C（A 最強）。
+ * - A 級依強度三等分 → 限三 A／B／C。B／C 級不限。
+ * keepManual：保留玩家已手動指定的精靈，只拆沒指定過的。
+ */
+export const BANNED_DEFAULT = 3;
+export function splitPools(rules: PeakRuleSet, elves: Elf[], keepManual = true): PeakRuleSet {
+  const seen = new Set<string>(), list = elves.filter(e => e && !e.isExtra && !seen.has(baseElfId(e)) && seen.add(baseElfId(e)));
+  const manual = keepManual ? rules.pool : {};
+  const score = new Map(list.map(e => [baseElfId(e), evaluateElfStrength(e).score]));
+  const byRank = (r: string) => list.filter(e => getElfDisplayRank(e) === r).sort((a, b) => (score.get(baseElfId(b))! - score.get(baseElfId(a))!) || String(a.id).localeCompare(String(b.id)));
+  const pool: Record<string, string> = { ...manual };
+  const put = (es: Elf[], ids: string[]) => { const n = es.length; es.forEach((e, i) => { const id = baseElfId(e); if (!(id in manual)) pool[id] = ids[Math.min(ids.length - 1, Math.floor(i * ids.length / Math.max(1, n)))]; }); };
+  const S = byRank('S'); put(S.slice(0, BANNED_DEFAULT), ['banned']); put(S.slice(BANNED_DEFAULT), ['limit2', 'limit2-b', 'limit2-c']);
+  put(byRank('A'), ['limit3', 'limit3-b', 'limit3-c']);
+  return { ...rules, pool, split: true };
 }

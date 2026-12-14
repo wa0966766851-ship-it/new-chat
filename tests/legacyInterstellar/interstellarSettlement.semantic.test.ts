@@ -22,7 +22,7 @@ assert.equal(settleBattle(pending,'battle','draw').fuel,5);
 assert.equal(settleBattle({...pending,piratePrincipal:300},'battle','p1').saerBeans,700);
 assert.equal(settleBattle({...pending,piratePrincipal:300},'battle','p2').saerBeans,200);
 const boss=prepareBattle({...base,layers:[{id:1,nodes:[{id:'boss',status:'current',type:'boss'}]}]},'boss',[0,0,0,0]);
-assert.equal(settleBattle(boss,'boss','p1').currentLayer,2);assert.equal(settleBattle(boss,'boss','p1').fuel,8);
+assert.equal(settleBattle(boss,'boss','p1').currentLayer,2);assert.equal(settleBattle(boss,'boss','p1').fuel,10,'進入新星區補滿燃料');
 const sixth=prepareBattle({...base,currentLayer:6,layers:[{id:6,nodes:[{id:'boss',status:'current',type:'boss'}]}]},'boss6',[0,0,0,0]);
 assert.equal(settleBattle(sixth,'boss6','p1').currentLayer,6);
 const recruitment={...base,diamonds:5,runElves:[]};

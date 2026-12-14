@@ -420,7 +420,7 @@ export function linkedTeamOperations(helpers: { liveElf: (ctx: BattleEventContex
         { op: 'damage_multiplier_turns', p: { dir: 'in', kind: '非真實', mult: retention, turns: 1 }, label: '本回合非真實逐次減傷' },
         { op: 'dmg_mod_uses', p: { uses: 1, boost, kind: '非真實', attackOnly: true }, label: '下次攻擊非真實增傷' },
       ] }], st);
-      ctx.addLog(`🌑 雙方共 ${count} 種異常（翻倍 ${doubles} 次）：本回合承受非真實傷害倍率 ${retention.toExponential(6)}，下次攻擊非真實傷害提升 ${Math.round(boost * 100)}%！`, 'effect');
+      ctx.addLog(`🌑 雙方共 ${count} 種異常（翻倍 ${doubles} 次）：本回合承受非真實、第三方傷害倍率 ${retention.toExponential(6)}，下次攻擊非真實、第三方傷害提升 ${Math.round(boost * 100)}%！`, 'effect');
       return true;
     },
     dmg_per_stage_items: (ctx: BattleEventContext, p: any, st: RunState): boolean => {

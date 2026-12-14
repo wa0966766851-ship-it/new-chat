@@ -181,7 +181,7 @@ export function monikaMechanismOperations(h: {
         sourceSide: ctx.actor,
         sourceBattleId: idOf(h.liveElf(ctx, ctx.actor)),
       });
-      ctx.addLog(`🔒 對方下次出戰精靈 ${turns} 回合內無法造成雙方非真實傷害及附加雙方異常狀態！`, 'effect');
+      ctx.addLog(`🔒 對方下次出戰精靈 ${turns} 回合內無法造成雙方非真實、第三方傷害及附加雙方異常狀態！`, 'effect');
       return true;
     },
 

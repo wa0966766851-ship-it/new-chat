@@ -2,7 +2,6 @@ import React from 'react';
 import {motion} from 'motion/react';
 import type {LegacyMeta} from '../../../modes/interstellar/legacy/meta';
 import {Ornament} from '../eclipse/parts';
-import '../../battle/battleSkin.css';
 const CREW=[['luojie','羅傑船長','掌舵者'],['pate','派特博士','技術顧問'],['xixi','茜茜','機械師'],['ailisi','愛麗絲','導航員'],['suk','蘇克','工程師']] as const;
 function CrewPortrait({member}:{member:typeof CREW[number];key?:React.Key}){
  const [failed,setFailed]=React.useState(false);

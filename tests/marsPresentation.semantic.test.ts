@@ -55,8 +55,10 @@ try {
       p1StarterId: side === 'p1' ? self.id : other.id, p2StarterId: side === 'p2' ? self.id : other.id,
       battleMode: 'PVP', preparedTeams: true, onBackToMenu: () => {} })));
     const tray = document.querySelector(`[data-status-tray="${side}"]`)!;
-    assert.ok(tray); assert.match(tray.textContent!, /堅壁機甲.*極速機甲/);
-    assert.doesNotMatch(tray.textContent!, /星執|魔王咒怨|堅壁解析/);
+    // 2026-12-14 狀態欄圖標化：名稱只在 title／aria-label。
+    const trayText = tray.textContent + ' ' + [...tray.querySelectorAll('[title],[aria-label]')].map(e => (e.getAttribute('title') || '') + ' ' + (e.getAttribute('aria-label') || '')).join(' ');
+    assert.ok(tray); assert.match(trayText, /堅壁機甲.*極速機甲/s);
+    assert.doesNotMatch(trayText, /星執|魔王咒怨|堅壁解析/);
     if (side === 'p1') {
       const resource = document.querySelector('[data-skill-resources="革新已至"]')!;
       assert.ok(resource); assert.match(resource.textContent!, /PP 20\/20恆滿.*充能 0/);

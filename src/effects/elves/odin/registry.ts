@@ -16,7 +16,7 @@ export const ODIN_RUNES = {
   EIHWAZ: { symbol: 'ᛇ', name: 'ᛇ', desc: '激活後令持有者的對手相同位置技能PP值上限與該技能相同，超出部分的PP值每有1點轉化為附加對手100點真實傷害', color: 'text-purple-300', bg: 'bg-purple-950/90', border: 'border-purple-500/50' },
   EHWAZ: { symbol: 'ᛖ', name: 'ᛖ', desc: '激活後直到下場前持有者的對手正先制效果無法高於先制+1且擊敗效果失效', color: 'text-indigo-300', bg: 'bg-indigo-950/90', border: 'border-indigo-500/50' },
   PERTHRO: { symbol: 'ᛈ', name: 'ᛈ', desc: '激活後直到下場前持有者每次選擇該技能轉化為使用自身技能中與對手所選擇使用技能相同位置技能', color: 'text-rose-300', bg: 'bg-rose-950/90', border: 'border-rose-500/50' },
-  ISA: { symbol: 'ᛁ', name: 'ᛁ', desc: '激活後則直到下場前持有者此技能固有效果失效且造成非真實傷害減半', color: 'text-blue-300', bg: 'bg-blue-950/90', border: 'border-blue-500/50' },
+  ISA: { symbol: 'ᛁ', name: 'ᛁ', desc: '激活後則直到下場前持有者此技能固有效果失效且造成非真實、第三方傷害減半', color: 'text-blue-300', bg: 'bg-blue-950/90', border: 'border-blue-500/50' },
   THURISAZ_HAGALAZ: { symbol: 'ᚦᚺ', name: 'ᚦᚺ', desc: '激活後則直到下場前持有者護盾與護罩附加效果失效且回合結束時受到等同於護盾與護罩總和20%的真實傷害', color: 'text-orange-300', bg: 'bg-orange-950/90', border: 'border-orange-500/50' },
   NAUTHIZ: { symbol: 'ᚾ', name: 'ᚾ', desc: '激活後則直到下場前持有者失去能力值20%', color: 'text-red-300', bg: 'bg-red-950/90', border: 'border-red-500/50' },
   JERA: { symbol: 'ᛃ', name: 'ᛃ', desc: '持有者無法觸發未擊敗對手時效果且對手每次使用技能時被對手吸取最大體力40%', color: 'text-stone-300', bg: 'bg-stone-950/90', border: 'border-stone-500/50' },

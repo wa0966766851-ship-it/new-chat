@@ -33,7 +33,7 @@ export function EnvironmentCard({ env, compact }: { env: FieldEnvironment; compa
     {!compact && <>
       <div className="fenv-row"><em>危害</em><ul className="fenv-list">{hazards.length ? hazards.map((h, i) => <li key={i}><b>{h.status}</b>{h.turns} 回合・每回合結束必定附加（親和屬性免疫）</li>) : <li className="fenv-none">無</li>}</ul></div>
       <div className="fenv-row"><em>轉化</em><ul className="fenv-list">{shifts.length ? shifts.map(s => <li key={s.from}><b>{s.from}→{s.to}</b>回合 ×{s.turnMult(env).toFixed(1)}</li>) : <li className="fenv-none">無</li>}</ul></div>
-      {k > 0 && <div className="fenv-row"><em>雷暴</em><ul className="fenv-list"><li><b>{k} 次落雷</b>合併一筆最大體力 {k}/16 傷害；電系改為恢復</li></ul></div>}
+      {k > 0 && <div className="fenv-row"><em>雷暴</em><ul className="fenv-list"><li><b>{k} 次落雷</b>合併為一筆電系環境傷害，基礎值為最大體力的 {k}/16，套用屬性克制與場地受傷倍率。電系改為恢復</li></ul></div>}
     </>}
   </div>;
 }

@@ -13,11 +13,11 @@ try{
  complete('3','next');activateRelease(home,'3');assert.equal(JSON.parse(fs.readFileSync(path.join(home,'active.json'))).previous,'1');
  activateRelease(home,'1');assert.equal(JSON.parse(fs.readFileSync(path.join(home,'active.json'))).buildId,'first');
  assert.ok(fs.existsSync(path.join(home,'3','server.cjs')));
- // 清理：保留目前、上一版與最新3份；更舊的完整建置刪除
+ // 清理：保留目前、上一版與未完成目錄；更舊的完整建置刪除
  for(const id of ['10','11','12','13','14'])complete(id,'b'+id);
  activateRelease(home,'14');
  const left=fs.readdirSync(home).filter(n=>/^\d+$/.test(n)).sort((a,b)=>a-b);
- assert.deepEqual(left,['1','12','13','14'],'只留目前(14)、上一版(1)與最新3份');
+ assert.deepEqual(left,['1','2','14'],'保留目前、上一版及未完成目錄');
  assert.deepEqual(pruneReleases(home),[],'重複清理不再刪除');
  console.log('未完成版本拒絕啟用、失敗保留原版本、前一版本回復、舊產物保留與舊建置清理通過');
 }finally{fs.rmSync(home,{recursive:true,force:true});}

@@ -10,7 +10,7 @@
 | 海瑟薇／噩夢 | `npm run test:hathaway` | 原文、套裝、血光、雙側目標轉移與外觀；完整名稱與圖片不改精靈身分 |
 | 五類特性／特質 | `node --import tsx tests/traitTaxonomy.semantic.test.ts`、`node --import tsx tests/traitTaxonomy.ui.test.tsx` | 只有專屬特性單字；其餘四類全名，分類與實際篩選、22個指定徽章核對 |
 | 連續技能威力 | `npm run test:consecutive-power` | D-155：首次原威力、第二次起累加、換招或下場重置，所有倍率後的最終威力上限 |
-| 百科執行壓縮 | `node --import tsx scripts/pack_codex_runtime.ts` | 既有字典再無損壓縮；2278條逐值比對原始JSON，`--check`檢查過期，已納入建置 |
+| 百科執行壓縮 | `node --import tsx scripts/pack_codex_runtime.ts` | 共用資料封裝器比較直接與字典壓縮，逐值比對原始 JSON，`--check`檢查過期，已納入建置 |
 | 註冊表唯讀索引 | `node --import tsx scripts/pack_effect_registry_metadata.ts` | 從實際256個技能／114個魂印入口產生索引；`--check`驗證一致，已納入建置 |
 | 唯讀來源一致性 | `node --import tsx tests/effectRegistryMetadata.semantic.test.ts` | 比對每個內建效果的處理器與執行來源，不以空白索引省略功能 |
 | 海瑟薇原文匯入 | `node scripts/import_hathaway_source.mjs` | 使用父目錄提供的原文，或版本庫內已核對的原文；逐位元比對與SHA-256，不改技能內容 |

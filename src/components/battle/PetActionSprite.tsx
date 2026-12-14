@@ -3,7 +3,7 @@ import type {Elf} from '../../types';
 import type {SwfPlayer} from '@seer-pet-anim/swf-renderer';
 import {acquirePetClip} from '../../battle/petAnimationLoader';
 import {petAnimationBinding,petExtraSequence,registerPetPlayer,registerPetTimings,reportPetPlayback,degradePet,type PetAction,type PetSequenceTiming} from '../../battle/petAnimationRegistry';
-import {getRestVisibleBox,registerVisibleBox,notifyVisibleBoxChanged,boxCenterX,boxCenterY} from '../../battle/visibleBox';
+import {attackTargetBox,registerVisibleBox,notifyVisibleBoxChanged,boxCenterX,boxCenterY} from '../../battle/visibleBox';
 import type {VisibleBox} from '../../battle/spriteMetrics';
 import {actionApproach,retargetAttack,petCanvasFrame,physicalContactOffset,anchorPhysicalImpact} from '../../battle/petAnimationGeometry';
 import {shouldMirrorBattleSprite} from '../../battle/seerAssets';
@@ -22,7 +22,7 @@ import {customFramePresentation} from '../../battle/customPetClip';
 import {capPlayerResolution} from '../../battle/petPlayerPerf';
 import {createLazyFxRuntime} from '../../battle/petFxLayerRuntime';
 /** 純播放元件；所有動作由既有播放時間軸驅動，動畫標記不觸發傷害或魂印。 */
-export function PetActionSprite({elf,side,action,actionToken,width,height,onReady,context='battle',viewport,sink=0,assetId:overrideAsset,active=true,enterTransform=false,onTransitionEnd,onLoadError}:{elf:Elf;side:'p1'|'p2';action:PetAction;actionToken?:unknown;width:number;height:number;onReady:(ready:boolean)=>void;context?:'battle'|'home';viewport?:{width:number;height:number;anchorX:number;targetX?:number};sink?:number;assetId?:PetAnimationAssetId;active?:boolean;enterTransform?:boolean;onTransitionEnd?:()=>void;onLoadError?:()=>void}){
+export function PetActionSprite({elf,side,action,actionToken,width,height,onReady,context='battle',viewport,sink=0,assetId:overrideAsset,active=true,enterTransform=false,onTransitionEnd,onLoadError}:{elf:Elf;side:'p1'|'p2';action:PetAction;actionToken?:unknown;width:number;height:number;onReady:(ready:boolean)=>void;context?:'battle'|'home';viewport?:{width:number;height:number;anchorX:number;targetX?:number;targetBox?:()=>DOMRect|null};sink?:number;assetId?:PetAnimationAssetId;active?:boolean;enterTransform?:boolean;onTransitionEnd?:()=>void;onLoadError?:()=>void}){
  const speed=React.useRef(1);
  const quality=React.useRef<AnimationQuality|undefined>(readAnimationSettings().quality);
  React.useEffect(()=>{const sync=()=>{const s=readAnimationSettings();speed.current=animationSpeed(s.speed);quality.current=s.quality;};sync();window.addEventListener(BATTLE_ANIMATION_EVENT,sync);window.addEventListener('storage',sync);return()=>{window.removeEventListener(BATTLE_ANIMATION_EVENT,sync);window.removeEventListener('storage',sync);};},[]);
@@ -138,7 +138,7 @@ export function PetActionSprite({elf,side,action,actionToken,width,height,onRead
     const fx=fxRuntime.current;
     const tracksOpponent=context==='battle'&&(physical||flightActive||drawCustom);
     const rest=tracksOpponent||drawCustom||fx?.on?element.getBoundingClientRect():null;
-    const opponent=tracksOpponent?getRestVisibleBox(side==='p1'?'p2':'p1'):null;
+    const opponent=tracksOpponent?attackTargetBox(side,config.viewport?.targetBox):null;
     // 原生物攻以對手本體中線接觸，避免只碰到外圍武器／披風；自製演出保留已校準的深度。
     const depth=physical?Math.max(0,Math.min(.6,meta.presentation?.contactDepth??(meta.custom?0:.5))):0;
     const near=opponent?(dir>0?opponent.left+(opponent.right-opponent.left)*depth:opponent.right-(opponent.right-opponent.left)*depth)-(rest?.left??0):fallbackTarget;

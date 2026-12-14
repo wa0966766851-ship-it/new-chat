@@ -225,7 +225,7 @@ const fifth: KitEntry[] = [
     cond: [blessingBelow(5)],
     acts: [a('resource_mark_subtract', { id: BLESSING_ID, side: 'self', scope: 'elf', ratio: 0.5 })],
   }], 7),
-  entry('>>出戰時對方當前在場精靈額外有1回合內無法造成雙方非真實傷害及附加雙方異常狀態', 'kill', [
+  entry('>>出戰時對方當前在場精靈額外有1回合內無法造成雙方非真實、第三方傷害及附加雙方異常狀態', 'kill', [
     act(a('kill_schedule_next_enemy_guard', { markId: BLESSING_ID })),
   ], 8),
 ];

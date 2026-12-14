@@ -19,7 +19,7 @@ try {
   assert.equal(loadRun(localStorage).diamonds,5);
   await act(async()=>root.render(null));
   const nodes=generateLayerMap(1).map(n=>({...n,status:n.id==='L1-1a'?'current':n.id==='L1-start'?'unvisited':n.status}));
-  const initial={...loadRun(localStorage),runElves:[elf],layers:[{id:1,nodes}],collectibles:[{id:'atk_bead'}],selectedModifiers:['no_potions']};
+  const initial={...loadRun(localStorage),fuel:5,runElves:[elf],layers:[{id:1,nodes}],collectibles:[{id:'atk_bead'}],selectedModifiers:['no_potions']};
   localStorage.setItem(RUN_KEY,JSON.stringify(initial));
   await act(async()=>root.render(React.createElement(Run,{...props,selectedModifiers:[]})));
   assert.ok(document.body.textContent?.includes('0/2'),'禁藥令畫面顯示實際上限');

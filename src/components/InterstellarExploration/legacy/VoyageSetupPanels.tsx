@@ -1,221 +1,132 @@
-/**
- * 遠航出航準備面板（2026-12-07）：仿星蝕迴廊 eclipse/SetupPanels.tsx 的視覺語言
- * （卡片＋步驟＋圖示＋統一 class），把 VoyageLaunchView 第二頁從表單感改成步驟式畫面。
- *
- * 設計約束：純呈現＋既有 callback 轉發，不寫 localStorage、不新增全域 state。
- * 航道目前只有 II（見 VoyageEntrance），routeId/onRoute 可選，缺席時唯讀顯示。
- */
 import React from 'react';
-import { ArrowRight, Ban, Check, CheckCircle2, Compass, Swords, Trophy } from 'lucide-react';
+import { Ban, Check, Fuel, Gem, Skull, Sparkles, X, Plus, Gauge } from 'lucide-react';
+import BeanIcon from './BeanIcon';
 import type { Elf } from '../../../types';
-import type { PeakRuleSet } from '../../../battle/peakRuleSet';
-import { DEFAULT_RULESET, elfPoints, poolBadge, poolGroupOf, poolUsage, readPeakRuleSet } from '../../../battle/peakRuleSet';
-import { DIFFICULTY_MODIFIERS } from '../../../data/interstellarData';
-import { POOL_KIND_CLASS, PoolUsageBar } from '../../PoolBadges';
-import { Ornament } from '../eclipse/parts';
+import { ElfAvatar } from '../../SeerImages';
+import { ElfPicker } from '../../shared/ElfPicker';
+import { getElfDisplayRank } from '../../../utils/elfDisplayRank';
+import { VOYAGE_MAX_LEVEL, voyageLevelInfo, elfBaseId } from '../../../modes/interstellar/legacy/voyageLevels';
+import { RECRUIT_DIAMOND_PRICE, START_TEAM_BUDGET, START_TEAM_MAX, startTeamCost, usableRecruit } from '../../../modes/interstellar/legacy/management';
 
-type Equip = { id: string; name: string; desc: string };
-
-export interface VoyageSetupPanelsProps {
-  setup: boolean;
-  meta: { level: number; exp: number; lastLayerReached: number };
-  corrupt: boolean;
-  diamonds: number;
-  equipType: 'suit' | 'title';
-  equipId: string;
-  suits: Equip[];
-  titles: Equip[];
-  modifiers: string[];
-  multiplier: string;
-  onEquip: (type: 'suit' | 'title', id: string) => void;
-  onModifier: (id: string) => void;
-  onBack: () => void;
-  onStart: () => void;
-  onAbandon: () => void;
-  /** 可選：玩法說明入口；缺席時不顯示說明按鈕。 */
-  onHelp?: () => void;
-  /** 可選：限制池規則；缺席時讀本機（安全 fallback 到 DEFAULT_RULESET）。 */
-  rules?: PeakRuleSet;
-  /** 可選：背包精靈；用來在禁用池區塊顯示池別預覽。 */
-  elves?: Elf[];
-  /** 可選：出戰隊伍；PoolUsageBar 會據此顯示各池使用量。 */
-  team?: Elf[];
-  /** 可選：航道切換；缺席時顯示唯讀「遠航航道 II」。 */
-  routeId?: string;
-  onRoute?: (id: string) => void;
+/** 出航步驟條：01 裝備 → 02 航道 → 03 初始隊伍（在這頁啟航）。點已完成的步驟可回去。 */
+export type VoyageStep = 1 | 2 | 3;
+export function VoyageSteps({ step, onStep }: { step: VoyageStep; onStep: (s: VoyageStep) => void }) {
+  const items = [['01', '出戰裝備'], ['02', '航道設定'], ['03', '初始隊伍']] as const;
+  return <ol className="voyage-steps" aria-label="出航步驟">
+    {items.map(([n, t], i) => { const idx = (i + 1) as VoyageStep, state = idx < step ? 'done' : idx === step ? 'now' : 'next';
+      return <li key={n} data-step-state={state}>
+        <button type="button" disabled={state !== 'done'} onClick={() => onStep(idx)} aria-current={state === 'now' ? 'step' : undefined}>
+          <span className="voyage-step-no">{state === 'done' ? <Check size={14} /> : n}</span><span>{t}</span>
+        </button>
+      </li>; })}
+  </ol>;
 }
 
-const SECTION = 'voyage-setup-section';
-const STEP = 'voyage-step';
-
-type StepId = 'route' | 'equip' | 'challenge' | 'sanction' | 'depart';
-const STEPS: { id: StepId; label: string; icon: React.ReactNode }[] = [
-  { id: 'route', label: '航道', icon: <Compass size={15} /> },
-  { id: 'equip', label: '裝備', icon: <Check size={15} /> },
-  { id: 'challenge', label: '難度', icon: <Swords size={15} /> },
-  { id: 'sanction', label: '禁用池', icon: <Ban size={15} /> },
-  { id: 'depart', label: '確認出發', icon: <CheckCircle2 size={15} /> },
-];
-
-function safeRules(explicit?: PeakRuleSet): PeakRuleSet {
-  if (explicit) return explicit;
-  try { return readPeakRuleSet(localStorage); } catch { return { ...DEFAULT_RULESET }; }
-}
-
-/** 步驟條：仿 eclipse 的流程視覺，改掛 voyage 既有 class。 */
-function SetupSteps({ active }: { active: StepId }) {
-  return (
-    <nav className="voyage-steps" aria-label="出航準備步驟" data-testid="voyage-setup-steps">
-      {STEPS.map((s, i) => (
-        <React.Fragment key={s.id}>
-          {i > 0 && <span className="voyage-step-sep" aria-hidden>→</span>}
-          <button type="button" className={`${STEP} ${active === s.id ? 'is-active' : ''}`} aria-pressed={active === s.id} data-voyage-step={s.id}>
-            <b>{String(i + 1).padStart(2, '0')}</b>{s.icon}{s.label}
-          </button>
-        </React.Fragment>
-      ))}
-    </nav>
-  );
-}
-
-/** 分數預覽：沿用原 VoyageLaunchView 的加成公式，不改數值。 */
-function ScorePreview({ modifiers, multiplier }: { modifiers: string[]; multiplier: string }) {
-  const bonus = modifiers.reduce((sum: number, id: string) =>
-    sum + Math.round((DIFFICULTY_MODIFIERS.find(m => m.id === id)?.scoreMult ?? 0) * 100), 0);
-  const bossScale = modifiers.includes('strong_boss') ? '2.7' : '1.8';
-  return (
-    <div className="voyage-score-preview bt-panel" data-testid="voyage-score-preview" role="status" aria-label="分數與難度預覽">
-      <span><Trophy size={14} /> 本次難度加成 <b>+{bonus}%</b></span>
-      <span>經驗倍率 <b>×{multiplier}</b></span>
-      <span>首領強度 <b>×{bossScale}</b></span>
+const LV_HUE = (lv: number) => `hsl(${190 - lv * 19} 85% ${58 - lv * 1.5}%)`;
+/** 航道等級：11 格色階（青 → 紅），選中格展開說明。 */
+export function VoyageLevelPicker({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const info = voyageLevelInfo(value);
+  return <div className="voyage-level" data-testid="voyage-level">
+    <div className="voyage-section-heading"><h2><Gauge size={18} />航道等級</h2><span>越深越強，經驗越多</span></div>
+    <div className="voyage-level-track" role="radiogroup" aria-label="航道等級">
+      {Array.from({ length: VOYAGE_MAX_LEVEL + 1 }, (_, lv) => <button key={lv} type="button" role="radio" aria-checked={lv === info.level} aria-label={`航道等級 ${lv}`}
+        data-voyage-level={lv} className="voyage-level-cell" style={{ ['--lv' as any]: LV_HUE(lv) }} onClick={() => onChange(lv)}
+        onKeyDown={e => { if (e.key === 'ArrowRight') onChange(Math.min(VOYAGE_MAX_LEVEL, info.level + 1)); if (e.key === 'ArrowLeft') onChange(Math.max(0, info.level - 1)); }}>
+        <b>{lv}</b>{lv === info.level && <i />}
+      </button>)}
     </div>
-  );
+    <div className="voyage-level-card" style={{ ['--lv' as any]: LV_HUE(info.level) }}>
+      <div className="voyage-level-badge"><small>LV</small><b>{info.level}</b></div>
+      <div className="min-w-0">
+        <div className="voyage-level-name">{info.name}航道<span>經驗 ×{info.exp.toFixed(1)}</span></div>
+        <ul>{info.detail.map(d => <li key={d}>{d}</li>)}{info.level === 0 && <li>沒有額外加成</li>}</ul>
+      </div>
+    </div>
+  </div>;
 }
 
-/** 禁用池與分數預覽：池別卡片化，直接複用 PoolBadges 的配色與 PoolUsageBar。 */
-function SanctionPreview({ rules, elves, team, modifiers, multiplier }: {
-  rules: PeakRuleSet; elves: Elf[]; team: Elf[]; modifiers: string[]; multiplier: string;
-}) {
-  const usage = poolUsage(team, rules);
-  const preview = elves.slice(0, 12).map(elf => {
-    const group = poolGroupOf(elf, rules), badge = poolBadge(elf, rules);
-    return { elf, group, text: badge?.text ?? '不限' };
-  });
-  return (
-    <section className={`bt-panel ${SECTION} voyage-sanction`} data-voyage-setup-section="sanction">
-      <div className="voyage-section-heading"><h2><Ban size={16} /> 禁用池與分數預覽</h2><span>限制池沿用競技規則</span></div>
-      <div className="voyage-pool-cards">
-        {preview.map(({ elf, group, text }) => (
-          <div key={elf.battleId || elf.id} className="voyage-pool-card" title={group ? `${group.name}：${text}` : '不限'}>
-            <span className="voyage-pool-card-name">{elf.name}</span>
-            <span className={`voyage-pool-chip ${group ? POOL_KIND_CLASS[group.kind] : 'voyage-pool-chip-free'}`}>{text}</span>
-            <span className="voyage-pool-card-meta">{group?.name ?? '不限'} · {elfPoints(elf, rules)} 點</span>
-          </div>
-        ))}
-        {!preview.length && <p className="voyage-empty">尚無精靈可預覽；顯示池子使用量。</p>}
-      </div>
-      <PoolUsageBar team={team} rules={rules} label="出戰" />
-      <div className="voyage-sanction-usage">
-        {usage.map(u => (
-          <span key={u.group.id} className={`voyage-pool-chip ${POOL_KIND_CLASS[u.group.kind]}`} title={u.names.join('、') || '尚未攜帶'}>
-            {u.group.name} {u.count}/{u.limit}
-          </span>
-        ))}
-      </div>
-      <ScorePreview modifiers={modifiers} multiplier={multiplier} />
-    </section>
-  );
+const RANK_BG: Record<string, string> = { S: '#f59e0b', A: '#a855f7', B: '#3b82f6', C: '#64748b' };
+/** 禁用精靈：頭像格；點「＋」開啟挑選，點頭像取消。 */
+export function VoyageBanPicker({ bans, pool, cap, onChange }: { bans: string[]; pool: Elf[]; cap: number; onChange: (ids: string[]) => void }) {
+  const [open, setOpen] = React.useState(false);
+  const byId = React.useMemo(() => new Map(pool.map(e => [elfBaseId(e), e])), [pool]);
+  const candidates = React.useMemo(() => pool.filter(e => !e.isExtra && !bans.includes(elfBaseId(e))), [pool, bans]);
+  React.useEffect(() => { if (!open) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [open]);
+  return <div className="voyage-bans" data-testid="voyage-bans">
+    <div className="voyage-section-heading" title="被禁用的精靈本局不會出現在招募與敵方；每 3 級航道多 1 個名額"><h2><Ban size={18} />禁用精靈</h2><span className="tabular-nums">{bans.length} / {cap}</span></div>
+    <div className="voyage-ban-slots">
+      {Array.from({ length: cap }, (_, i) => { const id = bans[i], e = id ? byId.get(id) : undefined;
+        return id ? <button key={id} type="button" className="voyage-ban-slot" data-filled aria-label={`取消禁用 ${e?.name ?? id}`} title={`${e?.name ?? id}（點擊取消）`} onClick={() => onChange(bans.filter(x => x !== id))}>
+          {e ? <ElfAvatar elf={e} kind="head" className="w-full h-full object-cover" /> : <span>{id}</span>}<i><X size={12} /></i><em>{e?.name ?? id}</em>
+        </button> : <button key={`empty-${i}`} type="button" className="voyage-ban-slot" aria-label="新增禁用" onClick={() => setOpen(true)}><Plus size={18} /></button>; })}
+    </div>
+    {open && <div className="voyage-dialog-backdrop" onClick={() => setOpen(false)}>
+      <section className="bt-panel voyage-dialog voyage-ban-dialog" role="dialog" aria-modal="true" aria-label="選擇禁用精靈" onClick={e => e.stopPropagation()}>
+        <div className="voyage-section-heading"><h2>選擇禁用精靈<span className="tabular-nums">　{bans.length} / {cap}</span></h2><button type="button" className="bt-btn" onClick={() => setOpen(false)}>完成</button></div>
+        <ElfPicker<Elf> variant="slate" elves={candidates} getKey={elfBaseId}
+          onPick={e => { const next = [...bans, elfBaseId(e)]; onChange(next); if (next.length >= cap) setOpen(false); }}
+          gridClassName="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-7 gap-2 max-h-[58vh] overflow-y-auto pr-1"
+          itemClassName="voyage-ban-pick"
+          renderItem={e => { const r = getElfDisplayRank(e); return <>
+            <span className="voyage-ban-av"><ElfAvatar elf={e} kind="head" className="w-full h-full object-cover" /></span>
+            <span className="voyage-ban-rank" style={{ background: RANK_BG[r] ?? RANK_BG.C }}>{r}</span>
+            <span className="voyage-ban-name">{e.name}</span>
+          </>; }} />
+      </section>
+    </div>}
+  </div>;
+}
+
+/** 出航摘要：資源以圖示呈現。 */
+export function VoyageSummary({ equip, start, level, modifiers, multiplier, bans }: { equip: string; start: { diamonds: number; beans: number; fuel: number; maxFuel: number }; level: number; modifiers: number; multiplier: number; bans: number }) {
+  const info = voyageLevelInfo(level);
+  const cells: [React.ReactNode, string, React.ReactNode][] = [
+    [<Gem size={18} />, '鑽石', start.diamonds], [<BeanIcon size={20} />, '賽爾豆', start.beans], [<Fuel size={18} />, '燃料', `${start.fuel}/${start.maxFuel}`],
+    [<Skull size={18} />, '首領加成', `×${info.boss.toFixed(2)}`], [<Ban size={18} />, '禁用', bans], [<Sparkles size={18} />, '經驗', `×${multiplier.toFixed(2)}`],
+  ];
+  return <div className="voyage-summary">
+    <div className="voyage-summary-equip"><small>裝備</small><b>{equip}</b><span>航道 LV {info.level} · {info.name} · 挑戰 {modifiers} 項</span></div>
+    <div className="voyage-summary-grid">{cells.map(([icon, label, v]) => <div key={label}><span className="voyage-summary-ic">{icon}</span><small>{label}</small><b className="tabular-nums">{v}</b></div>)}</div>
+  </div>;
 }
 
 /**
- * 遠航出航準備面板：四個區塊（航道／難度／禁用池與分數預覽／出發確認）＋步驟條。
- * 所有 props 都有向後相容預設值，VoyageLaunchView 可直接 `{...p}` 傳入。
+ * 初始隊伍（2026-12-12）：開局不再隨機，自選最多 3 隻。點數＝鑽石招募價（C1／B2／A4／S8），總和 ≤ 6。
+ * 例：3 隻 B、1 隻 A＋1 隻 B、6 隻 C 中選 3 隻……禁用的精靈不在名單內。
  */
-export default function VoyageSetupPanels(p: VoyageSetupPanelsProps) {
-  const [step, setStep] = React.useState<StepId>('route');
-  const rules = React.useMemo(() => safeRules(p.rules), [p.rules]);
-  const elves = p.elves ?? [];
-  const team = p.team ?? [];
-  const current = (p.equipType === 'suit' ? p.suits : p.titles).find(e => e.id === p.equipId);
-  const route = p.routeId ?? 'II';
-  const routeOptions = ['I', 'II', 'III'];
-  const focus = (id: StepId) => setStep(id);
-
-  return (
-    <div className="voyage-setup-panels" data-testid="voyage-setup" data-voyage-setup="1">
-      <SetupSteps active={step} />
-
-      <div className="voyage-setup-grid voyage-setup-panels-grid">
-          <section className={`bt-panel ${SECTION} voyage-route`} data-voyage-setup-section="route" data-step="route">
-            <div className="voyage-section-heading"><h2><Compass size={16} /> 航道選擇</h2><span>{p.routeId ? '可切換' : '目前航道'}</span></div>
-            <div className="voyage-route-cards">
-              {routeOptions.map(id => {
-                const active = route === id;
-                const disabled = !p.onRoute;
-                return (
-                  <button key={id} type="button" className={`voyage-route-card ${active ? 'is-active' : ''}`} aria-pressed={active} disabled={disabled}
-                    onClick={() => { if (p.onRoute) { p.onRoute(id); focus('route'); } }}>
-                    <Compass size={22} />
-                    <b>{id === 'II' ? '遠航航道 II' : `遠航航道 ${id}`}</b>
-                    <small>{id === 'II' ? '目前所在的六層星區航道' : id === 'I' ? '初階航道（尚未開放）' : '進階航道（尚未開放）'}</small>
-                    {active && <CheckCircle2 size={15} />}
-                  </button>
-                );
-              })}
-            </div>
-            <Ornament className="voyage-route-ornament" />
-          </section>
-
-          <section className={`bt-panel ${SECTION} voyage-equipment`} data-voyage-setup-section="equip" data-step="equip">
-            <div className="voyage-section-heading"><h2><Check size={16} /> 出戰裝備</h2><span>{p.equipType === 'suit' ? '套裝' : '稱號'}</span></div>
-            <div className="voyage-equip-tabs" role="tablist" aria-label="裝備類別">
-              <button type="button" role="tab" aria-selected={p.equipType === 'suit'} onClick={() => p.onEquip('suit', p.suits[0]?.id ?? '')}>套裝</button>
-              <button type="button" role="tab" aria-selected={p.equipType === 'title'} onClick={() => p.onEquip('title', p.titles[0]?.id ?? '')}>稱號</button>
-            </div>
-            <div className="voyage-equip-list">
-              {(p.equipType === 'suit' ? p.suits : p.titles).map(e => (
-                <button key={e.id} type="button" className="voyage-option" aria-pressed={e.id === p.equipId} onClick={() => { p.onEquip(p.equipType, e.id); focus('equip'); }}>
-                  <span><b>{e.name}</b><small>{e.desc}</small></span>
-                  {e.id === p.equipId && <Check size={14} />}
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section className={`bt-panel ${SECTION} voyage-challenges`} data-voyage-setup-section="challenge" data-step="challenge">
-            <div className="voyage-section-heading"><h2><Swords size={16} /> 難度</h2><span>可複選</span></div>
-            <div className="voyage-challenge-list">
-              {DIFFICULTY_MODIFIERS.map(m => {
-                const on = p.modifiers.includes(m.id);
-                return (
-                  <button key={m.id} type="button" className="voyage-option" aria-pressed={on} onClick={() => { p.onModifier(m.id); focus('challenge'); }}>
-                    <span><b>{m.name}</b><small>{m.description}</small></span>
-                    <span className="voyage-bonus">+{Math.round(m.scoreMult * 100)}% {on && <Check size={14} />}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <SanctionPreview rules={rules} elves={elves} team={team} modifiers={p.modifiers} multiplier={p.multiplier} />
-
-          <aside className={`bt-panel ${SECTION} voyage-departure`} data-voyage-setup-section="depart" data-step="depart">
-            <div className="voyage-eyebrow">DEPARTURE</div>
-            <h2><CheckCircle2 size={16} /> 出發確認</h2>
-            <dl>
-              <div><dt>航道</dt><dd>遠航航道 {route}</dd></div>
-              <div><dt>裝備</dt><dd>{current?.name ?? '未選擇'}</dd></div>
-              <div><dt>初始鑽石</dt><dd>{p.diamonds}</dd></div>
-              <div><dt>初始燃料</dt><dd>5 / 10</dd></div>
-              <div><dt>難度條件</dt><dd>{p.modifiers.length} 項</dd></div>
-              <div><dt>經驗倍率</dt><dd>×{p.multiplier}</dd></div>
-            </dl>
-            <button type="button" className="voyage-primary" onClick={p.onStart} disabled={p.corrupt} data-testid="voyage-depart">
-              發射啟航 <ArrowRight size={18} />
-            </button>
-            <button type="button" className="voyage-danger-link" onClick={p.onAbandon}>放棄進度並重新開始</button>
-          </aside>
-        </div>
+export function VoyageStartTeam({ pool, bans, value, onChange }: { pool: Elf[]; bans: string[]; value: string[]; onChange: (ids: string[]) => void }) {
+  const byId = React.useMemo(() => new Map(pool.map(e => [elfBaseId(e), e])), [pool]);
+  const chosen = value.map(id => byId.get(id)).filter(Boolean) as Elf[];
+  const used = startTeamCost(chosen), left = START_TEAM_BUDGET - used;
+  const candidates = React.useMemo(() => pool.filter(e => !e.isExtra && usableRecruit(e) && !bans.includes(elfBaseId(e))), [pool, bans]);
+  const why = (e: Elf) => value.includes(elfBaseId(e)) ? '已在隊伍' : value.length >= START_TEAM_MAX ? `最多 ${START_TEAM_MAX} 隻` : RECRUIT_DIAMOND_PRICE[getElfDisplayRank(e)] > left ? `點數不足（剩 ${left}）` : false;
+  return <div className="voyage-start-team" data-testid="voyage-start-team">
+    <div className="voyage-section-heading" title="點數＝鑽石招募價：C1／B2／A4／S8。開局後仍可用鑽石與招募令補人"><h2><Plus size={18} />初始隊伍</h2><span className="tabular-nums">{chosen.length} / {START_TEAM_MAX} 隻</span></div>
+    <div className="voyage-start-top">
+      <div className="voyage-start-slots">
+        {Array.from({ length: START_TEAM_MAX }, (_, i) => { const e = chosen[i];
+          return e ? <button key={elfBaseId(e)} type="button" className="voyage-start-slot" data-filled aria-label={`移除 ${e.name}`} title="點擊移除" onClick={() => onChange(value.filter(x => x !== elfBaseId(e)))}>
+            <span className="voyage-start-av"><ElfAvatar elf={e} kind="head" className="w-full h-full object-cover" /></span>
+            <span className="voyage-ban-rank" style={{ background: RANK_BG[getElfDisplayRank(e)] ?? RANK_BG.C }}>{getElfDisplayRank(e)}</span>
+            <em>{e.name}</em><i><X size={12} /></i>
+          </button> : <div key={`empty-${i}`} className="voyage-start-slot"><span>{i + 1}</span></div>; })}
+      </div>
+      <div className="voyage-start-budget" aria-label={`點數 ${used} / ${START_TEAM_BUDGET}`}>
+        <small>點數</small>
+        <div>{Array.from({ length: START_TEAM_BUDGET }, (_, i) => <i key={i} data-on={i < used} />)}</div>
+        <b className="tabular-nums">{used} / {START_TEAM_BUDGET}</b>
+        <span>C1 · B2 · A4 · S8</span>
+      </div>
     </div>
-  );
+    <ElfPicker<Elf> variant="slate" elves={candidates} getKey={elfBaseId} isDisabled={why}
+      onPick={e => { if (!why(e)) onChange([...value, elfBaseId(e)]); }}
+      gridClassName="voyage-start-grid"
+      itemClassName="voyage-ban-pick"
+      renderItem={e => { const r = getElfDisplayRank(e); return <>
+        <span className="voyage-ban-av"><ElfAvatar elf={e} kind="head" className="w-full h-full object-cover" /></span>
+        <span className="voyage-ban-rank" style={{ background: RANK_BG[r] ?? RANK_BG.C }}>{r}</span>
+        <span className="voyage-start-cost">{RECRUIT_DIAMOND_PRICE[r]}</span>
+        <span className="voyage-ban-name">{e.name}</span>
+      </>; }} />
+  </div>;
 }

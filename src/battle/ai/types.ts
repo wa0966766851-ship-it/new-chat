@@ -1,4 +1,5 @@
 import type { BattleState } from '../../components/BattleManager';
+import type { BattleDirective } from './strategicDirective';
 
 export type AISide = 'p1' | 'p2';
 export type AIStyle = 'balanced' | 'aggressive' | 'defensive' | 'disruptive' | 'sustain' | 'attrition';
@@ -10,6 +11,8 @@ export type PlannedAction =
   | { kind: 'item'; id: string; picked?: {side: AISide; battleId: string} }
   | { kind: 'wait' };
 export interface AISettings {
+  /** AI 的稱呼（2026-12-14：預設 NONO，可改名）。 */
+  name?: string;
   mode: 'planner' | 'heuristic';
   difficulty: 'easy' | 'balanced' | 'hard';
   style: AIStyle;
@@ -25,6 +28,8 @@ export interface AISettings {
   modelName?: string;
   /** lead＝模型主導（除非本地引擎驗證它會輸掉關鍵局面）；assist＝只在分數相近時採用。 */
   modelAuthority?: 'lead' | 'assist';
+  /** strategic＝開局定式規劃＋失算緊急救援（平時 0 延遲）；per_turn＝每回合詢問模型。 */
+  modelMode?: 'strategic' | 'per_turn';
   allowOffensivePotions?: boolean;
   allowStatusPotions?: boolean;
   allowDamagePotions?: boolean;
@@ -67,6 +72,8 @@ export interface DecisionReport {
   timedOut: boolean;
   fallbackReason?: string;
   assumptions: string[];
+  directivePlan?: 'A' | 'B' | 'emergency';
+  replanTriggered?: string;
 }
 export interface DecisionRequest {
   state: BattleState;
@@ -75,6 +82,7 @@ export interface DecisionRequest {
   settings: AISettings;
   /** 對側獨立設定；推演回應不沿用出手方的託管風格。 */
   opponentSettings?: AISettings;
+  directive?: BattleDirective;
   seed: number;
   p1Suit?: string;
   p2Suit?: string;

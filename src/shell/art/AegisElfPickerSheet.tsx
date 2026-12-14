@@ -4,7 +4,8 @@ import { X } from 'lucide-react';
 import type { Elf } from '../../types';
 import { ElfPicker } from '../../components/shared/ElfPicker';
 import { ElfAvatar, TypeIcon, ImageLoadingContext } from '../../components/SeerImages';
-import { getElfDisplayRank } from '../../utils/elfDisplayRank';
+import { ElfTierTags } from '../../components/PoolBadges';
+import type { PeakRuleSet } from '../../battle/peakRuleSet';
 /** 樣式內嵌（不另開 CSS 檔：UI 測試在 Node 下載入元件時無法讀 CSS）。沿用巔峰選禁的切角面板與色系。 */
 const CSS = `.aps-overlay{position:fixed;inset:0;z-index:10040;display:grid;place-items:center;padding:16px;background:#020a12cc}
 .aps-panel{display:flex;flex-direction:column;width:min(960px,100%);max-height:calc(100dvh - 32px);color:#d7edf6;border:1px solid #639ab669;border-top:2px solid #84e1f5;border-radius:2px 20px 2px 2px;background:#071725f5;overflow:hidden}
@@ -28,8 +29,8 @@ const CSS = `.aps-overlay{position:fixed;inset:0;z-index:10040;display:grid;plac
  * 與舊版視窗同一份搜尋／屬性篩選（ElfPicker）與同一個放入規則（由呼叫端的 onPick 處理）；
  * 卡片保留舊版資訊：頭像、名稱、屬性、身高體重、命運評級、魂印。舊版殼仍用原本視窗。
  */
-export function AegisElfPickerSheet({ elves, side, slot, onPick, onClose }: {
-  elves: Elf[]; side: 'p1' | 'p2'; slot: number; onPick: (elf: Elf) => void; onClose: () => void;
+export function AegisElfPickerSheet({ elves, side, slot, onPick, onClose, peakRules }: {
+  elves: Elf[]; side: 'p1' | 'p2'; slot: number; onPick: (elf: Elf) => void; onClose: () => void; peakRules?: PeakRuleSet;
 }) {
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -49,7 +50,7 @@ export function AegisElfPickerSheet({ elves, side, slot, onPick, onClose }: {
             renderItem={elf => <>
               <span className="aps-avatar"><ElfAvatar elf={elf} kind="head" /></span>
               <span className="aps-text"><strong>{elf.name}</strong>
-                <span><TypeIcon type={elf.type} size={12} showLabelWhenMissing={false} />{elf.type}{getElfDisplayRank(elf) && <em>· {getElfDisplayRank(elf)}</em>}</span>
+                <span><TypeIcon type={elf.type} size={12} showLabelWhenMissing={false} />{elf.type}<ElfTierTags elf={elf} rules={peakRules} /></span>
                 <span title={`身高 ${elf.height ?? 0}cm · 體重 ${elf.weight ?? 0}kg`}>{elf.soulMark?.name || '—'}</span></span>
             </>} />
         </ImageLoadingContext.Provider>

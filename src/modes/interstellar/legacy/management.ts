@@ -58,3 +58,32 @@ export function ensureSRecruitOffer(run:any,pool:Elf[],random:()=>number=Math.ra
  while(available.length&&offer.length<3){const at=Math.min(available.length-1,Math.max(0,Math.floor(random()*available.length)));offer.push({elfId:String(available.splice(at,1)[0].id),isTemp:offer.length===0&&lucky});}
  return {...run,recruitOffer:offer};
 }
+
+/**
+ * 進階（2026-12-12）：本局限定，精靈可從 100 級突破到 120 級，每次 +5 級。
+ * 花賽爾豆（任何非戰鬥時刻），或在基因成長艙免費進階一次。等級只存在本局的隊伍資料，不影響圖鑑。
+ */
+export const ADVANCE_STEP=5,ADVANCE_BASE=100,ADVANCE_MAX=120;
+const ADVANCE_COST:Record<number,number>={100:150,105:200,110:300,115:400};
+export const memberLevel=(e:Elf)=>Math.max(1,Math.min(ADVANCE_MAX,Math.round(Number(e?.level)||ADVANCE_BASE)));
+export const canAdvance=(e:Elf)=>memberLevel(e)>=ADVANCE_BASE&&memberLevel(e)<ADVANCE_MAX;
+/** 下一次進階的賽爾豆價格（已滿級回 null）。未滿 100 級的精靈先補到 100。 */
+export function advanceCost(e:Elf):number|null{const lv=memberLevel(e);if(lv>=ADVANCE_MAX)return null;return ADVANCE_COST[Math.max(ADVANCE_BASE,Math.floor(lv/ADVANCE_STEP)*ADVANCE_STEP)]??400;}
+/** 升級後體力上限增加的部分直接補進目前體力（陣亡者維持陣亡）。 */
+export function advanceRunMember(run:any,loc:MemberLocation,free=false):any|null{
+ if(!canManageRun(run))return null;
+ const list=[...(loc.zone==='team'?run.runElves:run.warehouse??[])];const e=list[loc.index];if(!e||!canAdvance(e))return null;
+ const cost=free?0:advanceCost(e)!;if(!Number.isFinite(run.saerBeans)||run.saerBeans<cost)return null;
+ const before=snapshotRunMember(run,e),next={...e,level:Math.min(ADVANCE_MAX,Math.max(ADVANCE_BASE,memberLevel(e))+ADVANCE_STEP)};
+ const after=snapshotRunMember(run,next),alive=isAliveBySurvivalRule(e.currentHp,e.survivalRule);
+ list[loc.index]={...next,maxHp:after.maxHp,calculatedStats:after.calculatedStats,currentHp:alive?Math.min(after.maxHp,(e.currentHp??before.maxHp)+(after.maxHp-before.maxHp)):e.currentHp,explorationVitals:true};
+ return recordRunEvent({...run,saerBeans:run.saerBeans-cost,[loc.zone==='team'?'runElves':'warehouse']:list},`進階：${e.name} Lv.${memberLevel(e)} → Lv.${next.level}${free?'（成長艙免費）':`，支付${cost}賽爾豆`}。`);
+}
+/** 開局自選隊伍（2026-12-12）：最多 3 隻，點數＝鑽石招募價（C1／B2／A4／S8），總和 ≤ 6。 */
+export const START_TEAM_MAX=3,START_TEAM_BUDGET=6;
+export const startTeamCost=(elves:Elf[])=>elves.reduce((n,e)=>n+RECRUIT_DIAMOND_PRICE[legacyGrade(e)],0);
+export function startTeamIssues(elves:Elf[]):string[]{
+ const out:string[]=[];if(!elves.length)out.push('至少選 1 隻');if(elves.length>START_TEAM_MAX)out.push(`最多 ${START_TEAM_MAX} 隻`);
+ const c=startTeamCost(elves);if(c>START_TEAM_BUDGET)out.push(`點數 ${c}／${START_TEAM_BUDGET}`);
+ if(elves.some(e=>!usableRecruit(e)))out.push('含無法出戰的精靈');return out;
+}

@@ -95,7 +95,9 @@ export function canOperations(helpers: { liveElf: (ctx: BattleEventContext, side
       return true;
     },
     statuses_merge: (ctx: BattleEventContext, p: any, st: RunState): boolean => {
-      const elf = activeElf(ctx, ctx.actor), data = st.event?.data || (ctx as any).effectEventData;
+      // 必須取真正的 payload：st.event.data 是「payload 優先、ctx 補位」的唯讀視圖，
+      // 寫在視圖上的 data.prevent 不會回到待判定的附加事件（合併後仍會照樣附加）。
+      const elf = activeElf(ctx, ctx.actor), data = (ctx as any).effectEventData || st.event?.data;
       const statuses = getStatuses(elf);
       let total = 0;
       const clone = { ...elf, effects: [...(elf.effects || [])], battleStatuses: { ...elf.battleStatuses } };

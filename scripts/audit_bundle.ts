@@ -95,7 +95,8 @@ for (const key of initial) {
 // 20261029：v1.2.0（次數免疫六色系、四龍治癒追加效果、印記圖示映射、公告版本說明、背包／編成場景擴充）讓初始圖
 // 938.4 → 960.5 kB（index +26.7 kB、battleHelpers +8.9 kB，分散於 54 檔的功能碼，無單一可延後肥塊）；
 // 預算由 950 kB 調升為 970 kB（餘裕約 9.5 kB），待後續新一輪延後載入再降回。
-assert.ok(initialBytes < 970_000, `首頁初始 JS 超過970 kB回歸預算：${initialBytes}`);
+// 20261212：舊版外框延後載入（桌面閒置預載）：948.2 → 840.5 kB；預算降回 900 kB（餘裕約 60 kB）。
+assert.ok(initialBytes < 900_000, `首頁初始 JS 超過900 kB回歸預算：${initialBytes}`);
 console.log(`首頁靜態 JS 總量 ${(initialBytes / 1000).toFixed(2)} kB；延後載入與主區塊大小回歸檢查通過。`);
 
 /** 首頁已下載的共用模組只算一次；頁面各自檢查新增的靜態依賴。 */
@@ -128,6 +129,8 @@ const routeLimits: Record<string, number> = {
   'src/components/LazyBlockProgramView.tsx': 2_100_000,
   'src/components/ReusableEffectLibrary.tsx': 2_100_000,
   'src/components/TestRunnerPage.tsx': 350_000,
+  // 世界首領（共鬥）在按下開打時才載入的戰鬥引擎：與 BattleScreen 同一套引擎，編成頁本身維持一般 800 kB 上限。
+  'src/battle/raidEngine.ts': 2_800_000,
 };
 const ROUTE_LIMIT = 800_000;
 const assetSizes = new Map<string, {raw: number; gzip: number}>();
@@ -165,11 +168,14 @@ const battlePanels = new Set(['src/components/ElfReadOnlyProfile.tsx', 'src/comp
   'src/components/battle/BattleResult.tsx', 'src/components/BattleEndDialog.tsx', 'src/components/battle/BattleLoadoutDetails.tsx', 'src/components/StatusBadgePanel.tsx']);
 // These dialogs only open inside a mounted battle. Charge their added dependencies
 // to the dialog and the shared engine to BattleScreen, which is checked separately.
-const battleLoaded = new Set([...initial, ...staticDependencies([battleChunk])]);
+// 2026-12-12：舊版外框改為延後載入；戰鬥畫面一律掛在舊版外框內（App.tsx：view === 'battle' 走 LegacyShell），
+// 因此開戰時外框依賴必已載入，計入 BattleScreen 會重複收費。
+const shellLoaded = new Set([...initial, ...staticDependencies([routeChunk('src/shell/LegacyShell.tsx')])]);
+const battleLoaded = new Set([...shellLoaded, ...staticDependencies([battleChunk])]);
 const pageRows = [...routes].map(([key,chunk]) => {
   const deps = staticDependencies([chunk]);
   const limit = routeLimits[key] ?? ROUTE_LIMIT;
-  const size = measure(deps, battlePanels.has(key) ? battleLoaded : initial);
+  const size = measure(deps, battlePanels.has(key) ? battleLoaded : key === 'src/components/BattleScreen.tsx' ? shellLoaded : initial);
   assert.ok(size.raw < limit, `${key} 初次開啟的依賴超過預算：${size.raw} / ${limit} bytes`);
   if (key === 'src/components/TestRunnerPage.tsx') {
     assert.ok(!deps.has(battleChunk), '自動測試應在按下開始後才載入戰鬥');

@@ -57,7 +57,7 @@ export const MECHANIC_TOPICS: MechanicTopic[] = [
   { id: "damage_types", group: 'damage', title: "傷害類型", tag: "分類", body: "技能傷害（紅）、固定傷害（粉）、百分比傷害（粉）、真實傷害（白）。技能傷害再分攻擊傷害與屬性傷害；攻擊傷害再分物理與特殊。" },
   { id: "attack_damage", group: 'damage', title: "攻擊傷害", tag: "技能傷害", body: "攻擊技能生效時結算一次；被免疫、無效、落空時攻擊傷害為 0。受雙方攻防與克制倍數影響。" },
   { id: "type_damage", group: 'damage', title: "屬性傷害（系別傷害）", tag: "直傷", body: "屬性技能造成的系別傷害（例：使對手直接受到 260 點電系攻擊傷害）；屬技能傷害，不涉及攻防，但受克制與微弱影響。本專案文字統一寫「X點X系技能傷害」。" },
-  { id: "non_true", group: 'damage', title: "非真實傷害", tag: "對立概念", body: "真實傷害以外的所有傷害類型。" },
+  { id: "non_true", group: 'damage', title: "非真實、第三方傷害", tag: "對立概念", body: "真實傷害以外的所有傷害類型。" },
   { id: "true_bench", group: 'diff', title: "真實傷害（場下）", tag: "差異", body: "本專案：真實傷害附加於不在場精靈時照常結算，可致死（官方會保留 1 點體力，見規則差異）。" },
   { id: "damage_extra", group: 'damage', title: "傷害額外提升／減少", tag: "累乘", body: "本專案：每個「提升X%」各自相乘（帶「額外」者同樣獨立相乘）；描述寫明「加法結算」的同組先加總；減少同理。" },
   { id: "lethal", group: 'damage', title: "致死傷害", tag: "判定", body: "不低於受到傷害前體力的傷害；致死攻擊傷害＝不低於當前體力的攻擊傷害。" },

@@ -192,5 +192,30 @@ try {
   await mount(secret); await click($('b-mode')); await toReveal(); await click($('b-reveal-all'));
   assert.ok(!$('b-pool-p1')!.textContent!.includes('號') && !$('b-pool-p2')!.textContent!.includes('號'), 'PVP 雙方隱匿精靈皆不可見'); ok('隱匿遮蔽（PVE 對手、PVP 雙方）');
 
+  // 2026-12-12 禁用名單：玩家決定、不設上限；名單內雙方都抽不到；禁太多時擋住抽卡
+  {
+    const big = [...elves, ...Array.from({ length: 6 }, (_, i) => mk(40 + i, `戊${i}`, 'S')), ...Array.from({ length: 4 }, (_, i) => mk(60 + i, `己${i}`, 'A')), ...Array.from({ length: 3 }, (_, i) => mk(70 + i, `庚${i}`, 'C'))];
+    localStorage.removeItem('seer_destiny_bans_v2');
+    await mount(big);
+    const slots = () => [...document.querySelectorAll('[data-testid="b-preban"] [data-preban-id]')].map(e => e.getAttribute('data-preban-id')!);
+    assert.equal(slots().length, 0, '預設不禁用');
+    await click($('b-preban-top'), '最強 3'); assert.equal(slots().length, 3);
+    await click($('b-preban-top'), '再 3'); assert.equal(slots().length, 6, '不設上限');
+    await click(document.querySelector(`[data-preban-id="${slots()[0]}"]`), '取消'); assert.equal(slots().length, 5);
+    await click($('b-preban-mode'), '選禁用模式'); await click($('b-view-grid'), '網格');
+    const target = [...document.querySelectorAll<HTMLElement>('[data-testid="b-list-item"]')].find(e => !e.hasAttribute('data-prebanned'))!;
+    await click(target, '卡池精靈'); assert.equal(slots().length, 6, '從卡池加入'); assert.ok(target.hasAttribute('data-prebanned'));
+    await click(target, '再點移出'); assert.equal(slots().length, 5);
+    const bans = slots(); assert.deepEqual(JSON.parse(localStorage.getItem('seer_destiny_bans_v2')!), bans, '存本機');
+    await click($('b-preban-mode'), '完成');
+    await click($('b-start')); await wait(1600);
+    const drawn = [...document.querySelectorAll('[data-testid="b-pool-p1"] [data-elf-id], [data-testid="b-pool-p2"] [data-elf-id]')].map(e => e.getAttribute('data-elf-id'));
+    assert.ok(drawn.every(id => !bans.includes(id!)), '雙方都抽不到');
+    await mount(big); for (const id of slots()) await click(document.querySelector(`[data-preban-id="${id}"]`));
+    for (const e of [...document.querySelectorAll<HTMLElement>('[data-testid="b-list-item"][data-rank="C"]')]) { await click($('b-preban-mode')); await click(e); await click($('b-preban-mode')); }
+    assert.ok($('b-preban-short'), '禁光 C 級時提示'); assert.equal(($('b-start') as HTMLButtonElement).disabled, true, '擋住抽卡');
+    ok('禁用名單（不設上限、卡池點選、雙方排除、禁太多擋抽卡）');
+    localStorage.removeItem('seer_destiny_bans_v2');
+  }
   console.log(results.map(r => '通過：' + r).join('\n')); console.log('命運之輪 B 頁 UI：功能對照 ' + PARITY.length + ' 項、PVE/PVP 流程、詳情、隱匿、鍵盤、靜態模式通過');
 } finally { Math.random = realRandom; await act(async () => root.unmount()); dom.window.close(); }

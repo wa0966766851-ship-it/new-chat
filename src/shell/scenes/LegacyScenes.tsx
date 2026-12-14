@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from "react";
 import type { ShellBridge } from "../bridge";
+import {relayEnabled} from '../../battle/localRelay';
 import TechLoadingScreen from "../../components/TechLoadingScreen";
 import { BattleLoadingScreen } from "../../components/battle/BattleLoadingScreen";
 import { PageErrorBoundary } from "../../components/PageErrorBoundary";
@@ -131,6 +132,7 @@ export function LegacyScenes({ b, workspace = false, aegis = false }: { b: Shell
           <BattleScreen
             key={b.battleKey}
             initialP1Team={b.p1Team}
+            localRelay={b.battleMode==='PVE' && b.battleFormat==='normal_6v6' && !b.specialMode && !b.interstellarOptions && relayEnabled()}
             initialP2Team={b.p2Team}
             p1StarterId={b.p1StarterId}
             p2StarterId={b.p2StarterId}

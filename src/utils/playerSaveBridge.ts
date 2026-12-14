@@ -2,6 +2,14 @@ import { slimTeamRecord, slimTeamPresets } from '../data/savedTeamCompact';
 
 // 瀏覽器仍使用原有 localStorage；桌面另保存不依賴網址埠號的副本。
 const META='seer_desktop_save_revision';
+/** 2026-12-12：寫入中的同步（base＝送出時的版本，hash＝送出的內容）。頁面在回應前被重新載入時，
+ * 下次啟動能認出「磁碟較新的那一版其實是自己剛送出的」，不會拿較舊的磁碟資料蓋掉本機剛改的設定。 */
+const PENDING='seer_desktop_save_pending';
+function entriesHash(entries:Record<string,string>):string{
+  let h=0x811c9dc5;const text=JSON.stringify(Object.keys(entries).sort().map(k=>[k,entries[k]]));
+  for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}
+  return h.toString(36)+':'+text.length;
+}
 let flushBeforeReload:(()=>Promise<void>)|undefined;
 let bridgeBlocked=false;
 /** Configuration import must reach the desktop save before reloading, or startup can restore the old disk copy. */
@@ -47,7 +55,7 @@ export function readPlayerEntries(storage:Storage):Record<string,string> {
   const entries:Record<string,string>={};
   for(let i=0;i<storage.length;i++){
     const key=storage.key(i);
-    if(key && key!==META && !isLegacyBackupKey(key) && /^seer_[a-zA-Z0-9_.:-]+$/.test(key))entries[key]=storage.getItem(key)!;
+    if(key && key!==META && key!==PENDING && !isLegacyBackupKey(key) && /^seer_[a-zA-Z0-9_.:-]+$/.test(key))entries[key]=storage.getItem(key)!;
   }
   return entries;
 }
@@ -80,6 +88,14 @@ export async function initializePlayerSave(storage:Storage=localStorage,request:
   const restorableEntries:Record<string,string>=Object.fromEntries(restorable);
   let local=readPlayerEntries(storage), previousRevision=storage.getItem(META);
   const hasSaved=restorable.length>0;
+  // 上次離開時有一筆送出中的同步，而磁碟現在的內容正是那一筆：是自己寫的，接受新版本號，保留本機（較新）的資料。
+  try{
+    const pending=JSON.parse(storage.getItem(PENDING)||'null');
+    if(pending && previousRevision && pending.base===previousRevision && saved.revision!==previousRevision && pending.hash===entriesHash(saved.entries)){
+      storage.setItem(META,saved.revision);previousRevision=saved.revision;
+    }
+    storage.removeItem(PENDING);
+  }catch{/* 標記損壞：照原流程處理 */}
   // 新埠沒有資料，或是已知舊副本：在 React 與資料遷移之前還原。
   if(hasSaved && (!Object.keys(local).length || previousRevision && previousRevision!==saved.revision)){
     // 磁碟端已有 history/ 完整備份，瀏覽器端不再另外寫入一份整包
@@ -108,11 +124,11 @@ export async function initializePlayerSave(storage:Storage=localStorage,request:
     const entries=readPlayerEntries(storage);
     if(Object.keys(entries).length===Object.keys(last).length && Object.entries(entries).every(([key,value])=>last[key]===value))return;
     busy=true;
-    try{
+    try{try{storage.setItem(PENDING,JSON.stringify({base:revision,hash:entriesHash(entries)}));}catch{/* 空間不足時不影響同步 */}
       const response=await request('/api/player-save',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({revision,entries}),signal:AbortSignal.timeout(5000)});
       if(!response.ok)throw Error(response.status===409?'另一視窗已有新存檔，未覆蓋；請先匯出目前資料再重開。':'桌面存檔寫入失敗，請先匯出目前資料；瀏覽器資料仍保留。');
-      revision=(await response.json()).revision;last=entries;storage.setItem(META,revision);
+      revision=(await response.json()).revision;last=entries;storage.setItem(META,revision);try{storage.removeItem(PENDING);}catch{/* 略過 */}
     }catch(error){stopped=true;warn(String(error));}finally{busy=false;}
   };
   // 先保存舊資料，再讓既有來源升級與畫面初始化寫入。

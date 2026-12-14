@@ -55,7 +55,7 @@ export function runHermesField(c:C,event:E,data:any={}){
    if(!result.success){c.applyStatusWithImmunityCheck(c.targetSide,'沉睡',3);uses(c,c.targetSide,'hermes_next_received_crit',1,{incomingAttackCritical:true},false,'下次受到攻擊必定致命');}
   }
  }
- if(event===E.AFTER_STATUS_INFLICT&&!data.success)timed(c,c.actor,CONVERT,1,{block:{nonTrueDamageConversionRatio:.35,firstOnly:true}},false,'soulmark',false,undefined,'首次非真實傷害35%轉為盾罩');
+ if(event===E.AFTER_STATUS_INFLICT&&!data.success)timed(c,c.actor,CONVERT,1,{block:{nonTrueDamageConversionRatio:.35,firstOnly:true}},false,'soulmark',false,undefined,'首次非真實、第三方傷害35%轉為盾罩');
  if(event===E.BEFORE_DAMAGE){
   const comp:DamageComputation&{isIncoming?:boolean}=data.damageComp||data;
   const timers=timersFor(c,c.actor).filter(t=>t.remaining>0&&!t.pendingActivation&&(!t.ownerBattleId||t.ownerBattleId===identity(c.self)));

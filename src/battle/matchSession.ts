@@ -42,9 +42,13 @@ export const canRetreat = (format: string | undefined, completedTurns: number) =
 export const retreatCountsAsLoss = (format: string | undefined) => !!format?.startsWith('peak');
 
 export interface Ladder { points: number; wins: number; losses: number; draws: number; best: number; history: { at: number; result: 'win' | 'loss' | 'draw'; delta: number }[] }
-export function readLadder(store: Store | undefined = ls()): Ladder {
+// 舊天梯只有 6V6 競技，沿用原鍵以保留歷史。
+export function ladderKey(format = 'peak_6v6', preset = 'competitive') {
+  return format === 'peak_6v6' && preset === 'competitive' ? LADDER_KEY : [LADDER_KEY,format,preset].join(':');
+}
+export function readLadder(store: Store | undefined = ls(), format?: string, preset?: string): Ladder {
   try {
-    const r = JSON.parse(store?.getItem(LADDER_KEY) || 'null');
+    const r = JSON.parse(store?.getItem(ladderKey(format,preset)) || 'null');
     if (r && Number.isFinite(r.points)) return { points: Math.max(0, r.points), wins: +r.wins || 0, losses: +r.losses || 0, draws: +r.draws || 0, best: Math.max(+r.best || 0, r.points), history: Array.isArray(r.history) ? r.history.slice(-30) : [] };
   } catch { /* 壞掉的存檔從頭開始 */ }
   return { points: 0, wins: 0, losses: 0, draws: 0, best: 0, history: [] };
@@ -72,9 +76,9 @@ export function recordMatchResult(winner: 'p1' | 'p2' | 'draw' | 'exit', complet
   const seriesOver = !!seriesWinner(next) || next.games >= s.bestOf * 2; // 連續平手時以 2 倍場數封頂
   try { sessionStore?.setItem(MATCH_SESSION_KEY, JSON.stringify(next)); } catch { /* 忽略 */ }
   if (s.kind !== 'ranked' || !seriesOver) return { session: next, result, seriesOver };
-  const ladderStore = stores.ladder ?? ls(), before = readLadder(ladderStore), sw = seriesWinner(next);
+  const ladderStore = stores.ladder ?? ls(), before = readLadder(ladderStore,s.format,s.preset), sw = seriesWinner(next);
   const ladder = applyLadderResult(before, sw === 'p1' ? 'win' : sw === 'p2' ? 'loss' : 'draw');
-  try { ladderStore?.setItem(LADDER_KEY, JSON.stringify(ladder)); } catch { /* 忽略 */ }
+  try { ladderStore?.setItem(ladderKey(s.format,s.preset), JSON.stringify(ladder)); } catch { /* 忽略 */ }
   return { session: next, result, seriesOver, ladder, delta: ladder.points - before.points };
 }
 
@@ -97,7 +101,7 @@ export function ongoingSeries(format: string, preset: string | undefined, store:
 export function ensureMatchSession(format: string, preset: string | undefined, mode: 'PVE' | 'PVP', pref: SeriesPref = readSeriesPref(), store: Store | undefined = ss()): MatchSession | undefined {
   const ranked = pref.ranked && mode === 'PVE' && format.startsWith('peak');
   const going = ongoingSeries(format, preset, store);
-  if (going && going.kind === (ranked ? 'ranked' : 'casual')) return going;
+  if (going && going.bestOf === pref.bestOf && going.kind === (ranked ? 'ranked' : 'casual')) return going;
   if (!ranked && pref.bestOf === 1) { clearMatchSession(store); return; }
   return startMatchSession({ kind: ranked ? 'ranked' : 'casual', bestOf: pref.bestOf, format, preset }, store);
 }

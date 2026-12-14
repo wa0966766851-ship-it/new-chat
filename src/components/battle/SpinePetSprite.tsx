@@ -6,7 +6,7 @@ import type {Elf} from '../../types';
 import type {SpinePetAsset,SpinePetAssetId} from '../../battle/spinePetAssets';
 import {spineApproachOffset} from '../../battle/spineApproach';
 import {registerPetPlayer,registerPetTimings,reportPetPlayback,degradePet,type PetAction,type PetSequenceTiming} from '../../battle/petAnimationRegistry';
-import {getRestVisibleBox,registerVisibleBox,notifyVisibleBoxChanged,boxCenterX} from '../../battle/visibleBox';
+import {attackTargetBox,registerVisibleBox,notifyVisibleBoxChanged,boxCenterX} from '../../battle/visibleBox';
 import {animationSpeed,readAnimationSettings,BATTLE_ANIMATION_EVENT} from '../../battle/animationSettings';
 import {isFifthSkillAnim} from '../../battle/petActionRouting';
 
@@ -47,7 +47,7 @@ function skeletonBounds(player:any):Bounds|null{
 
 export function SpinePetSprite({elf,side,assetId,meta,action,actionToken,width,height,viewport,sink=0,onReady,onLoadError}:{
  elf:Elf;side:'p1'|'p2';assetId:SpinePetAssetId;meta:SpinePetAsset;action:PetAction;actionToken?:unknown;width:number;height:number;
- viewport?:{width:number;height:number;anchorX:number;targetX?:number};sink?:number;onReady?:(ready:boolean)=>void;onLoadError?:()=>void;
+ viewport?:{width:number;height:number;anchorX:number;targetX?:number;targetBox?:()=>DOMRect|null};sink?:number;onReady?:(ready:boolean)=>void;onLoadError?:()=>void;
 }){
  const host=React.useRef<HTMLDivElement>(null);
  const player=React.useRef<any>(null);
@@ -102,7 +102,7 @@ export function SpinePetSprite({elf,side,assetId,meta,action,actionToken,width,h
      const progress=Math.min(1,p.getTime()/Math.max(.001,cur.duration));
      if(!cur.hitSent&&progress>=HIT_FRACTION){cur.hitSent=true;reportPetPlayback(side,elf,{sequence:cur.action,type:'marker',marker:{name:'action_hit'}});}
      if((meta.approach as readonly string[]).includes(cur.sequence)){
-      const own=host.current?.getBoundingClientRect(),opp=getRestVisibleBox(side==='p1'?'p2':'p1'),vp=dims.current.viewport,b=rest.current!;
+      const own=host.current?.getBoundingClientRect(),opp=attackTargetBox(side,dims.current.viewport?.targetBox),vp=dims.current.viewport,b=rest.current!;
       const anchor=vp?vp.anchorX:dims.current.width/2;
       const target=opp&&own?boxCenterX(opp)-own.left:vp?.targetX;
       const ppu=dims.current.height/Math.max(1e-6,b.maxY-b.minY);

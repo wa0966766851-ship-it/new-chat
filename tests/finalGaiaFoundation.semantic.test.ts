@@ -9,10 +9,10 @@ try{
  const {FINAL_GAIA_SOUL_KIT:soul}=await h.server.ssrLoadModule('/src/data/finalGaiaSoulKit.ts');
  const {FINAL_GAIA_SEED:seed}=await h.server.ssrLoadModule('/src/data/finalGaia.ts');
  const {applySavedSkillCorrections}=await h.server.ssrLoadModule('/src/data/savedSkillCorrections.ts');
- assert.match(seed.soulMark.description,/自身每次造成非真實傷害提升160%/);
- assert.doesNotMatch(seed.soulMark.description,/受到非真實傷害提升160%/);
+ assert.match(seed.soulMark.description,/自身每次造成非真實、第三方傷害提升160%/);
+ assert.doesNotMatch(seed.soulMark.description,/受到非真實、第三方傷害提升160%/);
  const legacy=structuredClone(seed);
- legacy.soulMark.description=legacy.soulMark.description.replace('造成非真實傷害提升160%','受到非真實傷害提升160%');
+ legacy.soulMark.description=legacy.soulMark.description.replace('造成非真實、第三方傷害提升160%','受到非真實、第三方傷害提升160%');
  legacy.soulMark.kit=legacy.soulMark.kit.filter((e:any)=>e.order!==22);
  legacy.soulMark.kit[0].params.clause.body[0].acts[0].p.increase=1.6;
  legacy.currentHp=1234;legacy.skinId='gaia-godslayer';legacy.skills[0].pp=2;

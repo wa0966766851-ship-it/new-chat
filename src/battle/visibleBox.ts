@@ -4,6 +4,10 @@ import type {VisibleBox} from './spriteMetrics';
  * 靜態立繪登錄 'image'（DOM 包圍框扣除透明邊）；動作播放器就緒後登錄 'animation'（當前影格包圍框），優先使用。
  * 接觸點、投射物、飄字、特效起訖都從 getVisibleBox 取座標。
  */
+/** 共鬥的另一側是隊友。指定目標消失時使用舞台錨點，不回退到隊友。 */
+export function attackTargetBox(side:VisibleBoxSide,target?:()=>VisibleBox|null){
+  return target ? target() : getRestVisibleBox(side==='p1'?'p2':'p1');
+}
 export type VisibleBoxSide='p1'|'p2';
 export type VisibleBoxKind='image'|'animation'|'rest';
 type Getter=()=>VisibleBox|null;

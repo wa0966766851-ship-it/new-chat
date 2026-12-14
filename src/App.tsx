@@ -13,12 +13,14 @@ import { resetElfStateForBattle, setDynamicMatchups } from "./utils/statCalculat
 import {readFreeBattleSetup} from './battle/freeBattleSetup';
 import { useShellMode } from "./shell/shellMode";
 import { ONLINE_ENTRY_FROM_URL } from "./online/onlineEntry";
-import { LegacyShell, ShellSwitchButton } from "./shell/LegacyShell";
+import { ShellSwitchButton } from "./shell/ShellSwitchButton";
 
 import { controlScene, type ShellBridge, type AppView, type BattleFormat } from "./shell/bridge";
 import { FullscreenProvider } from "./contexts/FullscreenContext";
 import { GameDataProvider, useGameData } from "./contexts/GameDataContext";
 import TechLoadingScreen from "./components/TechLoadingScreen";
+// 2026-12-12 效能：桌面預設的舊版外框也延後載入，首頁初始 JS 不再含兩套外框。
+const LegacyShell = lazy(() => import('./shell/LegacyShell').then(module => ({ default: module.LegacyShell })));
 const AegisShell = lazy(() => import('./shell/AegisShell').then(module => ({ default: module.AegisShell })));
 const ControlHub = lazy(() => import('./components/ControlHub'));
 const PerformanceProbe = lazy(() => import('./components/PerformanceProbe'));
@@ -96,6 +98,8 @@ function AppContent() {
 
   const [showEncyclopedia, setShowEncyclopedia] = useState(false);
   const [showPerformanceProbe, setShowPerformanceProbe] = useState(false);
+  // 新版大廳進戰鬥會換成舊版外框：閒置時先預載，避免開戰時多一段等待。
+  useEffect(() => { const t = window.setTimeout(() => { void import('./shell/LegacyShell'); }, 2500); return () => window.clearTimeout(t); }, []);
   useEffect(() => { const open = () => setShowPerformanceProbe(true); window.addEventListener('open-performance-probe', open); return () => window.removeEventListener('open-performance-probe', open); }, []);
 
   const [battleMode, setBattleMode] = useState<BattleMode>("PVE");
@@ -174,6 +178,8 @@ function AppContent() {
         const elf = applySavedSkillCorrections(saved, DEFAULT_ELVES);
         return options?.preparedTeams ? elf : resetElfStateForBattle(elf, elf.id === starterId || elf.battleId === starterId, suit);
       });
+      // NONO 戰略簡報：開戰當下就在背景預取，入場動畫期間完成（未開決策模型時不做事）。
+      if (mode === 'PVE') void import('./battle/ai/strategicPrefetch').then(m => m.prefetchStrategicPlan(team2, team1)).catch(() => {});
       setP1Team(resetTeam(team1, suit1, starter1Id));
       setP2Team(resetTeam(team2, suit2, starter2Id));
       setP1StarterId(starter1Id);
@@ -224,13 +230,13 @@ function AppContent() {
         ? <Suspense fallback={<TechLoadingScreen />}>
             <AegisShell b={bridge} onSwitchShell={() => { if (view === "bag") setView("start"); toggleShell(); }} />
           </Suspense>
-        : <LegacyShell
+        : <Suspense fallback={<TechLoadingScreen />}><LegacyShell
             b={bridge}
             showHeader={view === "battle" ? showBattleChrome && battleChrome.sidebar : showHeader}
             setShowHeader={view === "battle" ? sidebar => setBattleChrome(previous => ({ ...previous, sidebar })) : setShowHeader}
             hideSidebarTrigger={view === "battle" && !showBattleChrome}
             isCompactLayout={isCompactLayout}
-          />}
+          /></Suspense>}
 
       <Suspense fallback={null}>
         <ControlHub preferModern={shellMode === "aegis"} hideTriggers={view === "battle" && !showBattleChrome} currentScene={controlScene(bridge)} canApplyUpdates={view === 'start' && !editingElf && !showEncyclopedia} />

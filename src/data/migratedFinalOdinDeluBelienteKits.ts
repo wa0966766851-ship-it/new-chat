@@ -21,7 +21,7 @@ export const MIGRATED_FINAL_DELU_SOUL_KIT = {
         rules: [{ raw: shackleDescription, trig: 'damaged_true', parsed: true, body: [{ acts: [a('portable_mark_transfer', { id: 'delu_shackles', count: 1, maxCount: 5 })] }] }] }),
     ] }], 0),
     e('round_start', 'round_start', '回合開始時記錄自身體力是否低於¼', [{ acts: [a('hp_gate_snapshot', { key: low, ratio: 0.25, latch: false })] }], 1),
-    e('round_start', 'round_start', '若自身體力不低於對手，附加自身異常給對手並解除自身異常，2回合內免疫所有異常且非真實傷害提升50%', [{
+    e('round_start', 'round_start', '若自身體力不低於對手，附加自身異常給對手並解除自身異常，2回合內免疫所有異常且非真實、第三方傷害提升50%', [{
       cond: [c('hp_cmp', { side: 'self', op: '不低於' })], acts: [a('copy_statuses', { from: 'self', to: 'opp' }), a('cure_status', { side: 'self', cls: '' }),
         a('immune_status_turns', { turns: 2, reflect: false, cls: '' }), a('dmg_mod_turns', { side: 'self', dir: 'out', kind: '非真實', boost: 0.5, turns: 2 })],
     }], 2),

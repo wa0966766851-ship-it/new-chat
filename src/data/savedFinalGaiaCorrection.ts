@@ -6,9 +6,9 @@ const stable=(value:unknown)=>JSON.stringify(value,(_key,v)=>v&&typeof v==='obje
 export function correctSavedFinalGaia(elf:Elf,defaults:Elf[]):Elf {
  if(elf.isCustom||String(elf.id)!=='5043'||!elf.soulMark)return elf;
  const canonical=defaults.find(e=>String(e.id)===String(elf.id)&&e.name===elf.name)?.soulMark;
- if(!canonical?.kit||!canonical.description.includes('自身每次造成非真實傷害提升160%')||!canonical.kit.some(e=>e.params?.clause?.body?.some((step:any)=>step.acts?.some((a:any)=>a.op==='status_duration_damage_boost'))))return elf;
+ if(!canonical?.kit||!canonical.description.includes('自身每次造成非真實、第三方傷害提升160%')||!canonical.kit.some(e=>e.params?.clause?.body?.some((step:any)=>step.acts?.some((a:any)=>a.op==='status_duration_damage_boost'))))return elf;
  const legacy=structuredClone(canonical);
- legacy.description=legacy.description.replace('自身每次造成非真實傷害提升160%','自身每次受到非真實傷害提升160%');
+ legacy.description=legacy.description.replace('自身每次造成非真實、第三方傷害提升160%','自身每次受到非真實、第三方傷害提升160%');
  legacy.kit=legacy.kit!.filter(e=>e.order!==22).map(e=>{
   if(e.order!==0)return e;
   const clause=e.params.clause;

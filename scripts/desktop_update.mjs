@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {spawnSync,spawn} from 'node:child_process';
 import net from 'node:net';
+import {assertBuildChild} from './lib/buildWorkspace.mjs';
 import {activateRelease} from './desktop_release.mjs';
 import {acquireDesktopUpdateLock} from './desktop_update_lock.mjs';
 import {buildSync} from 'esbuild';
@@ -52,6 +53,7 @@ function fingerprint(){
  for(const f of ['AGENTS.md','launcher/launcher.ps1','launcher/serverIdentity.ps1','server.ts','vite.config.ts','package.json','package-lock.json','index.html','tsconfig.json'])h.update(fs.readFileSync(f));
  return h.digest('hex');
 }
+let pending;
 try{
  // 與網站建置共用完整資料準備，避免桌面漏更能力索引、百科或官方查詢資料。
  run('scripts/with_tmp.mjs',['npm','run','data:kit-pack']);
@@ -80,7 +82,8 @@ try{
  const launcherCheck=spawnSync('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File','tests/launcherIdentity.semantic.test.ps1'],{cwd:root,stdio:'inherit',windowsHide:true});
  if(launcherCheck.status!==0)throw Error('Windows啟動器驗證失敗');
  }
- const id=Date.now().toString(),dir=path.join(home,id);
+ const id=Date.now().toString(),dir=assertBuildChild(root,path.join(home,id),'.desktop-releases');
+ fs.mkdirSync(dir);pending=dir;
  // 桌面由目前 Chromium 執行，不需對整個大型區塊再次降級語法。
  // 避開 Windows 下 esbuild >1 MiB 輸入的暫存檔刪除失敗；仍由 terser 壓縮。
  // 僅限桌面 CLI，網站建置的瀏覽器相容性設定不變。
@@ -105,6 +108,12 @@ try{
  if(fingerprint()!==source)throw Error('服務驗證期間來源有變更，本次產物不切換。');
  const checks=['types',`${startupTransport.toUpperCase()} frontend/backend identity`,...(quick?[]:['rey','facing','saved definitions','skins']),...(backendOnly?['DOM homepage loading','DOM inscription picker','training parity','production bundle budget and cycles']:['browser homepage boot','browser training'])];
  fs.writeFileSync(path.join(dir,'completion.json'),JSON.stringify({source,version,checks:checks.join(', '),startupTransport,validationMode:backendOnly?'backend-and-dom':'native-browser',completedAt:new Date().toISOString()}));
- activateRelease(home,id);
+ activateRelease(home,id);pending=undefined;
  console.log('桌面完成版本已就緒。結束目前戰鬥並關閉舊視窗後，使用原桌面捷徑開啟。');
-}finally{await releaseUpdateLock();}
+}finally{
+ try {
+  if(pending && !fs.existsSync(path.join(pending,'completion.json'))) {
+   fs.rmSync(assertBuildChild(root,pending,'.desktop-releases'),{recursive:true,force:true,maxRetries:3});
+  }
+ } finally {await releaseUpdateLock();}
+}

@@ -228,6 +228,9 @@ export const BATTLE_ITEMS: BattleItem[] = [
   // 只能由稱號等效果放入道具欄位（grantOnly）；使用前先選擇雙方背包內一隻精靈。
   { id: 'illusion_command', name: '幻化指令', description: '使用成功則恢復在場精靈 200 點體力與所有技能 1 點 PP 值；選擇雙方背包內任一隻精靈，己方下次執行幻化效果時取消原有指定對象改為指定該精靈，無法對消逝的對象執行。',
     type: 'special', value: 200, ppValue: 1, effect: 'set_illusion_target', pickTarget: 'bag_elf', grantOnly: true },
+  { id:'rebirth_wing_feather',name:'重生之羽',type:'special',grantOnly:true,holdLimit:1,initiallyLocked:true,
+    pickTarget:'bag_elf',revivalTargetKey:'teamRebirthWingLink',
+    description:'自神耀能量首次被消耗後解鎖使用；使用後可以指定1個精靈在陣亡時被優先指定為復活對象並紀錄該精靈的所有能力值；若該精靈被消逝/體力上限為0則將根據紀錄值重生加入並己方背包內末位精靈；使用後令己方重生之翼每次技能無效時令技能必定命中且強制執行技能中的固有效果、附加效果中的使用成功後效果' },
   ...EXTENDED_POTIONS(),
 ];
 
