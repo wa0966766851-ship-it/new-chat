@@ -8,10 +8,16 @@ import { animationSpeed, readAnimationSettings, writeAnimationSettings } from '.
  * 對戰畫面版面偏好（2026-11-07）。
  * - style：'game'＝原廠風（新）／'classic'＝實用風（舊版，完整保留為退路）。
  * - trayHidden：原廠風頭像下方的分類效果列整排收起。
+ * - effectIconMode：實用風效果列的顯示方式。
+ *   'text'＝原廠直式方格（預設：中文名稱＋數值，正方形，與原廠一致）；
+ *   'icon'＝圖示模式（自繪圖示＋中文＋數值，格子較寬）。
  */
 export type BattleLayoutStyle = 'game' | 'classic';
+/** 實用風效果列：原廠文字方格／圖示模式。預設維持原廠形狀，不擅自改版。 */
+export type BattleEffectIconMode = 'text' | 'icon';
 const STYLE_KEY = 'battleLayoutStyle';
 const TRAY_KEY = 'battleTrayHidden';
+const ICON_MODE_KEY = 'battleEffectIconMode';
 const EVENT = 'battle-layout-pref';
 
 const read = <T,>(key: string, fallback: T, parse: (s: string) => T): T => {
@@ -34,20 +40,27 @@ export function readBattleLayoutStyle(): BattleLayoutStyle {
   return read<BattleLayoutStyle>(STYLE_KEY, 'game', s => (s === 'classic' ? 'classic' : 'game'));
 }
 
+/** 預設 'text'：維持原廠正方形文字方格；'icon' 才是自繪圖示模式。 */
+export function readBattleEffectIconMode(): BattleEffectIconMode {
+  return read<BattleEffectIconMode>(ICON_MODE_KEY, 'text', s => (s === 'icon' ? 'icon' : 'text'));
+}
+
 export function useBattleLayoutPrefs() {
   const [style, setStyleState] = React.useState<BattleLayoutStyle>(readBattleLayoutStyle);
   const [trayHidden, setTrayState] = React.useState<boolean>(() => read(TRAY_KEY, false, s => s === '1'));
   const [skin, setSkinState] = React.useState<BattleGameSkin>(readBattleGameSkin);
+  const [effectIconMode, setEffectIconModeState] = React.useState<BattleEffectIconMode>(readBattleEffectIconMode);
   React.useEffect(() => {
-    const sync = () => { setStyleState(readBattleLayoutStyle()); setTrayState(read(TRAY_KEY, false, s => s === '1')); setSkinState(readBattleGameSkin()); };
+    const sync = () => { setStyleState(readBattleLayoutStyle()); setTrayState(read(TRAY_KEY, false, s => s === '1')); setSkinState(readBattleGameSkin()); setEffectIconModeState(readBattleEffectIconMode()); };
     window.addEventListener(EVENT, sync); window.addEventListener('storage', sync);
     return () => { window.removeEventListener(EVENT, sync); window.removeEventListener('storage', sync); };
   }, []);
   return {
-    style, trayHidden, skin,
+    style, trayHidden, skin, effectIconMode,
     setSkin: (k: BattleGameSkin) => { setSkinState(k); write(SKIN_KEY, k); },
     setStyle: (s: BattleLayoutStyle) => { setStyleState(s); write(STYLE_KEY, s); },
     setTrayHidden: (v: boolean) => { setTrayState(v); write(TRAY_KEY, v ? '1' : '0'); },
+    setEffectIconMode: (m: BattleEffectIconMode) => { setEffectIconModeState(m); write(ICON_MODE_KEY, m); },
   };
 }
 

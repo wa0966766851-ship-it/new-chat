@@ -1154,7 +1154,7 @@ function BattleScreenBody(props: BattleScreenUIProps) {
       <div className={`flex flex-col gap-1 overflow-y-auto overscroll-contain custom-scrollbar ${side === "p2" ? "items-end" : "items-start"}`} data-status-tray={side} style={{ maxHeight: hudTrayMaxHeight(fieldSize.h) }}>
         {[...rows].sort((a, b) => ["stages", "statuses", "effects"].indexOf(a.key) - ["stages", "statuses", "effects"].indexOf(b.key)).map(row => (
           <div key={row.key} data-tray-row={row.key} className={`flex flex-wrap gap-1 ${side === "p2" ? "justify-end" : ""}`}>
-            {row.chips.map(chip => <StatusIcon key={chip.key} chip={{ ...chip, name: fog(chip.name), desc: fog(chip.desc || "") }} onInspect={() => setModalContent({ title: fog(chip.name), content: fog(chipDetailText(chip)), icon: chip.icon })} />)}
+            {row.chips.map(chip => <StatusIcon key={chip.key} chip={{ ...chip, name: fog(chip.name), desc: fog(chip.desc || "") }} stageMode={layoutPrefs.effectIconMode} onInspect={() => setModalContent({ title: fog(chip.name), content: fog(chipDetailText(chip)), icon: chip.icon })} />)}
           </div>
         ))}
       </div>
@@ -2324,6 +2324,14 @@ function BattleScreenBody(props: BattleScreenUIProps) {
                 <div className="ios-segment">
                   {([[false, "顯示"], [true, "收起"]] as const).map(([k, l]) => (
                     <button key={l} data-active={layoutPrefs.trayHidden === k} onClick={() => layoutPrefs.setTrayHidden(k)}>{l}</button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex items-center justify-between mb-4 p-2.5 rounded-xl bg-slate-900/60 border border-slate-800" data-effect-icon-mode-setting>
+                <span className="text-xs font-bold text-slate-300" title="文字方格：原廠直式正方形（名稱＋數值）；圖示模式：加上自繪圖示，格子會變寬">效果圖示</span>
+                <div className="ios-segment">
+                  {([["text", "文字方格"], ["icon", "圖示模式"]] as const).map(([k, l]) => (
+                    <button key={k} data-active={layoutPrefs.effectIconMode === k} onClick={() => layoutPrefs.setEffectIconMode(k)}>{l}</button>
                   ))}
                 </div>
               </div>

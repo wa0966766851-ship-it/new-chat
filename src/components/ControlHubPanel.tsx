@@ -387,6 +387,14 @@ export default function ControlHubPanel(model: ControlHubPanelModel & { navigati
                 ))}
               </div>
             </label>
+            <label className="flex items-center justify-between gap-3 rounded-lg border border-slate-700 bg-slate-950 p-3 mb-3">
+              <span><span className="block text-sm font-bold text-slate-200">效果圖示</span><span className="text-xs text-slate-400" data-settings-optional>文字方格＝原廠直式正方形（名稱＋數值）；圖示模式加上自繪圖示，格子會變寬</span></span>
+              <div className="ios-segment">
+                {([["text", "文字方格"], ["icon", "圖示模式"]] as const).map(([k, l]) => (
+                  <button key={k} type="button" data-active={battleLayout.effectIconMode === k} onClick={() => battleLayout.setEffectIconMode(k)}>{l}</button>
+                ))}
+              </div>
+            </label>
             <p className="text-xs text-slate-500 leading-relaxed" data-settings-optional>切換後直接套用到戰鬥畫面；手機直向固定使用實用風。</p>
           </Section>
 
