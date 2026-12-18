@@ -114,9 +114,9 @@ export function ElfAvatar({ elf, battleSide, kind = "head", className, fallbackC
   // 所有呼叫端一致使用幻化外觀，不能讓原本自訂path蓋過目標圖片。
   // 戰鬥身分與隱匿仍屬於原持有者；只替換圖片、朝向及素材呈現方式。
   elf = appearanceElf(elf);
-  // path is normally full-body art. Only an explicitly named portrait may override head assets.
+  // 全身圖路徑不作頭像；明確指定的自訂素材／頭像仍優先於原廠裁圖。
   const own = elf.path && /^(\/|https?:|data:)/.test(elf.path) &&
-    (kind === 'body' || /(?:\/head\/|_head\.[a-z]+(?:[?#]|$))/i.test(elf.path)) ? [elf.path] : [];
+    (kind === 'body' || /(?:\/head\/|^\/custom\/|_head\.[a-z]+(?:[?#]|$))/i.test(elf.path)) ? [elf.path] : [];
   const skin=selectedElfSkin(elf);
   const skinUrl=skin&&(kind==='body'?skin.body:skin.head||skin.body);
   // 官方面貌種子可指定標準全身圖，但頭像仍優先取同一官方序號的獨立裁圖。
