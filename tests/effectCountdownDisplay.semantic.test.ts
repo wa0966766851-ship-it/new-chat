@@ -35,7 +35,8 @@ try{
       const frames=snapshots[i][label];
       const render=async(index:number)=>act(async()=>root.render(React.createElement(StatusBadgePanel,{...frames[index],key:`${i}:${label}`})));
       await render(0);
-      const badge=[...document.querySelectorAll('span[title]')].find(n=>n.textContent?.includes(label));assert.ok(badge,label);
+      // 原廠托盤只顯示圖示；用按鈕名稱定位，仍點擊真實圖示開啟即時詳情。
+      const badge=[...document.querySelectorAll('button[data-status-icon][aria-label]')].find(n=>n.getAttribute('aria-label')?.includes(label));assert.ok(badge,label);
       await act(async()=>badge.dispatchEvent(new dom.window.MouseEvent('click',{bubbles:true})));
       assert.match(document.querySelector('.fixed.inset-0')?.textContent||'',/2回合/);
       await render(1);
