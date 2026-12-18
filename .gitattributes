@@ -11,3 +11,6 @@ docs/audits/積木解析與執行統計.* text eol=lf
 src/data/codex.compressed.json text eol=lf
 src/data/blockLibrary.packed.json text eol=lf
 src/data/skillReferences.generated.json text eol=lf
+
+# Preserve the original Rebirth Wing source bytes and validated SHA-256.
+docs/sources/2987-rebirth-wing.txt -text whitespace=-blank-at-eol,cr-at-eol
