@@ -4,6 +4,23 @@
  * 稽核：tests/effectLabels.semantic.test.ts 以 OPS 全部 key 檢查本表無缺漏。
  */
 export const OP_DISPLAY_NAMES: Record<string, string> = {
+  dual_attack_snapshot:'記錄開戰雙攻合計',
+  dual_attack_formula:'指定雙攻公式合計與倍率',
+  shield_per_positive_stage:'依提升項數取得護盾',
+  round_damage_guard_enable:'開啟當回合減傷次數',
+  round_damage_guard_apply:'按次數減少所受傷害',
+  heal_with_receipt:'依實際恢復量結算',
+  bench_hp_damage_per_receipt:'依失敗項目對場下造成傷害',
+  pp_zero_highest_capacity:'清空上限最高技能PP',
+  battle_damage_accumulate:'累計本場傷害提升',
+  battle_damage_apply:'套用本場累計增傷',
+  outgoing_skill_cap_retaliation:'限制技能傷害並依原始值反擊',
+  drain_action_kind:'依本次傷害分類執行汲取',
+  drain_flat_hp_threshold:'依體力門檻汲取固定值',
+  turn_ignore_opp_boost_now:'當回合無視對手能力提升',
+  entry_fatal_rebirth:'登場後限次重生',
+  turn_attachment_lock_now:'當回合附加效果失效',
+  team_elemental_aura:'陣營限時元素效果',
   mark_program_team: '全隊逐隻印記',
   status_entry_block_turns: '無法進入異常',
   dmg_per_stage_items: '每項能力提升附加傷害',

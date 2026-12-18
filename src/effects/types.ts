@@ -195,6 +195,7 @@ export type DamageNode = "attack_damage" | "skill_effect" | "extra_action";
 export interface DamageComputation {
   /** 實際造成傷害的一方；供受方效果區分敵方傷害與自身傷害。 */
   sourceSide?: 'p1' | 'p2';
+  sourceBattleId?: string;
   incomingDamageImmunity?:boolean; // 正式受方100%免傷；不同於抵擋、上限、取整或造成者傷害歸零。
   incomingDamageCancellation?:'block'|'conversion'; // 明確抵擋／轉化不以倍率0冒充免疫。
   damageBlocks?:Map<string,(amount:number)=>void>;
@@ -321,6 +322,7 @@ export interface BattleEventContext {
   applyHeal: (side: "p1" | "p2", amount: number, opts?: SettlementOptions) => void;
   /** 藥劑反噬傷害（只能由藥劑附加）：無視傷害減免／限制，綠字黃框負數。targetId 省略＝在場精靈。 */
   applyPotionBacklashDamage?: (side: "p1" | "p2", amount: number, label?: string, targetId?: string) => void;
+  applyEnvironmentDamage?: (side: "p1" | "p2", amount: number, label: string, element: string, targetId?: string) => void;
   /** opts.fromNonPositive：允許體力 ≤0 者被「設定」為正值（通用旗標；maxHp≤0 的消逝者仍不生效）。 */
   adjustHp: (side: "p1" | "p2", amount: number, opts?: { fromNonPositive?: boolean }) => void;
   /** 回傳實際變化量（舊呼叫端可忽略回傳值） */

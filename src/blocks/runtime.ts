@@ -1,3 +1,7 @@
+import {combatStatOperations,combatStatEvalCond} from './ops/combatStatScalars';
+import {receiptUtilityOperations,receiptUtilityEvalCondition} from './ops/receiptUtilities';
+import {cappedSkillOperations,cappedSkillCondition} from './ops/cappedSkillReceipt';
+import {teamElementalAuraOperations,teamElementalAuraEvalCond} from '../battle/teamElementalAura';
 import {instantKillChance} from '../battle/instantKillChance';
 ﻿import {ownerLinkOperations,ownerLinkCondition} from './ops/ownerLinks';
 import {extraElfLifecycleOperations,extraElfLifecycleCondition} from './ops/extraElfLifecycle';
@@ -210,6 +214,8 @@ function cmp(a: number, op: string, b: number): boolean {
 
 // ───────── 條件 ─────────
 export function evalCond(ctx: BattleEventContext, c: Cond, st: RunState): boolean | undefined {
+  const customCondition=combatStatEvalCond(ctx,c) ?? receiptUtilityEvalCondition(ctx,c) ?? cappedSkillCondition(ctx,c) ?? teamElementalAuraEvalCond(ctx,c);
+  if(customCondition!==undefined)return customCondition;
   const itemCondition=itemUseCondition(ctx,c);if(itemCondition!==undefined)return itemCondition;
   const linkCondition=ownerLinkCondition(ctx,c);if(linkCondition!==undefined)return linkCondition;
   const extraCondition=extraElfLifecycleCondition(ctx,c);if(extraCondition!==undefined)return extraCondition;
@@ -456,12 +462,12 @@ export function compMatchesKind(comp: any, kind?: string): boolean {
 // ───────── 動作 ─────────
 type OpFn = (ctx: BattleEventContext, p: any, st: RunState) => boolean | void;
 
-function applyStatus(ctx: BattleEventContext, side: S, status: string, turns?: number): boolean {
+function applyStatus(ctx: BattleEventContext, side: S, status: string, turns?: number, exact=false): boolean {
   const r = ctx.applyStatusWithImmunityCheck(side, status, turns ?? STATUS_DURATION[status] ?? DEFAULT_STATUS_TURNS);
   // 實際進入的異常可能被替換（狂暴→平靜）或被抗性骰成「異常抵抗」佔位；日誌照實際結果寫。
   const actual = (r as any).status || status;
   if (r.success) ctx.addLog(actual === '異常抵抗' && status !== '異常抵抗' ? `🛡️ 【${elfOf(ctx, side)?.name}】抵抗了【${status}】！` : `💫 【${elfOf(ctx, side)?.name}】陷入了【${actual}】！`, "status");
-  return !!r.success;
+  return !!r.success && (!exact || actual === status);
 }
 
 const RT_TYPE: Record<string, string> = { 真實: "true", 固定: "fixed", 百分比: "percent", 技能: "skill_attribute" };
@@ -576,6 +582,10 @@ export function blockStatusGuard(timers: any[] | undefined, elf: any, status: st
 
 const GROUP_B_COUNTERS = groupBCounters(liveElf);
 export const OPS: Record<string, OpFn> = {
+  ...teamElementalAuraOperations,
+  ...combatStatOperations(),
+  ...receiptUtilityOperations({runAct,addBlockTimer}),
+  ...cappedSkillOperations(addBlockTimer),
   ...groupBOperations({ liveElf, addTimer: addBlockTimer, ops: () => OPS, counters: GROUP_B_COUNTERS }),
   incoming_panel_attack:setIncomingPanelAttack,
   rebirth_after_ally_turns:armConditionalRebirth,
@@ -802,7 +812,7 @@ export const OPS: Record<string, OpFn> = {
       if(p.countFrom==='peeledTypes')st.lastAmount=failed;
       return any;
     }
-    let any=false,failed=0;for(const side of sides)for(const name of p.list){const ok=applyStatus(ctx,side,name,p.turns);if(!ok)failed++;any=ok||any;}if(p.countFailures)st.lastAmount=failed;return any;
+    const exact=p.exactFailures===true;let any=false,failed=exact?(candidates.length-sides.length)*p.list.length:0;for(const side of sides)for(const name of p.list){const ok=applyStatus(ctx,side,name,p.turns,exact);if(!ok)failed++;any=ok||any;}if(p.countFailures)st.lastAmount=failed;return any;
   },
   status_random: (ctx, p) => {
     // 候選池一律取自正式 StatusRegistry 分類，不用手寫清單（避免漏掉新異常或分類錯誤）。
@@ -1233,7 +1243,8 @@ export const OPS: Record<string, OpFn> = {
   power_growth_apply:(ctx,p,st)=>{
     const comp=(ctx as any).powerComp||st.event?.data?.powerComp;
     if(!comp||!Number.isFinite(comp.power)||ctx.skill?.category==='屬性')return false;
-    comp.power*=1+p.baseBoost+(ctx.getPlayerState(`powerGrowth:${p.key}`)?.value||0);return true;
+    const amount=p.baseBoost+(ctx.getPlayerState(`powerGrowth:${p.key}`)?.value||0);
+    if(p.absolute)comp.power+=amount;else comp.power*=1+amount;return true;
   },
   power_mod:(ctx,p,st)=>{
     const comp=(ctx as any).powerComp||st.event?.data?.powerComp;

@@ -553,7 +553,7 @@ export default function DestinyIntroRuleTable({
                 ) : inspectingElf.soulMark?.name ? (
                   <div className="text-xs text-slate-300 leading-relaxed">
                     <div className="font-bold text-amber-300 mb-0.5">【{inspectingElf.soulMark.name}】魂印</div>
-                    <EffectDescription description={inspectingElf.soulMark.description || "提供實時對戰增益效果。"} className="text-xs leading-relaxed" />
+                    <EffectDescription definition={inspectingElf.soulMark} description={inspectingElf.soulMark.description || "提供實時對戰增益效果。"} className="text-xs leading-relaxed" />
                   </div>
                 ) : (
                   <p className="text-xs text-slate-500">標準精靈，依靠技能組成與基礎數值進行博弈。</p>

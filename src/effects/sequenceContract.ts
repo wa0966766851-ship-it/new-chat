@@ -1,3 +1,9 @@
+import {
+  COMBAT_STAT_ACTION_FIELDS, COMBAT_STAT_CONDITION_FIELDS, combatStatActionIssue, combatStatConditionIssue,
+  RECEIPT_UTILITY_ACTION_FIELDS, RECEIPT_UTILITY_CONDITION_FIELDS, receiptUtilityActionIssue, receiptUtilityConditionIssue,
+  CAPPED_SKILL_FIELDS, CAPPED_SKILL_COND_FIELDS, cappedSkillIssue, cappedSkillConditionIssue,
+  TEAM_ELEMENTAL_AURA_FIELDS, TEAM_ELEMENTAL_AURA_CONDITION_FIELDS, teamElementalAuraIssue, teamElementalAuraConditionIssue,
+} from './combatUtilityContract';
 import {OWNER_LINK_ACTION_FIELDS,OWNER_LINK_CONDITION_FIELDS,ownerLinkActionIssue,ownerLinkConditionIssue} from '../blocks/ops/ownerLinks';
 import { ELF_GROUP_TARGETS, validElfGroupId } from '../data/elfGroups';
 import {PANEL_DURATION_FIELDS,panelDurationIssue} from '../blocks/ops/panelAndDuration';
@@ -72,6 +78,10 @@ import {THUNDER_GOD_ACTION_FIELDS,THUNDER_GOD_CONDITION_FIELDS,thunderGodActionI
 import {GROUP5_ACTION_FIELDS,group5ActionIssue} from '../blocks/ops/group5';
 import {GROUP_C_ACTION_FIELDS,GROUP_C_CONDITION_FIELDS,groupCActionIssue,groupCConditionIssue} from '../blocks/ops/groupCContract';
 export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
+  ...COMBAT_STAT_ACTION_FIELDS,
+  ...RECEIPT_UTILITY_ACTION_FIELDS,
+  ...CAPPED_SKILL_FIELDS,
+  ...TEAM_ELEMENTAL_AURA_FIELDS,
   ...PANEL_DURATION_FIELDS,
   ...OWNER_LINK_ACTION_FIELDS,
   next_power_nonfull:['perElf','scope','aliveOnly'],heal_main_settled:['ratio'],
@@ -176,7 +186,7 @@ export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
   power_mod:['boost','flat','perMark','perStageLevel','perLevelAmount','final'],
   status_mechanic_override:['statuses','skipDamage','powerMultiplier'],
   with_event_elf:['body'],with_active_elf:['body'],
-  power_growth_add:['key','step','cap'],power_growth_apply:['key','baseBoost'],
+  power_growth_add:['key','step','cap','absolute'],power_growth_apply:['key','baseBoost','absolute'],
   power_add_hp_iv:['side','ratio','iv'],damage_cap_turns:['side','dir','kind','cap','capRatio','turns','next'],
   recovery_reduce_turns:['side','ratio','turns','includePotions','next','bound'],
   recovery_scale_turns:['side','multiplier','turns'],
@@ -191,7 +201,7 @@ export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
   reflect_received_damage:['ratio','type'],flat_reduction_uses:['uses','flat','kind'],
   timed_uses:['uses','trig','body','label','kind','scope'],ignore_def_action:['stat','ratio'],next_entry_pp_zero:[],pp_zero_selected:[],
   crit_received_turns:['turns','next'],damage_multiplier_turns:['side','dir','kind','mult','turns','next'],consume_shield:[],pp_zero_from_last:['unit'],
-  status: ['side','status','turns','chance','chanceIncrement','chanceCap','chanceHpRatio'], status_seq: ['list','chance','side','turns','countFrom','countFailures'], status_random: ['count','cls','per','successClass'],
+  status: ['side','status','turns','chance','chanceIncrement','chanceCap','chanceHpRatio'], status_seq: ['list','chance','side','turns','countFrom','countFailures','exactFailures'], status_random: ['count','cls','per','successClass'],
   status_collection:['side','scope','mode','cls','turns'],
   status_or_extend:['side','status','turns','extend'],
   cure_status: ['side','cls','statuses'],
@@ -269,6 +279,10 @@ export const SEQUENCE_ACTION_FIELDS: Record<string, readonly string[]> = {
   ...GROUP_C_ACTION_FIELDS,
 };
 export const SEQUENCE_CONDITION_FIELDS: Record<string, readonly string[]> = {
+  ...COMBAT_STAT_CONDITION_FIELDS,
+  ...RECEIPT_UTILITY_CONDITION_FIELDS,
+  ...CAPPED_SKILL_COND_FIELDS,
+  ...TEAM_ELEMENTAL_AURA_CONDITION_FIELDS,
   phase:['key','name'],
   ...SELECTION_RULE_CONDITION_FIELDS,
   ...ITEM_USE_CONDITION_FIELDS,
@@ -365,6 +379,10 @@ function paramsIssue(value: unknown, fields: readonly string[], path: string, nu
   for (const [key,v] of Object.entries(value)) {
     if (!fields.includes(key)) return `${path}.${key}尚無已核對的參數合約`;
     if (v === undefined) continue;
+    if(key==='elements'){
+      if(!Array.isArray(v)||!v.length||v.length>12||v.some(x=>typeof x!=='string'||x.length>30))return `${path}.${key}需為有效屬性陣列`;
+      continue;
+    }
     if (typeof v === 'number' && (!Number.isFinite(v) || Math.abs(v)>(key==='value'?numberLimit:1e6))) return `${path}.${key}需為有限數值`;
     if (['side','side2','of'].includes(key) && !sides.includes(v) && !(key==='side' && v==='none')) return `${path}.${key}目標不明`;
     if (['turns','uses','count','chance','ratio','ratioCur','flat','amount','boost','reduce','mult','cap','rampInc','rampCap','bonus','pct'].includes(key) && (typeof v !== 'number' || v<0)) return `${path}.${key}需為非負數值`;
@@ -408,7 +426,7 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(c.c==='event_on_opp'&&!['team_entrance','team_before_status','team_status_received','team_opponent_status_received'].includes(value.trig))return '事件主體在對手方的條件只能用在出戰背包登場／異常事件';
       const finalIssue=finalOdbConditionIssue(c);if(finalIssue)return finalIssue;
       const selectionIssue=selectionRuleConditionIssue(c.c,c.p||{});if(selectionIssue)return selectionIssue;
-      const issue=paramsIssue(c.p || {},SEQUENCE_CONDITION_FIELDS[c.c],'condition')||groupAConditionIssue(c)||powerStatConditionIssue(c)||stageDamageConditionIssue(c)||keldSoulConditionIssue(c)||linkedTeamConditionIssue(c)||entranceStackConditionIssue(c);if(issue)return issue;
+      const issue=paramsIssue(c.p || {},SEQUENCE_CONDITION_FIELDS[c.c],'condition')||combatStatConditionIssue({c:c.c,p:c.p},value.trig)||receiptUtilityConditionIssue(c,value.trig)||cappedSkillConditionIssue(c)||teamElementalAuraConditionIssue(c)||groupAConditionIssue(c)||powerStatConditionIssue(c)||stageDamageConditionIssue(c)||keldSoulConditionIssue(c)||linkedTeamConditionIssue(c)||entranceStackConditionIssue(c);if(issue)return issue;
       const conditionSides=c.c==='has_status'?['self','opp','both']:c.c==='abnormal'?['self','opp','any']:['stage_any','stage_total','has_skill_invalid'].includes(c.c)?['self','opp','both']:['self','opp'];
       if(SEQUENCE_CONDITION_FIELDS[c.c].includes('side')&&!(c.c==='field_rounds'&&c.p?.side===undefined)&&!(c.c==='round_first_user'?['self','opp','none']:conditionSides).includes(c.p?.side))return '條件缺少明確持有者';
       if(c.c.startsWith('hp') && c.p?.op && !compare.includes(c.p.op)) return '體力比較運算不明';
@@ -491,8 +509,9 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(act.op==='power_mod'&&act.p.perStageLevel===undefined&&!['outgoing_power','incoming_power'].includes(value.trig))return '攻擊威力修正需正式公式前事件與有限正增量';
       if(['power_growth_add','power_growth_apply'].includes(act.op)){
         if(typeof act.p.key!=='string'||!act.p.key||act.p.key.length>100)return '威力成長需有限紀錄鍵';
-        if(act.op==='power_growth_add'&&(value.trig!=='before_skill'||!Number.isFinite(act.p.step)||act.p.step<=0||!Number.isFinite(act.p.cap)||act.p.cap<act.p.step||act.p.cap>100))return '威力成長累積需使用前事件、正步進及有限上限';
-        if(act.op==='power_growth_apply'&&(value.trig!=='outgoing_power'||!Number.isFinite(act.p.baseBoost)||act.p.baseBoost<0||act.p.baseBoost>100))return '威力成長讀取需公式前事件及有限基礎增幅';
+        if(act.p.absolute!==undefined&&typeof act.p.absolute!=='boolean')return '威力成長點數模式需布林值';
+        if(act.op==='power_growth_add'&&(value.trig!=='before_skill'||!Number.isFinite(act.p.step)||act.p.step<=0||!Number.isFinite(act.p.cap)||act.p.cap<act.p.step||act.p.cap>(act.p.absolute===true?1e6:100)))return '威力成長累積需使用前事件、正步進及有限上限';
+        if(act.op==='power_growth_apply'&&(value.trig!=='outgoing_power'||!Number.isFinite(act.p.baseBoost)||act.p.baseBoost<0||act.p.baseBoost>(act.p.absolute===true?1e6:100)))return '威力成長讀取需公式前事件及有限基礎增幅';
       }
       if(act.op==='power_mod'&&act.p.perStageLevel===undefined&&((act.p.flat===undefined)===(act.p.boost===undefined)||!Number.isFinite(act.p.flat??act.p.boost)||(act.p.flat??act.p.boost)<=0||(act.p.flat??act.p.boost)>1000000))return '攻擊威力修正需有限正增量';
       if(act.op==='power_mod'&&act.p.perStageLevel!==undefined){
@@ -621,6 +640,10 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(HOLY_MILES_ACTION_FIELDS[act.op]){const issue=holyMilesActionIssue(act.op,act.p,(body,trig)=>sequenceIssue({raw:'迴圈主體',trig,parsed:true,body},undefined,depth+1,inMark),value.trig);if(issue)return issue;}
       if(FEAR_SEED_ACTION_FIELDS[act.op]){const issue=fearSeedActionIssue(act.op,act.p);if(issue)return issue;}
       if(ROSTER_STATS_ACTION_FIELDS[act.op]){const issue=rosterStatsActionIssue(act.op,act.p,value.trig);if(issue)return issue;}
+      if(COMBAT_STAT_ACTION_FIELDS[act.op]){const issue=combatStatActionIssue(act.op,act.p,value.trig);if(issue)return issue;}
+      if(RECEIPT_UTILITY_ACTION_FIELDS[act.op]){const issue=receiptUtilityActionIssue(act.op,act.p,value.trig);if(issue)return issue;}
+      if(CAPPED_SKILL_FIELDS[act.op]){const issue=cappedSkillIssue(act.op,act.p,value.trig);if(issue)return issue;}
+      if(act.op==='team_elemental_aura'){const issue=teamElementalAuraIssue(act.p);if(issue)return issue;}
       if(PANEL_DURATION_FIELDS[act.op]){const issue=panelDurationIssue(act.op,act.p,value.trig);if(issue)return issue;}
       if(GROUP1_ACTION_FIELDS[act.op]){const issue=group1ActionIssue(act.op,act.p,value.trig,(body,trig)=>sequenceIssue({raw:'組1子流程',trig,parsed:true,body},undefined,depth+1,inMark));if(issue)return issue;}
       if(FINAL_EXTRA_TRAIT_ACTION_FIELDS[act.op]){const issue=finalExtraTraitActionIssue(act.op,act.p);if(issue)return issue;}
@@ -836,6 +859,7 @@ export function sequenceIssue(value: unknown, node?: string, depth=0, inMark=fal
       if(act.op==='damage_reduction_steps'&&(!['after_hit','self_after_attack','self_after_skill'].includes(value.trig)||!Number.isSafeInteger(act.p.unit)||act.p.unit<1||act.p.unit>1e6))return '減傷步數需正式主技能結算後與有限正整數單位';
       if(act.op==='match_max_hp'&&(!['self','opp'].includes(act.p.side)||!['self','opp'].includes(act.p.source)||act.p.side===act.p.source||typeof act.p.reduceStats!=='boolean'))return '體力上限對齊需不同來源與受方及明確能力點數扣減選項';
       if(act.op==='status_seq'&&act.p.countFailures!==undefined&&typeof act.p.countFailures!=='boolean')return '異常未觸發數回執需布林值';
+      if(act.op==='status_seq'&&act.p.exactFailures!==undefined&&(typeof act.p.exactFailures!=='boolean'||act.p.exactFailures&&(act.p.countFailures!==true||act.p.countFrom!==undefined)))return '精確未附加回執限逐項附加且須啟用未觸發數';
       if(act.op==='boost'&&act.p.perLastAmount!==undefined&&(!Number.isFinite(act.p.perLastAmount)||act.p.perLastAmount<=0||act.p.perLastAmount>100))return '逐回執增傷需有限正倍率';
       if(act.op==='peel_types'&&!['self','opp'].includes(act.p.side))return '剝離屬性需單一目標';
       if(act.op==='checked_percent_drain'&&act.p.replaceWithTrue!==undefined&&typeof act.p.replaceWithTrue!=='boolean')return '失敗改真實吸取需布林值';

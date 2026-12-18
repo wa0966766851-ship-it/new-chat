@@ -86,6 +86,8 @@ import { isPpCostFree, isZeroPpExempt } from '../battle/ppExemptions';
 
 import { addTimer, tickTimers, clearTurnEffects, hasTurnEffect,frozenTurnRegistryKeys } from "../battle/timers";
 import { runTimerPayload } from "../effects/effectRunner";
+import { settleOutgoingSkillCap } from '../blocks/ops/cappedSkillReceipt';
+import { onTeamElementalAuraTick,settleElementalEnvironmentAura } from '../battle/teamElementalAura';
 import { applyActiveGateTimersToDamage } from '../battle/damageGates';
 import { Mark, getMark, markAppliesToElf, setMark as setMarkUtil, clearMark as clearMarkUtil } from "../battle/marks";
 import { markRecoveryReduction } from '../battle/markRecovery';
@@ -1212,6 +1214,37 @@ Object.assign(fCtx as any, { fatalDamage: effectiveAmount, fatalIsDamage: true }
         }
         break;
       }
+      case 'environment_damage': {
+        // 獨立環境傷害只查元素陣營效果，不套用一般技能減傷、護盾或藥劑反噬。
+        const targetSide = side;
+        const teamKey=`${targetSide}Team` as const;
+        const activeIdx=cur[`${targetSide}ActiveIndex`];
+        const targetIdx=data.targetId===undefined?activeIdx:cur[teamKey].findIndex(e=>(e.battleId||e.id)===data.targetId);
+        const target=cur[teamKey][targetIdx];
+        const raw=Number(data.amount);
+        if (!target||checkElfDead(target)||!Number.isFinite(raw)||raw<=0) break;
+        const amount=settleElementalEnvironmentAura(cur,data.sourceSide,targetSide,target,Math.floor(raw),data.element,pushEffect,data.sourceBattleId);
+        if (!amount) break;
+        const outcome=resolveDamageTransition(target.currentHp,target.maxHp,amount,'true',sealedSurvivalRule(target),{deathFloorRatio:target.heldDeathFloorRatio});
+        const lost=Math.max(0,target.currentHp-outcome.hp),next={...target,currentHp:outcome.hp};
+        const nextTeam=[...syncStateRef.current[teamKey]];
+        nextTeam[targetIdx]=next;
+        syncStateRef.current={...syncStateRef.current,...(targetIdx===activeIdx?{[targetSide]:next}:{}),[teamKey]:nextTeam};
+        dispatch({type:'UPDATE_ELF',side:targetSide,targetId:data.targetId,elf:{currentHp:outcome.hp}});
+        if(!props.simulation&&lost)recordAdjust(ledger,targetSide,-lost);
+        presentation.record({side:targetSide,elfId:target.battleId||target.id,type:'adjust_down',amount,delta:-lost,
+          before:target.currentHp,after:outcome.hp,maxHp:target.maxHp,label:data.label||'環境傷害',immediate:true,alive:outcome.alive});
+        dispatch({type:'ADD_LOG',log:{turn:cur.turnNumber,type:'damage',text:`⚡ ${data.label||'環境'}：【${target.name}】受到 ${amount} 點${data.element||''}系環境傷害！`}});
+        if(lost>0) {
+          const targetBattleId=target.battleId||target.id;
+          const receipt={operation:'damage',targetBattleId,damageType:'environment',requestedAmount:amount,settledAmount:amount,
+            hpBefore:target.currentHp,hpAfter:outcome.hp,hpLost:lost,hpGained:0,shieldAbsorbed:0,barrierAbsorbed:0,resistedFatal:false,blocked:false};
+          SoulMarkRegistry[target.name]?.(getBattleEventContext(targetSide,true,0,next),EffectTiming.ON_DAMAGED,
+            {damageType:'environment',rawDamageType:'environment',sourceSide:data.sourceSide,sourceBattleId:data.sourceBattleId,
+             targetSide,targetBattleId,amount,damage:amount,hpReduced:lost,receipt,label:data.label,element:data.element});
+        }
+        break;
+      }
       case 'potion_damage': {
         // 藥劑反噬傷害（2026-11-07）：只由藥劑附加；無視傷害減免、傷害限制、護盾／護罩、抗性與致命抵抗。
         // 獨立傷害類型：不觸發「受到真實／非真實傷害時」等反應；播放為綠字黃框負數（與藥劑同通道）。
@@ -2098,12 +2131,14 @@ case 'switch': {
 
     // T0-4: Replace effect ticking with timer ticking
     const nextP1Timers = tickTimers(mid.p1Timers, 'round_end', (t) => {
+      if(t.payload?.teamElementalAura) onTeamElementalAuraTick(getBattleEventContext('p1',true,0),t);
       if ((t.payload?.wraps || t.payload?.wrapItems) && ['per_tick','on_expire'].includes(t.payload?.applyMode)) {
         const tickCtx = getBattleEventContext('p1', true, 0);
         runTimerPayload(t, tickCtx, 'p1');
       }
     });
     const nextP2Timers = tickTimers(mid.p2Timers, 'round_end', (t) => {
+      if(t.payload?.teamElementalAura)onTeamElementalAuraTick(getBattleEventContext('p2',true,0),t);
       if ((t.payload?.wraps || t.payload?.wrapItems) && ['per_tick','on_expire'].includes(t.payload?.applyMode)) {
         const tickCtx = getBattleEventContext('p2', true, 0);
         runTimerPayload(t, tickCtx, 'p2');
@@ -3665,6 +3700,7 @@ case 'switch': {
           damageCategory: "skill_attack",
           attackDefenseBypass: attackDefenseBypass(currentActor, syncStateRef.current[actorRegKey] || {}, 'skill_attack'),
           skillType: activeSkill.type,
+          sourceBattleId:currentActor.battleId||currentActor.id,
           skillCategory: activeSkill.category,
           isCrit: dmgRes.isCrit
         } as DamageComputation);
@@ -3853,6 +3889,7 @@ case 'switch': {
         }
         const stage3 = finalLimit !== Infinity ? Math.min(stage2, finalLimit) : stage2;
         let finalDamage = floorDamage(damageComp.floor !== undefined ? Math.max(stage3, damageComp.floor) : Math.max(0, stage3));
+        const beforeOutgoingCap=finalDamage;
         if (damageComp.outgoingLimit !== undefined) finalDamage = Math.min(finalDamage, damageComp.outgoingLimit);
         // 追加技能傷害已獨立完成克制及增減傷，合併同一擊，不再套用主公式乘區。
         const attached = takeAttachedAttackDamage(getBattleEventContext(s, true, mIdx));
@@ -3861,6 +3898,7 @@ case 'switch': {
           const callbacks = [damageComp.afterDamage, ...attached.callbacks].filter(Boolean);
           damageComp.afterDamage = receipt => callbacks.forEach(fn => fn(receipt));
         }
+        finalDamage=settleOutgoingSkillCap(damageCtx,damageComp,beforeOutgoingCap+attached.amount,finalDamage);
         // 通用：手下留情（傷害大於對方體力時對方餘下 1 體力）
         if (syncStateRef.current[actorRegKey]?.mercyThisAction) {
           finalDamage = Math.min(finalDamage, Math.max(0, currentOpp.currentHp - 1));

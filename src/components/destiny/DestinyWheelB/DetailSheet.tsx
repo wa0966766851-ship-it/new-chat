@@ -69,7 +69,7 @@ export function DetailSheet({ elf, owner, mode, blueprint, onClose }: { elf: Des
           <div className="dwb-sheet-effects">
           <section className="dwb-sec dwb-desc" data-testid="b-detail-soul">
             <h3>魂印 <small>【{view.soulMark?.name || "無"}】</small></h3>
-            <EffectDescription description={view.soulMark?.description || "（無記載）"} className="dwb-desc-body" />
+            <EffectDescription definition={view.soulMark} description={view.soulMark?.description || "（無記載）"} className="dwb-desc-body" />
           </section>
 
           {traits && (traits.gen2Trait || traits.exclusiveTrait || (traits.exclusiveTraits || []).length > 0 || traits.generalTrait) && (

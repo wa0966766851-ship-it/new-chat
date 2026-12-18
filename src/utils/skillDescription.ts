@@ -12,6 +12,7 @@ export function hasInnateSureHit(skill:Partial<Skill>):boolean {
 }
 /** 只投影描述，不回寫原文、Kit、存檔指紋或執行模式。舊技能未指定分類時依協定預設附加。 */
 export function skillDescriptionText(skill:Partial<Skill>):string {
+ if(skill.descriptionPolicy==='verbatim')return String(skill.description||'');
  const roles=new Map<string,SkillEffectRole>();
  for(const e of skill.kit||[]){
   const role=e.role||(e.codeId==='skill_property'?'innate':'attached');

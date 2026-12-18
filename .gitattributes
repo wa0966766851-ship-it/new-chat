@@ -1,3 +1,5 @@
 # 生成檔 SHA-256 以 LF 為準；Windows checkout 不得改寫換行。
 src/vendor/blockly/*.js text eol=lf
 src/vendor/blockly/build-info.json text eol=lf
+"elf_source_files/elf_files/神代三主寵.txt" -text
+src/data/shendai/source.json text eol=lf

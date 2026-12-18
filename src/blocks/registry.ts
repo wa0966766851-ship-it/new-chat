@@ -1,3 +1,7 @@
+import {battleUsesKitFact,elfUsesKitFact,KIT_FACT} from './kitFactUsage';
+import {recordPhaseAttackUse} from './ops/combatStatScalars';
+import {recordRoundDamageReceipt} from './ops/receiptUtilities';
+import {recordActionDamageKind} from './ops/cappedSkillReceipt';
 import { activeAlienTrait } from '../data/elfGroups';
 // 積木程式快取與戰鬥接點
 import type { Program, Trigger } from "./model";
@@ -147,6 +151,8 @@ export function runBlockEvent(ctx: BattleEventContext, event: string, data: any,
 
 /** 積木條件需要的戰鬥事實：本次攻擊實際傷害、當回合是否受到技能／攻擊傷害、待決的「體力未減少」追加 */
 function recordBattleFacts(ctx: BattleEventContext, event: string, data: any) {
+  if(event===EffectTiming.ON_DAMAGED&&isSkillDamageType(String(data?.damageType||''))&&battleUsesKitFact(ctx,KIT_FACT.roundDamage)) recordRoundDamageReceipt(ctx,event,data);
+  if(event===EffectTiming.OPPONENT_DAMAGE&&elfUsesKitFact(ctx.self,KIT_FACT.actionDamage)) recordActionDamageKind(ctx,data);
   if(event===EffectTiming.OPPONENT_DAMAGE&&data&&Number(data.amount)>0&&isSkillDamageType(String(data.damageType||''))&&
     (data.sourceSide===undefined||data.sourceSide===ctx.actor)&&
     (data.sourceBattleId?String(data.sourceBattleId)===String(ctx.self.battleId||ctx.self.id):data.sourceElfName===ctx.self.name))
@@ -241,6 +247,7 @@ export function emitSkillUse(actorCtx: BattleEventContext, oppCtx: BattleEventCo
   const oppT = (after ? [`opp_after_skill`, `opp_after_${kind}`] : [`opp_skill`, `opp_${kind}`]) as Trigger[];
   const data = { ...result, skill };
   if (!after) {
+    if(cat!=='屬性'&&battleUsesKitFact(actorCtx,KIT_FACT.phaseAttack))recordPhaseAttackUse(actorCtx,cat);
     actorCtx.emitElfEvent?.(actorCtx.actor, actorCtx.self, EffectTiming.ACTUAL_SKILL_USE, data);
     const slot = skillSlot(actorCtx.self, skill);
     if (slot >= 0) actorCtx.setPlayerState('lastUsedSkillSlotThisRound', {

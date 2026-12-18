@@ -9,6 +9,12 @@ import type { BattleEventContext } from '../effects/types';
  * - 重生（抵抗後體力高於受擊前）不開窗口：重生後是一條新的命，照常受死亡判定。
  */
 export interface FatalHold { round: number; hp: number }
+const fatalResult = Symbol('fatal result');
+type FatalContext = BattleEventContext & { [fatalResult]?: { kind?: 'hold' | 'rebirth' } };
+export function reportFatalResult(ctx: BattleEventContext, kind: 'hold' | 'rebirth'): void {
+  const active = (ctx as FatalContext)[fatalResult];
+  if (active) active.kind = kind;
+}
 
 const identity = (elf: Elf | undefined | null) => String(elf?.battleId || elf?.id || '');
 
@@ -35,11 +41,18 @@ export function resolveFatalResist(ctx: BattleEventContext, side: 'p1' | 'p2', e
   if (fatalHoldActive(elf, round)) { holdFatal(ctx, side, elf, hpBefore); return true; }
   // 封印（seal_fatal_resist）：已用掉本場唯一一次後，致死保留類效果不再觸發；重生不受影響。
   const seal = (elf as any).fatalResistSeal as FatalResistSeal | undefined;
-  const resisted = run();
-  if (!resisted) return false;
+  const result: NonNullable<FatalContext[typeof fatalResult]> = {};
+  const frame = ctx as FatalContext;
+  const previous = frame[fatalResult];
+  frame[fatalResult] = result;
+  try { if (!run()) return false; }
+  finally { if (previous) frame[fatalResult] = previous; else delete frame[fatalResult]; }
   const after = live();
   const hp = Number(after?.currentHp);
-  const holds = !!after && hp > 0 && hp <= Math.max(1, hpBefore);
+  // Explicit result can distinguish a new life with the same (or lower) HP.
+  // Historical callers keep their existing HP-based fallback.
+  const holds = !!after && hp > 0 && (result.kind === 'hold'
+    || (result.kind !== 'rebirth' && hp <= Math.max(1, hpBefore)));
   if (holds && seal === 'spent') {
     ctx.updateAnyElf(side, identity(after!), { currentHp: 0 } as any);
     ctx.addLog(`⛓️ 【${elf.name}】的致死保留已在本場用過一次，無法再觸發！`, 'effect');

@@ -126,6 +126,12 @@ export const MODE_GUIDES: ModeGuide[] = [
 
 /** 條件積木與內部查詢的顯示名稱（OP_DISPLAY_NAMES 只收動作積木）。 */
 export const CONDITION_DISPLAY_NAMES: Record<string, string> = {
+  phase_attack_used:'本階段使用過指定攻擊技能',
+  round_attack_receipt:'當回合承受攻擊傷害總量',
+  received_action_skill_damage:'本次所受技能傷害總量',
+  action_damage_kind_cmp:'本次造成的傷害分類門檻',
+  team_aura_active:'陣營元素效果存在',
+  team_aura_changes:'陣營元素效果變化次數',
   action_priority: '本次行動的先制等級', alien: '指定精靈被視為異能精靈', defeated_alien: '被擊敗者被視為異能精靈', elf_group: '精靈團體歸屬', atk_gap: '雙方攻擊數值差', chance: '機率判定',
   damage_blocked: '本次傷害被抵擋', dragon_soul: '龍魂狀態判定', either_turn_effect: '任一方有回合類效果', event_crit: '本次事件為致命一擊',
   event_hit: '本次事件命中', event_is_holder: '事件對象為持有者', event_status: '本次事件的異常種類', fail_kind: '技能失敗的原因',

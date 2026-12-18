@@ -35,7 +35,8 @@ import {unpackReviewedKits} from '../src/data/packedReviewedKits';
 import { MIGRATED_JIUQING_KITS } from '../src/data/migratedJiuqingKits';
 import { MIGRATED_JIUQING_SOUL_KIT } from '../src/data/migratedJiuqingSoulKit';
 import {CORRUPTED_REY_KITS} from '../src/data/corruptedRey';
-const source = [...CASSIUS_SHAN_ALL_KITS, ...SHANCAISHEN_ALL_KITS, ...REVIEWED_SKILL_KITS, ...REVIEWED_SEQUENCE_SKILL_KITS, ...MIGRATED_SEQUENCE_SKILL_KITS,...MIGRATED_HOLY_MILES_SKILL_KITS,...MIGRATED_ARENA12_SKILL_KITS,...MIGRATED_ARENA13_FENGHAO_SKILL_KIT,...MIGRATED_ARENA16_YOUMO_SKILL_KIT,...MIGRATED_ARENA16_AIDA_SKILL_KIT,...MIGRATED_ARENA16_YARAN_SKILL_KIT,...MIGRATED_ARENA16_MONSTER_SKILL_KIT,...MIGRATED_HAMO_YUTIANZHEN_SKILL_KIT,...MIGRATED_HAMO_ELEMENTAL_SKILL_KITS,...MIGRATED_DIMENSIONAL_WANGSHI_SKILL_KIT,MIGRATED_FINAL_ODIN_RAVEN_KIT,...MIGRATED_FINAL_MARS_SKILL_KITS,...MIGRATED_ODIN_RAGNAROK_SKILL_KIT,...MIGRATED_FINAL_EXTRA_TRAIT_KITS,...REVIEWED_SOUL_KITS,...MIGRATED_TRAIT_KITS,...MIGRATED_JIUQING_KITS,MIGRATED_JIUQING_SOUL_KIT,...CORRUPTED_REY_KITS];
+import {SHENDAI_KITS,SHENDAI_SEEDS} from '../src/data/shendai';
+const source = [...CASSIUS_SHAN_ALL_KITS, ...SHANCAISHEN_ALL_KITS, ...REVIEWED_SKILL_KITS, ...REVIEWED_SEQUENCE_SKILL_KITS, ...MIGRATED_SEQUENCE_SKILL_KITS,...MIGRATED_HOLY_MILES_SKILL_KITS,...MIGRATED_ARENA12_SKILL_KITS,...MIGRATED_ARENA13_FENGHAO_SKILL_KIT,...MIGRATED_ARENA16_YOUMO_SKILL_KIT,...MIGRATED_ARENA16_AIDA_SKILL_KIT,...MIGRATED_ARENA16_YARAN_SKILL_KIT,...MIGRATED_ARENA16_MONSTER_SKILL_KIT,...MIGRATED_HAMO_YUTIANZHEN_SKILL_KIT,...MIGRATED_HAMO_ELEMENTAL_SKILL_KITS,...MIGRATED_DIMENSIONAL_WANGSHI_SKILL_KIT,MIGRATED_FINAL_ODIN_RAVEN_KIT,...MIGRATED_FINAL_MARS_SKILL_KITS,...MIGRATED_ODIN_RAGNAROK_SKILL_KIT,...MIGRATED_FINAL_EXTRA_TRAIT_KITS,...REVIEWED_SOUL_KITS,...MIGRATED_TRAIT_KITS,...MIGRATED_JIUQING_KITS,MIGRATED_JIUQING_SOUL_KIT,...CORRUPTED_REY_KITS,...SHENDAI_KITS];
 const identities=new Set<string>();
 for(const definition of source)for(const owner of definition.elfIds){
   const key=JSON.stringify([owner,('kind' in definition&&definition.kind)||'skill',definition.name,definition.description]);
@@ -43,7 +44,9 @@ for(const definition of source)for(const owner of definition.elfIds){
 }
 for (const definition of source) validateKit(definition.kit);
 // 統一物件鍵序提高壓縮率；陣列順序、完整原文及圖紙數值保持不變，下方深比較核對還原。
-const isDeferred=(definition:typeof source[number])=>definition.elfIds.every(id=>/^(arena_|wiki_)/.test(id));
+const builtInReviewedIds=new Set<string>(SHENDAI_SEEDS.map(seed=>seed.id));
+// 神代 Kit 已隨正式預設名冊載入；審核目錄的同一份定義只隨延後目錄載入。
+const isDeferred=(definition:typeof source[number])=>definition.elfIds.every(id=>/^(arena_|wiki_)/.test(id)||builtInReviewedIds.has(id));
 // 首頁封裝的「專屬機制包裝」只存種類／持有者／名稱／原文指紋（執行時用精靈自己的原文還原，見 reviewedKitCatalogue）；
 // 完整原文仍在來源檔與完整封裝(compressed)、延後封裝(deferred)，並由 tests/legacyWrappedSlim 逐一深比較還原結果。
 const slimWrapped=(d:typeof source[number]):any=>isLegacyWrappedKit(d.kit)
@@ -74,4 +77,22 @@ assert.deepEqual(restored,NEW_ELF_SEEDS);
 if(process.argv.includes('--check'))assert.deepEqual(unpackReviewedKits(JSON.parse(readFileSync('src/data/newElves.packed.json','utf8'))),NEW_ELF_SEEDS,'新精靈封裝需更新');else writeFileSync('src/data/newElves.packed.json',JSON.stringify({schemaVersion:1,gzip})+'\n');
 console.log('newElves.packed.json：完整資料深比較通過，'+Buffer.byteLength(raw)+' → '+gzip.length+' bytes');}
 
-{const raw=JSON.stringify(SEED_ELVES),gzip=gzipSync(raw,{level:9}).toString('base64');const restored=JSON.parse(strFromU8(gunzipSync(Uint8Array.from(Buffer.from(gzip,'base64')))));assert.deepEqual(restored,SEED_ELVES);if(process.argv.includes('--check'))assert.deepEqual(unpackReviewedKits(JSON.parse(readFileSync('src/data/defaultElfSeeds.packed.json','utf8'))),SEED_ELVES,'預設精靈封裝需更新');else writeFileSync('src/data/defaultElfSeeds.packed.json',JSON.stringify({schemaVersion:1,gzip})+'\n');console.log('defaultElfSeeds.packed.json：完整資料深比較通過，'+Buffer.byteLength(raw)+' → '+gzip.length+' bytes');}
+// 預設名冊沿用執行期既有 v2 字典格式。以原順序編碼，保留欄位與陣列的實際走訪順序。
+{
+  const file='src/data/defaultElfSeeds.packed.json';
+  const raw=JSON.stringify(SEED_ELVES);
+  const gzip=gzipSync(JSON.stringify(packJson(SEED_ELVES,'source')),{level:9,memLevel:7}).toString('base64');
+  const packed={schemaVersion:2,gzip};
+  const assertExact=(data:typeof packed)=>{
+    const restored=unpackReviewedKits<typeof SEED_ELVES>(data);
+    assert.deepEqual(restored,SEED_ELVES,'預設精靈資料需逐欄完整還原');
+    assert.equal(JSON.stringify(restored),raw,'預設精靈資料不得改變欄位／陣列順序');
+  };
+  assertExact(packed);
+  if(process.argv.includes('--check')){
+    const saved=JSON.parse(readFileSync(file,'utf8'));
+    assert.equal(saved.schemaVersion,2,'預設精靈封裝需更新為現行字典格式');
+    assertExact(saved);
+  }else writeFileSync(file,JSON.stringify(packed)+'\n');
+  console.log(file+'：完整資料及原始順序深比較通過，'+Buffer.byteLength(raw)+' → '+gzip.length+' bytes');
+}

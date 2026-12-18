@@ -216,7 +216,7 @@ function SoulTab({ elf, readonly, onChange }: Pick<AegisTrainingProps, 'elf' | '
   const seen = new Set<string>();
   return (<>
     {elf.soulMark && <Panel title={`魂印「${elf.soulMark.badgeChar || (elf.soulMark.name || "").slice(0, 1)}」`} aside={<span className="atr-chip">{elf.soulMark.name}</span>}>
-      <EffectDescription description={elf.soulMark.description} className="atr-text" />
+      <EffectDescription definition={elf.soulMark} description={elf.soulMark.description} className="atr-text" />
     </Panel>}
     {traits.filter(t => { const k = t.name || t.description; if (seen.has(k)) return false; seen.add(k); return true; }).map((t, i) => (
       <Panel key={i} title={t.name || "特質"}><EffectDescription description={t.description} className="atr-text" /></Panel>

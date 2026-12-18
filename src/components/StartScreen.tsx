@@ -2359,7 +2359,7 @@ export default function StartScreen({
                       <Suspense fallback={detailLoading}><LazyBlockProgramView elf={showDetailModal} /></Suspense>
                     </div>
                   ) : (
-                  <EffectDescription description={showDetailModal.soulMark?.description} className="text-left text-slate-200 text-[14px] leading-[1.75] font-sans antialiased  selection:bg-violet-500/40 tracking-wide relative z-10" />
+                  <EffectDescription definition={showDetailModal.soulMark} description={showDetailModal.soulMark?.description} className="text-left text-slate-200 text-[14px] leading-[1.75] font-sans antialiased  selection:bg-violet-500/40 tracking-wide relative z-10" />
                   )}
                 </div>
 

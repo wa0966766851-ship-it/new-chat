@@ -46,7 +46,7 @@ export function combatReceiptOperations(h:{liveElf:Function;ops:()=>any;addTimer
   transfer_next_departure:(ctx:BattleEventContext)=>{ctx.updateElf(ctx.targetSide,{transferOnDeparture:{sourceSide:ctx.actor,sourceBattleId:identity(ctx.self)}} as any);return true;},
   next_enemy_entry:(ctx:BattleEventContext,p:any)=>{ctx.setOpponentState('nextElfEntryProgram',{...p,sourceSide:ctx.actor,sourceBattleId:identity(ctx.self)});return true;},
   seal_by_status_turns:(ctx:BattleEventContext,p:any,st:RunState)=>{const sides=p.side===undefined||p.side==='both'?[ctx.actor,ctx.targetSide]:[p.side==='self'?ctx.actor:ctx.targetSide];const n=sides.reduce((n,s)=>n+Number(ctx.getStatuses(h.liveElf(ctx,s))[p.status]||0),0);return n>0&&h.ops()[p.skillInvalid?'invalid_turns':'add_invalid_turns'](ctx,{kind:'all',turns:n,next:false},st);},
-  maxhp_flat_reduce:(ctx:BattleEventContext,p:any)=>{const e=h.liveElf(ctx,ctx.targetSide),maxHp=Math.max(1,e.maxHp-p.amount);ctx.updateElf(ctx.targetSide,{maxHp,currentHp:Math.min(e.currentHp,maxHp),calculatedStats:{...e.calculatedStats,hp:maxHp}});return maxHp<e.maxHp;},
+  maxhp_flat_reduce:(ctx:BattleEventContext,p:any)=>{const e=h.liveElf(ctx,ctx.targetSide),maxHp=Math.max(1,e.maxHp-p.amount);ctx.updateElf(ctx.targetSide,{maxHp,currentHp:Math.min(e.currentHp,maxHp),calculatedStats:{...e.calculatedStats,hp:maxHp}});return h.liveElf(ctx,ctx.targetSide).maxHp<e.maxHp;},
   status_duration_damage:(ctx:BattleEventContext,p:any,st:RunState)=>{
    const comp=st.event?.data?.damageComp||(ctx as any).damageComp;
    if(!comp?.isIncoming||!isNonTrueDamageType(comp.damageCategory))return false;

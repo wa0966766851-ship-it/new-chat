@@ -1,3 +1,4 @@
+import { applyTeamElementalAuraToSkill } from './teamElementalAura';
 import { addDamageReduction, multiplyDamageReduction, reductionPolicy } from './damageReduction';
 import { damageScopeLabel } from '../effects/damageChoices';
 import { applyActionDamageModifiers } from './actionDamageModifiers';
@@ -32,8 +33,9 @@ export function applyActiveGateTimersToDamage(
   actorSide: Side, targetSide: Side, damageComp: DamageComputation,
   pushEffect: (effect: EffectItem) => void, syncStateRef: { current: BattleState }, order?: ActionOrder,
 ): void {
-  if (damageComp.pure) return;
   const state = syncStateRef.current;
+  applyTeamElementalAuraToSkill(state,actorSide,targetSide,damageComp,pushEffect);
+  if (damageComp.pure) return;
   damageComp.reductionPolicy ??= reductionPolicy(state, targetSide, state[targetSide], damageComp.damageCategory);
   applyActionDamageModifiers(state[`${actorSide}RegistryState`], damageComp);
   for (const owner of new Set([actorSide, targetSide])) {

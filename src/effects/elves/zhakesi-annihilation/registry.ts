@@ -153,11 +153,13 @@ export const handleAnnihilationLordSoulMark = (ctx: BattleEventContext, event: E
       // 7. 自身被擊敗時：令對手的體力上限減少 35%
       const oppElf = oppSide === "p1" ? ctx.activeP1 : ctx.activeP2;
       if (oppElf) {
-        const reduceAmt = Math.floor(oppElf.maxHp * 0.35);
-        oppElf.maxHp = Math.max(1, oppElf.maxHp - reduceAmt);
-        if (oppElf.currentHp > oppElf.maxHp) oppElf.currentHp = oppElf.maxHp;
-        ctx.updateElf(oppSide, { id: oppElf.id, maxHp: oppElf.maxHp, currentHp: oppElf.currentHp });
-        addLog(`💀 【湮滅之咒】：被擊敗之時，將萬念寂滅之咒種在對手【${oppElf.name}】身上！使其體力上限減少 35%（-${reduceAmt} 點）！`, "effect");
+        const before = oppElf.maxHp;
+        const maxHp = Math.max(1, before - Math.floor(before * 0.35));
+        const opponentId = oppElf.battleId || oppElf.id;
+        // 先走正式體力上限寫入，不可原地改戰鬥物件繞過陣營保護。
+        ctx.updateElf(oppSide, { battleId: opponentId, maxHp, currentHp: Math.min(oppElf.currentHp,maxHp) });
+        const after = ctx.getFullTeam(oppSide).find(e => (e.battleId || e.id) === opponentId)?.maxHp ?? before;
+        if (after < before) addLog(`💀 【湮滅之咒】：被擊敗之時，將萬念寂滅之咒種在對手【${oppElf.name}】身上！使其體力上限減少 35%（-${before-after} 點）！`, "effect");
       }
       break;
     }

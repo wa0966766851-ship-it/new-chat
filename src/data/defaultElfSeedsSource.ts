@@ -11,6 +11,7 @@ import { OTHERWORLD_REY_SEED } from "./otherworldRey";
 import { HOLY_MILES_SEED } from "./holyMiles";
 import { LIUJIE_SEED } from "./liujie";
 import { NEW_ELF_SEEDS } from "./newElfDefinitions";
+import { SHENDAI_SEEDS } from "./shendai";
 import { HAMO_SEED } from './hamo';
 import { isSkillStone, stoneBasePp } from './skillStones';
 import { applyReviewedSkillKits,loadDeferredReviewedKits } from './reviewedKitCatalogue';
@@ -2743,6 +2744,8 @@ export const SEED_ELVES: (Omit<Elf, "id" | "calculatedStats" | "currentHp" | "ma
   HOLY_MILES_SEED,
   LIUJIE_SEED,
   ...NEW_ELF_SEEDS,
+  // 神代完整 Kit 隨預設名冊封裝一次，不重複放入舊版 named-export 封裝。
+  ...SHENDAI_SEEDS,
   // ── 岳峙淵渟.卡修斯（2026-10-31 實裝；種族值 850）────────────────────────────────
   {
     id: "5041",

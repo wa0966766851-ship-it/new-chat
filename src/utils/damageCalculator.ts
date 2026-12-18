@@ -2,6 +2,7 @@ import { battleTypeParts } from './typeQuery';
 import {battleResistances} from '../battle/resistances';
 ﻿import { applyStageViewAs } from './stageViewAs';
 import { readStatPercent } from '../effects/soulProperty';
+import { DUAL_ATTACK_VIEW_KEY,readDualAttackFormula } from '../blocks/ops/combatStatScalars';
 import { specialDamageFormula } from '../effects/specialDamageFormulaRegistry';
 import { skillTypeMultiplier } from '../battle/skillTypeOverride';
 import { Elf, Skill } from "../types";
@@ -150,7 +151,27 @@ export const calculateDamage = (
   { const d = viewedOppExtraDown(actor, isPhys ? 'def' : 'spdef'); if (d > 0) defS = Math.max(-6, defS - d); }
   { const d = viewedOppExtraDown(target, isPhys ? 'atk' : 'spatk'); if (d > 0) atkS = Math.max(-6, atkS - d); }
   if (atkPanelRatio) atkS = 0; // 「最終」攻擊／特攻＝面板原始值×比例，不再套能力等級
-  const formula = specialDamageFormula(actor, target, skill, (oppSide === 'p1' ? p1Team : p2Team) || [], atkS, calculateEffectiveStat(atk, atkS));
+  let dualAttack: number|undefined;
+  if(statRegA?.[DUAL_ATTACK_VIEW_KEY]) {
+    const effective = (key:'atk'|'spatk') => {
+      let stage=skillStageView({statStages:actor.statStages,isInherentInvalid:inherentInvalid},skill,key);
+      if(target.treatOpponentBoostAsDoubleDrop && stage>0)stage=-2*stage;
+      if(actorResourceRules.some(r=>r.selfDownAsUp)&&stage<0)stage=Math.abs(stage);
+      if(targetResourceRules.some(r=>r.oppUpAsDown)&&stage>0)stage=-stage;
+      stage=applyStageViewAs(stage,rawDefS,{selfDropAsOppDrop:!!stageReg?.selfDropAsOppDropThisAction}).atkS;
+      if(stageReg?.selfDownAsUpThisAction&&stage<0)stage=-stage;
+      if(stageReg?.selfDropIgnoredThisAction&&stage<0)stage=0;
+      if((options?.actorBoostInvalid||resourceIgnoresOppUp(target,targetMarks||[]))&&stage>0)stage=0;
+      const targetFloor=resourceOppStageFloor(target,targetMarks||[]);
+      if(targetFloor>0)stage=Math.min(stage,-targetFloor);
+      const extraDrop=viewedOppExtraDown(target,key);
+      if(extraDrop>0)stage=Math.max(-6,stage-extraDrop);
+      const baseStat=actor.calculatedStats[key]*(Number(statRegA?.calcAtkDefMult)>0?Number(statRegA.calcAtkDefMult):1);
+      return Math.floor(calculateEffectiveStat(baseStat,stage)*(1+readStatPercent(actor,key)/100));
+    };
+    dualAttack=readDualAttackFormula(statRegA,actor,options?.actionId,effective('atk'),effective('spatk'));
+  }
+  const formula = specialDamageFormula(actor, target, skill, (oppSide === 'p1' ? p1Team : p2Team) || [], atkS, dualAttack ?? calculateEffectiveStat(atk, atkS));
   // 公式替換：結果即總傷，不吃暴擊、也不乘連擊（使用者確認 2026-10-11）
   if (formula) return { ...formula, damage: Math.floor(formula.damage), hitCount: Math.max(1, Math.floor(options?.hitCount || 1)), formulaReplaced: true, equipmentMultiplier: 1 };
 
@@ -176,7 +197,7 @@ export const calculateDamage = (
     effDef = Math.max(1, Math.floor(Math.min(effDef, otherEff) * ratio));
   }
   const atkTraitMult = 1 + readStatPercent(actor, isPhys ? 'atk' : 'spatk') / 100;
-  const base = ((levelFactor * Math.floor(calculateEffectiveStat(atk, atkS) * atkTraitMult) * (skill.power + powerAdd) * powerMultiplier / Math.max(1, effDef)) / 50 + 2);
+  const base = ((levelFactor * (dualAttack ?? Math.floor(calculateEffectiveStat(atk, atkS) * atkTraitMult)) * (skill.power + powerAdd) * powerMultiplier / Math.max(1, effDef)) / 50 + 2);
   
   const actorReg = side === "p1" ? p1RegistryState : p2RegistryState;
   // 通用：下N次攻擊的屬性克制計算改以指定屬性（attackTypeOverride 自身攻擊屬性／targetTypeOverride 對手屬性；attackTypeOverrideUses 次數）

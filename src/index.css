@@ -313,3 +313,10 @@ body {
   animation: none !important;
 }
 [data-perf="lite"] .blur-3xl, [data-perf="lite"] .blur-2xl, [data-perf="lite"] .blur-xl { filter: none !important; opacity: .35; }
+
+/* 2026-12-04 技能 verbatim 角色標記：CSS ::before 顯示，不進 textContent（魂印不帶 data-marker，故不標記）。 */
+[data-description-policy="verbatim"] [data-marker]::before {
+  content: attr(data-marker);
+  margin-right: .375rem;
+  color: #94a3b8;
+}

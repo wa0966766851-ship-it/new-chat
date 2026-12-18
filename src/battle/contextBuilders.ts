@@ -56,6 +56,8 @@ import { StatusRegistry } from "../effects/statusRegistry";
 import { canonicalStatusName } from '../effects/statusIdentity';
 import { patchesStatuses, removedStatusEvents } from './statusTransitionEvents';
 import { hasStoneThrowerMythic } from '../data/skillStones';
+import { settleOutgoingSkillCap } from '../blocks/ops/cappedSkillReceipt';
+import { protectTeamMaxHpPatch,teamRejectsMaxHpLoss } from './teamElementalAura';
 import { applyActiveGateTimersToDamage } from './damageGates';
 export { applyActiveGateTimersToDamage } from './damageGates';
 import { clearTurnEffects, hasTurnEffect, addTimer } from "./timers";
@@ -98,7 +100,7 @@ export interface SharedContextDeps {
   skill: Skill | null;
 }
 
-export type DamageAPIs = Pick<BattleEventContext, "applyInstantKill" | "applyPinkDamage" | "applyTrueDamage" | "applySkillTypeDamage" | "applyAbsorb" | "applyHeal" | "applyPotionBacklashDamage" | "adjustHp" | "applyPercentDamage" | "applyFixedDamage">;
+export type DamageAPIs = Pick<BattleEventContext, "applyInstantKill" | "applyPinkDamage" | "applyTrueDamage" | "applySkillTypeDamage" | "applyAbsorb" | "applyHeal" | "applyEnvironmentDamage" | "applyPotionBacklashDamage" | "adjustHp" | "applyPercentDamage" | "applyFixedDamage">;
 export type StatusAPIs = Pick<BattleEventContext, "applyStatusWithImmunityCheck" | "getStatuses" | "clearTurnEffectsOf" | "hasTurnEffectOn" | "applyStatChange" | "applyShield">;
 export type StateAPIs = Pick<BattleEventContext, 
   "useBattleItem" | "grantBattleItem" | "getBattleItem" | "convertBattleItem" | "discardBattleItem" | "applyDeathImmunity" | "vanishElf" | "addExtraElf" | "moveElfToEnd" | "killExtraElf" | "setMark" | "clearMark" | "getMarks" | "getAllMarks" | "addTimerTo" | "consumeTimer" | "queueExtraAction" | "updateElf" | "updateAnyElf" | "emitElfEvent" | "contextForElf" |
@@ -187,6 +189,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
         // 中文標籤（「百分比傷害」等）正規化，否則會被視為未知分類而略過非真實傷害倍率
         damageCategory: normalizeDamageType({ damageType: dmgType || "fixed" }) as any,
         skillType: self.type,
+        sourceBattleId:self.battleId||self.id,
         isIncoming: true,
         // 保底類獨立乘區：通用增減傷段全部跳過，自帶鏈與 floor 不受影響
         pure: !!opts?.pure,
@@ -287,6 +290,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
         damageCategory,
         damageNode,
         skillType: elemType,
+        sourceBattleId:self.battleId||self.id,
         isTypedSkill: damageCategory === "skill_attribute", // X系技能傷害（非攻擊公式）
         isIncoming: true,
         // 保底類獨立乘區（opts.pure）：克制照吃，通用增減傷段全部跳過
@@ -370,9 +374,13 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
       const stage1 = damageComp.base * (1 + damageComp.increasePercent) * Math.max(0, 1 - damageComp.decreasePercent);
       const stage2 = Math.max(0, stage1 * damageComp.multiplier - (damageComp.flatReduction || 0));
       const stage3 = limitIncomingDamage(damageComp,stage2);
-      const finalDamage = resolveDamageBlocking(damageComp,Math.min(damageComp.outgoingLimit ?? Infinity, floorDamage(damageComp.floor !== undefined ? Math.max(stage3, damageComp.floor) : Math.max(0, stage3))));
+      const beforeOutgoingCap=floorDamage(damageComp.floor!==undefined?Math.max(stage3,damageComp.floor):Math.max(0,stage3));
+      const plain=Math.min(damageComp.outgoingLimit??Infinity,beforeOutgoingCap);
+      // 合入主技能同一擊者在主公式統一封頂，避免同一擊反擊兩次。
+      const attached=!!(opts?.appendToAttack && shared.skill && shared.skill.category!=='屬性' && tSide!==side);
+      const finalDamage=resolveDamageBlocking(damageComp,attached?plain:settleOutgoingSkillCap(getBattleEventContext(side,true,moveIndex,self),damageComp,beforeOutgoingCap,plain));
 
-      if (opts?.appendToAttack && shared.skill && shared.skill.category !== '屬性' && tSide !== side) {
+      if (attached) {
         queueAttachedAttackDamage(shared.getBattleEventContext(side, true, moveIndex), finalDamage, damageComp.afterDamage);
         return finalDamage;
       }
@@ -422,6 +430,7 @@ export function buildDamageAPIs(shared: SharedContextDeps): DamageAPIs {
     },
     applyHeal: (tSide, amt, opts) => pushEffect({ type: 'heal', side: tSide, data: { amount: Math.floor(amt), ...opts } }),
     // 藥劑反噬傷害：只供藥劑結算（battle/itemInventory.ts）使用；無視減免與限制，獨立傷害類型。
+    applyEnvironmentDamage: (targetSide,amount,label,element,targetId) => pushEffect({type:'environment_damage',side:targetSide,data:{amount,label,element,targetId,damageType:'environment',sourceSide:side,sourceBattleId:self.battleId||self.id}}),
     applyPotionBacklashDamage: (tSide, amt, label, targetId) => pushEffect({ type: 'potion_damage', side: tSide, data: { amount: Math.max(0, Math.floor(amt)), label: label || '藥劑反噬傷害', targetId, damageType: 'potion_backlash', sourceSide: side, sourceBattleId: self.battleId || self.id } }),
     adjustHp: (tSide, amt, opts) => pushEffect({ type: 'adjust_hp', side: tSide, data: { amount: Math.floor(amt), ...(opts?.fromNonPositive ? { fromNonPositive: true } : {}) } }),
     applyInstantKill:(targetSide,label,opts)=>queueInstantKill(shared.getBattleEventContext(side,true,shared.moveIndex,self),targetSide,label,opts,pushEffect),
@@ -1091,6 +1100,7 @@ export function buildStateAPIs(shared: SharedContextDeps): StateAPIs {
       }
 
       if (idx !== -1 && team[idx]) {
+        if (teamRejectsMaxHpLoss(c,side,tSide)) return;
         const elfToVanish = team[idx];
         const isDeluImmune = elfToVanish.name.includes("魔獅迪露");
         const updatedElf = { 
@@ -1256,7 +1266,7 @@ export function buildStateAPIs(shared: SharedContextDeps): StateAPIs {
       if (foundIndex < 0) return;
       const targetIndex = foundIndex;
       const target = team[targetIndex] || c[tSide];
-      elfUpdates=guardHeldMaximumHp(c,tSide,target,elfUpdates);
+      elfUpdates=guardHeldMaximumHp(c,tSide,target,protectTeamMaxHpPatch(c,side,tSide,target,elfUpdates));
       elfUpdates = normalizePpPatch(trackIllusionStatWrite(target, portableShieldPatch(target,elfUpdates)));
       if(elfUpdates.shield!==undefined)elfUpdates={...elfUpdates,shield:retainShield(target,elfUpdates.shield)};
       if((target as any).maximumHealthLock){
@@ -1316,7 +1326,7 @@ export function buildStateAPIs(shared: SharedContextDeps): StateAPIs {
       shared.checkResourceTransitions?.();
       const c = syncStateRef.current;
       const patchTarget = c[`${tSide}Team`].find(e => (e.battleId || e.id) === battleId || e.id === battleId);
-      if(patchTarget)patch=guardHeldMaximumHp(c,tSide,patchTarget,patch);
+      if(patchTarget)patch=guardHeldMaximumHp(c,tSide,patchTarget,protectTeamMaxHpPatch(c,side,tSide,patchTarget,patch));
       if (patchTarget) patch = normalizePpPatch(trackIllusionStatWrite(patchTarget, portableShieldPatch(patchTarget,patch)));
       if(patchTarget&&patch.shield!==undefined)patch={...patch,shield:retainShield(patchTarget,patch.shield)};
       if((patchTarget as any)?.maximumHealthLock){

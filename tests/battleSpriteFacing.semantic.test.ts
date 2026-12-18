@@ -4,6 +4,8 @@ import React from "react";
 import {FRONT_EVIDENCE, PET_ANIMATION_ASSETS} from '../src/battle/petAnimationAssets';
 import {STATIC_FRONT_EVIDENCE, BATTLE_SPRITE_FACING, BODY_SOURCE_FACING} from '../src/battle/seerAssets';
 import { renderToStaticMarkup } from "react-dom/server";
+import {petAnimationBinding} from '../src/battle/petAnimationRegistry';
+import {typeComboId, typeIconUrls} from '../src/battle/seerAssets';
 import { JSDOM } from "jsdom";
 import { readFileSync } from "node:fs";
 import { ElfAvatar } from "../src/components/SeerImages";
@@ -295,4 +297,44 @@ test("六刃：原始抱胸靜態朝右，正規化動作朝左，兩側各只�
   assert.equal(shouldMirrorBattleSprite(name,"p2",false,body),true);
   assert.equal(shouldMirrorBattleSprite(name,"p1",false,anim),true);
   assert.equal(shouldMirrorBattleSprite(name,"p2",false,anim),false);
+});
+
+test('神代三主寵：原廠立繪、雙方鏡射、頭像及官方動畫分別對應', async () => {
+  await loadSeerIndex();
+  const cases = [
+    [4976,'神代·魔焰猩猩','shendaiWukong'],
+    [4977,'神代·魯斯王','shendaiRuth'],
+    [4978,'神代·麗莎布布','shendaiLisa'],
+  ] as const;
+  for (const [id,name,key] of cases) {
+    const path = '/seer/body/'+id+'.png';
+    const elf = {id:String(id),seerId:id,name,path} as React.ComponentProps<typeof ElfAvatar>['elf'];
+    assert.equal(BODY_SOURCE_FACING[path], 'left', path);
+    assert.equal(petAnimationBinding(elf),key);
+    assert.equal(PET_ANIMATION_ASSETS[key].facingVerified,true);
+    const nativeSource='/api/pet-animations/bundle/'+key;
+    assert.equal(shouldMirrorBattleSprite(name,'p1',false,nativeSource),false);
+    assert.equal(shouldMirrorBattleSprite(name,'p2',false,nativeSource),true);
+    assert.equal(petAnimationBinding({...elf,path:'/custom/'+id+'.png'}),null);
+    const customHead = new JSDOM(renderToStaticMarkup(React.createElement(ElfAvatar,{elf:{...elf,path:'/custom/'+id+'.png'},kind:'head'}))).window.document;
+    assert.equal(customHead.querySelector('img')?.getAttribute('src'),'/custom/'+id+'.png');
+    assert.deepEqual(PET_ANIMATION_ASSETS[key].sequences.map(x=>x.name),['standby','attack','sa','cp','hited']);
+    for (const side of ['p1','p2'] as const) {
+      const body = new JSDOM(renderToStaticMarkup(React.createElement(ElfAvatar,{elf,battleSide:side,kind:'body'}))).window.document;
+      const head = new JSDOM(renderToStaticMarkup(React.createElement(ElfAvatar,{elf,battleSide:side,kind:'head'}))).window.document;
+      assert.equal(body.querySelector('img')?.getAttribute('src'),path);
+      assert.equal(body.querySelector('img')?.style.transform,side==='p1'?'scaleX(-1)':'');
+      assert.equal(head.querySelector('img')?.getAttribute('src'),'/seer/head/'+id+'.png');
+      assert.equal(head.querySelector('img')?.style.transform,'');
+      assert.equal(shouldMirrorBattleSprite(name,side,true,'/custom/'+id+'.png'),false);
+    }
+  }
+});
+
+test('遠古水使用官方組合圖標 133；遠古火與遠古草維持原圖標', async () => {
+  await loadSeerIndex();
+  for (const [type,id] of [['遠古.水',133],['遠古.火',77],['遠古.草',82]] as const) {
+    assert.equal(typeComboId(type),id);
+    assert.ok(typeIconUrls(type).includes('/seer/type/'+id+'.png'));
+  }
 });

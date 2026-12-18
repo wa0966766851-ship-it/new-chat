@@ -823,7 +823,7 @@ export default function DestinyWheelClassic({ draft, allElves, onBack, onSwitchT
               {/* 魂印與特殊特性 */}
               <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 mb-4 text-xs text-slate-300 leading-relaxed">
                 <div className="font-bold text-amber-400 mb-1">魂印效果</div>
-                <EffectDescription description={inspectElf.soulMark?.description || "（無記載）"} className="text-xs leading-relaxed" />
+                <EffectDescription definition={inspectElf.soulMark} description={inspectElf.soulMark?.description || "（無記載）"} className="text-xs leading-relaxed" />
               </div>
 
               {/* 特質 */}

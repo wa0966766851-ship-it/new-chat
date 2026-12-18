@@ -1,6 +1,9 @@
 import { syncOtherworldReyDescriptions } from './otherworldReyDescriptions';
 
 export const ELF_ID_MAPPING: Record<string, string> = {
+  '4976': '4976', '神代·魔焰猩猩': '4976',
+  '4977': '4977', '神代·魯斯王': '4977',
+  '4978': '4978', '神代·麗莎布布': '4978',
   'imperial_dragon_hamo': '5035',
   '5035': '5035',
   '御天龍神·哈莫': '5035',

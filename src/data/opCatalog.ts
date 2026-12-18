@@ -36,6 +36,23 @@ export const OP_FAMILY_LABEL: Record<OpFamily, string> = {
 };
 
 export const OP_CATALOG: Record<string, OpEntry> = {
+  "team_elemental_aura": { op:"team_elemental_aura", code:"X-216", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "dual_attack_snapshot": { op:"dual_attack_snapshot", code:"X-217", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "dual_attack_formula": { op:"dual_attack_formula", code:"X-218", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "shield_per_positive_stage": { op:"shield_per_positive_stage", code:"X-219", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "round_damage_guard_enable": { op:"round_damage_guard_enable", code:"X-220", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "round_damage_guard_apply": { op:"round_damage_guard_apply", code:"X-221", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "heal_with_receipt": { op:"heal_with_receipt", code:"X-222", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "bench_hp_damage_per_receipt": { op:"bench_hp_damage_per_receipt", code:"X-223", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "pp_zero_highest_capacity": { op:"pp_zero_highest_capacity", code:"X-224", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "battle_damage_accumulate": { op:"battle_damage_accumulate", code:"X-225", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "battle_damage_apply": { op:"battle_damage_apply", code:"X-226", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "outgoing_skill_cap_retaliation": { op:"outgoing_skill_cap_retaliation", code:"X-227", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "drain_action_kind": { op:"drain_action_kind", code:"X-228", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "drain_flat_hp_threshold": { op:"drain_flat_hp_threshold", code:"X-232", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "turn_ignore_opp_boost_now": { op:"turn_ignore_opp_boost_now", code:"X-231", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "entry_fatal_rebirth": { op:"entry_fatal_rebirth", code:"X-230", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
+  "turn_attachment_lock_now": { op:"turn_attachment_lock_now", code:"X-229", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
   "abolish_selected": { op:"abolish_selected", code:"X-001", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
   "absorb_now": { op:"absorb_now", code:"H-001", family:"H", familyLabel:"體力", kind:"action", declaredIn:["action"] },
   "action_prevent_on_empty": { op:"action_prevent_on_empty", code:"X-009", family:"X", familyLabel:"流程／特殊", kind:"action", declaredIn:["action"] },
@@ -771,6 +788,12 @@ export const OP_CATALOG: Record<string, OpEntry> = {
 
 // Condition-only lookup: c("name") resolves here, never to an action code.
 export const CONDITION_CATALOG: Record<string, {code:string; op:string}> = {
+  "team_aura_active": { code:"Q-123", op:"team_aura_active" },
+  "team_aura_changes": { code:"Q-124", op:"team_aura_changes" },
+  "phase_attack_used": { code:"Q-125", op:"phase_attack_used" },
+  "round_attack_receipt": { code:"Q-126", op:"round_attack_receipt" },
+  "received_action_skill_damage": { code:"Q-127", op:"received_action_skill_damage" },
+  "action_damage_kind_cmp": { code:"Q-128", op:"action_damage_kind_cmp" },
   "abnormal": { code:"Q-001", op:"abnormal" },
   "action_priority": { code:"Q-002", op:"action_priority" },
   "alien": { code:"Q-003", op:"alien" },

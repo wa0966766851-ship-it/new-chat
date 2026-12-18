@@ -12,6 +12,8 @@ export interface BaseStats {
 }
 
 export interface SoulMark {
+  descriptionPolicy?: 'verbatim';
+  displayHints?: string[];
   effectMode?: EffectExecutionMode;
   kit?: KitEntry[];
   name: string;
@@ -40,6 +42,9 @@ export interface SkillBadge {
 }
 
 export interface Skill {
+  descriptionPolicy?: 'verbatim';
+  displayHints?: string[];
+  descriptionRoleRanges?: {startLine:number;endLine:number;role:'innate'|'attached'|'carried'}[];
   effectMode?: EffectExecutionMode;
   /** 僅本次選擇快照使用，不覆寫背包技能。 */
   battleSlot?: number;

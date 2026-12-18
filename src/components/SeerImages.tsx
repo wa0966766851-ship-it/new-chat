@@ -107,7 +107,10 @@ export function ElfAvatar({ elf, battleSide, kind = "head", className, fallbackC
   const own = elf.path && /^(\/|https?:|data:)/.test(elf.path) ? [elf.path] : [];
   const skin=selectedElfSkin(elf);
   const skinUrl=skin&&(kind==='body'?skin.body:skin.head||skin.body);
-  const urls = [...(skinUrl?[skinUrl]:[]),...own,...(ready?petImageUrls(elf as any, kind):[])].filter((u,i,a)=>a.indexOf(u)===i);
+  // 官方面貌種子可指定標準全身圖，但頭像仍優先取同一官方序號的獨立裁圖。
+  const officialId=String(elf.seerId??"");
+  const officialHead=kind==="head"&&/^\d+$/.test(officialId)&&elf.path===`/seer/body/${officialId}.png`?`/seer/head/${officialId}.png`:undefined;
+  const urls = [...(skinUrl?[skinUrl]:[]),...(officialHead?[officialHead]:[]),...own,...(ready?petImageUrls(elf as any, kind):[])].filter((u,i,a)=>a.indexOf(u)===i);
   /*
     預設佔位圖（2026-10-22 使用者要求「調整預設圖片比例」）：
       無圖精靈（例：鎮世龍魂・龍之治癒，索引查不到 ID）會顯示單一漢字徽記。
