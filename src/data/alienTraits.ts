@@ -18,7 +18,7 @@ export const ALIEN_TRAITS: Record<string, AlienTrait> = {
   困頓: { name: "困頓", description: "對手處於睡眠狀態時，5% 機率威力翻倍" },
   操控: { name: "操控", description: "對手處於疲憊狀態時，5% 機率威力翻倍" },
   落石: { name: "落石", description: "對手處於石化狀態時，5% 機率威力翻倍" },
-  淨化: { name: "淨化", description: "對手受到非真實傷害時消除對方能力提升狀態" },
+  淨化: { name: "淨化", description: "對手受到非真實、第三方傷害時消除對方能力提升狀態" },
   灼燒: { name: "灼燒", description: "致命一擊時，5% 機率令對手進入燒傷狀態" },
   霜凍: { name: "霜凍", description: "致命一擊時，5% 機率令對手進入凍傷狀態" },
   毒傷: { name: "毒傷", description: "致命一擊時，5% 機率令對手進入中毒狀態" },

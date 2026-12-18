@@ -85,7 +85,7 @@ try {
       assert.equal(last(r).self.shield, 1000, '固定傷害不扣護盾');
       assert.equal(BIG - last(r).self.currentHp, 100);
     });
-    await check(`${side} 魂印：超額非真實傷害 > 當前護盾 → 本次傷害無法造成；戰鬥階段結束消耗護盾50%並恢復在場精靈消耗量25%體力`, async () => {
+    await check(`${side} 魂印：超額非真實、第三方傷害 > 當前護盾 → 本次傷害無法造成；戰鬥階段結束消耗護盾50%並恢復在場精靈消耗量25%體力`, async () => {
       const fixed = h.dmgSkill('固傷2000', '固定', 2000);
       const r = await benchBattle(side, [fixed], [0], { withCassius: true, shield: 400, frontHp: 100000, frontExtra: { currentHp: 90000 } });
       // 固傷 2000 穿透量 2000 > 護盾 400 → 無法造成；階段結束消耗 200 護盾、恢復 50 體力
@@ -113,7 +113,7 @@ try {
       const r = await benchBattle(side, [big], [0], { withCassius: true, shield: 400, frontHp: 100000, frontExtra: { currentHp: 90000 } });
       assert.equal(last(r).self.currentHp, 90000 + 50, `600 > 護盾400 → 無法造成，階段結束回 50：${last(r).self.currentHp}`);
       const atk = await benchBattle(side, [h.hit(300, { name: '重擊' })], [0], { withCassius: true, shield: 10, frontHp: 100000, frontExtra: { currentHp: 90000 } });
-      assert.ok(atk.flatMap((x: any) => x.logs).join('').includes('超額非真實傷害'), '攻擊傷害高於護盾10 → 攔截日誌');
+      assert.ok(atk.flatMap((x: any) => x.logs).join('').includes('超額非真實、第三方傷害'), '攻擊傷害高於護盾10 → 攔截日誌');
       assert.equal(last(atk).self.currentHp, 90000 + 1, `攻擊傷害無法造成；階段結束消耗5盾回1：${last(atk).self.currentHp}`);
       assert.equal(last(atk).self.shield, 5);
     });
@@ -604,11 +604,16 @@ try {
     });
     await check(`${side} 山神守護：技能使用後令對手1回合內技能附加效果失效（11/02：只要持有山神守護即生效；對照無魂印則不失效）`, async () => {
       const foeSk = [h.wait(), petrify(3), buff];
-      const r = await cast(side, { picks: [[5, 0], [5, 1], [5, 2]], soul: true, foeSkills: foeSk, foeSpeed: 5000, selfMod: guardMod });
+      // 2026-12-11：失效是「技能使用後」掛起，故玩家需先手（foeSpeed 低）才能在對手 buff 前生效；
+      // 原 foeSpeed:5000（對手先手）下失效必然晚於對手 buff，屬測試情境與機制時點衝突，非 code bug。
+      const r = await cast(side, { picks: [[5, 0], [5, 1], [5, 2]], soul: true, foeSkills: foeSk, foeSpeed: 100, selfMod: guardMod });
       assert.equal(stage(last(r.hist).opp, '攻擊'), 0, '對手附加效果失效，+1 未生效');
       assert.ok(!h.statuses(last(r.hist).self).includes('石化'), '對手石化咒的附加效果同樣失效（身上無被取消的異常，替代規則仍生效）');
-      const ctrl = await cast(side, { picks: [[5, 0], [5, 0], [5, 2]], soul: false, foeSkills: foeSk, foeSpeed: 5000, selfMod: guardMod });
+      const ctrl = await cast(side, { picks: [[5, 0], [5, 0], [5, 2]], soul: false, foeSkills: foeSk, foeSpeed: 100, selfMod: guardMod });
       assert.equal(stage(last(ctrl.hist).opp, '攻擊'), 1, '對照：無魂印（無山神守護替代規則）時對手附加效果正常');
+      // 魂印的一回合計數不是技能回合類效果，不享有後手補償；不能回溯已經使用的 buff。
+      const late = await cast(side, { picks: [[5, 0], [5, 0], [5, 2]], soul: true, foeSkills: foeSk, foeSpeed: 5000, selfMod: guardMod });
+      assert.equal(stage(last(late.hist).opp, '攻擊'), 1, '守護持有者後手，對手先行的附加效果不能被回溯封印');
     });
   }
 

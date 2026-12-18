@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import type { Elf, Skill } from "../types";
 import { ElfAvatar, TypeIcon, SkillTypeIcon } from "./SeerImages";
-import { skillDisplayType } from '../utils/skillPresentation';
+import { skillDisplayType, skillFrameCrit, skillFrameAccuracy } from '../utils/skillPresentation';
+import { hasInnateSureHit } from '../utils/skillDescription';
 import { orderSkillsForDisplay } from '../battle/skillSlot';
 import { hiddenFromViewer, elfForViewer, visibleSkills, type BattleViewMode } from "../battle/viewerPerspective";
 import { useBattleViewMode, BattleViewModeContext } from "../battle/viewerMode";
@@ -49,7 +50,7 @@ export const ElfReadOnlyProfile: React.FC<{
     </header>
     {concealed ? <p className="text-sm text-slate-400">此精靈正處於隱匿，真實資料暫不展示。</p> : <>
       <nav className="ios-segment w-full" aria-label="精靈介紹分類">
-        {([...(battlePanel ? [['battle', '戰鬥狀態']] : []), ['traits', '魂印'], ['stats', '能力資料'], ['skills', '技能']] as [typeof tab, string][]).map(([key, label]) =>
+        {([...(battlePanel ? [['battle', '戰鬥狀態']] : []), ['traits', '特性與特質'], ['stats', '能力資料'], ['skills', '技能']] as [typeof tab, string][]).map(([key, label]) =>
           <button key={key} type="button" className="flex-1" data-active={tab === key} onClick={() => setTab(key)}>{label}</button>)}
       </nav>
       {tab === "battle" && battlePanel}
@@ -76,7 +77,7 @@ export const ElfReadOnlyProfile: React.FC<{
             {elf.illusion && !elf.isInherentInvalid && <span className="block text-xs text-cyan-200 mt-1">轉化 → {skill.name}</span>}
           </summary>
           {elf.illusion && !elf.isInherentInvalid && <p className="mt-3 text-xs text-slate-400">轉化後資訊（原技能固有效果保留）</p>}
-          <p className="mt-3 text-xs text-slate-400 flex flex-wrap gap-3"><span>{skill.category} · {skillDisplayType(skill)}</span><span>威力 {skill.power}</span><SkillResources elf={elf} skill={skill} maxPp={getSkillMaxPp?.(skill, elf)} /><span>先制 {skill.priority || 0}</span><span>基礎命中率 {skill.accuracy ?? 100}%</span></p>
+          <p className="mt-3 text-xs text-slate-400 flex flex-wrap gap-3"><span>{skill.category} · {skillDisplayType(skill)}</span><span>威力 {skill.power}</span><SkillResources elf={elf} skill={skill} maxPp={getSkillMaxPp?.(skill, elf)} /><span>先制 {skill.priority || 0}</span>{hasInnateSureHit(skill) && <span>必中</span>}<span>基礎命中率 {skillFrameAccuracy(skill)}%</span>{skillFrameCrit(skill) && <span>暴擊率 {skillFrameCrit(skill)}</span>}</p>
           <EffectBlockToggle elf={elf} skill={skill}><EffectDescription skill={skill} description={skill.description} className="text-sm leading-7 text-slate-200" /></EffectBlockToggle>
           {elf.illusion && !elf.isInherentInvalid && <div className="mt-3 border-t border-white/10 pt-3"><p className="text-xs text-slate-400">原技能（固有效果仍生效；原附加效果不重跑）</p><EffectBlockToggle elf={elf} skill={elf.skills[i]}><EffectDescription skill={elf.skills[i]} description={elf.skills[i].description} className="text-sm leading-7 text-slate-200" /></EffectBlockToggle></div>}
         </details>); }); })()}

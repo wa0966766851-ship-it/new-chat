@@ -25,11 +25,12 @@ export function sequenceActionLabel(a: Act, triggerLabels: Record<string, string
   const groupB = groupBPresentation(a.op, p, side);
   if (groupB) return groupB;
   switch (a.op) {
+    case 'damage_cap_with_fallback':return `受到指定傷害不超過${p.cap}點；上限被無視時傷害乘${p.fallbackRatio}${p.reflectTrueDifference?'；上限生效時反彈超出上限部分的真實傷害':''}`;
     case 'priority_exponential_damage':return `技能傷害×（1＋${pct(p.boost)}×2的雙方先制絕對值總和次方）`;
-    case 'status_duration_damage':return `非真實傷害×${p.remaining}^(1＋雙方異常回合合計)${p.increase?`，另受傷增傷${pct(p.increase)}×2^(雙方異常回合合計)`:''}`;
-    case 'status_duration_damage_boost':return `造成非真實傷害提升${pct(p.increase)}×2^(雙方異常回合合計)`;
+    case 'status_duration_damage':return `非真實、第三方傷害×${p.remaining}^(1＋雙方異常回合合計)${p.increase?`，另受傷增傷${pct(p.increase)}×2^(雙方異常回合合計)`:''}`;
+    case 'status_duration_damage_boost':return `造成非真實、第三方傷害提升${pct(p.increase)}×2^(雙方異常回合合計)`;
     case 'prevented_damage_drain':return `汲取實際減免傷害${pct(p.ratio)}的體力（真實傷害）`;
-    case 'damage_values_record':return '逐筆紀錄本次行動造成的非真實傷害';
+    case 'damage_values_record':return '逐筆紀錄本次行動造成的非真實、第三方傷害';
     case 'damage_values_drain':return `逐筆汲取記錄傷害；任一筆低於${p.threshold}或對手體力上限${pct(p.maxHpThreshold)}，下次攻擊威力×${p.nextPower}`;
     case 'pp_attack_absorb_to':return `吸取對手攻擊技能PP至${p.remaining}，按對應槽恢復自身`;
     case 'zero_pp_max_zero':return '對手目前PP為0的技能，PP上限歸0';
@@ -91,7 +92,7 @@ export function sequenceActionLabel(a: Act, triggerLabels: Record<string, string
     case 'pp_priority':return `先制判定時本次技能每1點PP先制+${p.perPp}`;
     case 'pp_combo_hits':return `扣PP前本次技能每1點PP連擊+${p.perPp}`;
     case 'attack_type_view_uses':return `下${p.uses}次攻擊${p.attackType?`自身攻擊視為${p.attackType}系`:''}${p.attackType&&p.targetType?'，':''}${p.targetType?`對手視為${p.targetType}系`:''}（下場清除）`;
-    case 'change_type':return `${side}屬性轉變為${p.type}系，直到下場`;
+    case 'change_type':return `${side}${p.affectSkills?'與所有技能':''}屬性轉變為${p.type}系，${p.permanentBattle?'本場永久鎖定（下場保留且不可再變化）':'直到下場'}`;
     case 'power_mod':return `當次攻擊威力提升${p.flat===undefined?pct(p.boost):p.flat+'點'}${p.perMark?`×${p.perMark.side==='self'?'自身':'對手'}「${p.perMark.id}」層數`:''}`;
     case 'mark_lock_turns':return `自身「${p.id}」${p.turns}回合內層數不再遞減（含當回合）`;
     case 'stat_steal':return `${p.mode}對手能力提升${p.v===undefined?'全部':`每項最多${p.v}${p.perMark?`×${p.perMark.side==='self'?'自身':'對手'}「${p.perMark.id}」層數`:''}級`}${p.double?'，自身獲得量翻倍':''}${p.reverse?'並反轉對手提升':''}`;
@@ -99,7 +100,7 @@ export function sequenceActionLabel(a: Act, triggerLabels: Record<string, string
     case 'shield':return `自身獲得${p.flat??`${p.base||'最大體力'}×${pct(p.ratio)}`}${p.kind==='barrier'?'護罩':'護盾'}`;
     case 'stat_value':return `${side}${p.stats.join('／')}能力值${p.direction==='decrease'?'減少':'增加'}${p.amount}點，最低${p.floor}（體力值修改上限）`;
     case 'maxhp':return `${side}體力上限${p.direction==='decrease'?'減少':'增加'}${Math.round(p.ratio*100)}%${p.temporary?'，下場後消失':''}`;
-    case 'snapshot_value':return `回合開始記錄${side}${p.fields.join('＋')}至${p.key}`;
+    case 'snapshot_value':return `${p.accumulate?'每次出手時累加':'回合開始記錄'}${p.side==='both'?'在場雙方':side}${p.fields.join('＋')}至${p.key}`;
     case 'heal_snapshot':return `恢復本回合${p.key}快照量×${p.ratio}${p.consume?'並消耗快照':''}`;
     case 'count_team_trait':return p.traitText ? `統計${side}背包低機率異常特性${p.excludeSelf?'（排除自身）':''}：符合${p.matchedWeight??1}、不符合${p.unmatchedWeight??0}` : `計算${p.side==='both'?'雙方':side}背包${p.state==='alive'?'存活':p.state==='dead'?'陣亡':'所有'}精靈擁有「${p.name}」的人數`;
     case 'raise_max_hp':return `選定隊員體力上限提升至${p.source==='self'?'自身':'對手'}最大體力×${pct(p.ratio)}，記錄實際提升量`;
@@ -122,6 +123,10 @@ export function sequenceActionLabel(a: Act, triggerLabels: Record<string, string
     case 'instant_kill_same_hp_targets':return '秒殺前選取對方所有同體力存活精靈，逐一結算';
     case 'damage_scale':return `本次造成的${p.kind||'全部'}傷害×${p.mult}（獨立乘區）`;
     case 'dmg_after_action':return `使用時記錄${p.of==='self'?'自身':'對手'}${base}×${pct(p.ratio)}，本次行動後對原目標造成${p.type}傷害`;
+    case 'snapshot_delay':return `使用時快照${p.amountFrom==='event'?'本次事件':'剛結算'}數值×${pct(p.ratio??1)}，${p.trig==='round_end'?'回合結束':'下回合開始'}時${p.kind==='heal'?`恢復${p.side==='opp'?'對手':'自身'}`:`對${p.side==='opp'?'對手':'自身'}造成`}等量${p.kind==='heal'?'體力':(p.type||'百分比')+'傷害'}`;
+    case 'snapshot_mark_count':return `記錄${p.side==='opp'?'對手':'自身'}印記${p.id}目前層數`;
+    case 'snapshot_hit_damage':return `記錄本次命中造成的傷害`;
+    case 'dmg_from_state':return `對${p.side==='opp'?'對手':'自身'}造成記錄數值×${pct(p.ratio??1)}的${p.type}傷害`;
     case 'vanish_defeated':return '令本次正式被擊敗的精靈消逝';
     case 'power_per_hp':return `${side}每有${pct(p.unit)}體力，本次攻擊威力增加${pct(p.boost)}`;
     case 'power_add_hp_iv':return `本次威力增加${side}體力上限×${pct(p.ratio)}＋自身${p.iv}個體值`;
@@ -181,7 +186,7 @@ export function sequenceActionLabel(a: Act, triggerLabels: Record<string, string
     case 'entrance_reset': return `重置登場紀錄${p.bothSides ? '（雙方）' : ''}`;
     case 'stage_sum_damage': return `依${p.sides === 'both' ? '敵我雙方' : p.sides === 'self' ? '自身' : '對手'}能力等級總和附加${p.flat}點固定傷害`;
     case 'pp_cap_floor_bench': return `對手場下精靈PP上限扣除至當前PP（最低${p.min}）`;
-    case 'incoming_reduction_branch': return `受到非真實傷害減少${pct(p.ratio)}；減免量與${p.threshold}比較觸發分支`;
+    case 'incoming_reduction_branch': return `受到非真實、第三方傷害減少${pct(p.ratio)}；減免量與${p.threshold}比較觸發分支`;
     case 'damage_cap_by_mark': return `對手「${p.id}」點數＝其技能傷害上限`;
     case 'survive': return '致死時保留1點體力（不是對手手下留情）';
     case 'status_guard': return `在異常附加前免疫${p.cls || '所有'}異常`;
@@ -215,7 +220,9 @@ export function sequenceActionLabel(a: Act, triggerLabels: Record<string, string
     case 'convert_status': return `${side}${p.from||'現有異常'}轉化為${p.status}（${p.turns}回合）`;
     case 'immune_status_turns': return `${p.turns}回合內免疫${p.reflect ? '並反彈' : ''}${p.exclude?.length?`除${p.exclude.join('、')}外`:''}${p.cls || '所有'}異常`;
     case 'immune_statdown_turns': return `${p.turns}回合內免疫能力下降`;
-    case 'clear_turn': return `消除${side}${p.polarity==='positive'?'正面':''}回合類效果`;
+    case 'clear_turn': return `消除${side}${({positive:'正面',negative:'負面',neutral:'中性',mixed:'正負兼具'} as Record<string,string>)[p.polarity]||''}回合類效果`;
+    case 'turn_effect_guard_turns': return `${p.next?'下':''}${p.turns}回合內${side}回合類效果無法被${p.from==='opponent'?'對手':''}消除`;
+    case 'not_turn_effect': return '以下效果不被視為回合類效果';
     case 'cure_status':return `解除${side}${p.statuses?.join('、')||p.cls||'所有'}異常狀態（保留BOSS特性）`;
     case 'at_round_end':return `當回合結束時執行${p.originalTarget?'（僅限原目標）':''}`;
     case 'stat_clear': return `消除${side}能力${p.kind === 'up' ? '提升' : p.kind === 'down' ? '下降' : '變化'}狀態${p.captureLevels?'，記錄實際消除級數':''}`;

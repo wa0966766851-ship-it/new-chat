@@ -3,9 +3,9 @@ import React, { lazy, Suspense, useMemo, useRef, useState } from "react";
 import type { KitEntry } from "../effects/effectSystem.schema";
 import type { Elf, Skill } from "../types";
 import { isBlocklyEntry } from "../blocks/kitEntries";
-import { getSoulMarkRegistry, hasSkillHandler } from "../effects/battleEventRegistry";
+import {hasRegisteredSoul,hasRegisteredSkill as hasSkillHandler} from '../effects/registryMetadata';
 import { AlertTriangle } from "lucide-react";
-import { isSoulBlocksOnly } from '../blocks/registry';
+import { isSoulBlocksOnly } from '../blocks/programs';
 import { EffectBlockToggle } from './EffectBlockToggle';
 import { RichDescription } from './RichDescription';
 import { EffectConnectionInspector } from './EffectConnectionInspector';
@@ -53,7 +53,7 @@ export function ElfBlocklyPanel({ elfName, elf, soulKit, onSoulKitChange, skills
   const draftBlocked = defaultDraft.origin === 'distilled' && !defaultDraft.complete;
   const blocklyPart = useMemo(() => kit.filter(isBlocklyEntry), [kit]);
   const otherPart = useMemo(() => kit.filter(e => !isBlocklyEntry(e)), [kit]);
-  const hasHandler = !isSoulBlocksOnly(elf) && !!elfName && !!getSoulMarkRegistry()[elfName];
+  const hasHandler = !isSoulBlocksOnly(elf) && !!elfName && hasRegisteredSoul(elfName);
   const selectedHasHandler = !selectedTrait && (idx < 0 ? hasHandler : hasSkillHandler(definition.name));
   const execution = describeExecution(selectedTrait ? { trait: selectedTrait } : idx < 0 ? { elf } : { elf, skill: skills[idx] });
 

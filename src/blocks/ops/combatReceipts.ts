@@ -11,7 +11,7 @@ import {isNonTrueDamageType} from '../../battle/damageSemantics';
 
 export const COMBAT_RECEIPT_FIELDS:Record<string,readonly string[]>={
  damage_extrema_record:['key'],
- status_duration_damage:['remaining','increase'],status_duration_damage_boost:['increase'],prevented_damage_drain:['ratio'],
+ status_duration_damage:['remaining','increase'],status_duration_damage_boost:['increase'],prevented_damage_drain:['ratio'],prevented_damage_to_heal:['ratio','cap'],mark_count_reduce_exponential:['ratio','markId','side'],status_turns_compare_reduce_bench:['cmp','maxHpRatio','includeExtra','vanishAtMost'],
  damage_values_record:['key'],damage_values_drain:['key','threshold','maxHpThreshold','nextPower'],
  pp_attack_absorb_to:['remaining'],zero_pp_max_zero:[],pp_reduce_stop:['amount'],
  minimum_matchup:['value'],self_down_as_up:[],next_selection_no_attack:[],transfer_next_departure:[],next_enemy_entry:['statuses','duration','drainRatio'],seal_by_status_turns:['status','side','skillInvalid'],maxhp_flat_reduce:['amount'],
@@ -21,6 +21,9 @@ export function combatReceiptIssue(op:string,p:any,trig:string):string|null{
  if(op==='status_duration_damage'&&(trig!=='incoming_nontrue'||!(p.remaining>0&&p.remaining<1)||!Number.isFinite(p.increase)||p.increase<0))return '異常回合增減傷需非真實受傷公式、每次傷害保留比例與非負增傷比例';
  if(op==='status_duration_damage_boost'&&(trig!=='outgoing'||!Number.isFinite(p.increase)||p.increase<=0))return '異常回合造成增傷需造成傷害公式與正比例';
  if(op==='prevented_damage_drain'&&(trig!=='incoming_nontrue'||!(p.ratio>0)))return '減免量汲取需非真實受傷公式與正比例';
+  if(op==='prevented_damage_to_heal'&&(trig!=='incoming_nontrue'||!(p.ratio>0)||(p.cap!==undefined&&!(p.cap>0))))return '減免量轉回血需非真實受傷公式、正比例與可選正上限';
+  if(op==='status_turns_compare_reduce_bench'&&(!['gt','lt','eq'].includes(p.cmp)||!(p.maxHpRatio>0&&p.maxHpRatio<=1)))return '異常回合比較削上限需比較方向與 0 至 1 比例';
+  if(op==='mark_count_reduce_exponential'&&(!(p.ratio>0&&p.ratio<1)||typeof p.markId!=='string'||!p.markId||!['before_damage','incoming_nontrue'].includes(trig)))return '指數減傷需小數比例、印記識別與受傷公式';
  if(['damage_values_record','damage_values_drain'].includes(op)&&(!p.key||typeof p.key!=='string'||p.key.length>200))return '逐次傷害紀錄需有限識別碼';
  if(op==='damage_values_record'&&trig!=='opp_damage_settled')return '傷害紀錄需正式受方結算事件';
  if(op==='damage_values_drain'&&(!(p.threshold>0)||!(p.maxHpThreshold>0)||!(p.nextPower>1)||trig!=='self_after_use'))return '逐次汲取需使用後與固定／最大體力雙門檻';
@@ -72,6 +75,46 @@ export function combatReceiptOperations(h:{liveElf:Function;ops:()=>any;addTimer
     const prevented=Math.max(0,before-reachedHp);
     if(prevented>0)queueHpDrain(ctx,ctx.targetSide,Math.floor(prevented*p.ratio),'true','減免傷害汲取');
    });return true;
+  },
+  // 與 prevented_damage_drain 同一收據，但把「實際擋下的量 × ratio」轉為自身回血（可選 cap 上限）。
+  prevented_damage_to_heal:(ctx:BattleEventContext,p:any,st:RunState)=>{
+   const comp=st.event?.data?.damageComp||(ctx as any).damageComp;if(!comp?.isIncoming)return false;
+   const owner=identity(ctx.self);let before=0;
+   (comp.beforeFinalDamage||=[]).push(()=>{before=damageReductionReceipt(comp).beforeReduction;});
+   comp.afterDamage=combineSettlementCallbacks(comp.afterDamage,r=>{
+    if(r.targetBattleId!==owner)return;
+    const reachedHp=r.resistedFatal?r.hpLost:Math.max(0,r.settledAmount-r.shieldAbsorbed-r.barrierAbsorbed);
+    const prevented=Math.max(0,before-reachedHp);
+    let heal=Math.floor(prevented*p.ratio);
+    if(p.cap!==undefined)heal=Math.min(heal,p.cap);
+    if(heal>0)ctx.applyHeal(ctx.actor,heal);
+   });return true;
+  },
+  // 依在場印記層數做指數型乘性減傷：ratio^(1+n)（Q5 神啟 ×½^(1+n)，n=在場神印數）。通用可複用。
+  // 異常回合數比較 → 削對手場下精靈當前體力上限（H6 界主餘暉）；額外精靈上限≤vanishAtMost 令其消逝。
+  status_turns_compare_reduce_bench:(ctx:BattleEventContext,p:any,st:RunState)=>{
+   const selfTurns=statusDurationSum(ctx,[h.liveElf(ctx,ctx.actor)]);
+   const oppTurns=statusDurationSum(ctx,[h.liveElf(ctx,ctx.targetSide)]);
+   const pass=p.cmp==='gt'?selfTurns>oppTurns:p.cmp==='lt'?selfTurns<oppTurns:selfTurns===oppTurns;
+   if(!pass)return false;
+   const enemy=h.liveElf(ctx,ctx.targetSide);
+   const bench=(ctx.getFullTeam(ctx.targetSide)||[]).filter((e:any)=>!e.isVanished&&(e.battleId||e.id)!==(enemy?.battleId||enemy?.id)&&(p.includeExtra!==false||!e.isExtra));
+   let changed=0;
+   for(const e of bench){
+     const maxHp=Math.max(1,Math.floor(e.maxHp*(1-p.maxHpRatio)));
+     const vanish=Number.isFinite(p.vanishAtMost)&&maxHp<=p.vanishAtMost;
+     ctx.updateAnyElf(ctx.targetSide,e.battleId||e.id,vanish?{maxHp:0,currentHp:0,isVanished:true}:{maxHp,currentHp:Math.min(e.currentHp||0,maxHp)});
+     changed++;
+   }
+   if(changed>0)ctx.addLog(`🌀 異常回合比較成立：對手 ${changed} 隻場下精靈體力上限削減 ${Math.round(p.maxHpRatio*100)}%。`,'effect');
+   st.lastAmount=changed;return changed>0;
+  },
+  mark_count_reduce_exponential:(ctx:BattleEventContext,p:any,st:RunState)=>{
+   const comp=st.event?.data?.damageComp||(ctx as any).damageComp;if(!comp?.isIncoming)return false;
+   const side=p.side==='self'?ctx.actor:ctx.targetSide;
+   const marks=(ctx.getMarks?.(side)||[]).filter((m:any)=>m.id===p.markId);
+   const n=marks.reduce((sum:number,m:any)=>sum+Math.max(0,m.count||0),0);
+   multiplyDamageReduction(comp,Math.pow(p.ratio,1+n));return true;
   },
   damage_values_record:(ctx:BattleEventContext,p:any,st:RunState)=>{
    const data=st.event?.data?.effectEventData||st.event?.data;

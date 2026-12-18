@@ -14,7 +14,7 @@ export const CLOSURE_ACTION_FIELDS: Record<string, readonly string[]> = {
   // 既有執行器的欄位清單；有函數仍不等於語意接通。
   // 下方校驗拒絕原文回查、未讀取參數及未接通事件；可用者仍需情境驗證。
   mark:['side','name','count'], mark_turns:['side','name','turns'], mark_remove:['name'],
-  status_random:['count','cls'], add_invalid_turns:['turns','kind','next'], add_invalid_next:['uses','kind'],
+  status_random:['count','cls'], add_invalid_turns:['turns','kind','next','perMark'], add_invalid_next:['uses','kind'],
   first_turns:['turns','attackOnly','next'], ignore_def_turns:['turns','ratio','stat','next'], consume_hp_all:[],
   immune_status_perm:[], per_statdown_bonus:['ratio','turns'], atk_sum_calc:[],
   dmg_to_heal_turns:['next'], absorb_now:[], prio_next:['uses','v','attackOnly'],
@@ -22,7 +22,7 @@ export const CLOSURE_ACTION_FIELDS: Record<string, readonly string[]> = {
   status_chance_turns:['chance','side','status','turns'], attack_inflict_turns:['turns','status'],
   bench_entrance_status:['chance','status'], crit_now:[], dmg_taken_x2:['turns'],
   pp_drain:['v','steal'], pp_restore:['v','mode'], pp_zero_all:[],
-  boost_turns_x2:['turns','boost','dir','kind','next'], dmg_mod_uses:['uses','boost','kind','attackOnly'],
+  boost_turns_x2:['turns','boost','dir','kind','next'], dmg_mod_uses:['uses','boost','kind','attackOnly','critOnly'],
   dmg_taken_uses:['uses','mult','kind'],
   attack_extra_turns:['turns','flat','type'], stat_transfer:[],
 };
@@ -79,5 +79,7 @@ export function closureActionIssue(op: string, p: any): string | null {
   if (op === 'dmg_taken_uses' && (!(Number.isInteger(p.uses) && p.uses > 0) || !Number.isFinite(p.mult) || p.mult <= 1 || !['物理','技能'].includes(p.kind))) return '受方次數增傷需正整數次數、大於1倍率與物理/技能範圍';
   if (op === 'dmg_mod_uses' && p.attackOnly === true && (!Number.isInteger(p.uses) || !['攻擊','技能','非真實','固定','百分比','真實'].includes(p.kind))) return '攻擊行動次數增傷需整數次數與明確傷害範圍';
   if (op === 'attack_extra_turns' && (!(p.turns > 0) || !Number.isFinite(p.flat) || p.flat <= 0 || !['真實', '固定', '百分比'].includes(p.type))) return '攻擊附加傷害需期限、正數值與傷害類型';
+  if (op === 'dmg_mod_uses' && p.critOnly !== undefined && typeof p.critOnly !== 'boolean') return '致命增傷開關需布林值';
+  if (op === 'add_invalid_turns' && p.perMark !== undefined && (!p.perMark || !['self', 'opp'].includes(p.perMark.side) || typeof p.perMark.id !== 'string' || !p.perMark.id)) return '附加失效層數來源需明確持有者與印記ID';
   return null;
 }

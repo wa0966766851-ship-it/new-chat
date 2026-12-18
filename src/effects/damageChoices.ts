@@ -1,4 +1,4 @@
-import { isSkillDamageType, isNonTrueDamageType, normalizeDamageType } from '../battle/damageSemantics';
+import { isThirdPartyDamageType, isSkillDamageType, isNonTrueDamageType, normalizeDamageType } from '../battle/damageSemantics';
 import type { KitEntry, Node } from './effectSystem.schema';
 
 /** 傷害類別與取值分開：70% 技能傷害仍是技能傷害。 */
@@ -9,25 +9,29 @@ export const DAMAGE_CHOICES = [
   { value: 'true', label: '真實傷害', help: '不吃屬性克制，不由護盾／護罩承受。' },
 ] as const;
 export type DamageChoice = typeof DAMAGE_CHOICES[number]['value'];
-export type DamageKind = DamageChoice | 'attack' | 'hp_adjust' | 'non_true';
+export type DamageKind = DamageChoice | 'attack' | 'hp_adjust' | 'non_true' | 'third_party' | 'environment' | 'potion_backlash';
 export function matchesDamageTypes(types: string[] | undefined, category: string): boolean {
   if (!types?.length) return true; // 舊存檔保留原作用範圍，不默默改語意。
   const normalized = normalizeDamageType({ damageType: category });
   return types.some(type => type === 'skill' ? isSkillDamageType(normalized)
     : type === 'attack' ? normalized === 'skill_attack'
+    : type === 'third_party' ? isThirdPartyDamageType(normalized)
     : type === 'non_true' ? isNonTrueDamageType(normalized)
     : type === normalized);
 }
 export const damageScopeLabel = (type: string) => type === 'skill' ? '技能傷害（普通攻擊／X 系／額外行動）' : damageChoiceLabel(type);
-export const damageChoiceLabel = (type: string) => DAMAGE_CHOICES.find(c => c.value === type)?.label || ({ attack: '攻擊傷害（技能公式）', hp_adjust: '體力調整（不是傷害）', non_true: '非真實傷害（攻擊／技能／固定／百分比）' }[type] ?? '待確認傷害');
+export const damageChoiceLabel = (type: string) => DAMAGE_CHOICES.find(c => c.value === type)?.label || ({ third_party:'第三方傷害', environment:'環境傷害', potion_backlash:'藥劑傷害', attack: '攻擊傷害（技能公式）', hp_adjust: '體力調整（不是傷害）', non_true: '非真實、第三方傷害（攻擊／技能／固定／百分比）' }[type] ?? '待確認傷害');
 /** 只建議，不改寫描述或自動實裝；增減傷的 % 不代表百分比傷害。 */
 export function suggestDamageTypes(text: string): { types: DamageKind[]; inferred: boolean; reason: string } | null {
   if (/體力調整|(?:令|將|使)(?:自身|對手)?體力(?:歸|變為|調整為)\s*\d+/.test(text) && !/傷害/.test(text)) return { types: ['hp_adjust'], inferred: false, reason: '調整當前體力，不視為傷害或回血，也不改體力上限。' };
   if (!/傷害|真傷|固傷/.test(text)) return null;
   // 先排除「非真實」範圍，不能因包含「真實傷害」四字而推薦真傷。
-  const damageText = text.replace(/非(?:真實傷害|真傷)/g, '');
+  const damageText = text.replace(/非(?:真實(?:、第三方)?傷害|真傷)/g, '');
   const explicit: DamageKind[] = DAMAGE_CHOICES.filter(c => c.value === 'skill' ? /(?:技能|系)傷害/.test(damageText) : c.value === 'true' ? /真實傷害|真傷/.test(damageText) : c.value === 'fixed' ? /固定傷害|固傷/.test(damageText) : /百分比傷害/.test(damageText)).map(c => c.value);
-  if (/非(?:真實傷害|真傷)/.test(text)) explicit.push('non_true');
+  if (/非(?:真實(?:、第三方)?傷害|真傷)/.test(text)) explicit.push('non_true');
+  if (/第三方傷害/.test(damageText)) explicit.push('third_party');
+  if (/環境傷害/.test(damageText)) explicit.push('environment');
+  if (/藥劑(?:反噬)?傷害/.test(damageText)) explicit.push('potion_backlash');
   if (/攻擊傷害/.test(text)) explicit.push('attack');
   if (explicit.length) return { types: explicit, inferred: false, reason: '文本指定；同句多段傷害仍須逐段核對。' };
   if (/傷害(?:提升|提高|增加|減少|降低|翻倍|減半)|(?:增|減)傷/.test(text)) return { types: [], inferred: true, reason: '倍率／減傷的作用類別待確認。' };

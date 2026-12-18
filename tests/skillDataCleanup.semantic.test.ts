@@ -19,6 +19,17 @@ try{
   const raw=String(k.customText||'');
   if(k.params?.clause?.trig==='self_invalid'&&/^\s*[■🎯]?\s*技能無效時/u.test(raw)&&s.name!=='淨世洗禮頌')assert.equal(k.role,'attached',`${e.name}/${s.name}：${raw.slice(0,30)}`);
  }
+ // 2026-12-11：四招的分類文字及實裝參數一致；原始名稱相同但文字不符時不能默默退回自動積木。
+ for(const [id,name] of [['5000','聖光吟誦'],['5012','傲視千川'],['5013','寒淵之殤'],['5018','蟲群庇護']]){
+   const skill=by(id).skills.find((s:any)=>s.name===name)||by(id).skillPool.find((s:any)=>s.name===name);
+   assert.equal(skill.effectMode,'kit',`${name} 必須接上正式積木`);
+   const modifier=skill.kit.flatMap((e:any)=>e.params.clause?.body?.flatMap((x:any)=>x.acts)||[]).find((a:any)=>a.op==='dmg_mod_turns'&&a.p.dir==='taken');
+   assert.equal(modifier?.p.kind,'技能',`${name} 技能傷害分類必須與文字一致`);
+ }
+ const four=by('5026').skills.find((s:any)=>s.name==='四象崩壞砲')||by('5026').skillPool.find((s:any)=>s.name==='四象崩壞砲');
+ assert.equal(four.effectMode,'kit');assert.ok(!four.description.includes('【S級技能石】'),'下一節技能石標題不可吃進第五技能描述');
+ const wuwei=by('arena_12');assert.equal(wuwei.skills.find((s:any)=>s.name==='無相諦').effectMode,'kit');
+ assert.match(wuwei.soulMark.description,/強制執行技能中的固有效果、命中效果/);
  // 載入期整理對內建資料是無作用（來源已修正）
  for(const {e,s} of all)assert.equal(normalizeSkillText(s),s,`${e.name}/${s.name} 來源尚未整理`);
  // 先制／必中由欄位補顯示

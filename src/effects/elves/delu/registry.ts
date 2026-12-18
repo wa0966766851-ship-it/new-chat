@@ -37,7 +37,7 @@ export const handleDeluSoulMark = (context: BattleEventContext, event: EffectTim
     setPlayerState("deluRoundStartLow", low);
     if (self.currentHp >= (target?.currentHp ?? Infinity)) {
       setPlayerState("DeluNonTrueDmgBoostTurns", 1); // 回合結束通用遞減
-      addLog(`🦁 【獅】：體力不低於對手，本回合造成的非真實傷害提升50%！`, "effect");
+      addLog(`🦁 【獅】：體力不低於對手，本回合造成的非真實、第三方傷害提升50%！`, "effect");
     }
     if (low) setPlayerState("deluLowHpBleed", true);
     if (getPlayerState("deluLowHpBleed")) context.applyTrueDamage(actor, Math.floor(self.maxHp * 0.75), "【獅】反噬");

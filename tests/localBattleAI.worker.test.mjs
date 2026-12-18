@@ -43,4 +43,21 @@ try {
   assert.equal(result.action.kind,'skill');assert.equal(result.action.slot,1);
   assert.deepEqual(state,before);
   console.log('✓ 正式Worker載入、跨執行緒傳輸、真正推演、選招與原局隔離：',result.simulations,'分支',Math.round(result.elapsedMs),'ms');
+  // 2026-11-30：取消長時間推演後，同一個 Worker 很快停下並可接下一個請求（不需終止重開）。
+  const t0=performance.now();
+  const after = await new Promise((ok,no)=>{
+    clearTimeout(timer);timer=setTimeout(()=>no(new Error('取消後未停下或未接下一個請求')),5000);
+    let stoppedMs;
+    worker.removeAllListeners('message');
+    worker.on('message',m=>{
+      if(m.id===2&&m.type==='done')no(new Error('已取消的推演仍回報完成'));
+      if(m.id===2&&m.type==='cancelled'){stoppedMs=performance.now()-t0;worker.postMessage({id:3,assumptions:[],request:{state,side:'p1',seed:7,settings:{...DEFAULT_AI_SETTINGS,difficulty:'hard',budgetMs:300}}});}
+      if(m.id===3&&m.type==='done')ok({stoppedMs,report:m.report});
+      if(m.type==='error')no(new Error(m.error));
+    });
+    worker.postMessage({id:2,assumptions:[],request:{state,side:'p1',seed:9,settings:{...DEFAULT_AI_SETTINGS,difficulty:'hard',budgetMs:20000}}});
+    setTimeout(()=>worker.postMessage({type:'cancel',id:2}),50);
+  });
+  assert.ok(after.stoppedMs<1500,'取消後應在一個分支內停下');assert.equal(after.report.mode,'planner');
+  console.log('✓ 取消後同一Worker停下並接續新請求：停下約',Math.round(after.stoppedMs),'ms');
 } finally {clearTimeout(timer);await worker.terminate();engine.unmount();await server.close();}

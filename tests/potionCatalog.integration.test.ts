@@ -91,6 +91,16 @@ try {
   st = await once('buff_rage', { potionBacklashTurns: 2, battleStatuses: { '狂暴': 3 } });
   assert.ok(!((getStatuses(st.p1)['狂暴'] || 0) > 0), '反噬中解除自身狂暴');
   ok('附屬強化：附加／反噬時解除');
+  // 星贖可指定對手或自己；反噬保留各類藥劑既有反轉語義。
+  st = await once('inflict_starredemption');
+  assert.ok(getStatuses(st.p2)['星贖'] > 0 && !(getStatuses(st.p1)['星贖'] > 0));
+  st = await once('inflict_starredemption', { potionBacklashTurns: 2 });
+  assert.ok(getStatuses(st.p1)['星贖'] > 0 && !(getStatuses(st.p2)['星贖'] > 0));
+  st = await once('buff_starredemption');
+  assert.ok(getStatuses(st.p1)['星贖'] > 0 && !(getStatuses(st.p2)['星贖'] > 0));
+  st = await once('buff_starredemption', { potionBacklashTurns: 2, battleStatuses: { '星贖': 3 } });
+  assert.ok(!(getStatuses(st.p1)['星贖'] > 0));
+  ok('星贖：對手與自身兩款、反噬轉向／解除');
 
   // 六、持續恢復：在場 10%×3 回合（第 1、2、3 回合結束各一次，第 4 回合不再）。
   en = await start();

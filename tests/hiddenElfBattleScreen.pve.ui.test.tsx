@@ -29,4 +29,10 @@ await check('PVP：只有一方隱匿 → 該方被遮、另一方可見', async
   assert.ok(leaked(out, secB).length > 0);
 });
 
+await check('顯示 100 級、超等遮罩及隱匿身分等級',async()=>{
+  const shown=await html('PVE',false,false,'p1_select',false,false,[100,120]);
+  assert.ok(shown.includes('100級')&&shown.includes('??級')&&!shown.includes('120級'));
+  const hidden=await html('PVE',false,true,'p1_select',false,false,[100,89]);
+  assert.ok(hidden.includes('100級')&&!hidden.includes('89級'));
+});
 await finish('隱匿戰鬥畫面（PVE／單方）');

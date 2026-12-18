@@ -21,7 +21,7 @@ const soulKit = [
     'before_round_start', act(op('weight_round_choice', roundChoice))),
   soul(5, '上述任一效果觸發時，回合結束吸取對手最大體力的1/3',
     'team_round_end', act(op('weight_choice_drain', { ratio: 1 / 3 }))),
-  soul(6, '自身每擁有1個具有攜帶類效果的技能，受到非真實傷害額外降低15%',
+  soul(6, '自身每擁有1個具有攜帶類效果的技能，受到非真實、第三方傷害額外降低15%',
     'incoming_nontrue', act(op('weight_carry_passive', { ratio: .15 }))),
   soul(7, '自身每擁有1個具有攜帶類效果的技能，戰鬥階段結束時額外恢復自身最大體力15%',
     'phase_end', act(op('weight_carry_passive', { ratio: .15 }))),

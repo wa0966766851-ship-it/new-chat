@@ -9,6 +9,7 @@ import type { Timer } from '../battle/timers';
 import { makeEffectPresentation } from '../battle/effectPresentation';
 import { EffectTiming } from './types';
 import type { PpTransitionReason } from '../battle/ppTransitions';
+import { markAppliesToElf } from '../battle/marks';
 
 export type Side = 'p1' | 'p2';
 export const identity = (elf: Pick<Elf, 'id' | 'battleId'>): string => elf.battleId || elf.id;
@@ -43,8 +44,8 @@ export function constraint(ctx: BattleEventContext, side: Side, key: string): an
 }
 
 export function timed(ctx: BattleEventContext, side: Side, id: string, rounds: number,
-  payload: Timer['payload'], next = false, source: 'skill' | 'soulmark' = 'skill', missed = true, kind?:'turn_effect'|'round_counter'): void {
-  const presentation = makeEffectPresentation(payload, source === 'skill' ? ctx.skill?.name || ctx.self.soulMark?.name || ctx.self.name : ctx.self.soulMark?.name || ctx.self.name);
+    payload: Timer['payload'], next = false, source: 'skill' | 'soulmark' = 'skill', missed = true, kind?:'turn_effect'|'round_counter', label?: string): void {
+    const presentation = makeEffectPresentation(payload, source === 'skill' ? ctx.skill?.name || ctx.self.soulMark?.name || ctx.self.name : ctx.self.soulMark?.name || ctx.self.name, label);
   ctx.addTimerTo(side, { id, name: presentation.label, presentation, description: presentation.description, remaining: rounds, tickAt: 'round_end',
     kind: kind??(source === 'skill' ? 'turn_effect' : 'round_counter'), source, scope: 'elf',
     persistsOffField: false, pendingActivation: next, payload }, ctx.goesFirst === false && missed);
@@ -62,9 +63,21 @@ export function changePp(ctx: BattleEventContext, side: Side, elf: Elf,
   const current = ctx.getFullTeam(side).find(e => identity(e) === identity(elf)) || elf;
   const beforePp=current.skills.map(s=>s.pp);
   const reductions = activeConstraints(timersFor(ctx, side), current).reduce((n, p) => n + (p.ppRecoveryReductionPercent || 0), 0);
+  const activeSideMarks = (ctx.getMarks?.(side) || []).filter(m => markAppliesToElf(m, current) && m.count > 0);
+  const clearFloor = reason === 'clear'
+    ? Math.max(
+        activeConstraints(timersFor(ctx, side), current).reduce((n, p) => Math.max(n, Number(p.ppClearFloor) || 0), 0),
+        activeSideMarks.reduce((n, m) => Math.max(n, Number(m.effects?.ppClearFloor) || 0), 0),
+      )
+    : 0;
+  const preservedFromClear = new Set<'屬性' | '攻擊'>();
   let removed = 0;
   const skills = current.skills.map((skill, i) => {
     let pp = change(skill, i);
+    if (clearFloor > 0 && skill.pp > 0 && pp < clearFloor) {
+      pp = Math.min(skill.pp, clearFloor);
+      preservedFromClear.add(skill.category === '屬性' ? '屬性' : '攻擊');
+    }
     if (recovery && pp > skill.pp) pp = clampSkillPp(skill, skill.pp + Math.floor((pp - skill.pp) * Math.max(0, 1 - reductions)), current);
     removed += Math.max(0, skill.pp - pp);
     return withPp(skill, pp);
@@ -73,6 +86,36 @@ export function changePp(ctx: BattleEventContext, side: Side, elf: Elf,
   const consumedSlots = current.skills.flatMap((s, i) => skills[i].pp < s.pp ? [i] : []);
   const changed = current.skills.some((s, i) => s.pp !== result.patch.skills?.[i]?.pp) || removed > 0;
   ctx.updateAnyElf(side, identity(current), result.patch);
+  if (preservedFromClear.size > 0) {
+    const followupMark = activeSideMarks.find(m => m.effects?.ppClearFollowup);
+    if (followupMark) {
+      const oppSide: Side = side === 'p1' ? 'p2' : 'p1';
+      const kind = preservedFromClear.size > 1 ? 'all' : ([...preservedFromClear][0] || 'all');
+      const label = kind === 'all' ? '所有' : kind;
+      ctx.addTimerTo(oppSide, {
+        id: `pp_clear_followup:${identity(current)}:${followupMark.id}`,
+        name: `${followupMark.name}反制`,
+        kind: 'turn_effect',
+        source: 'soulmark',
+        remaining: 1,
+        pendingActivation: true,
+        tickAt: 'round_end',
+        scope: 'elf',
+        stackRule: 'refresh',
+        description: `下回合${label}技能無效且 PP 消耗翻倍`,
+        payload: {
+          block: {
+            invalid: kind,
+            kind,
+            ppMult: 2,
+            src: followupMark.name,
+            onInvalidSubtractMark: { side, ownerBattleId: identity(current), id: followupMark.id, amount: 1 },
+          },
+        },
+      }, false);
+      ctx.addLog?.(`🛡️ 【${followupMark.name}】：保留【${current.name}】技能至少 ${clearFloor} 點 PP，對手下回合${label}技能無效且 PP 消耗翻倍！`, 'effect');
+    }
+  }
   const settled=ctx.getFullTeam(side).find(e=>identity(e)===identity(current))||current;
   const restored=beforePp.reduce((n,pp,i)=>n+Math.max(0,(settled.skills[i]?.pp??pp)-pp),0);
   if (changed) ctx.emitElfEvent?.(side, current, EffectTiming.PP_CHANGED, { reason, emptied: result.emptied, removed, consumedSlots, changed: true, sourceSide: ctx.actor });
@@ -97,5 +140,5 @@ export function drain(ctx: BattleEventContext, amount: number, type: 'fixed' | '
     else ctx.applyHeal(ctx.actor, receipt.settledAmount, opts);
   };
   if (type === 'true') ctx.applyTrueDamage(ctx.targetSide, Math.floor(amount), undefined, undefined, undefined, { onSettled: finish });
-  else ctx.applyPinkDamage(ctx.targetSide, Math.floor(amount), undefined, undefined, undefined, type, { onSettled: finish });
+  else ctx.applyPinkDamage(ctx.targetSide, Math.floor(amount), undefined, undefined, undefined, type, { onSettled: finish,...(type==='percent'&&ctx.target.maxHp>0?{percentBasis:{base:ctx.target.maxHp,ratio:amount/ctx.target.maxHp}}:{}) });
 }

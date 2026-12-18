@@ -43,6 +43,8 @@ setLegacyHandlerResolver((_elf, key, kind) => {
 
 export function mapTimingToNode(event: EffectTiming): Node | null {
   switch (event) {
+    case EffectTiming.BATTLE_END:return "battle_end";
+    case EffectTiming.BATTLE_NODE:return "battle_node";
     case EffectTiming.STAT_BOOST_CLEARED:return 'on_stat_boost_cleared';
     case EffectTiming.TURN_EFFECTS_CLEARED:return 'on_turn_effects_cleared';
     case EffectTiming.ON_ENTRANCE:
@@ -89,6 +91,14 @@ export type SoulMarkHandler = (context: BattleEventContext, event: EffectTiming,
 
 
 export const SOUL_MARK_MAPPING: Record<string, string> = {
+  '5061':'handleWeiershiSoulMark',
+  '薇爾詩':'handleWeiershiSoulMark',
+  '5060':'handleQilingSoulMark',
+  '啟靈元神':'handleQilingSoulMark',
+  '5059':'handleHermesSoulMark',
+  '夢境之神.赫爾墨斯':'handleHermesSoulMark',
+  '5058':'handleHathawaySoulMark',
+  '幻世·海瑟薇':'handleHathawaySoulMark',
   // 5035 魂印「鱗」、5030 魂印「聖」已遷真 Kit（migratedHamoLinSoulKit.ts／migratedHolyMilesKits.ts）——
   // 空殼 handler 與映射移除；sharedSoulLifecycle 由 SoulMarkRegistry Proxy 對任何名稱執行，不依賴映射。
   "5032": "handleAstralAesfiaSoulMark",
@@ -272,6 +282,7 @@ let cachedSkillTransforms: Record<string, BattleSkillTransformHandler> | null = 
 let cachedDamageTransforms: Record<string, BattleSkillTransformHandler> | null = null;
 let cachedAfterHit: Record<string, BattleSkillAfterHitHandler> | null = null;
 let cachedOnInvalid: Record<string, BattleSkillOnInvalidHandler> | null = null;
+const globalLifecycles: SoulMarkHandler[]=[];
 
 function initializeRegistries() {
   if (cachedSkillRegistry && cachedSoulMarkRegistry && cachedSkillTransforms) return;
@@ -293,6 +304,7 @@ function initializeRegistries() {
     
     // Register Battle Skills (any exported object ending with _SKILLS)
     for (const [key, value] of Object.entries(mod)) {
+      if(key.endsWith('_GLOBAL_LIFECYCLES')&&value&&typeof value==='object')globalLifecycles.push(...Object.values(value).filter((x):x is SoulMarkHandler=>typeof x==='function'));
       if (key.endsWith('_SKILLS') && typeof value === 'object' && value !== null) {
         Object.assign(cachedSkillRegistry, value);
       }
@@ -422,9 +434,10 @@ export function getSoulMarkRegistry(): Record<string, SoulMarkHandler> {
   return cachedSoulMarkRegistry!;
 }
 
-function sharedSoulLifecycle(ctx: BattleEventContext, event: EffectTiming, extraData?: any): void {
+function sharedSoulLifecycle(ctx: BattleEventContext, event: EffectTiming, extraData?: any): boolean|void {
   // 最小描述／註冊表工具 context 不執行戰鬥生命週期；正式 context 必須提供即時狀態。
   if (!ctx.self?.skills || !ctx.activeP1 || !ctx.activeP2 || !ctx.setPlayerState || !ctx.getPlayerState) return;
+  for(const run of globalLifecycles){const result=run(ctx,event,extraData);if(event===EffectTiming.FATAL_RESIST&&result===true)return true;}
   TraitsEngine.triggerAuthoredLifecycle(ctx,event,extraData);
   runNewElfLifecycle(ctx, event, extraData);
   runHeldBattleItemPrograms(ctx,event,extraData);
@@ -456,7 +469,7 @@ export const SoulMarkRegistry: Record<string, SoulMarkHandler> = new Proxy({}, {
       return (ctx: BattleEventContext, event: EffectTiming, extraData?: any) => withPpConsumptionChain(ctx,event,extraData,() => {
         ctx=withRecoveryOrigin(ctx,'soul');
         if(!portableEventAllowed(ctx,event))return;
-        sharedSoulLifecycle(ctx, event, extraData);
+        if(sharedSoulLifecycle(ctx, event, extraData)===true)return true;
         if (event === EffectTiming.ON_ENTRANCE && activeConstraints(ctx.actor === 'p1' ? ctx.p1Timers : ctx.p2Timers, ctx.self).some(p => p.stripEntrance)) return;
         let res = undefined;
         /**
@@ -528,7 +541,7 @@ export const SoulMarkRegistry: Record<string, SoulMarkHandler> = new Proxy({}, {
       const value = (ctx: BattleEventContext, event: EffectTiming, extraData?: any) => withPpConsumptionChain(ctx,event,extraData,() => {
         ctx=withRecoveryOrigin(ctx,'soul');
         if(!portableEventAllowed(ctx,event))return;
-        sharedSoulLifecycle(ctx, event, extraData);
+        if(sharedSoulLifecycle(ctx, event, extraData)===true)return true;
         if (event === EffectTiming.ON_ENTRANCE && activeConstraints(ctx.actor === 'p1' ? ctx.p1Timers : ctx.p2Timers, ctx.self).some(p => p.stripEntrance)) return;
         const originalHandler = reg[prop];
         let res = undefined;

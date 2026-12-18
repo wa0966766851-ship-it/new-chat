@@ -27,8 +27,9 @@ try{
     engine.mount();engine.start();await engine.idle();
     for(const who of ['p1','p2'] as const)if(who===side)engine.onUseItem(who,item);else engine.onSkillSelect(who,engine.getState()[who].skills[0]);
     await engine.idle();const st=engine.getState(),mult=foeId===NAIFEN_ELF_ID?1.15:1;
-    assert.equal(st[side].currentHp,10000-Math.floor(500*mult));assert.equal(st[side].skills[0].pp,20-2*mult);
-    assert.equal(getMaxPp(st[side].skills[0],st[side]),30-2*mult);assert.equal(st[side+'ItemInventory'][id].left,6);
+    assert.equal(st[side].currentHp,10000-Math.floor(500*mult));// 倍率扣除後 PP 與 PP 上限無條件捨去（2026-12-01：2×1.15＝2.3 → 20→17、30→27）
+    assert.equal(st[side].skills[0].pp,Math.floor(20-2*mult));
+    assert.equal(getMaxPp(st[side].skills[0],st[side]),Math.floor(30-2*mult));assert.ok(Number.isInteger(st[side].skills[0].pp)&&Number.isInteger(getMaxPp(st[side].skills[0],st[side])),'PP 與上限為整數');assert.equal(st[side+'ItemInventory'][id].left,6);
     const other=side==='p1'?'p2':'p1',isNaifen=foeId===NAIFEN_ELF_ID;
     assert.equal(st[other].currentHp,isNaifen?5000+Math.floor(500*mult)*2:5000,'對方在場為奈尼芬多：恢復代價體力200%');
     assert.equal(st[other].skills[0].pp,(isNaifen?10+Math.floor(2*mult*2):10)-1,'對方在場為奈尼芬多：恢復代價PP 200%（另扣自身出招1點）');

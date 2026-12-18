@@ -1,0 +1,184 @@
+[
+  {
+    "id": 3529,
+    "kind": "swf",
+    "name": "ppets_3529",
+    "path": "32227b1392e945d9d4e79e26ccbf9bd0",
+    "fileSize": 1947329,
+    "source": {
+      "indexUrl": "https://pet-anim-viewer.seerapi.com/pet-anim-index.json",
+      "indexVersion": "20261022142543",
+      "entry": "ppets_3529",
+      "url": "https://newseer.61.com/Assets/StandaloneWindows64/PetAnimPackage/32227b1392e945d9d4e79e26ccbf9bd0"
+    },
+    "localFile": "D:\\影片\\bilibili\\新建文件夹\\TWSeerLauncher\\Games\\NewSeer\\Seer_Data\\yoo\\PetAnimPackage\\CacheBundleFiles\\32\\32227b1392e945d9d4e79e26ccbf9bd0\\__data",
+    "sha256": "25b7eaba98dd282575a0572de1408188e12aa37476cb7c650a987e0934ff25a9",
+    "parsed": {
+      "clip": "3529.pet",
+      "fps": 25,
+      "atlas": [
+        4096,
+        2048
+      ],
+      "sequences": [
+        {
+          "name": "standby",
+          "frames": 26,
+          "hits": []
+        },
+        {
+          "name": "attack",
+          "frames": 110,
+          "hits": [
+            76
+          ]
+        },
+        {
+          "name": "sa",
+          "frames": 88,
+          "hits": [
+            59
+          ]
+        },
+        {
+          "name": "cp",
+          "frames": 61,
+          "hits": [
+            21
+          ]
+        },
+        {
+          "name": "hited",
+          "frames": 8,
+          "hits": []
+        }
+      ]
+    }
+  },
+  {
+    "id": 1400299,
+    "kind": "swf",
+    "name": "ppets_1400299",
+    "path": "ccc8aba9fc19b8b43362351d992f081c",
+    "fileSize": 1224450,
+    "source": {
+      "indexUrl": "https://pet-anim-viewer.seerapi.com/pet-anim-index.json",
+      "indexVersion": "20261022142543",
+      "entry": "ppets_1400299",
+      "url": "https://newseer.61.com/Assets/StandaloneWindows64/PetAnimPackage/ccc8aba9fc19b8b43362351d992f081c"
+    },
+    "localFile": "D:\\影片\\bilibili\\新建文件夹\\TWSeerLauncher\\Games\\NewSeer\\Seer_Data\\yoo\\PetAnimPackage\\CacheBundleFiles\\cc\\ccc8aba9fc19b8b43362351d992f081c\\__data",
+    "sha256": "f14f208f74e422a916f70b94dd107c5ef8dd11d796016f3d8c804804be084391",
+    "parsed": {
+      "clip": "1400299.pet",
+      "fps": 24,
+      "atlas": [
+        2048,
+        2048
+      ],
+      "sequences": [
+        {
+          "name": "standby",
+          "frames": 27,
+          "hits": []
+        },
+        {
+          "name": "attack",
+          "frames": 124,
+          "hits": [
+            96
+          ]
+        },
+        {
+          "name": "sa",
+          "frames": 118,
+          "hits": [
+            74
+          ]
+        },
+        {
+          "name": "cp",
+          "frames": 79,
+          "hits": [
+            39
+          ]
+        },
+        {
+          "name": "hited",
+          "frames": 8,
+          "hits": []
+        },
+        {
+          "name": "appear",
+          "frames": 37,
+          "hits": [
+            1
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": 1400239,
+    "kind": "swf",
+    "name": "ppets_1400239",
+    "path": "746cee6b773251506c4edbe644839d9f",
+    "fileSize": 872035,
+    "source": {
+      "indexUrl": "https://pet-anim-viewer.seerapi.com/pet-anim-index.json",
+      "indexVersion": "20261022142543",
+      "entry": "ppets_1400239",
+      "url": "https://newseer.61.com/Assets/StandaloneWindows64/PetAnimPackage/746cee6b773251506c4edbe644839d9f"
+    },
+    "localFile": "D:\\影片\\bilibili\\新建文件夹\\TWSeerLauncher\\Games\\NewSeer\\Seer_Data\\yoo\\PetAnimPackage\\CacheBundleFiles\\74\\746cee6b773251506c4edbe644839d9f\\__data",
+    "sha256": "d3c8d9fa4a2b42021c468ef0a9e79d9e5b100ab23b2c6e0adc9432dda58b8980",
+    "parsed": {
+      "clip": "1400239.pet",
+      "fps": 24,
+      "atlas": [
+        2048,
+        1024
+      ],
+      "sequences": [
+        {
+          "name": "standby",
+          "frames": 24,
+          "hits": []
+        },
+        {
+          "name": "attack",
+          "frames": 101,
+          "hits": [
+            72
+          ]
+        },
+        {
+          "name": "sa",
+          "frames": 71,
+          "hits": [
+            39
+          ]
+        },
+        {
+          "name": "cp",
+          "frames": 68,
+          "hits": [
+            28
+          ]
+        },
+        {
+          "name": "hited",
+          "frames": 8,
+          "hits": []
+        },
+        {
+          "name": "appear",
+          "frames": 22,
+          "hits": [
+            2
+          ]
+        }
+      ]
+    }
+  }
+]

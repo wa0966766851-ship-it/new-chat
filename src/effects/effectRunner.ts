@@ -468,6 +468,16 @@ export function runNode(node: Node, kit: KitEntry[], codex: Record<string, Effec
   for (const entry of entries) {
     nodeCtx=withRecoveryOrigin(nodeCtx,entry.source==='skill'?'skill':entry.source==='soulmark'?'soul':'trait');
     nodeCtx.effectEntrySource=entry.source;
+    // 逐個積木追蹤來源，避免同一事件含攜帶、魂印或特性時誤將外部增威當作本次技能效果。
+    const ownPower=entry.source==='skill'&&entry.role!=='carried';
+    if(typeof ctx.setPlayerState==='function')nodeCtx.setPlayerState=(key:string,value:any)=>{
+      const previous=ctx.getPlayerState?.(key);
+      ctx.setPlayerState(key,value);
+      if(ownPower&&['powerAddThisAction','powerMultiplierThisAction','attackHitCountThisAction','attackBonusHitCountThisAction'].includes(key)&&Number(previous??(key==='powerMultiplierThisAction'||key==='attackHitCountThisAction'?1:0))!==Number(value))ctx.setPlayerState('skillPowerChangedThisAction',true);
+    };
+    const powerComp=nodeCtx.powerComp||nodeCtx.effectEventData?.powerComp;
+    const before=powerComp?[powerComp.power,powerComp.finalMultiplier]:undefined;
+    try {
     // 積木工坊詞條：codeId 即原子名，直接依結構化參數執行（不再重新解析 customText）
     const direct = blockEntryToAtom(entry, ATOMS);
     if (direct) {
@@ -498,6 +508,9 @@ export function runNode(node: Node, kit: KitEntry[], codex: Record<string, Effec
       } catch (err) {
         console.error(`[effectRunner] Error running atom ${bind.atom}:`, err);
       }
+    }
+    } finally {
+      if(ownPower&&before&&powerComp&&(before[0]!==powerComp.power||before[1]!==powerComp.finalMultiplier))ctx.setPlayerState?.('skillPowerChangedThisAction',true);
     }
   }
   return nodeCtx.sequenceFrame?.survived === true;

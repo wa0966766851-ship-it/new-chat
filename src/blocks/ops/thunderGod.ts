@@ -29,6 +29,8 @@ const idOf = (e: any) => String(e?.battleId || e?.id || '');
 
 /** 精靈旗標白名單：旗標名→值型別。讀取端分散於引擎既有檔案（見各旗標註解）。 */
 export const ELF_TRAIT_FLAGS: Record<string, 'boolean' | 'turns'> = {
+  // battle/advancedDamageModifiers.isAlienElf：戰鬥中被視為異能精靈（無序·怒殛 黑暗守護者）。
+  isAlienElf: 'boolean',
   // utils/damageCalculator：對手能力提升視為同等級 2 倍能力下降。
   treatOpponentBoostAsDoubleDrop: 'boolean',
   // battle/contextBuilders.clearTurnEffectsOf：自身回合類效果無法被消除。
@@ -112,12 +114,12 @@ export function thunderGodActionIssue(op: string, p: any, trig: string): string 
     return null;
   }
   if (op === 'nullify_incoming') {
-    if (p.kind !== '非真實') return '免疫受到傷害目前只開放非真實傷害';
+    if (p.kind !== '非真實') return '免疫受到傷害目前只開放非真實、第三方傷害';
     if (!['incoming', 'incoming_nontrue'].includes(trig)) return '免疫受到傷害需受方公式前事件';
     return null;
   }
   if (op === 'round_fact') {
-    if (p.key !== 'nonTrueDamaged') return '回合事實目前只開放受到非真實傷害';
+    if (p.key !== 'nonTrueDamaged') return '回合事實目前只開放受到非真實、第三方傷害';
     return null;
   }
   return null;

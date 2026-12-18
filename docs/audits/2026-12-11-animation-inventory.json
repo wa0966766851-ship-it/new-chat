@@ -1,0 +1,30 @@
+{
+  "generatedFrom": "src/battle/petAnimationAssets.ts + src/battle/spinePetAssets.ts",
+  "officialPetEntries": 83,
+  "officialPetUniqueClips": 83,
+  "customEntries": 4,
+  "spineEntries": 2,
+  "unverified": [
+    {
+      "id": "marthusDestroy",
+      "name": "馬爾修斯・毀滅機甲",
+      "clip": "290003393.pet",
+      "facing": "right",
+      "reason": "動畫本體尚無播放器方向證據；不以靜態立繪推定"
+    },
+    {
+      "id": "qilingSummer",
+      "name": "夏日风情·启灵元神",
+      "clip": "1400396.pet",
+      "facing": "right",
+      "reason": "動畫本體尚無播放器方向證據；不以靜態立繪推定"
+    },
+    {
+      "id": "qilingWinter",
+      "name": "冬雪感召·启灵元神",
+      "clip": "1400427.pet",
+      "facing": "right",
+      "reason": "動畫本體尚無播放器方向證據；不以靜態立繪推定"
+    }
+  ]
+}

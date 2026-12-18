@@ -1,15 +1,16 @@
 import type { Elf, Skill } from '../types';
 import type { Program } from './model';
-import { getSkillProgram, getSoulProgram, skillMode } from './registry';
-import { hasSkillHandler, getSoulMarkRegistry } from '../effects/battleEventRegistry';
+import { getSkillProgram, getSoulProgram, skillMode } from './programs';
+import { hasRegisteredSkill,hasRegisteredSoul } from '../effects/registryMetadata';
 import { SOUL_MODE } from './specs';
 import { parseSoulMark } from './parse';
 import { suggestDamageTypes } from '../effects/damageChoices';
 import { compileEffectPlan, type EffectDefinition } from '../effects/effectConnection';
-import { usesAuthoredSkill, usesAuthoredSoul, soulDefinition } from '../effects/connectedEffects';
+import { usesAuthoredSkill, usesAuthoredSoul } from '../effects/effectDefinitionPolicy';
+import {soulDefinition} from '../effects/soulDefinitionSource';
 import { isLegacyWrappedKit } from './ops/legacyHandler';
 
-export function describeExecution(input: { elf?: Elf; skill?: Skill; trait?: EffectDefinition }, handlers = { skill: hasSkillHandler, soul: (name: string) => !!getSoulMarkRegistry()[name] }): { program: Program; source: string; route: string; legacyWrapped?: boolean } {
+export function describeExecution(input: { elf?: Elf; skill?: Skill; trait?: EffectDefinition }, handlers = { skill: hasRegisteredSkill, soul: hasRegisteredSoul }): { program: Program; source: string; route: string; legacyWrapped?: boolean } {
   // legacy_handler 包裝：計入「接通」（route:'kit'），但標 legacyWrapped；不是已拆解，不計 semanticallyAccepted。
   const wrappedKit = input.skill ? input.skill.kit : input.trait ? input.trait.kit : input.elf ? soulDefinition(input.elf).kit : undefined;
   if (isLegacyWrappedKit(wrappedKit)) {

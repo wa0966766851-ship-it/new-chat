@@ -1,3 +1,4 @@
+import { repeatAgainst } from '../battle/repeatSettlement';
 import type{BattleEventContext}from'./types';import{readMarkStacks}from'./markQueries';import{addDamageReduction}from'../battle/damageReduction';import{changePp}from'./newElfOperations';import{getMaxPp}from'../utils/battleHelpers';
 const keys=['atk','spatk','def','spdef','speed'];
 const count=(ctx:BattleEventContext,ids:string[])=>ids.reduce((n,id)=>n+Math.min(1,readMarkStacks(ctx,{side:'self',id})),0);
@@ -19,12 +20,12 @@ export function resourcePanelOperations(){return{
   const maximum=readMarkStacks(ctx,{side:'self',id:p.multiplierMark})>0;
   const base=p.base+(boosted?n*p.bonusPerResource:0),hits=Math.floor(n*stacks);
   // 各段獨立經過屬性、護盾、免疫及傷害結算。
-  for(let i=0;i<hits;i++){
-   if(live(ctx,ctx.targetSide).currentHp<=0)break;
-   ctx.applySkillTypeDamage(ctx.targetSide,Math.floor(base*(maximum?p.maxMultiplier:1)),'資源連擊',{
+  repeatAgainst(ctx,ctx.targetSide,hits,()=>{
+   if(live(ctx,ctx.targetSide).currentHp<=0)return 0;
+   return ctx.applySkillTypeDamage(ctx.targetSide,Math.floor(base*(maximum?p.maxMultiplier:1)),'資源連擊',{
     elem:p.elem,category:'skill_attribute',applyTypeMatchup:!maximum,
    });
-  }
+  });
   return true;
  },
  resource_panel_scale:(ctx:BattleEventContext,p:any)=>{

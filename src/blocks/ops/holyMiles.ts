@@ -14,7 +14,7 @@ const idOf = (e: any) => String(e?.battleId || e?.id || '');
 
 export const HOLY_MILES_ACTION_FIELDS: Record<string, readonly string[]> = {
   damage_multiplier_steps: ['base', 'kind'],
-  incoming_halve_per_mark: ['id'],
+  incoming_halve_per_mark: ['id','excludeFixedAt'],
   repeat_body: ['from', 'key', 'cap', 'body'],
   // 登場時快照（體力＋各技能PP）／下場時還原為登場時狀態。
   entry_state_snapshot: [],
@@ -108,7 +108,7 @@ export function holyMilesOperations(helpers: { runStmts: (ctx: BattleEventContex
       const marks = ((ctx as any).getMarks?.(ctx.actor) || []) as any[];
       const mark = marks.find((m: any) => m.id === p.id);
       const count = Math.max(0, Math.min(20, Number(mark?.count) || 0));
-      if (count <= 0) return false;
+      if(count<=0||(comp.damageCategory==='fixed'&&Number.isInteger(p.excludeFixedAt)&&count>=p.excludeFixedAt))return false;
       multiplyDamageReduction(comp, Math.pow(0.5, count));
       return true;
     },

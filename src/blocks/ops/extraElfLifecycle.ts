@@ -30,7 +30,7 @@ export const EXTRA_ELF_LIFECYCLE_ACTION_FIELDS: Record<string, readonly string[]
   extra_owner_status: ['status', 'turns'],
 };
 export const EXTRA_ELF_LIFECYCLE_CONDITION_FIELDS: Record<string, readonly string[]> = {
-  entered_not_owner: [],
+  entered_not_owner: ['includeOwner'],
 };
 
 export function extraElfLifecycleActionIssue(op: string, p: any): string | null {
@@ -69,6 +69,7 @@ export function extraElfLifecycleCondition(ctx: BattleEventContext, c: any): boo
   const enteredId = String((ctx as any).enteredId ?? '');
   const entered = team.find(e => idOf(e) === enteredId || String(e?.id) === enteredId);
   if (!entered || entered.isExtra) return false;
+  if (c.p?.includeOwner) return true;
   const summoner = summonerOf(ctx, ctx.actor);
   if (summoner) return entered.name !== summoner.name;
   return idOf(entered) !== String(holder.summonerId ?? '');

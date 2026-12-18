@@ -1,7 +1,10 @@
 import { opaqueBoxFromPixels, type OpaqueBox } from "./spriteMetrics";
+import { registerPurger } from "../utils/memoryGovernor";
 
 /** 量測已載入圖片的不透明區域（以原圖像素計）；戰鬥立繪與新版首頁動態立繪共用，確保兩者對同一張圖得到同一個可見框。 */
 const boxCache = new Map<string, OpaqueBox>();
+// 只在背景或記憶體吃緊時清（重算一張大圖約 0.1 秒，離開戰鬥不清）。
+registerPurger('opaque-boxes', level => { if (level !== 'scene') boxCache.clear(); });
 
 export interface OpaqueMeasure { box: OpaqueBox; /** false＝量不到像素（尚未解碼／跨來源／無 canvas），box 只是整張圖的備援，且不會被快取。 */ measured: boolean }
 

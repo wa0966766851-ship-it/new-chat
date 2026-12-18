@@ -21,7 +21,7 @@ export const MIGRATED_FINAL_DELU_SOUL_KIT = {
         rules: [{ raw: shackleDescription, trig: 'damaged_true', parsed: true, body: [{ acts: [a('portable_mark_transfer', { id: 'delu_shackles', count: 1, maxCount: 5 })] }] }] }),
     ] }], 0),
     e('round_start', 'round_start', '回合開始時記錄自身體力是否低於¼', [{ acts: [a('hp_gate_snapshot', { key: low, ratio: 0.25, latch: false })] }], 1),
-    e('round_start', 'round_start', '若自身體力不低於對手，附加自身異常給對手並解除自身異常，2回合內免疫所有異常且非真實傷害提升50%', [{
+    e('round_start', 'round_start', '若自身體力不低於對手，附加自身異常給對手並解除自身異常，2回合內免疫所有異常且非真實、第三方傷害提升50%', [{
       cond: [c('hp_cmp', { side: 'self', op: '不低於' })], acts: [a('copy_statuses', { from: 'self', to: 'opp' }), a('cure_status', { side: 'self', cls: '' }),
         a('immune_status_turns', { turns: 2, reflect: false, cls: '' }), a('dmg_mod_turns', { side: 'self', dir: 'out', kind: '非真實', boost: 0.5, turns: 2 })],
     }], 2),
@@ -66,8 +66,8 @@ export const MIGRATED_FINAL_BELIENTE_SOUL_KIT = {
       a('energy_form_enter', { key: energy, snapshotKey: entryMaximum, name: '星執者', displayChar: '執' }),
     ] }], 3),
     observer('cthyaat_death', 'team_defeated', '己方其他精靈被擊敗時星執者額外獲得300點能量', [a('energy_form_ally_defeat', { key: energy, amount: 300 })], 4),
-    observer('after_action', 'team_after_action', '己方每次使用技能後消耗15%能量、至少150點，附加對手等量真實傷害', [a('energy_form_spend', { key: energy, ratio: 0.15, minimum: 150, mode: 'damage', conversionReward: 150 })], 5),
-    observer('round_end', 'team_round_end', '每回合結束消耗15%能量、至少150點，恢復在場存活精靈等量體力', [a('energy_form_spend', { key: energy, ratio: 0.15, minimum: 150, mode: 'heal', conversionReward: 150 })], 6),
+    observer('after_action', 'team_after_action', '己方每次使用技能後消耗初始能量15%、至少150點，附加對手等量真實傷害', [a('energy_form_spend', { key: energy, ratio: 0.15, basis: 'initial', minimum: 150, mode: 'damage', conversionReward: 150 })], 5),
+    observer('round_end', 'team_round_end', '每回合結束消耗初始能量15%、至少150點，恢復在場存活精靈等量體力', [a('energy_form_spend', { key: energy, ratio: 0.15, basis: 'initial', minimum: 150, mode: 'heal', conversionReward: 150 })], 6),
     observer('on_status_received', 'team_status_received', FINAL_BELIENTE_RESOLVED_TEXT, [a('energy_conversion_reward', { key: energy })], 7),
   ],
 };

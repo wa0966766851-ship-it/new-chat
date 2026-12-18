@@ -49,6 +49,27 @@ try{
   assert.equal(store.write(store.read().revision,{seer_custom_elves:'[]'}),null);
   assert.equal(fs.readFileSync(path.join(root,'current.json'),'utf8'),beforeLock);
   fs.unlinkSync(path.join(root,'write.lock'));
+  // 2026-12-12：送出同步後、收到回應前就重新載入（例如改了介面偏好立刻重整）：下次啟動不得用磁碟舊資料蓋掉本機剛改的設定。
+  {
+    const raceRoot=fs.mkdtempSync(path.join(os.tmpdir(),'seer-save-race-'));const raceApp=express();registerPlayerSaves(raceApp,raceRoot);
+    const raceServer=raceApp.listen(0,'127.0.0.1');await new Promise<void>(r=>raceServer.once('listening',r));
+    const raceOrigin=`http://127.0.0.1:${(raceServer.address() as {port:number}).port}`;
+    const raceRequest:typeof fetch=(url,options={})=>fetch(new URL(String(url),raceOrigin),{...options,headers:{...options.headers,Origin:raceOrigin}});
+    const raceDom=new JSDOM('<body></body>',{url:raceOrigin});const rs=raceDom.window.localStorage;
+    Object.assign(globalThis,{document:raceDom.window.document});
+    rs.setItem('seer_custom_elves','[]');
+    const b1=await initializePlayerSave(rs,raceRequest);assert.ok(b1);b1!.stop();
+    // 送出後頁面離開：伺服器已寫入，但本機沒收到新版本號
+    rs.setItem('seer_last_used_p1_team','{"team":[]}');
+    const unload:typeof fetch=async(url,options={})=>{const r=await raceRequest(url,options);if(options.method==='POST')throw Error('頁面已離開');return r;};
+    const b2=await initializePlayerSave(rs,unload);assert.equal(b2,undefined,'送出中被打斷');
+    rs.setItem('seer_shell_preference','aegis');
+    const b3=await initializePlayerSave(rs,raceRequest);assert.ok(b3,'認出是自己剛寫的版本，不視為衝突');
+    assert.equal(rs.getItem('seer_shell_preference'),'aegis','本機剛改的設定保留');
+    assert.equal(new PlayerSaveStore(raceRoot).read().entries.seer_shell_preference,'aegis','並同步回磁碟');
+    b3!.stop();Object.assign(globalThis,{document:dom.window.document});
+    raceServer.closeAllConnections();await new Promise<void>(r=>raceServer.close(()=>r()));raceDom.window.close();fs.rmSync(raceRoot,{recursive:true,force:true});
+  }
   // 損壞檔案不轉成預設並覆蓋；失敗時 byte-for-byte 原樣保留。
   fs.writeFileSync(path.join(root,'current.json'),'{broken');
   assert.throws(()=>store.write('anything',{seer_custom_elves:'[]'}));assert.equal(fs.readFileSync(path.join(root,'current.json'),'utf8'),'{broken');

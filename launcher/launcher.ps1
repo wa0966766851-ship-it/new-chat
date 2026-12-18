@@ -1,4 +1,6 @@
 ﻿# 賽爾對戰模擬器 啟動器：背景啟動伺服器 → 以獨立視窗開啟 → 關閉視窗即停止伺服器
+# -Online：開啟同一個遊戲視窗並直接到新版背包頁打開雙人連線（雙人連線捷徑使用，與單機共用同一個背包）。
+param([switch]$Online)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -161,6 +163,12 @@ if (-not (Test-Server)) {
   $env:SEER_LAUNCHER = '1'
   $env:SEER_HOST = '127.0.0.1'
   $env:SEER_PLAYER_DATA_DIR = Join-Path $env:LOCALAPPDATA 'SeerBattleSim\player-saves\browser'
+  # 2026-11-29：雙人連線的信令服務隨主伺服器啟動（只聽 127.0.0.1）；TURN 等設定可放在 server/p2p.env。
+  $env:SEER_P2P_ENABLED = '1'
+  $p2pEnvFile = Join-Path $root 'server/p2p.env'
+  if (Test-Path -LiteralPath $p2pEnvFile) { Get-Content -LiteralPath $p2pEnvFile | Where-Object { $_ -match '^\s*SEER_P2P_[A-Z_]+=' } | ForEach-Object { $k,$v = $_ -split '=',2; [Environment]::SetEnvironmentVariable($k.Trim(), $v.Trim(), 'Process') } }
+  if (-not $env:SEER_P2P_TURN_URLS -and -not $env:SEER_P2P_ALLOW_DIRECT) { $env:SEER_P2P_ALLOW_DIRECT = '1' }
+  if ($env:SEER_P2P_ALLOW_DIRECT -eq '1' -and -not $env:SEER_P2P_STUN_URLS) { $env:SEER_P2P_STUN_URLS = 'stun:stun.l.google.com:19302' }
   # 把挑好的埠傳給伺服器（server.ts 讀 process.env.PORT）
   $env:PORT = "$port"
   $cmd = if ($useDev) { "npm run dev > `"$log`" 2>&1" } else { "set NODE_ENV=production&& node `"$releaseDir\server.cjs`" > `"$log`" 2>&1" }
@@ -212,6 +220,7 @@ New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
 Set-Splash '伺服器已就緒，正在開啟遊戲視窗。' 5
 
 if ($foundPort) { $url = "http://localhost:$foundPort" }
+if ($Online) { $url = "$url/?online=1" }
 if ($browser) {
   $bargs = @(
     "--app=$url",

@@ -3,3 +3,11 @@ src/vendor/blockly/*.js text eol=lf
 src/vendor/blockly/build-info.json text eol=lf
 "elf_source_files/elf_files/神代三主寵.txt" -text
 src/data/shendai/source.json text eol=lf
+# 3994 逐字來源及其產生檔須保留 LF。
+docs/sources/3994-glaurui.txt text eol=lf
+src/data/glauruiSource.ts text eol=lf
+docs/audits/op-usage.json text eol=lf
+docs/audits/積木解析與執行統計.* text eol=lf
+src/data/codex.compressed.json text eol=lf
+src/data/blockLibrary.packed.json text eol=lf
+src/data/skillReferences.generated.json text eol=lf

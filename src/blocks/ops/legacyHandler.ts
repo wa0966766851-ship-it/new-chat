@@ -20,6 +20,8 @@ export const LEGACY_ACTION_FIELDS: Record<string, readonly string[]> = { [LEGACY
 export type LegacyHandlerTarget = { drive: 'call'; call: (ctx: any) => unknown } | { drive: 'engine' };
 type Resolver = (elf: string, key: string, kind: LegacyHandlerKind) => LegacyHandlerTarget | null;
 let resolver: Resolver | null = null;
+let availability:((elf:string,key:string,kind:LegacyHandlerKind)=>boolean)|null=null;
+export function setLegacyHandlerAvailability(next:NonNullable<typeof availability>){availability=next;}
 export function setLegacyHandlerResolver(next: Resolver) { resolver = next; }
 export function resolveLegacyHandler(elf: string, key: string, kind: LegacyHandlerKind) { return resolver ? resolver(elf, key, kind) : null; }
 export function hasLegacyHandlerResolver() { return resolver !== null; }
@@ -38,6 +40,7 @@ export function legacyActionIssue(op: string, p: any, clause: any, stmt: any, de
   if (clause.trig !== wantTrig) return `專屬機制包裝（${p.kind}）需使用 ${wantTrig} 時點`;
   // 註冊表存在時必須找得到原 handler；啟動前（純資料打包）無註冊表，改由稽核腳本全量核對。
   if (resolver && !resolver(p.elf, p.key, p.kind)) return `找不到原專屬機制：${p.kind}／${p.key}`;
+  if (!resolver && availability && !availability(p.elf,p.key,p.kind)) return `找不到原專屬機制：${p.kind}／${p.key}`;
   return null;
 }
 

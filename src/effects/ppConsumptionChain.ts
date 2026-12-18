@@ -3,6 +3,9 @@ import { EffectTiming } from './types';
 
 /** PP恢復不觸發；削除、正常出招及內部消耗共用同一因果鏈。 */
 export function isPpConsumption(event: EffectTiming, data: any): boolean {
+  // 普通出招已由 ON_PP_CONSUME 通知過攜帶效果；同一次消耗的 PP_CHANGED 帶 consumedNotified，
+  // 不可再衍生 pp_consumed 節點，否則每個攜帶槽會重播兩次。
+  if (event === EffectTiming.PP_CHANGED && data?.consumedNotified) return false;
   return (event === EffectTiming.ON_PP_CONSUME || event === EffectTiming.PP_CHANGED && data?.removed > 0)
     && Array.isArray(data?.consumedSlots) && data.consumedSlots.length > 0;
 }

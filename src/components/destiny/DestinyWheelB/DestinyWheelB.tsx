@@ -16,7 +16,9 @@ import { CHAPTERS, C, ring, blade, prefersReducedMotion, rng, TAU } from "./bMod
 import { DW, inkLayers } from "../../../design/sketchStroke";
 import { paperFiberDataUrl } from "./paperFiber";
 import dwbCss from "./dwbCss";
+import draftLayoutCss from "./draftLayoutCss";
 import { useScopedStyle } from "../injectStyle";
+import { useAIName } from '../../AIIdentity';
 
 const CHAPTER_NOTE: Record<string, string[]> = {
   intro: ["保底 1S＋3A＋2C，其餘 6 隻混合抽取；卡池不足時不開局。", "各級判定規則見下方卡池區。"],
@@ -54,11 +56,13 @@ function WheelRitual({ animated }: { animated: boolean }) {
 }
 
 /**
- * 命運之輪 B 頁：以拾光行記為基礎重新打造的介面。與舊頁共用 useDestinyDraft（資料流、onStartBattle 簽名不變）。
- * 章節：00 序章／01 輪盤／02 圖版／03 禁選／04 編隊。
+ * 命運之輪 B 頁：以拾光行記為基礎重新打造的介面，2026-12-03 起為唯一頁面。
+ * 與舊頁共用 useDestinyDraft（資料流、onStartBattle 簽名不變）；經典版已從所有入口隱藏，
+ * 故不再提供 onSwitchToA／「經典版」按鈕。章節：00 序章／01 輪盤／02 圖版／03 禁選／04 編隊。
  */
-export default function DestinyWheelB({ draft, onBack, onSwitchToA }: { draft: DestinyDraft; onBack: () => void; onSwitchToA: () => void }) {
-  useScopedStyle("destiny-wheel-b-css", dwbCss);
+export default function DestinyWheelB({ draft, onBack }: { draft: DestinyDraft; onBack: () => void }) {
+  const aiLabel = useAIName();
+  useScopedStyle("destiny-wheel-b-css", dwbCss + draftLayoutCss);
   const d = draft;
   const shellBack = useShellBack();
   const { phase, battleMode } = d;
@@ -94,9 +98,15 @@ export default function DestinyWheelB({ draft, onBack, onSwitchToA }: { draft: D
   // 版面比例：--dwb-s ＝ 背景 slice 縮放（用來讓序章標題剛好落在鈷藍圓盤內）。
   useEffect(() => {
     const root = rootRef.current; if (!root || typeof window === "undefined") return;
-    const upd = () => { const w = root.getBoundingClientRect().width || window.innerWidth; root.style.setProperty("--dwb-s", Math.max(w / 1600, window.innerHeight / 900).toFixed(3)); };
+    const upd = () => {
+      const rect=root.getBoundingClientRect(),w=rect.width||window.innerWidth;
+      root.style.setProperty("--dwb-s", Math.max(w / 1600, window.innerHeight / 900).toFixed(3));
+      // The shell header consumes real viewport space. Do not add another full 100vh below it.
+      root.style.setProperty('--draft-viewport-height',`${Math.max(320,window.innerHeight-Math.max(0,rect.top))}px`);
+    };
     upd(); window.addEventListener("resize", upd);
-    return () => window.removeEventListener("resize", upd);
+    const observer=typeof ResizeObserver==='undefined'?undefined:new ResizeObserver(upd);observer?.observe(root);
+    return () => { window.removeEventListener("resize", upd);observer?.disconnect(); };
   }, []);
 
   // 靜態模式：輪盤儀式縮成 0.25 秒。
@@ -154,16 +164,16 @@ export default function DestinyWheelB({ draft, onBack, onSwitchToA }: { draft: D
         <div className="dwb-tools" role="toolbar" aria-label="工具">
           {!shellBack && <button type="button" className="dwb-tbtn" data-testid="b-back" onClick={onBack}><ArrowLeft size={13} aria-hidden="true" /> 返回大廳</button>}
           <button type="button" className="dwb-tbtn" data-testid="b-mode" data-key="M" aria-label={`對戰模式 ${battleMode}`} disabled={d.modeLocked}
-            title={d.modeLocked ? "抽卡開始後不能切換模式" : battleMode === "PVE" ? "對戰智能 AI（M 切換 PVP）" : "輪流操作（M 切換 PVE）"}
+            title={d.modeLocked ? "抽卡開始後不能切換模式" : battleMode === "PVE" ? `對戰 ${aiLabel}（M 切換 PVP）` : "輪流操作（M 切換 PVE）"}
             onClick={() => d.setBattleMode(m => (m === "PVE" ? "PVP" : "PVE"))}>{battleMode}</button>
           <button type="button" className={`dwb-tbtn${blueprint ? " on" : ""}`} data-testid="b-blueprint" data-key="B" aria-pressed={blueprint} title="圖紙：說明層與判定來源" onClick={() => setBlueprint(v => !v)}>圖紙</button>
           <button type="button" className={`dwb-tbtn${staticMode ? " on" : ""}`} data-testid="b-static" aria-pressed={staticMode} title="靜態：關閉視差與動畫" onClick={() => setStaticMode(v => !v)}>靜態</button>
-          <button type="button" className="dwb-tbtn" data-testid="b-switch-a" title="切到經典版面（進度保留）" onClick={onSwitchToA}>經典版</button>
         </div>
       </header>
 
       <main className="dwb-main" key={phase} aria-live="polite">
-        {phase === "intro" && <IntroChapter pool={d.sessionPool} mode={mode} blueprint={blueprint} error={d.pullError} onStart={d.handleStartPull} onDetail={e => openDetail(e, "p1")} />}
+        {phase === "intro" && <IntroChapter pool={d.sessionPool} mode={mode} blueprint={blueprint} error={d.pullError} onStart={d.handleStartPull} onDetail={e => openDetail(e, "p1")}
+          preBans={d.preBans} preBanShortfall={d.preBanShortfall} onPreBan={d.togglePreBan} onBanStrongest={d.banStrongestN} onPreBanClear={d.clearPreBans} />}
 
         {phase === "pulling" && (
           <section className="dwb-pull" data-testid="b-pulling">
@@ -188,7 +198,7 @@ export default function DestinyWheelB({ draft, onBack, onSwitchToA }: { draft: D
                   blueprint={blueprint} animated={animated}
                   onActivate={() => (d.isCardRevealed(e.instanceId) ? openDetail(e, "p1") : d.handleNextReveal(e.instanceId))} />
               )), 4, "FIG.01", "OURS")}
-              {panel(`${battleMode === "PVE" ? "對手 AI" : "挑戰者 P2"} · ${d.p2Title}`, "b-pool-p2", d.p2Pool, counts(d.p2Pool), d.p2Pool.map((e, i) => (
+              {panel(`${battleMode === "PVE" ? `對手 ${aiLabel}` : "挑戰者 P2"} · ${d.p2Title}`, "b-pool-p2", d.p2Pool, counts(d.p2Pool), d.p2Pool.map((e, i) => (
                 <PlateCard key={e.instanceId} elf={e} owner="p2" mode={mode} index={i + 1} face={d.isCardRevealed(e.instanceId) ? "front" : "back"} testid="b-card"
                   blueprint={blueprint} animated={animated}
                   onActivate={() => (d.isCardRevealed(e.instanceId) ? openDetail(e, "p2") : d.handleNextReveal(e.instanceId))} />
@@ -199,7 +209,7 @@ export default function DestinyWheelB({ draft, onBack, onSwitchToA }: { draft: D
 
         {phase === "ban" && (
           <>
-            <ChapterHead no="03" name="禁選" en="EXILE" hint={battleMode === "PVE" ? "從對手卡池點 3 隻禁用；AI 同步禁用你的 3 隻" : "雙方各從對手卡池點 3 隻禁用"}
+            <ChapterHead no="03" name="禁選" en="EXILE" hint={battleMode === "PVE" ? `從對手卡池點 3 隻禁用；${aiLabel} 同步禁用你的 3 隻` : "雙方各從對手卡池點 3 隻禁用"}
               count={<span data-testid="b-ban-count">P1 {d.p1BannedIds.length} / 3{battleMode === "PVP" ? `　P2 ${d.p2BannedIds.length} / 3` : ""}</span>}
               actions={<TicketButton go testid="b-confirm-ban" sub="NEXT · 04" label="確認禁用" disabled={!d.canConfirmBan} onClick={d.handleConfirmBan} />} />
             <div className="dwb-pools">
@@ -218,28 +228,31 @@ export default function DestinyWheelB({ draft, onBack, onSwitchToA }: { draft: D
 
         {phase === "pick" && (
           <>
-            <ChapterHead no="04" name="編隊" en="ROSTER" hint="挑 6 隻、點「首」設首發；下方選命運配裝"
+            <ChapterHead no="04" name="編隊" en="ROSTER" hint="挑 6 隻、點「首」設首發；左右兩側選命運配裝"
               count={<span data-testid="b-pick-count">P1 {d.p1PickedIds.length} / 6{battleMode === "PVP" ? `　P2 ${d.p2PickedIds.length} / 6` : ""}</span>}
               actions={<TicketButton go testid="b-launch" sub="PEAK · 6V6" label="啟動巔峰對決" disabled={!d.canLaunch} onClick={d.handleLaunchBattle} />} />
-            <div className="dwb-pools">
+            <div className="dwb-draft-workspace" data-testid="b-loadout">
+              <LoadoutPlate d={d} side="p1" />
+              <div className="dwb-pools">
               {panel(`P1 出戰 · ${d.p1Title}`, "b-pick-p1", p1Avail, <span className="dwb-counts">可用 {p1Avail.length}</span>, d.p1Pool.map(e => (
                 <PlateCard key={e.instanceId} elf={e} owner="p1" mode={mode} index={d.p1Pool.indexOf(e) + 1} face="front" testid="b-pick-card" blueprint={blueprint} animated={animated}
                   banned={e.isBanned} bannedText="已禁用" picked={d.p1PickedIds.includes(e.instanceId)} pickOrder={d.p1PickedIds.indexOf(e.instanceId) + 1} starter={d.p1StarterId === e.instanceId}
                   dim={!d.p1PickedIds.includes(e.instanceId)} onActivate={() => d.togglePick(e.instanceId)} onDetail={() => openDetail(e, "p1")}
                   onStarter={e.isBanned ? undefined : () => d.setP1StarterId(e.instanceId)} />
-              )), 3, "FIG.05", "SQUAD")}
-              {panel(battleMode === "PVE" ? "AI 卡池 · 已選 6 隻出戰" : `P2 出戰 · ${d.p2Title}`, "b-pick-p2", p2Avail,
+              )), 4, "FIG.05", "SQUAD")}
+              {panel(battleMode === "PVE" ? `${aiLabel} 卡池 · 已選 6 隻出戰` : `P2 出戰 · ${d.p2Title}`, "b-pick-p2", p2Avail,
                 <span className="dwb-counts">{battleMode === "PVE" ? "首發已定" : `${d.p2PickedIds.length} / 6`}</span>,
                 d.p2Pool.map(e => (
                   <PlateCard key={e.instanceId} elf={e} owner="p2" mode={mode} index={d.p2Pool.indexOf(e) + 1} face="front" testid="b-pick2-card" blueprint={blueprint} animated={animated}
                     banned={e.isBanned} bannedText="已禁用" picked={d.p2PickedIds.includes(e.instanceId)} pickOrder={d.p2PickedIds.indexOf(e.instanceId) + 1} starter={d.p2StarterId === e.instanceId}
-                    starterText={battleMode === "PVE" ? "AI首發" : "P2首發"} dim={!d.p2PickedIds.includes(e.instanceId)}
+                    starterText={battleMode === "PVE" ? `${aiLabel}首發` : "P2首發"} dim={!d.p2PickedIds.includes(e.instanceId)}
                     onActivate={e.isBanned ? undefined : battleMode === "PVE" ? () => openDetail(e, "p2") : () => d.toggleP2Pick(e.instanceId)}
                     onDetail={() => openDetail(e, "p2")}
                     onStarter={battleMode === "PVP" && !e.isBanned ? () => d.setP2StarterId(e.instanceId) : undefined} />
-                )), 3, "FIG.06", "RIVAL", "b")}
+                )), 4, "FIG.06", "RIVAL", "b")}
             </div>
-            <LoadoutPlate d={d} />
+            <LoadoutPlate d={d} side="p2" />
+            </div>
           </>
         )}
       </main>

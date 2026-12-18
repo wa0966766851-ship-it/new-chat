@@ -1,3 +1,4 @@
+import { repeatAgainst } from '../../battle/repeatSettlement';
 import type {BattleEventContext} from '../../effects/types';
 import type {RunState} from '../runtime';
 import {statusDurationSum} from '../../effects/statusCollection';
@@ -19,7 +20,7 @@ export function statusRepeatCombatOperations(h:{liveElf:Function}){return {
   const n=statusDurationSum(ctx,[h.liveElf(ctx,ctx.actor),h.liveElf(ctx,ctx.targetSide)]);
   const amount=Math.floor(h.liveElf(ctx,ctx.targetSide).maxHp*p.ratio);
   // 回合數與單份體力取觸發快照；每次都經正式傷害與恢復，不能先合併。
-  for(let i=0;i<1+n*p.perTurn;i++)queueHpDrain(ctx,ctx.targetSide,amount,'percent','逐回合獨立吸取');
+  repeatAgainst(ctx,ctx.targetSide,1+n*p.perTurn,()=>queueHpDrain(ctx,ctx.targetSide,amount,'percent','逐回合獨立吸取'));
   return amount>0;
  },
  self_stat_recoil:(ctx:BattleEventContext,p:any)=>{

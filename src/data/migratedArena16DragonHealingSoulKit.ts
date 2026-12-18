@@ -46,7 +46,7 @@ export const MIGRATED_ARENA16_DRAGON_HEALING_SOUL_KIT = {
     e('on_resource_changed','resource_changed','四龍甦醒數量變動時同步能力點數與臨時體力上限',[
       {acts:[panel()]},
     ],9),
-    e('before_damage','incoming','每甦醒一龍，受到的非真實傷害降低15%',[
+    e('before_damage','incoming','每甦醒一龍，受到的非真實、第三方傷害降低15%',[
       {acts:[a('resource_damage_scale',{ids:DRAGONS,attackBoost:0.5,nonTrueReduce:0.15})]},
     ],10),
     e('before_damage','outgoing','每甦醒一龍，攻擊技能傷害增加50%',[

@@ -13,20 +13,7 @@ const e = (node: KitEntry['node'], trig: string, raw: string, body: any[], order
 
 // DSH 20261020：克塔亞特（額外精靈）自己的 Kit——由召喚時明確掛上，
 // 否則 createExtraElf 不繼承召喚者 Kit，其「己方精靈每次出戰令其漸凍」等條款永不執行。
-export const CTHYAAT_CLAUSES: KitEntry[] = [
-  e('ally_entered', 'custom', '克塔亞特：己方精靈每次出戰時令其漸凍1回合，未觸發則3回合內造成非真實傷害減半n次（n=本次在場期間所受到真實傷害次數）', [
-    { acts: [a('status', { side: 'opp', status: '漸凍', turns: 1, chance: 100 })] },
-    { chain: 'fail', acts: [a('dmg_mod_turns', { side: 'self', dir: 'out_reduce', kind: '非真實', reduce: 0.5, turns: 3 })] },
-  ], 0),
-  e('battle_phase_end', 'phase_end', '克塔亞特：己方精靈任意戰鬥階段節點結算時自身額外汲取己方在場精靈當前體力¼', [
-    { acts: [a('extra_elf_heal_owner', { ratio: 0.25, side: 'opp' })] },
-  ], 1),
-  e('self_fatal', 'fatal', '克塔亞特：被擊敗時將自身最大體力上限的50%平均分給己方存活精靈', [
-    { acts: [a('vanish_on_death_maxhp_share', { ratio: 0.5, side: 'opp' })] },
-  ], 2),
-];
-// 註冊已改由 ops/brinkk.ts 同模組內聯完成（CTHYAAT_SELF_KIT），此處不再重複註冊；
-// 保留 CTHYAAT_CLAUSES 導出供審計與打包深比較。
+export { CTHYAAT_SELF_KIT as CTHYAAT_CLAUSES } from '../blocks/ops/brinkk';
 
 export const MIGRATED_5007_BRINKK_SOUL_KIT = {
   kind: 'soul' as const,
@@ -39,14 +26,14 @@ export const MIGRATED_5007_BRINKK_SOUL_KIT = {
       { acts: [a('summon_extra_elf', { name: '克塔亞特', type: '水', statFromTeamRatio: 0.5, side: 'opp' })] },
     ], 0),
     // 自身在場：對手每次受真傷→增加自身等量體力；非真實傷害提升4%（最多32層）
-    e('on_damaged', 'damaged_true', '自身在場期間：對手每次受到真實傷害時直接增加自身等量體力；令自身本場戰鬥造成非真實傷害提升4%（最多疊加32次）', [
+    e('on_damaged', 'damaged_true', '自身在場期間：對手每次受到真實傷害時直接增加自身等量體力；令自身本場戰鬥造成非真實、第三方傷害提升4%（最多疊加32次）', [
       { acts: [
         a('heal', { side: 'self', ratio: 1 }),
         a('true_damage_stack', { key: 'brinkkOnFieldStacks', stackStep: 0.04, maxStacks: 32, dir: 'out', kind: '非真實' }),
       ] },
     ], 1),
     // 自身場下：對手每次受真傷→消耗自身當前體力⅛；受到非真實傷害降低4%（最多16層，可降為0時不執行）
-    e('on_damaged', 'damaged_true', '自身位於場下期間：對手每次受到真實傷害時消耗自身當前體力⅛；以令自身本場戰鬥受到非真實傷害降低4%（最多疊加16次，執行時若判斷體力可降為0時不執行）', [
+    e('on_damaged', 'damaged_true', '自身位於場下期間：對手每次受到真實傷害時消耗自身當前體力⅛；以令自身本場戰鬥受到非真實、第三方傷害降低4%（最多疊加16次，執行時若判斷體力可降為0時不執行）', [
       { acts: [
         a('off_field_hp_drain', { ratio: 0.125, key: 'brinkkOffFieldStacks', maxStacks: 16 }),
         a('true_damage_stack', { key: 'brinkkOffFieldStacks', stackStep: 0.04, maxStacks: 16, dir: 'in_reduce', kind: '非真實' }),

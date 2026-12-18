@@ -1,4 +1,4 @@
-export type DamageNature = "true" | "non_true";
+export type DamageNature = "true" | "non_true" | "third_party";
 export type NonPositiveSurvivalMode = "none" | "freeze_at_zero" | "god_descent";
 
 export interface NonPositiveSurvivalRule {

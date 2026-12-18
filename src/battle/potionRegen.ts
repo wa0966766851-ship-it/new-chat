@@ -43,8 +43,8 @@ export function tickPotionRegen(ctx: BattleEventContext, side: 'p1' | 'p2', p: P
     const hp = Math.floor((p.hp || 0) + (p.hpPercent ? elf.maxHp * cap(p.hpPercent) / 100 : 0));
     if (hp > 0) {
       if (p.inverted) ctx.applyPotionBacklashDamage?.(side, hp, `${label}・藥劑反噬`, identity(elf));
-      else if (active && identity(elf) === identity(active)) ctx.applyHeal(side, hp, { isPotion: true, presentationPotion: true } as any);
-      else ctx.applyHealToElf?.(side, identity(elf), hp, { isPotion: true, presentationPotion: true } as any);
+      else if (active && identity(elf) === identity(active)) ctx.applyHeal(side, hp, { recoveryOrigin:{kind:'potion'}, isPotion: true, presentationPotion: true } as any);
+      else ctx.applyHealToElf?.(side, identity(elf), hp, { recoveryOrigin:{kind:'potion'}, isPotion: true, presentationPotion: true } as any);
     }
     if ((p.pp || 0) > 0 || (p.ppPercent || 0) > 0) {
       const amount = (s: any) => (p.pp || 0) + (p.ppPercent ? Math.max(1, Math.ceil(getMaxPp(s, elf) * cap(p.ppPercent) / 100)) : 0);

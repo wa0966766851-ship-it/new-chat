@@ -8,7 +8,7 @@ export interface ParityRow { no: number; old: string; b: string[]; where: string
 export const PARITY: ParityRow[] = [
   { no: 1, old: "標頭：返回大廳", b: ["b-back"], where: "頂列工具「返回大廳」", state: "any" },
   { no: 2, old: "標頭：PVE／PVP 切換（抽卡後鎖定）", b: ["b-mode"], where: "頂列工具「PVE／PVP」", state: "any" },
-  { no: 3, old: "標頭：風格切換（數理／標準／紙本）", b: ["b-switch-a"], where: "B 頁為單一主題；以「返回舊頁」回到三風格頁", state: "any" },
+  // no.3「標頭：風格切換（數理／標準／紙本）」已移除：2026-12-03 起經典版（A）從所有入口隱藏，B 為唯一頁面，不再需要回到三風格頁的切換鈕。
   { no: 4, old: "標頭：階段指示器（01／02／03）", b: ["b-rail", "b-chap-0", "b-chap-2", "b-chap-3", "b-chap-4"], where: "左下章節列（桌機）／底部章節列（手機）", state: "any" },
   { no: 5, old: "介紹：啟動命運輪盤（上）與 立即前往抽卡（下）", b: ["b-start"], where: "序章主視覺的「啟動命運輪盤」", state: "intro" },
   { no: 6, old: "介紹：四張賽制規則卡", b: ["b-rules", "b-rule-1", "b-rule-2", "b-rule-3", "b-rule-4"], where: "序章下方賽制四格（說明在 tooltip）", state: "intro" },

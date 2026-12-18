@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import {relaySelection} from '../src/battle/relaySelection';
+import {targetsFor,canCommand,findBattleUnit,sameSource} from '../src/battle/battleTargeting';
+const a={id:'species',battleId:'A',alive:true},b={...a,battleId:'B'},c={...a,battleId:'C',alive:false};
+const state={teams:{p1:[a,b,c],p2:[{...a}]},active:{p1:['A','B'],p2:['A']}};
+const owners={p1:new Map([['A','seat1'],['B','seat2']]),p2:new Map([['A','boss']])};
+const ok=(u:typeof a)=>u.alive;
+const ref={side:'p1',battleId:'A'} as const;
+assert.equal(findBattleUnit([a,a],'A'),undefined);
+assert.equal(findBattleUnit([a,b],'species'),undefined);
+assert.deepEqual(targetsFor(state,{kind:'allActive',side:'p1'},ok),[ref,{side:'p1',battleId:'B'}]);
+assert.ok(canCommand(state,owners,'seat1',ref,ok));
+assert.ok(!canCommand(state,owners,'seat2',ref,ok));
+assert.ok(!canCommand(state,owners,'seat1',{...ref,side:'p2'},ok));
+state.active.p1=['B','C'];
+assert.ok(!canCommand(state,owners,'seat1',ref,ok));
+assert.ok(canCommand(state,owners,'seat2',{...ref,battleId:'B'},ok));
+assert.deepEqual(targetsFor(state,{kind:'unit',ref},ok),[ref]);
+assert.deepEqual(targetsFor(state,{kind:'slot',side:'p1',slot:0},ok),[{side:'p1',battleId:'B'}]);
+assert.deepEqual(targetsFor(state,{kind:'slot',side:'p1',slot:1},ok),[]);
+assert.deepEqual(targetsFor(state,{kind:'unit',ref:{...ref,battleId:'gone'}},ok),[]);
+assert.ok(sameSource({sourceSide:'p1',sourceBattleId:'A'},ref));
+assert.ok(!sameSource({sourceSide:'p2',sourceBattleId:'A'},ref));
+assert.ok(!sameSource(undefined,ref));
+console.log('共鬥席位、雙在場、位置與個體、重名及來源隔離通過');
+
+{
+  const active = {p1:['A'],p2:['A']};
+  const roster = {teams:state.teams,active};
+  const reserve = {...ref,battleId:'B'};
+  const request = {seat:'seat1',actor:ref,replacement:reserve};
+  const legal = new Set(['B','C']);
+  const select = (choice:Parameters<typeof relaySelection>[6], forced=false, allowed=legal) =>
+    relaySelection(roster,owners,'p1',forced,ok,allowed,choice);
+  assert.equal(select(request,false,new Set()),undefined);
+  assert.equal(select({...request,seat:'seat2'}),undefined);
+  assert.equal(select({...request,replacement:{...reserve,side:'p2'}}),undefined);
+  assert.equal(select({...request,replacement:{...ref,battleId:'C'}}),undefined);
+  assert.equal(select(request,true),undefined);
+  assert.deepEqual(select(request),{kind:'switch',index:1,nextSeat:'seat2'});
+  assert.equal(select({seat:'seat2',actor:reserve}),undefined);
+  active.p1=['B'];
+  assert.equal(select(request),undefined);
+  assert.equal(select({seat:'seat2',actor:reserve})?.kind,'act');
+  active.p1=['C'];
+  owners.p1.set('C','seat1');
+  const fallen = {...request,actor:{...ref,battleId:'C'}};
+  assert.equal(select(fallen),undefined);
+  assert.equal(select({...fallen,replacement:undefined},true),undefined);
+  assert.equal(select(fallen,true)?.kind,'switch');
+  assert.equal(select(fallen,true,new Set()),undefined);
+  active.p1=['A','B'];
+  assert.equal(select(request),undefined);
+  console.log('單場位接力、錯席、換人前後、陣亡強制補位通過');
+}

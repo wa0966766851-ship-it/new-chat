@@ -29,7 +29,7 @@ export default function DestinyIntroRuleTable({
 }: DestinyIntroRuleTableProps) {
   const [selectedRankTab, setSelectedRankTab] = useState<'all' | DestinyRank>('all');
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
+  const [viewMode, setViewMode] = useState<'table' | 'grid'>('grid');
   const [inspectingElf, setInspectingElf] = useState<DestinyElfInstance | null>(null);
 
   // 實時動態運算：每當精靈圖鑑 allElves 更新時，自動重新計算全池分級與統計數值

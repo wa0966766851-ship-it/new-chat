@@ -5,7 +5,11 @@ export const BUILTIN_SAVE_KEYS = ['seer_custom_elves','seer_default_elves_overri
 const BACKUP_PREFIX='seer_before_builtin_kit_repair_20261021_';
 
 /** 在任何畫面讀取舊背包前統一修復，先保留原字串供還原；不重建精靈或重設配裝。 */
-export function repairSavedBuiltinStorage(storage:Pick<Storage,'getItem'|'setItem'>,defaults:Elf[]){
+export function repairSavedBuiltinStorage(
+  storage:Pick<Storage,'getItem'|'setItem'>,
+  defaults:Elf[],
+  options?:{skipBrowserBackup?:boolean},
+){
   const report:{key:string;status:'repaired'|'failed';message?:string}[]=[];
   const visit=(value:any):any=>{
     if(!value||typeof value!=='object')return value;
@@ -18,8 +22,10 @@ export function repairSavedBuiltinStorage(storage:Pick<Storage,'getItem'|'setIte
     try{
       const raw=storage.getItem(key);if(!raw)continue;
       const value=JSON.parse(raw),fixed=visit(value);if(fixed===value)continue;
-      const backup=BACKUP_PREFIX+key;
-      if(storage.getItem(backup)===null)storage.setItem(backup,raw);
+      if(!options?.skipBrowserBackup){
+        const backup=BACKUP_PREFIX+key;
+        if(storage.getItem(backup)===null)storage.setItem(backup,raw);
+      }
       storage.setItem(key,JSON.stringify(fixed));report.push({key,status:'repaired'});
     }catch(error){report.push({key,status:'failed',message:String(error)});}
   }

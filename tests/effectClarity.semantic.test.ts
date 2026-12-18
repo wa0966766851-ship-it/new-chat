@@ -28,6 +28,8 @@ check('數值預設固定、% 預設百分比，但明寫技能／真實優先',
   assert.deepEqual(suggestDamageTypes('令自身體力歸1')?.types, ['hp_adjust']);
 });
 check('非真實傷害不誤判真傷；同句額外真傷仍分別列出', () => {
+  assert.deepEqual(suggestDamageTypes('非真實、第三方傷害減半')?.types, ['non_true']);
+  assert.deepEqual(suggestDamageTypes('第三方傷害')?.types, ['third_party']);
   assert.deepEqual(suggestDamageTypes('出手時令對手本次受到非真實傷害提升70%')?.types, ['non_true']);
   assert.deepEqual(suggestDamageTypes('非真實傷害減半，額外附加210點真實傷害')?.types, ['true', 'non_true']);
   assert.deepEqual(suggestDamageTypes('非真傷提升50%')?.types, ['non_true']);

@@ -19,7 +19,7 @@ export interface BattleItemSnapshot {
   sourceElfId?: string;
   stats: import('../types').BaseStats;
 }
-export interface BattleItemEntry { left: number; max: number; snapshot?: BattleItemSnapshot; conversionIndex?: number }
+export interface BattleItemEntry { left: number; max: number; snapshot?: BattleItemSnapshot; conversionIndex?: number; locked?:boolean }
 export type BattleItemInventory = Record<string, BattleItemEntry>;
 /** 回傳副本，讀取者不能繞過庫存管道修改持有量或能力紀錄。 */
 export function readBattleItem(inventory: BattleItemInventory | undefined, id: string): BattleItemEntry | undefined {
@@ -45,6 +45,7 @@ export const GRANT_CAP = 99;
 export const isUnlimitedInventory = (inventory: BattleItemInventory | undefined): boolean =>
   !!inventory && Object.values(inventory).some(entry => !Number.isFinite(entry.max));
 export function hasBattleItem(inventory: BattleItemInventory | undefined, id: string): boolean {
+  if(inventory?.[id]?.locked)return false;
   // 只能被放入的道具：必須真的持有，沒有庫存表也不能用。
   if (BATTLE_ITEMS.find(item => item.id === id)?.grantOnly) return (inventory?.[id]?.left || 0) > 0;
   // 未配置庫存的舊測試／星際探索仍使用原模式的計次規則。
@@ -67,22 +68,23 @@ export function grantBattleItem(inventory: BattleItemInventory | undefined, id: 
   const left = Math.min(max, entry.left + count, entry.left + (group ? Math.max(0, group.limit - groupHeld) : count));
   // 加入失敗不能覆寫舊紀錄；用完重新加入才會得到新的加入時能力。
   if (left <= entry.left) return undefined;
-  return { ...base, [id]: { ...entry, left, max, snapshot: snapshot ? { ...snapshot, stats: { ...snapshot.stats } } : entry.left > 0 ? entry.snapshot : undefined } };
+  return { ...base, [id]: { ...entry, left, max, ...(item.initiallyLocked && entry.locked === undefined ? { locked: true } : {}), snapshot: snapshot ? { ...snapshot, stats: { ...snapshot.stats } } : entry.left > 0 ? entry.snapshot : undefined } };
 }
 export function consumeBattleItem(inventory: BattleItemInventory, id: string): BattleItemInventory | undefined {
   const entry = inventory[id];
-  if (!entry || entry.left <= 0) return undefined;
+  if (!entry || entry.locked || entry.left <= 0) return undefined;
   return { ...inventory, [id]: { ...entry, left: entry.left - 1 } };
 }
 
 /** 一次轉化一個實際持有物品；選不到合法形態時整筆不變。游標保存在陣營庫存，換人不重設。 */
 export function convertBattleItem(inventory: BattleItemInventory | undefined, fromId: string, intoIds: string[]): BattleItemInventory | undefined {
-  if (!inventory || !(inventory[fromId]?.left > 0) || !intoIds.length || intoIds.length > 30 ||
+  if (!inventory || !intoIds.length || intoIds.length > 30 ||
       new Set(intoIds).size !== intoIds.length || intoIds.includes(fromId)) return undefined;
   const source = BATTLE_ITEMS.find(item => item.id === fromId);
   const targets = intoIds.map(id => BATTLE_ITEMS.find(item => item.id === id));
   if (!source || targets.some(item => !item)) return undefined;
-  const consumed = consumeBattleItem(inventory, fromId)!;
+  const consumed = consumeBattleItem(inventory, fromId);
+  if (!consumed) return undefined;
   const cursor = inventory[fromId].conversionIndex || 0;
   for (let offset = 0; offset < intoIds.length; offset++) {
     const index = (cursor + offset) % intoIds.length;
@@ -110,7 +112,7 @@ export function percentPp(skill: any, elf: any, percent: number): number {
 export function enterStatus(ctx: BattleEventContext, side: 'p1' | 'p2', elf: Elf, name: string, turns = 3): boolean {
   const e = ctx.getFullTeam(side).find(x => identity(x) === identity(elf)) || elf;
   const held = Number((e.battleStatuses || {})[name] || 0) > 0 || e.battleStatus === name;
-  const result = ctx.applyStatusWithImmunityCheck(side, name, turns, false, identity(e));
+  const result = ctx.applyStatusWithImmunityCheck(side, name, turns, false, identity(e), {kind:'potion'});
   const ok = !!(result as any)?.success;
   if (ok && held) {
     // 舊欄位（battleStatuses／battleStatus）也同步重置，避免較長的舊回合數蓋過新回合數。
@@ -178,6 +180,9 @@ export const itemDamageAmount = (item: BattleItem, maxHp: number) =>
 
 export function applyBattleItem(ctx: BattleEventContext, item: BattleItem, recipient: 'p1' | 'p2', runProgram?: (ctx:BattleEventContext,item:BattleItem,backlash:boolean)=>void): boolean {
   if(item.unusable)return false;
+  const revivalPick=item.revivalTargetKey&&item.picked?.side===recipient
+    ? ctx.getFullTeam(recipient).find(e=>identity(e)===item.picked!.battleId&&!e.isExtra&&!e.isVanished&&e.maxHp>0) : undefined;
+  if(item.revivalTargetKey&&!revivalPick)return false;
   if(item.useKit&&!runProgram)return false;
   // 需要選擇對象的道具：對象在使用當下必須仍在雙方背包內且未消逝，否則整個道具不生效。
   if (item.pickTarget && !(item.picked && resolveIllusionPick(ctx, item.picked))) {
@@ -187,6 +192,11 @@ export function applyBattleItem(ctx: BattleEventContext, item: BattleItem, recip
   const active = recipient === 'p1' ? ctx.activeP1 : ctx.activeP2;
   const elf = ctx.actor === recipient ? ctx.self : active;
   if (isElfItemDisabled(elf)) return false;
+  if(revivalPick&&item.revivalTargetKey){
+    const old=ctx.getPlayerState(item.revivalTargetKey)||{};
+    ctx.setPlayerState(item.revivalTargetKey+':featherUsed',true);
+    ctx.setPlayerState(item.revivalTargetKey,{...old,preferred:{id:identity(revivalPick),stats:{...revivalPick.calculatedStats,hp:revivalPick.maxHp}}});
+  }
   const oppSide: 'p1' | 'p2' = recipient === 'p1' ? 'p2' : 'p1';
   const opp = oppSide === 'p1' ? ctx.activeP1 : ctx.activeP2;
   const state = { [`${recipient}Timers`]: recipient === 'p1' ? ctx.p1Timers : ctx.p2Timers, [recipient]: elf } as any;
@@ -196,7 +206,7 @@ export function applyBattleItem(ctx: BattleEventContext, item: BattleItem, recip
   if (hpGain > 0) {
     if (backlash) { potionDamage(ctx, recipient, elf, hpGain, `${item.name}・藥劑反噬`); restoreBacklashGrantor(ctx, recipient, hpGain); }
     else {
-      const opts = { isPotion: true, presentationPotion: true };
+      const opts = { recoveryOrigin: {kind:"potion" as const}, isPotion: true, presentationPotion: true };
       if (identity(elf) !== identity(active) && ctx.applyHealToElf) ctx.applyHealToElf(recipient, identity(elf), hpGain, opts);
       else ctx.applyHeal(recipient, hpGain, opts);
     }

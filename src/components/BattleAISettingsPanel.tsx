@@ -1,3 +1,4 @@
+import { modelDecisionSummary } from '../battle/ai/modelSummary';
 import React, { useEffect, useState } from 'react';
 import { AI_DECISION_EVENT, AI_SETTINGS_EVENT, DEFAULT_AI_SETTINGS, readAISettings, writeAISettings, latestDecisions } from '../battle/ai/settings';
 import { POSITION_WEIGHTS, WEIGHT_LABELS } from '../battle/ai/evaluation';
@@ -7,6 +8,7 @@ import { actionKey, type AISettings, type DecisionReport } from '../battle/ai/ty
 import { BattleAIProviderPanel } from './BattleAIProviderPanel';
 import { BattleTimerSettingsPanel } from './BattleTimerSettingsPanel';
 import {BattleRecordsPanel} from './BattleRecordsPanel';
+import { AIAvatar } from './AIIdentity';
 
 /** 控制中心只訂閱精簡決策報告，不讀取或保存完整戰局。 */
 export function BattleAISettingsPanel() {
@@ -22,8 +24,10 @@ export function BattleAISettingsPanel() {
   const styleOptions: SegmentOption<AISettings['style']>[] = Object.entries(AI_STYLES).map(([value,info]) => ({ value: value as AISettings['style'], label: info.label, tip: info.description }));
   const riskOptions: SegmentOption<NonNullable<AISettings['risk']>>[] = Object.entries(AI_RISKS).map(([value,info]) => ({ value: value as NonNullable<AISettings['risk']>, label: info.label, tip: `${info.description} 風險與戰術風格分開；激進不等於只攻擊，保守不等於只防守。` }));
   return <section className="space-y-3 text-xs text-slate-300" data-testid="battle-ai-settings">
-    <div className="flex items-center justify-between"><h3 className="font-bold" title="本地推演不消耗 token；只有另行開啟 Gemini 輔助才會連線。設定適用於敵方 AI 與己方託管，隱匿／幻化依公開資訊判斷。">對戰 AI 與計時器</h3>
+    <div className="flex items-center justify-between"><h3 className="font-bold" title="本地推演不消耗 token；只有另行開啟 Gemini 輔助才會連線。設定適用於敵方 AI 與己方託管，隱匿／幻化依公開資訊判斷。"><AIAvatar size={18} className="mr-1 -mt-0.5" />{settings.name || 'NONO'} · 對戰與計時器</h3>
       <button type="button" onClick={() => setSettings(writeAISettings(DEFAULT_AI_SETTINGS))} className="text-slate-400 hover:text-white">重設</button></div>
+    <label className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 p-2" title="AI 的稱呼，空白時回到 NONO">名稱
+      <input aria-label="AI 名稱" maxLength={12} key={settings.name} defaultValue={settings.name ?? ''} placeholder="NONO" onBlur={e => update({ name: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} className="w-32 rounded bg-slate-900 px-2 py-1 text-right" /></label>
     <div>
       <SegmentRow compact label="決策方式" ariaLabel="AI決策方式" value={settings.mode} onChange={mode => update({ mode })} options={[
         {value:'planner',label:'背景推演',tip:'背景推演己方行動與對手可能回應；尚未載入、逾時或效果無法安全複製時會回退。'},
@@ -51,6 +55,7 @@ export function BattleAISettingsPanel() {
     {settings.explain && (Object.values(reports) as DecisionReport[]).map(report => report && <details key={report.side} className="rounded-lg border border-slate-800 p-3">
       <summary className="cursor-pointer">{report.side.toUpperCase()} 第 {report.turn} 回合 · {report.candidates.find(c => actionKey(c.action) === actionKey(report.action))?.label || '等待'}</summary>
       <p className="my-2 text-slate-400">{report.mode === 'planner' ? '引擎推演' : '快速評估'}{report.style?` · ${AI_STYLES[report.style].label}`:''}{report.risk?` · ${AI_RISKS[report.risk].label}`:''} · {Math.round(report.elapsedMs)}ms · {report.simulations} 分支 · {report.completedSweeps} 輪完整比較{report.timedOut ? ' · 已達上限' : ''}</p>
+      {modelDecisionSummary(report) && <p className={`mb-2 ${report.model?.status === 'used' || report.model?.status === 'agreed' ? 'text-cyan-300' : 'text-amber-300'}`}>{modelDecisionSummary(report)}</p>}
       {report.fallbackReason && <p className="mb-2 text-amber-300">{report.fallbackReason}</p>}
       {report.assumptions.map(a => <p key={a} className="mb-2 text-slate-500">{a}</p>)}
       <div className="space-y-2">{report.candidates.map(c => <details key={actionKey(c.action)} className="rounded bg-slate-950 p-2">

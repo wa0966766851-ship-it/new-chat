@@ -48,6 +48,12 @@ try {
     derived.addTimerTo('p1', { id: 'probe', name: '探針', kind: 'round_counter', source: 'soulmark', remaining: 2, tickAt: 'round_end', payload: { block: { trig: 'round_end', body: [{ acts: [{ op: 'shield', p: {} }] }] } } }, false);
     c.addTimerTo('p1', { id: 'probe2', name: '探針二', kind: 'round_counter', source: 'soulmark', remaining: 2, tickAt: 'round_end', payload: {} }, false);
     c.setMark({ id: 'probe_mark', name: '探針印', displayChar: '探', count: 1 }, 'p1');
+    const probeId=c.self.battleId||c.self.id;
+    assert.ok(c.getMarks('p1',probeId,{side:'p1',battleId:probeId}).some((m:any)=>m.id==='probe_mark'));
+    assert.equal(c.getMarks('p1',probeId,{side:'p2',battleId:probeId}).length,0);
+    assert.deepEqual(c.getMarks('p1','missing'),[]);
+    c.setMark({id:'lost',name:'失效目標',displayChar:'失',count:1,ownerBattleId:'missing'},'p1');
+    assert.ok(!c.getAllMarks('p1').some((m:any)=>m.id==='lost'));
     captured = true;
   }) as any;
   const probe = h.unit('來源探針', 100_000, [h.wait()], { speed: 200 });

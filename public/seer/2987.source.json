@@ -1,0 +1,44 @@
+{
+  "seerId": 2987,
+  "source": "SeerAPI/seer-unity-assets",
+  "excludedRecolor": {
+    "skinId": 157,
+    "resourceId": 1400157
+  },
+  "sign": {
+    "id": 4,
+    "name": "神耀能量"
+  },
+  "files": [
+    {
+      "path": "seer/body/2987.png",
+      "source": "https://raw.githubusercontent.com/SeerAPI/seer-unity-assets/main/newseer/assets/art/ui/assets/pet/body/2987.png",
+      "sha256": "2a1e43eb100355129c2ddbfae9804c60c6c3cb40b42c35688e1d374f5c31cdaf"
+    },
+    {
+      "path": "seer/head/2987.png",
+      "source": "https://raw.githubusercontent.com/SeerAPI/seer-unity-assets/main/newseer/assets/art/ui/assets/pet/head/2987.png",
+      "sha256": "aec1cf84887fb7d8c1c7aab319c08393ed9755e5cf11c5869a58107dd7f0666c"
+    },
+    {
+      "path": "seer/body/1400171.png",
+      "source": "https://raw.githubusercontent.com/SeerAPI/seer-unity-assets/main/newseer/assets/art/ui/assets/pet/body/1400171.png",
+      "sha256": "d78cf288a646b226d5961605ebd89e402e325e7d7e194978003973034cb54629"
+    },
+    {
+      "path": "seer/head/1400171.png",
+      "source": "https://raw.githubusercontent.com/SeerAPI/seer-unity-assets/main/newseer/assets/art/ui/assets/pet/head/1400171.png",
+      "sha256": "9597ff0c4c3313e2d0f6a6f2b47dfc8f48bed5ca3910d79158a1de51b9c0a355"
+    },
+    {
+      "path": "seer/body/1400509.png",
+      "source": "https://raw.githubusercontent.com/SeerAPI/seer-unity-assets/main/newseer/assets/art/ui/assets/pet/body/1400509.png",
+      "sha256": "50adc17286a86e83bc1292b23876c430d383acb72b0d4c66971620ef63ed6118"
+    },
+    {
+      "path": "seer/head/1400509.png",
+      "source": "https://raw.githubusercontent.com/SeerAPI/seer-unity-assets/main/newseer/assets/art/ui/assets/pet/head/1400509.png",
+      "sha256": "71529d31f9102c0e28e007aa08dc2444ef0ec4aa92246bcd14d82afe86c3a910"
+    }
+  ]
+}

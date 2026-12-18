@@ -78,7 +78,7 @@ const T = 'mechanic' as const;
 const GOD_ENTITY_RAW = '自身體力為正數或0時存活條件不受當前體力限制。\n自身當前體力小於等於0時進入「神降」。';
 const alien = a('alien_category', { id: 'rey_alien_energy', name: '異能值', displayChar: '異', description: '個體異能值資源；可顯示及依技能扣除，特殊模式的登場消耗規則尚未接通。' });
 const survival = a('survival_rule', { mode: 'god_descent', floorMult: 70 });
-const thunderGodRaw = '令自身獲得死亡條件，死亡體力改為70乘以（-自身當前體力上限），體力小於等於該值即死亡。\n自身恢復體力量降低100%，但每次執行恢復體力效果時改為令自身直接增加等同於自身體力上限70%的當前體力。\n自身每次受到非真實傷害時免疫此傷害，改為扣除自身等同於自身體力上限70%的當前體力（跨越至非正體力之該次傷害亦依神降結算；傷害仍照原公式計算與記錄，僅不以此改變體力，且不受傷害抵擋效果影響）。\n自身每次受到真實傷害時正常結算傷害，不適用前述免疫與調整。';
+const thunderGodRaw = '令自身獲得死亡條件，死亡體力改為70乘以（-自身當前體力上限），體力小於等於該值即死亡。\n自身恢復體力量降低100%，但每次執行恢復體力效果時改為令自身直接增加等同於自身體力上限70%的當前體力。\n自身每次受到非真實、第三方傷害時免疫此傷害，改為扣除自身等同於自身體力上限70%的當前體力（跨越至非正體力之該次傷害亦依神降結算；傷害仍照原公式計算與記錄，僅不以此改變體力，且不受傷害抵擋效果影響）。\n自身每次受到真實傷害時正常結算傷害，不適用前述免疫與調整。';
 
 export const MIGRATED_REY_GOD_KIT = {
   kind: 'trait' as const,
@@ -94,12 +94,12 @@ export const MIGRATED_REY_GOD_KIT = {
     // 【神降效果】（規則表由引擎 survivalRules 承載；每次戰鬥開始／登場以當時體力上限重算下限）
     entry(T, 'battle_start', 'battle_start', thunderGodRaw, [{ acts: [survival] }], 4),
     entry(T, 'on_entered', 'entrance', thunderGodRaw, [{ acts: [survival] }], 5),
-    entry(T, 'before_damage', 'incoming_nontrue', '自身每次受到非真實傷害時免疫此傷害，改為扣除自身等同於自身體力上限70%的當前體力（跨越至非正體力之該次傷害亦依神降結算；傷害仍照原公式計算與記錄，僅不以此改變體力，且不受傷害抵擋效果影響）。', [
+    entry(T, 'before_damage', 'incoming_nontrue', '自身每次受到非真實、第三方傷害時免疫此傷害，改為扣除自身等同於自身體力上限70%的當前體力（跨越至非正體力之該次傷害亦依神降結算；傷害仍照原公式計算與記錄，僅不以此改變體力，且不受傷害抵擋效果影響）。', [
       { cond: [c('god_descent', { side: 'self' }, '自身處於神降')], acts: [a('nullify_incoming', { kind: '非真實' })] },
     ], 6),
-    entry(T, 'on_damaged', 'damaged_nontrue', '回合結束時若當回合未受到非真實傷害，則增加自身最大體力7%的體力值。', [{ acts: [a('round_fact', { key: 'nonTrueDamaged' })] }], 7),
-    entry(T, 'round_end', 'round_end', '回合結束時若當回合未受到非真實傷害，則增加自身最大體力7%的體力值。', [
-      { cond: [c('god_descent', { side: 'self' }, '自身處於神降'), c('no_nontrue_damage', {}, '當回合未受到非真實傷害')],
+    entry(T, 'on_damaged', 'damaged_nontrue', '回合結束時若當回合未受到非真實、第三方傷害，則增加自身最大體力7%的體力值。', [{ acts: [a('round_fact', { key: 'nonTrueDamaged' })] }], 7),
+    entry(T, 'round_end', 'round_end', '回合結束時若當回合未受到非真實、第三方傷害，則增加自身最大體力7%的體力值。', [
+      { cond: [c('god_descent', { side: 'self' }, '自身處於神降'), c('no_nontrue_damage', {}, '當回合未受到非真實、第三方傷害')],
         acts: [a('hp_adjust', { side: 'self', ratio: 0.07, base: '最大體力', direction: 'add' })] },
     ], 8),
   ] as KitEntry[],
@@ -126,7 +126,7 @@ export const MIGRATED_REY_THUNDER_KIT = {
     statMult('before_skill', 'before_skill', 4),
     statMult('on_attacked', 'opp_skill', 5),
     entry(T, 'battle_phase_end', 'phase_end', statMultRaw, [{ acts: [a('calc_stat_mult', { mode: 'reset' })] }], 6),
-    entry(T, 'before_damage', 'outgoing', '體力每降低1%則自身造成非真實傷害提升1%，最高70%。', [{ acts: [a('dmg_scale_by_lost_hp', { kind: '非真實', cap: 0.7 })] }], 7),
+    entry(T, 'before_damage', 'outgoing', '體力每降低1%則自身造成非真實、第三方傷害提升1%，最高70%。', [{ acts: [a('dmg_scale_by_lost_hp', { kind: '非真實', cap: 0.7 })] }], 7),
     entry(T, 'on_skill_use', 'use', '使用攻擊技能會以雙攻值總和視為當前攻擊/特攻值計算傷害。', [{ cond: [attackSkill,c('hp_ratio',{side:'self',op:'低於',ratio:1})], acts: [a('atk_sum_calc', {})] }], 8),
     entry(T, 'after_action', 'self_after_physical', '物理攻擊時恢復己方至少70點體力值，自身每增加1點體力，己方不在場精靈額外恢復1體力。', [{ cond:[c('hp_ratio',{side:'self',op:'低於',ratio:1})],acts: [a('heal_share_bench', { amount: 70 })] }], 9),
     // 「自身不為滿體力」以出手前（使用技能前）為準：魂印吸取在使用時才補血，不能讓補滿後的體力吃掉這句。

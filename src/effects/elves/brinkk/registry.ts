@@ -115,7 +115,7 @@ export const handleBrinkkSoulMark = (ctx: BattleEventContext, event: EffectTimin
       skills: [],
       soulMark: {
         name: "克塔亞特（水系額外精靈）",
-        description: "克塔亞特:水系額外精靈，加入時複製己方所有精靈能力值的總和一半作為自身能力值；己方精靈每次出戰時令其漸凍1回合，未觸發則3回合內造成非真實傷害減半n次(n=本次在場期間所受到真實傷害次數)；己方精靈任意戰鬥階段節點結算時自身額外汲取己方在場精靈當前體力¼；本場戰鬥結束時，令己方所有已死亡精靈與隨機1隻背包內存活精靈消逝，自身不計入勝負計算時的精靈數判定；自身死亡時消逝，並令己方所有精靈失去自身當前體力上限⅛的體力上限",
+        description: "克塔亞特:水系額外精靈，加入時複製己方所有精靈能力值的總和一半作為自身能力值；己方精靈每次出戰時令其漸凍1回合，未觸發則3回合內造成非真實、第三方傷害減半n次(n=本次在場期間所受到真實傷害次數)；己方精靈任意戰鬥階段節點結算時自身額外汲取己方在場精靈當前體力¼；本場戰鬥結束時，令己方所有已死亡精靈與隨機1隻背包內存活精靈消逝，自身不計入勝負計算時的精靈數判定；自身死亡時消逝，並令己方所有精靈失去自身當前體力上限⅛的體力上限",
         effectType: "none",
         effectValue: 0
       }
@@ -236,8 +236,8 @@ export const handleBrinkkSoulMark = (ctx: BattleEventContext, event: EffectTimin
       const frostRes = applyStatusWithImmunityCheck(oppSide, "漸凍", 1);
       if (!frostRes.success) {
         const trueDamageTaken = getOpponentState("brinkkTrueDamageTakenCount") || 0;
-        ctx.addTimerTo(oppSide, { id: "cthyaat_half_damage", name: "克塔亞特·非真實傷害減半", kind: "round_counter", source: "soulmark", remaining: 3, tickAt: "round_end", payload: { block: { dmgOutMult: 0.5, kind: "非真實", powRegistryKey: "brinkkTrueDamageTakenCount" }, polarity: "negative" } }, false);
-        addLog(`🦑 【克塔亞特】：漸凍未觸發，附加 3 回合內非真實傷害減半 ${trueDamageTaken} 次！`, "effect");
+        ctx.addTimerTo(oppSide, { id: "cthyaat_half_damage", name: "克塔亞特·非真實、第三方傷害減半", kind: "round_counter", source: "soulmark", remaining: 3, tickAt: "round_end", payload: { block: { dmgOutMult: 0.5, kind: "非真實", powRegistryKey: "brinkkTrueDamageTakenCount" }, polarity: "negative" } }, false);
+        addLog(`🦑 【克塔亞特】：漸凍未觸發，附加 3 回合內非真實、第三方傷害減半 ${trueDamageTaken} 次！`, "effect");
       }
       break;
     }
@@ -254,7 +254,7 @@ export const handleBrinkkSoulMark = (ctx: BattleEventContext, event: EffectTimin
             if (offFieldStacks > 0) {
               const reduction = 0.04 * offFieldStacks;
               multiplyDamageReduction(extraData, 1 - reduction);
-              addLog(`🦑 【濁】：位於場下的海妖護庇，受到的非真實傷害降低 ${offFieldStacks * 4}%！`, "effect");
+              addLog(`🦑 【濁】：位於場下的海妖護庇，受到的非真實、第三方傷害降低 ${offFieldStacks * 4}%！`, "effect");
             }
           }
         }
@@ -267,7 +267,7 @@ export const handleBrinkkSoulMark = (ctx: BattleEventContext, event: EffectTimin
             const onFieldStacks = getPlayerState("brinkkOnFieldTrueDamageStacks") || 0;
             if (onFieldStacks > 0) {
               extraData.increasePercent = (extraData.increasePercent || 0) + (0.04 * onFieldStacks);
-              addLog(`🦑 【濁】：在場海妖凝聚痛苦，本次非真實傷害提升 ${onFieldStacks * 4}%！`, "effect");
+              addLog(`🦑 【濁】：在場海妖凝聚痛苦，本次非真實、第三方傷害提升 ${onFieldStacks * 4}%！`, "effect");
             }
 
           }
@@ -287,7 +287,7 @@ export const handleBrinkkSoulMark = (ctx: BattleEventContext, event: EffectTimin
           
           const onFieldStacks = Math.min(32, (getPlayerState("brinkkOnFieldTrueDamageStacks") || 0) + 1);
           setPlayerState("brinkkOnFieldTrueDamageStacks", onFieldStacks);
-          addLog(`🦑 【濁】：對手承受真實傷害！海妖吸取 ${healAmt} 體力，造成的非真實傷害提升 ${onFieldStacks * 4}% (已疊加 ${onFieldStacks} 次)！`, "heal");
+          addLog(`🦑 【濁】：對手承受真實傷害！海妖吸取 ${healAmt} 體力，造成的非真實、第三方傷害提升 ${onFieldStacks * 4}% (已疊加 ${onFieldStacks} 次)！`, "heal");
         } else {
           // 自身位於場下期間，消耗自身當前體力1/8，受到非真實傷害降低4%(最多16次，若判斷體力降為0時不執行)
           const hpCost = Math.floor(self.currentHp / 8);
@@ -295,7 +295,7 @@ export const handleBrinkkSoulMark = (ctx: BattleEventContext, event: EffectTimin
             self.currentHp -= hpCost;
             const offFieldStacks = Math.min(16, (getPlayerState("brinkkOffFieldTrueDamageStacks") || 0) + 1);
             setPlayerState("brinkkOffFieldTrueDamageStacks", offFieldStacks);
-            addLog(`🦑 【濁】：位於場下的海妖遠端共鳴，消耗 ${hpCost} 體力，受到的非真實傷害降低 ${offFieldStacks * 4}% (已疊加 ${offFieldStacks} 次)！`, "effect");
+            addLog(`🦑 【濁】：位於場下的海妖遠端共鳴，消耗 ${hpCost} 體力，受到的非真實、第三方傷害降低 ${offFieldStacks * 4}% (已疊加 ${offFieldStacks} 次)！`, "effect");
           }
         }
 
@@ -380,7 +380,7 @@ export const handleBrinkkSoulMark = (ctx: BattleEventContext, event: EffectTimin
       deadElves.forEach(e => vanishElf(oppSide, e));
       let picked: any = null;
       if (benchAlive.length > 0) {
-        picked = benchAlive[Math.floor(Math.random() * benchAlive.length)];
+        picked = benchAlive[Math.floor((ctx.rng?.() ?? Math.random()) * benchAlive.length)];
         vanishElf(oppSide, picked);
       }
       if (deadElves.length > 0 || picked) {

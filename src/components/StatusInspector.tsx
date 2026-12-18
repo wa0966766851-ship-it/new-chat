@@ -161,10 +161,15 @@ export function StatusInspector({ state }: { state: any }) {
                       </button>
                     ) : <span className="text-[11px] font-black leading-tight">{effect.name}</span>}
                     {effect.stacks !== undefined && <span className="shrink-0 rounded border border-slate-700 bg-slate-800/80 px-1.5 py-0.5 text-[9px] font-black text-cyan-300">{effect.stacks} {effect.stackUnit || "層"}</span>}
+                    {/* 剩餘回合改放在標題列（原本是底部 9px 灰字，實戰中幾乎讀不到）。 */}
+                    {effect.remaining !== undefined && (
+                      <span className="shrink-0 rounded border border-amber-500/50 bg-amber-950/60 px-1.5 py-0.5 font-mono text-[10px] font-black tabular-nums text-amber-200" data-effect-remaining>
+                        {effect.remaining} {effect.unit || "回合"}
+                      </span>
+                    )}
                   </div>
                   {(category !== "常駐" || expandedPermanent[effect.name]) && <EffectDescription description={effect.desc} className="text-[12px] font-medium leading-5 text-slate-300" />}
                   {effect.source && <div className="text-[10px] text-slate-400">來源：{effect.source}</div>}
-                  {effect.remaining !== undefined && <div className="mt-1 text-[9px] font-black text-slate-500">剩餘 {effect.remaining} {effect.unit || "回合"}</div>}
                 </article>
               );
             })}

@@ -3,10 +3,22 @@ import type { Timer, TimerKind } from "./timers";
 import type { EffectOrigin } from '../types';
 import { payloadPresentation, resolveEffectLabel, scrubEffectText, triggerCaption } from './effectPresentation';
 import { effectIcon } from './effectIcons';
-import {statusCountAppearance, type StatusCountTone} from './statusImmunityCount';
+import {statusCountAppearance, statusCountClasses, type StatusCountTone} from './statusImmunityCount';
 
 export type EffectViewCategory = "mark" | "turn" | "round" | "count" | "mechanism" | "protection";
 export type EffectMetricUnit = "層" | "道" | "點" | "篇" | "枚" | "株" | "回合" | "次";
+
+/** 依結構化分類配色；印記固定用紫／桃紫，真正防護容量用綠色，不能按名稱猜效果。 */
+export function effectChipClasses(effect: Pick<BattleEffectViewModel, 'category' | 'polarity' | 'tone'>): string {
+  if (effect.category === 'mark') return effect.polarity === 'negative'
+    ? 'bg-fuchsia-950/70 text-fuchsia-200 border-fuchsia-400/60'
+    : 'bg-violet-950/70 text-violet-200 border-violet-400/60';
+  if (effect.category === 'protection') return 'bg-teal-950/70 text-teal-200 border-teal-400/60';
+  if (effect.tone) return statusCountClasses(effect.tone);
+  if (effect.polarity === 'negative') return 'bg-rose-950/70 text-rose-200 border-rose-500/40';
+  if (effect.category === 'count') return 'bg-violet-950/70 text-violet-200 border-violet-500/40';
+  return effect.polarity === 'neutral' ? 'bg-slate-950/70 text-slate-200 border-slate-500/40' : 'bg-cyan-950/70 text-cyan-200 border-cyan-500/40';
+}
 
 export interface BattleEffectViewModel {
   id: string;
@@ -192,6 +204,7 @@ export function describeEffectMeta(effect: BattleEffectViewModel): string {
     `來源：${effect.source}`,
     `可被消除回合類效果清除：${effect.clearable ? "是" : "否"}`,
   ];
+  if (effect.category === 'mark') lines.push('印記的層數／回合數不代表護盾或護罩容量。');
   if (effect.triggerText) lines.splice(3, 0, `觸發：${effect.triggerText}`);
   if (effect.category !== 'mark' && isUnlimitedCount(effect.value)) lines.push('次數／回合：不限');
   if (effect.note) lines.push(effect.note);

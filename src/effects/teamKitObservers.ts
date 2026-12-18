@@ -15,6 +15,7 @@ const events: Record<string, string> = {
   [EffectTiming.MODIFY_PRIORITY]:'team_modify_priority',[EffectTiming.SKILL_SELECTED]:'team_skill_selected',
   [EffectTiming.ACTION_PHASE_ENTER]: 'team_action_phase_enter',
   [EffectTiming.MODIFY_STATUS_MECHANIC]: 'team_status_mechanic',
+  [EffectTiming.BEFORE_SKILL]: 'team_before_skill',
   [EffectTiming.BATTLE_START]: 'team_battle_start', [EffectTiming.ELF_ENTERED]: 'team_entrance',
   [EffectTiming.AFTER_ACTION]: 'team_after_action', [EffectTiming.ROUND_END]: 'team_round_end',
   [EffectTiming.BEFORE_STATUS_APPLY]: 'team_before_status', [EffectTiming.SELF_STATUS_APPLIED]: 'team_status_received',
@@ -38,7 +39,7 @@ export function notifyTeamKitObservers(ctx: BattleEventContext, event: string, d
     if (ctx.actor !== data.enteredSide || idOf(ctx.self) !== idOf(active)) return;
   } else if (![EffectTiming.BEFORE_STATUS_APPLY, EffectTiming.SELF_STATUS_APPLIED, EffectTiming.DEATH_NODE_1].includes(event as EffectTiming)
     && idOf(ctx.self) !== idOf(active)) return;
-  const sides: ('p1'|'p2')[] = [EffectTiming.STAT_CHANGED,EffectTiming.OPPONENT_DAMAGE,EffectTiming.ELF_ENTERED,EffectTiming.SELF_STATUS_APPLIED,EffectTiming.SKILL_SELECTED,EffectTiming.MODIFY_PRIORITY,EffectTiming.BEFORE_STATUS_APPLY].includes(event as EffectTiming) ? ['p1','p2'] : [ctx.actor];
+  const sides: ('p1'|'p2')[] = [EffectTiming.BEFORE_SKILL,EffectTiming.STAT_CHANGED,EffectTiming.OPPONENT_DAMAGE,EffectTiming.ELF_ENTERED,EffectTiming.SELF_STATUS_APPLIED,EffectTiming.SKILL_SELECTED,EffectTiming.MODIFY_PRIORITY,EffectTiming.BEFORE_STATUS_APPLY].includes(event as EffectTiming) ? ['p1','p2'] : [ctx.actor];
   for (const side of sides) for (const owner of ctx.getFullTeam(side) || []) {
     // 敵方收到異常使用獨立觸發，不能重播原本只觀察己方的條款。
     const ownerTrig=side!==ctx.actor ? ({[EffectTiming.OPPONENT_DAMAGE]:'team_opponent_damage_settled',[EffectTiming.SELF_STATUS_APPLIED]:'team_opponent_status_received',[EffectTiming.MODIFY_PRIORITY]:'team_opponent_modify_priority',[EffectTiming.SKILL_SELECTED]:'team_opponent_skill_selected'} as Record<string,string>)[event]||trig : trig;

@@ -10,7 +10,7 @@ const entry = (node: Node, trig: string, raw: string, body: any[], order: number
 });
 const c = (name: string, p: any, label?: string) => ({ c: name, p, label: label || name });
 const stars = ['星賜', '星哲', '星贖', '星佑', '星護'];
-const descHead = '> **出戰時執行寰宇星幻**\r\n\r\n> **先出手則執行空間躍遷，後出手則當回合受到非真實傷害減半且當回合結束時吸取對方等同於自身最大體力½的體力值：**\r\n>> 每次執行上述效果時吸取對方當前在場精靈的所有鄰位精靈的所有技能1點PP值恢復至自身相應技能位\r\n>> 若本次吸取令目標精靈技能PP值歸0則下回合對手無法主動切換精靈\r\n>> 同時將對方當前在場精靈中與目標精靈相同位數的技能PP值扣減至0\r\n\r\n> **寰宇星幻：**\r\n>> 為該精靈附加所有星附屬類異常（默認各3回合）且幻化為對方在場精靈\r\n>> 此後若任意星附屬類異常結束或被解除時則當回合結束時解除幻化';
+const descHead = '> **出戰時執行寰宇星幻**\r\n\r\n> **先出手則執行空間躍遷，後出手則當回合受到非真實、第三方傷害減半且當回合結束時吸取對方等同於自身最大體力½的體力值：**\r\n>> 每次執行上述效果時吸取對方當前在場精靈的所有鄰位精靈的所有技能1點PP值恢復至自身相應技能位\r\n>> 若本次吸取令目標精靈技能PP值歸0則下回合對手無法主動切換精靈\r\n>> 同時將對方當前在場精靈中與目標精靈相同位數的技能PP值扣減至0\r\n\r\n> **寰宇星幻：**\r\n>> 為該精靈附加所有星附屬類異常（默認各3回合）且幻化為對方在場精靈\r\n>> 此後若任意星附屬類異常結束或被解除時則當回合結束時解除幻化';
 
 export const MIGRATED_ASTRAL_AESFIA_SOUL_KIT = {
   kind: 'soul' as const, elfIds: ['5032'], name: '核',
@@ -33,7 +33,7 @@ export const MIGRATED_ASTRAL_AESFIA_SOUL_KIT = {
       ] },
     ], 1),
     // 後出手：本回合受到非真實傷害減半＋回合結束吸取對方等同自身最大體力½＋鄰位 PP 竊取
-    entry('before_action', 'before_action', '後出手則當回合受到非真實傷害減半且回合結束時吸取對方等同於自身最大體力½的體力值', [
+    entry('before_action', 'before_action', '後出手則當回合受到非真實、第三方傷害減半且回合結束時吸取對方等同於自身最大體力½的體力值', [
       { cond: [c('last', {}, '後出手')], acts: [
         a('effect_turns', { keys: { halveNonTrue: true }, turns: 1, side: 'self', label: '後手減半' }),
         a('pp_slot_steal', { from: 'opp_adjacent', to: 'self', amount: 1, zeroThen: 'lock_switch' }),

@@ -21,5 +21,13 @@ export function resolveDamageBlocking(comp:DamageComputation,amount:number):numb
     const rules=comp.conditionalImmunities;comp.conditionalImmunities=[];
     for(const immune of rules)if(immune(amount)){comp.incomingDamageImmunity=true;return 0;}
   }
+  if(!bypassesAttackDefense(comp,'conversion')&&comp.partialDamageConversions?.size){
+    const partial=[...comp.partialDamageConversions.values()];comp.partialDamageConversions.clear();
+    for(const conversion of partial){
+      const converted=Math.floor(amount*Math.min(1,Math.max(0,conversion.ratio)));
+      if(converted>0){amount-=converted;conversion.apply(converted);}
+    }
+    if(amount===0){comp.incomingDamageCancellation='conversion';return 0;}
+  }
   return amount;
 }

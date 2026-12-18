@@ -10,6 +10,7 @@ import { RankSeal } from "./Ink";
 import { RANK_VIS, hashSeed } from "./bModel";
 import { totalOf } from "./PlateCard";
 import { strengthOf } from "../../../utils/destinyDraftAi";
+import { preBanId } from "../../../utils/destinyPreBan";
 
 type Tab = "all" | DestinyRank;
 const RANK_ORDER: Record<DestinyRank, number> = { S: 4, A: 3, B: 2, C: 1 };
@@ -17,19 +18,26 @@ const RANK_ORDER: Record<DestinyRank, number> = { S: 4, A: 3, B: 2, C: 1 };
 /** 賽制四項：只留標籤與一行，完整說明放 tooltip（對應舊頁 4 張規則卡）。 */
 export const RULE_ITEMS = [
   { no: "1", label: "12 連抽", line: "保底 1S＋3A＋2C", tip: "雙方各自從圖鑑隨機抽取 12 隻不同精靈。保底至少 1 隻 S、3 隻 A、2 隻 C，其餘 6 隻混合抽取；卡池不足時提示原因，不開始抽卡。" },
-  { no: "2", label: "Ban 3", line: "禁用對手 3 隻", tip: "抽卡揭曉後，雙方檢視彼此卡池，各禁用對手 3 隻精靈。" },
+  { no: "2", label: "Ban 3", line: "禁用對手 3 隻", tip: "抽卡前：禁用名單由玩家決定、不設上限，名單內的精靈雙方都抽不到。抽卡揭曉後：雙方檢視彼此卡池，再各禁用對手 3 隻。" },
   { no: "3", label: "Pick 6", line: "剩 9 選 6，指定首發", tip: "從扣除禁用的 9 隻精靈中挑選 6 隻出戰，並指定首發。PVE 為 AI 對手，PVP 為雙人輪流。" },
   { no: "4", label: "C 級攔截", line: "出場或陣亡時觸發", tip: "C 級卡綁定封技攔截、時空枷鎖、悲歌護盾、索魂同歸、英靈祝福之一，於登場或陣亡時觸發。" },
 ] as const;
 
 export function IntroChapter(props: {
   pool: DestinyElfInstance[]; mode: BattleViewMode; blueprint: boolean; onStart: () => void; onDetail: (e: DestinyElfInstance) => void; error: string;
+  preBans?: string[]; preBanShortfall?: string[]; onPreBan?: (id: string) => void; onBanStrongest?: (n: number) => void; onPreBanClear?: () => void;
 }) {
   const { pool, mode, blueprint } = props;
   const [tab, setTab] = useState<Tab>("all");
   const [query, setQuery] = useState("");
   const [view, setView] = useState<"table" | "grid">(() => (typeof window !== "undefined" && window.innerWidth < 768 ? "grid" : "table"));
   const browserRef = useRef<HTMLElement>(null);
+  // 禁用名單：開啟「選禁用」後，下方卡池點精靈＝加入／移出名單（不開詳情）；Esc 結束。
+  const [banMode, setBanMode] = useState(false);
+  const banned = useMemo(() => new Set(props.preBans ?? []), [props.preBans]);
+  React.useEffect(() => { if (!banMode) return; const k = (e: KeyboardEvent) => { if (e.key === "Escape") setBanMode(false); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [banMode]);
+  const pickOrDetail = (e0: DestinyElfInstance) => { if (banMode && props.onPreBan) { props.onPreBan(preBanId(e0)); return; } props.onDetail(e0); };
+  const byId = useMemo(() => new Map(pool.map(e => [preBanId(e), e])), [pool]);
   const stats = useMemo(() => rankStats(pool), [pool]);
   const list = useMemo(() => pool.filter(e => (tab === "all" || e.destinyRank === tab) && matchesElfQuery(e, query)).sort((a, b) =>
     RANK_ORDER[b.destinyRank] - RANK_ORDER[a.destinyRank] || totalOf(b) - totalOf(a)), [pool, tab, query]);
@@ -42,10 +50,29 @@ export function IntroChapter(props: {
         <h1 className="dwb-title">命運之輪</h1>
         <div className="dwb-sub">WHEEL OF DESTINY</div>
         <div className="dwb-tag-line">卷宗 · 貳　／　十二張牌與三次禁令</div>
-        <button type="button" className="dwb-start" data-testid="b-start" onClick={props.onStart}
+        <button type="button" className="dwb-start" data-testid="b-start" onClick={props.onStart} disabled={!!props.preBans?.length && !!props.preBanShortfall?.length}
           title="從全圖鑑為雙方各抽 12 隻，保底至少 1S＋3A＋2C，其餘 6 隻混合">啟動命運輪盤</button>
         {props.error && <p role="alert" className="dwb-error" data-testid="b-error">{props.error}</p>}
       </section>
+
+      {props.preBans && <section className="dwb-preban" data-testid="b-preban" aria-label="禁用名單">
+        <header>
+          <h2 title="抽卡前生效、不設上限：名單內的精靈雙方都抽不到。抽卡後仍有一般的 Ban 3。">禁用名單 <small data-testid="b-preban-count">{props.preBans.length} 隻</small></h2>
+          <button type="button" className={`dwb-mini${banMode ? " on" : ""}`} data-testid="b-preban-mode" aria-pressed={banMode}
+            onClick={() => { setBanMode(v => !v); if (!banMode) browserRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }}>{banMode ? "完成" : "從卡池選禁用"}</button>
+          <button type="button" className="dwb-mini" data-testid="b-preban-top" title="把目前沒禁用的最強 3 隻加入名單（依 AI 實戰勝率與強度）" onClick={() => props.onBanStrongest?.(3)}>＋最強 3 隻</button>
+          <button type="button" className="dwb-mini" data-testid="b-preban-clear" disabled={!props.preBans.length} onClick={() => props.onPreBanClear?.()}>清空</button>
+        </header>
+        <div className="dwb-preban-slots">
+          {props.preBans.map(id => { const e = byId.get(id);
+            return <button key={id} type="button" className="dwb-preban-slot on" data-preban-id={id} aria-label={`取消禁用 ${e?.name ?? id}`} title={`${e?.name ?? id}（點擊取消）`} onClick={() => props.onPreBan?.(id)}>
+              {e ? <span className="av"><ElfAvatar elf={maskForViewer(e, "p1", mode)} kind="head" className="dwb-av-img" /></span> : null}<i aria-hidden="true" /><em>{e?.name ?? id}</em>
+            </button>; })}
+          {!props.preBans.length && <span className="dwb-preban-empty">尚未禁用，獎池為全部 {pool.length} 隻</span>}
+        </div>
+        {banMode && <p className="dwb-preban-hint" role="status">點下方卡池的精靈加入／移出禁用 · Esc 結束</p>}
+        {!!props.preBans.length && !!props.preBanShortfall?.length && <p className="dwb-error" role="alert" data-testid="b-preban-short">禁用太多，抽不滿保底：{props.preBanShortfall.join("、")}</p>}
+      </section>}
 
       <section className="dwb-ranks-wrap">
         <div className="dwb-ranks" role="tablist" aria-label="卡池分級">
@@ -99,7 +126,7 @@ export function IntroChapter(props: {
               <thead><tr><th>階級</th><th>精靈</th><th>屬性</th><th>總和</th><th>體</th><th>攻</th><th>防</th><th>特攻</th><th>特防</th><th>速</th><th title="AI 自我對戰的隊伍勝率（貝氏平滑）；場數在滑鼠提示">實戰</th><th>魂印／攔截</th><th /></tr></thead>
               <tbody>
                 {list.map(e0 => { const e = maskForViewer(e0, "p1", mode); const b = e.baseStats; return (
-                  <tr key={e0.instanceId} data-testid="b-list-item" data-rank={e0.destinyRank} onClick={() => props.onDetail(e0)}>
+                  <tr key={e0.instanceId} data-testid="b-list-item" data-rank={e0.destinyRank} data-prebanned={banned.has(preBanId(e0)) || undefined} onClick={() => pickOrDetail(e0)}>
                     <td><RankSeal rank={e0.destinyRank} size={24} seed={hashSeed(e0.instanceId) % 997} /></td>
                     <td className="nm"><span className="av"><ElfAvatar elf={e} kind="head" className="dwb-av-img" /></span>{e.name}{blueprint && <small>{RANK_SOURCE_LABEL[explainElfDisplayRank(e).source]}</small>}</td>
                     <td><span className="ty"><TypeIcon type={e.type} size={13} showLabelWhenMissing={false} />{e.type}</span></td>
@@ -115,7 +142,7 @@ export function IntroChapter(props: {
         ) : (
           <div className="dwb-listgrid" data-testid="b-list-grid">
             {list.map(e0 => { const e = maskForViewer(e0, "p1", mode); return (
-              <button type="button" key={e0.instanceId} className={`dwb-mini-card dwb-mini-card--${e0.destinyRank}`} data-testid="b-list-item" data-rank={e0.destinyRank} onClick={() => props.onDetail(e0)}>
+              <button type="button" key={e0.instanceId} className={`dwb-mini-card dwb-mini-card--${e0.destinyRank}`} data-testid="b-list-item" data-rank={e0.destinyRank} data-prebanned={banned.has(preBanId(e0)) || undefined} onClick={() => pickOrDetail(e0)}>
                 <RankSeal rank={e0.destinyRank} size={22} seed={hashSeed(e0.instanceId) % 997} className="dwb-mini-seal" />
                 <span className="av"><ElfAvatar elf={e} kind="head" className="dwb-av-img" /></span>
                 <b>{e.name}</b>

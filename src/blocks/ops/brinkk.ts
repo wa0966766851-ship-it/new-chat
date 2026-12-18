@@ -19,25 +19,31 @@ export function extraElfSoulMarkByName(name: string): any | undefined { return E
 
 /**
  * 克塔亞特（5007 濁的額外精靈）自身條款——定義在 op 同模組，避免模組載入順序問題（DSH 20261020）。
- * node 對應引擎廣播：ally_entered（隊友出戰）、battle_phase_end、self_fatal。
+ * node 對應引擎廣播：ally_entered（隊友出戰）、battle_node、self_fatal、battle_end。
  * 己方＝克塔亞特所在陣營（使用者裁定 2026-10-18），故漸凍施加對象為 opp 視角。
  */
 export const CTHYAAT_SELF_KIT: any[] = [
   { codeId: 'effect_sequence', source: 'soulmark', role: 'innate', node: 'ally_entered', order: 0,
-    customText: '克塔亞特：己方精靈每次出戰時令其漸凍1回合，未觸發則3回合內造成非真實傷害減半n次（n=本次在場期間所受到真實傷害次數）',
-    params: { clause: { raw: '克塔亞特：己方精靈每次出戰時令其漸凍1回合，未觸發則3回合內造成非真實傷害減半n次', trig: 'ally_entered', parsed: true, body: [
-      { acts: [{ op: 'status', p: { side: 'self', status: '漸凍', turns: 1, chance: 100 } }] },
+    customText: '克塔亞特：己方精靈每次出戰時令其漸凍1回合，未觸發則3回合內造成非真實、第三方傷害減半n次（n=本次在場期間所受到真實傷害次數）',
+    params: { clause: { raw: '克塔亞特：己方精靈每次出戰時令其漸凍1回合，未觸發則3回合內造成非真實、第三方傷害減半n次', trig: 'ally_entered', parsed: true, body: [
+      { cond:[{c:'entered_not_owner',p:{includeOwner:true}}], acts: [{ op: 'status', p: { side: 'self', status: '漸凍', turns: 1, chance: 100 } }] },
+      { chain:'fail', acts:[{op:'dmg_mod_turns',p:{side:'self',dir:'out_reduce',kind:'非真實',reduce:0.5,turns:3,countDamageType:'true'}}]},
     ] } } },
-  { codeId: 'effect_sequence', source: 'soulmark', role: 'innate', node: 'battle_phase_end', order: 1,
+  // 原文「己方精靈任意戰鬥階段節點結算時自身額外汲取己方在場精靈當前體力¼」。
+  // 使用者 2026-12-12 裁定：任意戰鬥階段節點＝官方每個節點（1.1–6.6）都結算一次。
+  { codeId: 'effect_sequence', source: 'soulmark', role: 'innate', node: 'battle_node', order: 1,
     customText: '克塔亞特：己方精靈任意戰鬥階段節點結算時自身額外汲取己方在場精靈當前體力¼',
-    params: { clause: { raw: '克塔亞特：己方精靈任意戰鬥階段節點結算時自身額外汲取己方在場精靈當前體力¼', trig: 'phase_end', parsed: true, body: [
+    params: { clause: { raw: '克塔亞特：己方精靈任意戰鬥階段節點結算時自身額外汲取己方在場精靈當前體力¼', trig: 'battle_node', parsed: true, body: [
       { acts: [{ op: 'extra_elf_heal_owner', p: { ratio: 0.25, side: 'self' } }] },
     ] } } },
   { codeId: 'effect_sequence', source: 'soulmark', role: 'innate', node: 'self_fatal', order: 2,
-    customText: '克塔亞特：被擊敗時將自身最大體力上限的50%平均分給己方存活精靈',
-    params: { clause: { raw: '克塔亞特：被擊敗時將自身最大體力上限的50%平均分給己方存活精靈', trig: 'fatal', parsed: true, body: [
-      { acts: [{ op: 'vanish_on_death_maxhp_share', p: { ratio: 0.5, side: 'opp' } }] },
+    customText: '自身死亡時消逝，並令己方所有精靈失去自身當前體力上限⅛的體力上限',
+    params: { clause: { raw: '自身死亡時消逝，並令己方所有精靈失去自身當前體力上限⅛的體力上限', trig: 'fatal', parsed: true, body: [
+      { acts: [{ op: 'vanish_on_death_maxhp_share', p: { ratio: 0.125, side: 'self', base: 'holder' } }] },
     ] } } },
+  { codeId:'effect_sequence',source:'soulmark',role:'innate',node:'battle_end',order:3,
+    customText:'本場戰鬥結束時，令己方所有已死亡精靈與隨機1隻背包內存活精靈消逝',
+    params:{clause:{raw:'本場戰鬥結束時，令己方所有已死亡精靈與隨機1隻背包內存活精靈消逝',trig:'battle_end',parsed:true,body:[{acts:[{op:'vanish_team_selection',p:{side:'self',dead:true,benchCount:1,excludeSelf:true}}]}]}}},
 ];
 // 模組載入即註冊（同模組常數，無順序問題）。
 EXTRA_ELF_KITS.set('克塔亞特', CTHYAAT_SELF_KIT);
@@ -51,7 +57,8 @@ export const BRINKK_ACTION_FIELDS: Record<string, readonly string[]> = {
   true_damage_stack: ['key', 'stackStep', 'maxStacks', 'dir', 'kind'],
   off_field_hp_drain: ['ratio', 'key', 'maxStacks'],
   extra_elf_heal_owner: ['ratio', 'side'],
-  vanish_on_death_maxhp_share: ['ratio', 'side'],
+  vanish_on_death_maxhp_share: ['ratio', 'side', 'base'],
+  vanish_team_selection: ['side','dead','benchCount','excludeSelf'],
 };
 
 export function brinkkActionIssue(op: string, p: any): string | null {
@@ -87,7 +94,9 @@ export function brinkkActionIssue(op: string, p: any): string | null {
     if (!(p.ratio > 0 && p.ratio <= 1)) return '額外精靈汲取需0至100%比例';
     return null;
   }
+  if(op==='vanish_team_selection')return !['self','opp'].includes(p.side)||typeof p.dead!=='boolean'||!Number.isInteger(p.benchCount)||p.benchCount<0||p.benchCount>6||typeof p.excludeSelf!=='boolean'?'Invalid team selection':null;
   if (op === 'vanish_on_death_maxhp_share') {
+    if(p.base!==undefined&&p.base!=='holder')return 'Invalid max HP base';
     if (!(p.ratio > 0 && p.ratio <= 1)) return '死亡消逝需0至100%體力上限比例';
     return null;
   }
@@ -96,6 +105,16 @@ export function brinkkActionIssue(op: string, p: any): string | null {
 
 export function brinkkOperations(helpers: { liveElf: (ctx: BattleEventContext, side: S) => any }) {
   return {
+    vanish_team_selection:(ctx:BattleEventContext,p:any):boolean=>{
+      const side:S=p.side==='self'?ctx.actor:ctx.targetSide;
+      const active=helpers.liveElf(ctx,side);
+      const candidates=(ctx.getFullTeam?.(side)||[]).filter((e:any)=>!e.isVanished&&(!p.excludeSelf||idOf(e)!==idOf(ctx.self)));
+      const selected=p.dead?candidates.filter((e:any)=>e.currentHp<=0):[];
+      const bench=candidates.filter((e:any)=>e.currentHp>0&&idOf(e)!==idOf(active));
+      for(let i=0;i<p.benchCount&&bench.length;i++)selected.push(bench.splice(Math.min(bench.length-1,Math.floor((ctx.rng?.()??Math.random())*bench.length)),1)[0]);
+      for(const e of selected)ctx.vanishElf?.(side,e);
+      return selected.length>0;
+    },
     summon_extra_elf: (ctx: BattleEventContext, p: any): boolean => {
       if (typeof (ctx as any).addExtraElf !== 'function') return false;
       const side: S = p.side === 'self' ? ctx.actor : ctx.targetSide;
@@ -168,19 +187,17 @@ export function brinkkOperations(helpers: { liveElf: (ctx: BattleEventContext, s
       return true;
     },
     // 「己方」＝克塔亞特（額外精靈）所在的那一方，不是魂印持有者方。
+    // 原文（elf_source_files/elf_files/5007_混濁海妖布林克克.txt「克塔亞特：」段）：
+    // 「己方精靈任意戰鬥階段節點結算時自身額外汲取己方在場精靈當前體力¼」。
+    // 使用者 2026-12-12 裁定：任意戰鬥階段節點＝官方每個節點（1.1–6.6）都結算一次。
+    // 汲取對象是「己方在場精靈」，不是持有者自己；helpers.liveElf 在 ctx.self 為持有者時會解析成持有者，
+    // 故這裡明確取 activeP1／activeP2 對應的那一隻。
     extra_elf_heal_owner: (ctx: BattleEventContext, p: any): boolean => {
-      // 己方＝額外精靈所在方（DSH 20261020：side 依發起者視角）。
       const ownerSide: S = p.side === 'self' ? ctx.actor : ctx.targetSide;
-      const active = helpers.liveElf(ctx, ownerSide);
-      if (!active) return false;
-      // 規格：汲取量＝計算當下的當前體力（非最大體力、非節點開始快照）。
-      const amount = Math.floor((Number(active.currentHp) || 0) * p.ratio);
-      if (amount <= 0) return false;
-      (ctx as any).adjustHp?.(ownerSide, -amount);
-      // 「自身額外汲取」：吸取量回填給發起的額外精靈。
-      const team = ((ctx as any).getFullTeam?.(ownerSide) || []) as any[];
-      const extraSelf = team.find((e: any) => e.isExtra && (ctx.self?.battleId === e.battleId || ctx.self?.id === e.id));
-      if (extraSelf) (ctx as any).updateElf?.(ownerSide, { id: extraSelf.id, currentHp: Math.min(extraSelf.maxHp, (Number(extraSelf.currentHp) || 0) + amount) });
+      // 只排入比例與接收者，出列時才知道當下在場者及其體力。
+      const recipientId = idOf(ctx.self);
+      if (!recipientId || !ctx.self?.isExtra) return false;
+      ctx.adjustHp(ownerSide, 0, { drainCurrentHp: { ratio: p.ratio, recipientId } });
       return true;
     },
     // 「己方」＝克塔亞特所在方。
@@ -189,10 +206,11 @@ export function brinkkOperations(helpers: { liveElf: (ctx: BattleEventContext, s
       const team = ((ctx as any).getFullTeam?.(ownerSide) || []) as any[];
       for (const e of team) {
         if (!e || e.isVanished) continue;
-        const cut = Math.floor((Number(e.maxHp) || 0) * p.ratio);
-        if (cut > 0) (ctx as any).updateAnyElf?.(ownerSide, idOf(e), { maxHp: Math.max(1, (Number(e.maxHp) || 1) - cut) });
+        if (p.base==='holder' && idOf(e)===idOf(ctx.self)) continue;
+        const cut = Math.floor((Number(p.base==='holder'?ctx.self.maxHp:e.maxHp) || 0) * p.ratio);
+        if (cut > 0) (ctx as any).updateAnyElf?.(ownerSide, idOf(e), { maxHp: Math.max(1, (Number(e.maxHp) || 1) - cut), currentHp: Math.min(e.currentHp,Math.max(1,(Number(e.maxHp)||1)-cut)) });
       }
-      (ctx as any).vanishElf?.(ownerSide, idOf((ctx as any).self));
+      ctx.vanishElf?.(ownerSide, ctx.self);
       return true;
     },
   };

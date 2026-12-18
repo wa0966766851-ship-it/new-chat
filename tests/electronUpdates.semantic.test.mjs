@@ -63,6 +63,20 @@ await check('錯誤 hash 不留最終檔，清自己 part，不覆寫其他檔',
   await assert.rejects(downloadVerified(asset, dir, { fetcher: async () => new Response(Buffer.alloc(bytes.length)) }), /校驗/);
   assert.deepEqual(await readdir(dir), ['player.txt']); assert.equal(await readFile(join(dir, 'player.txt'), 'utf8'), 'old');
 });
+await check('下載途中出現同名檔，硬連結受限時仍禁止覆寫', async () => {
+  const dir = join(temp, 'race');
+  const io = require('node:fs/promises');
+  const original = io.link;
+  try {
+    io.link = async () => { throw Object.assign(new Error('no links'), {code:'EPERM'}); };
+    await assert.rejects(downloadVerified(asset, dir, { fetcher: async () => {
+      await writeFile(join(dir,name), 'keep');
+      return new Response(bytes);
+    } }), {code:'EEXIST'});
+    assert.equal(await readFile(join(dir,name),'utf8'),'keep');
+    assert.deepEqual(await readdir(dir),[name]);
+  } finally { io.link = original; }
+});
 await check('已有不同版本檔不覆寫', async () => {
   const dir = join(temp, 'existing'); await mkdir(dir); await writeFile(join(dir, name), 'keep');
   await assert.rejects(downloadVerified(asset, dir), /不會覆寫/); assert.equal(await readFile(join(dir, name), 'utf8'), 'keep');

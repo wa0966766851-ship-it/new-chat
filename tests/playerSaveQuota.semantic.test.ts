@@ -70,7 +70,42 @@ try {
   assert.ok(hist.length <= 20, `history capped at 20, got ${hist.length}`);
   assert.ok(hist.length >= 1, 'history still keeps recent backups');
 
-  console.log(`玩家存檔配額回歸：逐 key 容錯、無多餘整包備份、history 上限（${hist.length} 份）通過。`);
+  // Legacy backup keys & un-slimmed teams on disk must be skipped/slimmed BEFORE restore writes to localStorage.
+  const heavyElf = {
+    id: '5000',
+    name: '聖靈譜尼',
+    skills: [{ name: '神靈之觸', kit: [{ codeId: 'x'.repeat(20000) }], description: 'd'.repeat(2000) }],
+    skillPool: Array.from({ length: 10 }, (_, i) => ({ name: `s${i}`, description: 'p'.repeat(5000) })),
+    kit: [{ codeId: 'k'.repeat(20000) }],
+  };
+  const bloatedCur = store.read();
+  const bloatedOk = store.write(bloatedCur.revision, {
+    seer_before_builtin_kit_repair_20261021_seer_custom_elves: 'Z'.repeat(500000),
+    seer_last_used_p1_team: JSON.stringify({ team: [heavyElf], starterId: '5000' }),
+  });
+  assert.ok(bloatedOk, 'bloated legacy disk save seeded');
+  const tightBacking = new Map<string, string>();
+  const tightStorage = {
+    get length() { return tightBacking.size; },
+    key(i: number) { return [...tightBacking.keys()][i] ?? null; },
+    getItem(k: string) { return tightBacking.has(k) ? tightBacking.get(k)! : null; },
+    setItem(k: string, v: string) {
+      if (k.startsWith('seer_before_') || v.length > 50000) throw new DOMException('quota', 'QuotaExceededError');
+      tightBacking.set(k, v);
+    },
+    removeItem(k: string) { tightBacking.delete(k); },
+    clear() { tightBacking.clear(); },
+  } as unknown as Storage;
+  tightStorage.setItem('seer_desktop_save_revision', 'older-revision');
+  const tightBridge = await initializePlayerSave(tightStorage, request);
+  assert.ok(tightBridge, 'restore succeeds once legacy backup keys are skipped and teams slimmed');
+  assert.equal(tightStorage.getItem('seer_before_builtin_kit_repair_20261021_seer_custom_elves'), null, 'legacy repair backup skipped before restore');
+  const slimmedTeam = JSON.parse(tightStorage.getItem('seer_last_used_p1_team') || '{}');
+  assert.equal(slimmedTeam.team?.[0]?.skillPool, undefined, 'un-slimmed team slimmed before writing to localStorage');
+  assert.equal(slimmedTeam.team?.[0]?.skills?.[0]?.kit, undefined, 'heavy skill kit stripped during restore');
+  tightBridge?.stop();
+
+  console.log(`玩家存檔配額回歸：逐 key 容錯、無多餘整包備份、還原前去備份與隊伍瘦身、history 上限（${hist.length} 份）通過。`);
 } finally {
   server.closeAllConnections();
   await new Promise<void>(r => server.close(() => r()));

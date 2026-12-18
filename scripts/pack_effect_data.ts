@@ -1,6 +1,7 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { gzipSync } from 'node:zlib';
+import { smallestGzip,writeChanged } from './lib/databaseCodec';
+import { unpackReviewedKits } from '../src/data/packedReviewedKits';
 import { gunzipSync, strFromU8 } from 'fflate';
 import { expandRows, unpackJson, type PackedJson, type PackedValue } from "../src/data/packedJson";
 import { assertPackedDescriptions } from './lib/packedDescriptions';
@@ -28,12 +29,12 @@ function pack(source: unknown): PackedJson {
 const descriptions = Object.fromEntries(['elfSourceText', 'skillReferences.generated', 'newElfSources', 'hamoSource']
   .map(name => [name, JSON.parse(readFileSync(`src/data/${name}.json`, 'utf8'))]));
 const descriptionBytes = Buffer.from(JSON.stringify(descriptions));
-const compressed = gzipSync(descriptionBytes, { level: 9 });
+const compressed = smallestGzip(descriptionBytes);
 assert.deepEqual(JSON.parse(strFromU8(gunzipSync(compressed))), descriptions, '首頁描述及新精靈資料必須逐值完全相同');
 const descriptionOutput = JSON.stringify({ schemaVersion: 1, gzip: compressed.toString('base64') }) + '\n';
 const descriptionPath = 'src/data/descriptions.compressed.json';
 if (process.argv.includes('--check')) assertPackedDescriptions(readFileSync(descriptionPath, 'utf8'), descriptions);
-else writeFileSync(descriptionPath, descriptionOutput);
+else writeChanged(descriptionPath, descriptionOutput);
 console.log(`descriptions: ${descriptionBytes.length} → ${Buffer.byteLength(descriptionOutput)} bytes；完整還原相同。`);
 
 function compactRows(rows: Record<string, unknown>[]) {
@@ -53,19 +54,25 @@ function compactRows(rows: Record<string, unknown>[]) {
 
 for (const name of ["codex", "blockLibrary"]) {
   const sourcePath = `src/data/${name}.json`;
-  const outputPath = `src/data/${name}.packed.json`;
+  const outputPath = name === "codex" ? "src/data/codex.compressed.json" : "src/data/blockLibrary.packed.json";
   const source = JSON.parse(readFileSync(sourcePath, "utf8"));
   const compact = name === "codex" ? compactRows(source) : { ...compactRows(source.blocks), pools: source.pools };
   const packed = pack(compact);
   const decoded = unpackJson<typeof compact>(packed);
   const restored = name === "codex" ? expandRows(decoded) : { pools: decoded.pools, blocks: expandRows(decoded) };
   assert.deepEqual(restored, source, `${name} 全資料還原必須一致`);
-  const generated = JSON.stringify(packed) + "\n";
+  // 比較直接壓縮與字典壓縮。保留既有兩版解碼協定，省去中間字典檔。
+  const variants = [compact,packed].map((value,i)=>({
+    schemaVersion:i+1, gzip:smallestGzip(JSON.stringify(value)).toString("base64")
+  }));
+  const selected = variants.sort((a,b)=>a.gzip.length-b.gzip.length)[0];
+  assert.deepEqual(unpackReviewedKits(selected),compact);
+  const generated = JSON.stringify(selected) + "\n";
   if (process.argv.includes("--check")) {
-    assert.equal(readFileSync(outputPath, "utf8"), generated, `${name} 去重資料過期，請執行 npm run data:pack`);
+    assert.deepEqual(unpackReviewedKits(JSON.parse(readFileSync(outputPath, "utf8"))), compact, `${name} 去重資料過期，請執行 npm run data:pack`);
   } else {
     // 此為可重現的機械式資料轉換，不修改手寫來源。
-    writeFileSync(outputPath, generated);
+    writeChanged(outputPath, generated);
   }
   console.log(`${name}: ${Buffer.byteLength(JSON.stringify(source))} → ${Buffer.byteLength(generated)} bytes；完整還原相同。`);
 }
