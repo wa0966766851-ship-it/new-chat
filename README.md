@@ -6,7 +6,8 @@ AI 接手先讀專案內的 [實作注意事項](docs/skills/new-chat-implementa
 
 React + Vite + Express + Electron 製作的對戰模擬器：組隊、戰鬥結算、魂印 Registry、Blockly 技能編輯、圖鑑 Codex、桌面打包。
 
-遠端：https://github.com/wa0966766851-ship-it/new-chat.git。`main`為主線，待驗收修改先保存在`codex/`工作分支。
+主線是 [GitHub main](https://github.com/wa0966766851-ship-it/new-chat/tree/main)。
+主線提交、待驗收 PR、網站與桌面成品是不同狀態；統一從 [版本與發布入口](docs/REPOSITORY.md#版本與發布) 查核。
 版本來源：`version.ts`；同步`package.json`及`package-lock.json`的根版本，保持Electron與更新標記一致。
 入口：`index.html` → `src/main.tsx` → `src/App.tsx`。
 
@@ -59,15 +60,13 @@ AI新增內容：依 [通用工作流](encyclopedia/CONTENT_WORKFLOW.md) 與 [�
 ## 快速開始
 
 ```powershell
-npm install
-Copy-Item .env.example .env  # 之後把 GEMINI_API_KEY 填進 .env
+npm ci
 npm run dev                 # tsx server.ts，前後端同源 http://localhost:3000
 ```
 
 ```bash
 # bash / macOS / Linux 對照
-npm install
-cp .env.example .env
+npm ci
 npm run dev
 ```
 

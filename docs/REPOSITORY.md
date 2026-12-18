@@ -1,5 +1,16 @@
 # 倉庫導覽
 
+## 版本與發布
+
+| 要確認的版本 | 從哪裡查 | 不代表什麼 |
+| --- | --- | --- |
+| GitHub 主線 | [main 的提交](https://github.com/wa0966766851-ship-it/new-chat/commits/main/) 與 [同一提交的 CI](https://github.com/wa0966766851-ship-it/new-chat/actions) | 已推送不代表完整測試通過，也不代表已發布 |
+| 待驗收版本 | [開啟中的非草稿 PR](https://github.com/wa0966766851-ship-it/new-chat/pulls?q=is%3Apr+is%3Aopen+-is%3Adraft)，核對 PR 的提交 SHA | 不用舊備份、草稿或只標套件版本號的 ZIP 取代主線 |
+| 網站 | [預覽站的版本資訊](https://seer-battle-preview.worry0487.chatgpt.site/version.json)，登入後核對 `commit` 和 `buildId` | CI 通過、網站建置成功、網站實際切版是三個不同結果 |
+| 桌面 | 已啟用成品的版本、提交、建置 ID，按 [桌面驗收流程](guides/desktop-packaging.md) 核對 | `version.ts` 的套件版本號相同，不代表載入了相同提交 |
+
+先在乾淨工作樹跑型別檢查、完整測試、正式建置與容量稽核。通過結果只適用於那個提交。新主線合妥後，網站和桌面各自驗證。舊 `backup/`、`publish/`、歷史 `release/` 和標為封存／暫勿合併的 PR 保留供追溯，不作為更新安裝來源。歷史文件保留原日期；精靈數以待查提交重新產生的 [名冊](精靈清單_權威事實源.md) 為準，不手填另一套數字。
+
 | 目的 | 修改位置 | 驗證 |
 |---|---|---|
 | 精靈資料與技能 | src/data、elf_source_files | 先核對 AGENTS.md、docs/README.md、原文及名冊，再建置與測試 |
