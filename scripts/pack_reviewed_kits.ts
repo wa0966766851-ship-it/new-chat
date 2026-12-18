@@ -60,19 +60,15 @@ const slimWrapped=(d:typeof source[number]):any=>isLegacyWrappedKit(d.kit)
   ?{wrapped:true,kind:('kind' in d&&d.kind)||'skill',elfIds:d.elfIds,name:d.name,fp:textFingerprint(d.description)}:d;
 const groups=[['reviewedKits.compressed.json',source],['reviewedKits.homepage.json',runtimeSource.filter(d=>!isDeferred(d)).map(slimWrapped)],['reviewedKits.deferred.json',runtimeSource.filter(isDeferred)]] as const;
 for(const [name,definitions] of groups){
-  // 物件鍵順序不影響語意；比較兩種穩定字典順序的等價串流，不改解碼格式。
-  const candidates=(['alphabetical','long-first'] as const).map(order=>{
-    const raw=JSON.stringify(packJson(definitions,order));
-    const zipped=[5,6,7,8,9].map(memLevel=>gzipSync(raw,{level:9,memLevel})).sort((a,b)=>a.length-b.length)[0];
-    assert.deepEqual(unpackJson(JSON.parse(strFromU8(gunzipSync(zipped)))),definitions);
-    return {raw,zipped};
-  });
-  const {raw,zipped}=candidates.sort((a,b)=>a.zipped.length-b.zipped.length)[0];
-  assert.deepEqual(unpackJson(JSON.parse(strFromU8(gunzipSync(zipped)))),definitions,'封裝不得丟失原文、參數、節點、角色或順序');
+  // 完整、首頁與延後目錄需還原相同鍵序，否則舊存檔升級與正式名冊的序列化會分歧。
+  const packed=packJson(definitions,'long-first');
+  const raw=JSON.stringify(packed),zipped=smallestGzip(raw);
+  const restored=unpackJson(JSON.parse(strFromU8(gunzipSync(zipped))));
+  assert.deepEqual(restored,definitions,'封裝不得丟失原文、參數、節點、角色或順序');
   const output=JSON.stringify({schemaVersion:2,gzip:zipped.toString('base64')})+'\n',file=`src/data/${name}`;
   if(process.argv.includes('--check')){
     const saved=JSON.parse(readFileSync(file,'utf8'));
-    assert.deepEqual(unpackReviewedKits(saved),definitions,'積木來源已變更，需執行npm run data:kit-pack');
+    assert.equal(JSON.stringify(unpackReviewedKits(saved)),JSON.stringify(restored),'積木來源或鍵序已變更，需執行npm run data:kit-pack');
   }else writeChanged(file,output);
   console.log(`${name}：${definitions.length}份，${Buffer.byteLength(raw)} → ${Buffer.byteLength(output)} bytes；完整原文／參數深比較通過`);
 }

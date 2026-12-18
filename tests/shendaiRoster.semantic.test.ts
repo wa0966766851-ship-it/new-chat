@@ -12,6 +12,21 @@ import fullReviewed from '../src/data/reviewedKits.compressed.json';
 import source from '../src/data/shendai/source.json';
 
 execFileSync(process.execPath,['scripts/pack_shendai_source.mjs','--check'],{stdio:'inherit'});
+// 新增 Hermes 的消除旗標，不得令無關的技能在完整稽核／首頁／延後目錄中換鍵序。
+type Reviewed = {elfIds:string[];name:string;kind?:string;description?:string;kit?:unknown[]};
+const catalogue = unpackReviewedKits<Reviewed[]>(fullReviewed);
+const catalogueKey=(d:Reviewed)=>JSON.stringify([d.elfIds,d.kind,d.name,d.description]);
+const fullByKey=new Map(catalogue.map(d=>[catalogueKey(d),d]));
+const veil=catalogue.find(d=>d.elfIds.includes('5059')&&d.name==='夢隱天幕');
+assert.match(JSON.stringify(veil),/"expireOnClear":true/,'覆蓋新增布林旗標的實際封裝');
+for(const pack of [eagerReviewed,deferredReviewed]) {
+  for(const d of unpackReviewedKits<Reviewed[]>(pack)) {
+    if(!d.kit)continue; // 首頁 legacy wrapper 只存指紋，並非同一份 JSON。
+    assert.equal(JSON.stringify(d.kit),JSON.stringify(fullByKey.get(catalogueKey(d))?.kit),`封裝序列化一致：${d.elfIds}/${d.name}`);
+  }
+}
+const known=catalogue.find(d=>d.elfIds.includes('5003')&&d.name==='天河衝擊');
+assert.deepEqual(Object.keys(known!.kit![0] as object),['customText','codeId','params','source','order','node','role'],'保留既有存檔定義鍵序');
 const byId = Object.fromEntries(source.elves.map(item=>[item.id,item]));
 for (const seed of SHENDAI_SEEDS) {
   const original = byId[seed.id];
