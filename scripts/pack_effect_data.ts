@@ -7,12 +7,16 @@ import { expandRows, unpackJson, type PackedJson, type PackedValue } from "../sr
 import { assertPackedDescriptions } from './lib/packedDescriptions';
 
 /** 機械式資料產生器：原始 JSON 留作編輯來源，執行端只載入去重版。 */
-function pack(source: unknown): PackedJson {
+function pack(source: unknown, shortIndexCount=0): PackedJson {
   const strings: string[] = [];
   const indexes = new Map<string, number>();
+  const frequencies: number[] = [];
+  let countUses = shortIndexCount > 0;
   function index(text: string) {
     if (!indexes.has(text)) { indexes.set(text, strings.length); strings.push(text); }
-    return indexes.get(text)!;
+    const id = indexes.get(text)!;
+    if (countUses) frequencies[id] = (frequencies[id] || 0) + 1;
+    return id;
   }
   function encode(value: any): PackedValue {
     if (typeof value === "string") return index(value);
@@ -22,7 +26,16 @@ function pack(source: unknown): PackedJson {
     return [2, ...Object.entries(value).flatMap(([key, item]) => [index(key), encode(item)])];
   }
   const root = encode(source);
-  return { strings, root };
+  if (!shortIndexCount) return { strings, root };
+  // 只調整字典索引，root 中的原始物件鍵、陣列與列順序均不變。
+  const ids = strings.map((_, i) => i);
+  const mostUsed = [...ids].sort((a, b) => frequencies[b] - frequencies[a] || a - b).slice(0,shortIndexCount);
+  const promoted = new Set(mostUsed);
+  const ordered = [...mostUsed, ...ids.filter(i=>!promoted.has(i))].map(i=>strings[i]);
+  countUses = false;
+  indexes.clear();
+  ordered.forEach((text,i)=>indexes.set(text,i));
+  return { strings: ordered, root: encode(source) };
 }
 
 // 描述編輯來源統一封裝。原始檔保留，執行時完整還原；不以壓縮改寫技能語意。
@@ -62,11 +75,13 @@ for (const name of ["codex", "blockLibrary"]) {
   const restored = name === "codex" ? expandRows(decoded) : { pools: decoded.pools, blocks: expandRows(decoded) };
   assert.deepEqual(restored, source, `${name} 全資料還原必須一致`);
   // 比較直接壓縮與字典壓縮。保留既有兩版解碼協定，省去中間字典檔。
-  const variants = [compact,packed].map((value,i)=>({
-    schemaVersion:i+1, gzip:smallestGzip(JSON.stringify(value)).toString("base64")
+  const encodings = [compact,packed];
+  if (name === 'codex') encodings.push(pack(compact,100));
+  const variants = encodings.map((value,i)=>({
+    schemaVersion:i===0?1:2, gzip:smallestGzip(JSON.stringify(value)).toString("base64")
   }));
   const selected = variants.sort((a,b)=>a.gzip.length-b.gzip.length)[0];
-  assert.deepEqual(unpackReviewedKits(selected),compact);
+  assert.equal(JSON.stringify(unpackReviewedKits(selected)),JSON.stringify(compact),name+' 封裝不得改變資料或走訪順序');
   const generated = JSON.stringify(selected) + "\n";
   if (process.argv.includes("--check")) {
     assert.deepEqual(unpackReviewedKits(JSON.parse(readFileSync(outputPath, "utf8"))), compact, `${name} 去重資料過期，請執行 npm run data:pack`);
