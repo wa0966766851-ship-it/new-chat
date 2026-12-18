@@ -24,9 +24,11 @@ for (const actor of ['p1','p2']) {
   assert.equal(record()?.label,'神代禁忌元素');
   assert.equal(record()?.description,'免疫指定屬性以外的技能傷害');
   assert.equal(record()?.value,3);
+  assert.equal(record()?.turns,3,'時間徽標應在圖標上方');
   assert.equal(record()?.unit,'回合');
   displays[0].remaining=1;
   assert.equal(record()?.value,1);
+  assert.equal(record()?.turns,1);
   displays[0].remaining=0;
   assert.equal(record(),undefined);
 }

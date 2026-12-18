@@ -4,6 +4,7 @@ export interface EffectPresentation {
   label: string;
   description?: string;
   iconTag?: string;
+  durationAsTurns?: boolean;
   sourceName?: string;
   polarity?: 'positive' | 'negative' | 'neutral';
 }

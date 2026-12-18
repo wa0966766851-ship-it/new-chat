@@ -76,7 +76,7 @@ for (const name of ["codex", "blockLibrary"]) {
   assert.deepEqual(restored, source, `${name} 全資料還原必須一致`);
   // 比較直接壓縮與字典壓縮。保留既有兩版解碼協定，省去中間字典檔。
   const encodings = [compact,packed];
-  if (name === 'codex') encodings.push(pack(compact,100));
+  if (name === 'codex') encodings.push(pack(compact,95));
   const variants = encodings.map((value,i)=>({
     schemaVersion:i===0?1:2, gzip:smallestGzip(JSON.stringify(value)).toString("base64")
   }));
