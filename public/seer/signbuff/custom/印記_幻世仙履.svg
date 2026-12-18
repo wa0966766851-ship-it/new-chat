@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="幻世仙履">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="62%">
+      <stop offset="0%" stop-color="#3a2350"/><stop offset="100%" stop-color="#120a1c"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f7d774"/><stop offset="50%" stop-color="#c8952f"/><stop offset="100%" stop-color="#8a5f14"/>
+    </linearGradient>
+    <linearGradient id="boot" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#e3d4f7"/><stop offset="100%" stop-color="#a78bfa"/>
+    </linearGradient>
+    <linearGradient id="wing" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#c4b5fd"/><stop offset="100%" stop-color="#f5f3ff"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="62" fill="url(#ring)"/>
+  <circle cx="64" cy="64" r="52" fill="url(#bg)"/>
+  <circle cx="64" cy="64" r="52" fill="none" stroke="#5b3d7a" stroke-width="1.5"/>
+  <!-- 靴筒 -->
+  <path d="M52 34 H74 L72 66 H54 Z" fill="url(#boot)" stroke="#7c3aed" stroke-width="1.6" stroke-linejoin="round"/>
+  <!-- 靴口 -->
+  <path d="M52 34 H74" stroke="#a855f7" stroke-width="3" stroke-linecap="round"/>
+  <!-- 靴身與鞋尖 -->
+  <path d="M54 66 H72 L88 84 Q92 92 84 94 H48 Q42 92 46 84 Z"
+        fill="url(#boot)" stroke="#7c3aed" stroke-width="1.6" stroke-linejoin="round"/>
+  <!-- 鞋底 -->
+  <path d="M46 94 H88" stroke="#6b21a8" stroke-width="3" stroke-linecap="round"/>
+  <!-- 側翼 -->
+  <path d="M74 62 Q88 52 94 60 Q88 66 76 70 Z" fill="url(#wing)" stroke="#a855f7" stroke-width="1.1" stroke-linejoin="round"/>
+  <path d="M52 62 Q38 52 32 60 Q38 66 50 70 Z" fill="url(#wing)" stroke="#a855f7" stroke-width="1.1" stroke-linejoin="round"/>
+</svg>

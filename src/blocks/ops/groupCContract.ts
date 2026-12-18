@@ -2,6 +2,8 @@
 export const GROUP_C_ACTION_FIELDS: Record<string, readonly string[]> = {
   // 造成技能傷害後，額外隨機選擇對方場下／額外精靈作為攻擊目標（同一技能以該目標的屬性與雙防另算一次傷害）。
   extra_random_target: ['pool', 'count', 'mode', 'prepared'],
+  // 以指定倍率重新計算當前技能的正式公式傷害並造成技能傷害（事後補傷害用；只限自身行動結算後）。
+  skill_formula_damage: ['powerMultiplier'],
   // 背包／全隊名單查詢：符合條件的精靈數寫入「上一數值」，供其後動作使用。
   // filter: any／alive／dead／alive_or_type（存活或識別帶 types 之一）／dead_or_type（陣亡或識別帶 types 之一）。
   roster_query: ['sides', 'types', 'filter', 'scope'],
@@ -36,6 +38,10 @@ export function groupCActionIssue(op: string, p: any, trig: string, inMark: bool
     if (p.mode === 'prepare' ? !['entrance', 'round_end'].includes(trig) || p.prepared !== undefined : !['self_after_attack', 'self_after_physical', 'self_after_special', 'self_after_skill'].includes(trig)) return '預選需登場／回合結束，攻擊需自身技能傷害結算後';
     if (!Array.isArray(p.pool) || !p.pool.length || p.pool.some((x: any) => !POOLS.includes(x)) || new Set(p.pool).size !== p.pool.length) return '額外攻擊目標需明確場下／額外精靈範圍';
     if (!Number.isInteger(p.count) || p.count < 1 || p.count > 6) return '額外攻擊目標數量需1至6整數';
+  }
+  if (op === 'skill_formula_damage') {
+    if (!Number.isFinite(p.powerMultiplier) || p.powerMultiplier <= 0) return '公式重算傷害需正威力倍率';
+    if (!['self_after_use', 'self_after_attack', 'self_after_skill', 'self_after_physical', 'self_after_special'].includes(trig)) return '公式重算傷害只限自身行動結算後';
   }
   if (op === 'roster_query') {
     if (!Array.isArray(p.sides) || !p.sides.length || p.sides.some((x: any) => !['self', 'opp'].includes(x)) || new Set(p.sides).size !== p.sides.length) return '名單查詢需明確陣營';

@@ -9,7 +9,7 @@ const entry=(text:string,body:any[]):KitEntry=>({codeId:'effect_sequence',node:'
 const useText=DIFU_SOURCE.slice(DIFU_SOURCE.indexOf('>使用時直接增加'),DIFU_SOURCE.indexOf('\r\n\r\n害怕:')).trim();
 const heldEntryText=DIFU_SOURCE.slice(DIFU_SOURCE.indexOf('>>己方所有精靈登場'),DIFU_SOURCE.indexOf('>>己方山神守護回合數')).trim();
 const drainEntry=(truth:boolean):KitEntry=>{
- const prefix=truth?'>>己方全體精靈每次受到真實傷害時':'>>己方在場精靈每次受到非真實傷害時';
+ const prefix=truth?'>>己方全體精靈每次受到真實傷害時':'>>己方在場精靈每次受到非真實、第三方傷害時';
  const end=truth?DIFU_SOURCE.indexOf('>使用時直接增加'):DIFU_SOURCE.indexOf('>>己方全體精靈每次受到真實傷害時');
  const text=DIFU_SOURCE.slice(DIFU_SOURCE.indexOf(prefix),end).trim();
  return {codeId:'effect_sequence',node:'on_damaged',source:'soulmark',role:'innate',order:truth?2:1,customText:text,params:{clause:{raw:text,trig:truth?'damaged_true':'damaged_nontrue',parsed:true,

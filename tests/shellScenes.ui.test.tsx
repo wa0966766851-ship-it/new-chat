@@ -108,6 +108,11 @@ async function unmount(root: any) {
   assert.ok(ta.includes('隊伍'), '大廳必須有進隊伍（背包）的入口');
   const launch = [...a.container.querySelectorAll('button')].find(x=>x.classList.contains('lobby-launch'))!;
   await act(async()=>launch.click());
+  // 2026-12-05：開始對戰先開玩法中間頁（賽制與規則），再從中間頁進入背包。
+  assert.deepEqual(navigation,[],'先開玩法中間頁');
+  const sheetLaunch = a.container.ownerDocument.querySelector('[data-mode-setup] .lobby-launch') as HTMLButtonElement;
+  assert.ok(sheetLaunch, '玩法中間頁有進入編成按鈕');
+  await act(async()=>sheetLaunch.click());
   assert.deepEqual(navigation,['bag'],'首頁開始對戰先確認新背包，不能直接啟動戰鬥');
   await unmount(a.root);
 

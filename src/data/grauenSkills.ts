@@ -30,7 +30,7 @@ export function grauenSkills(markPrograms: any[]) {
       act(op('stat_clear', { side: 'opp', kind: 'up' })),
       { chain: 'success', acts: [op('attack_damage_lock', { turns: 2, kind: 'all' })] }),
     // 2026-11-21 使用者裁定：先解除自身異常，再附加麻痺。
-    entry('解除自身異常狀態。每解除1項，恢復自身最大體力的30%，並額外獲得1次非真實傷害減半',
+    entry('解除自身異常狀態。每解除1項，恢復自身最大體力的30%，並額外獲得1次非真實、第三方傷害減半',
       'use', [act(op('cure_status', { side: 'self' }), op('reward_cured_statuses', { healRatio: .3, damageMultiplier: .5 }))], 2),
     hit(3, '100%令對手麻痺。未觸發則2回合內對手屬性技能無效',
       act(status('麻痺')), { chain: 'fail', acts: [op('invalid_turns', { kind: '屬性', turns: 2, next: false })] }),

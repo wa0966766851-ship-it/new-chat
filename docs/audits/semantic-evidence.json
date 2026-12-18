@@ -671,7 +671,7 @@
       "id": "astral-late-defense",
       "elfId": "5032",
       "entry": "核",
-      "fragment": "後出手則當回合受到非真實傷害減半",
+      "fragment": "後出手則當回合受到非真實、第三方傷害減半",
       "testFile": "tests/newElves.semantic.test.ts",
       "anchor": "後手被動在對方出手前開啟，一回合只執行一次",
       "scenario": "後手方尚未出招，先受到對手技能傷害",

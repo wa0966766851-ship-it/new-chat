@@ -4,7 +4,7 @@ const raw=(prefix:string)=>{const s=FINAL_GAIA_SOURCE.split(/\r?\n/).find(s=>s.r
 const soul=(prefix:string,trig:string,body:any[],order:number,cond:any[]=[])=>e(raw(prefix),trig,body,order,'soulmark',true,cond);
 const attack=[c('skill_kind',{kind:'攻擊'})];
 export const FINAL_GAIA_SOUL_KIT=[
- soul('自身每次受到非真實傷害減少','incoming_nontrue',[act(a('status_duration_damage',{remaining:.6,increase:0}),a('prevented_damage_drain',{ratio:2}))],0),
+ soul('自身每次受到非真實、第三方傷害減少','incoming_nontrue',[act(a('status_duration_damage',{remaining:.6,increase:0}),a('prevented_damage_drain',{ratio:2}))],0),
  soul('每次使用攻擊技能額外削減','self_attack',[act(a('maxhp',{side:'opp',ratio:.6,direction:'decrease'}))],1,[c('abnormal',{side:'self'}),c('abnormal',{side:'opp'})]),
  soul('自身所有技能先制+2','modify_priority',[act(a('prio_bonus',{v:2}))],2,[c('stage_all',{side:'self',kind:'up',neg:true})]),
  soul('則對方所有技能先制-2','team_opponent_modify_priority',[act(a('prio_bonus',{v:-2}))],3,[c('owner_on_field'),c('stage',{side:'opp',kind:'up'})]),
@@ -28,5 +28,5 @@ export const FINAL_GAIA_SOUL_KIT=[
  soul('無視成功則令對手100%害怕','self_after_use',[{cond:[c('ignore_success',{what:'傷害限制'})],acts:[a('status',{side:'opp',status:'害怕',chance:100})]}],19,attack),
  soul('使用後汲取對手等同','opp_damage_settled',[act(a('damage_values_record',{key:'dealtNontrueReceipts'}))],20),
  soul('使用後汲取對手等同','self_after_use',[act(a('damage_values_drain',{key:'dealtNontrueReceipts',threshold:500,maxHpThreshold:.25,nextPower:2}))],21,attack),
- soul('自身每次造成非真實傷害提升','outgoing',[act(a('status_duration_damage_boost',{increase:1.6}))],22),
+ soul('自身每次造成非真實、第三方傷害提升','outgoing',[act(a('status_duration_damage_boost',{increase:1.6}))],22),
 ];

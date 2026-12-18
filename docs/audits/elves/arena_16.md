@@ -16,7 +16,7 @@ TXT來源：未找到ID／名稱精確匹配的TXT，須核對嵌入資料或另
 | 首次使用技能欄第 1～4 個技能時，依序喚醒對應龍 | 已解析／authored-block-runtime | 待核對 | 缺精確TXT來源 |
 | 保存基礎能力點數及最大體力，逐龍提升25%而非能力等級 | 已解析／authored-block-runtime | 待核對 | 缺精確TXT來源 |
 | 四龍甦醒數量變動時同步能力點數與臨時體力上限 | 已解析／authored-block-runtime | 待核對 | 缺精確TXT來源 |
-| 每甦醒一龍，受到的非真實傷害降低15% | 已解析／authored-block-runtime | 待核對 | 缺精確TXT來源 |
+| 每甦醒一龍，受到的非真實、第三方傷害降低15% | 已解析／authored-block-runtime | 待核對 | 缺精確TXT來源 |
 | 每甦醒一龍，攻擊技能傷害增加50% | 已解析／authored-block-runtime | 待核對 | 缺精確TXT來源 |
 | 每甦醒一龍，回合末恢復最大體力10%並隨機吸取1點PP | 已解析／authored-block-runtime | 待核對 | 缺精確TXT來源 |
 | 下場時四龍重新沉睡並撤回能力點數及臨時上限 | 已解析／authored-block-runtime | 待核對 | 缺精確TXT來源 |
@@ -44,7 +44,7 @@ TXT來源：未找到ID／名稱精確匹配的TXT，須核對嵌入資料或另
 | 首次使用技能欄第 1～4 個技能時，依序喚醒對應龍 | 已解析／authored-block-runtime | 待核對 | 缺精確TXT來源 |
 | 保存基礎能力點數及最大體力，逐龍提升25%而非能力等級 | 已解析／authored-block-runtime | 待核對 | 缺精確TXT來源 |
 | 四龍甦醒數量變動時同步能力點數與臨時體力上限 | 已解析／authored-block-runtime | 待核對 | 缺精確TXT來源 |
-| 每甦醒一龍，受到的非真實傷害降低15% | 已解析／authored-block-runtime | 待核對 | 缺精確TXT來源 |
+| 每甦醒一龍，受到的非真實、第三方傷害降低15% | 已解析／authored-block-runtime | 待核對 | 缺精確TXT來源 |
 | 每甦醒一龍，攻擊技能傷害增加50% | 已解析／authored-block-runtime | 待核對 | 缺精確TXT來源 |
 | 每甦醒一龍，回合末恢復最大體力10%並隨機吸取1點PP | 已解析／authored-block-runtime | 待核對 | 缺精確TXT來源 |
 | 下場時四龍重新沉睡並撤回能力點數及臨時上限 | 已解析／authored-block-runtime | 待核對 | 缺精確TXT來源 |

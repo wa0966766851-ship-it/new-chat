@@ -9,7 +9,7 @@ export const LisaDeconstructedProfile: ElfDeconstructedProfile = {
       effectClass: 'INNATE',
       flavor: {
         name: '魂印·芳',
-        description: '每次登場時，若自身為對手天敵則為對手附加3回合的星芳之纏，自身每次使用攻擊後附加3回合的星芳之纏；回合開始時，若自身體力高於對手則當回合受到的非真實傷害減少50%，若自身體力低於對手則回合結束後恢復自身最大體力的35%。',
+        description: '每次登場時，若自身為對手天敵則為對手附加3回合的星芳之纏，自身每次使用攻擊後附加3回合的星芳之纏；回合開始時，若自身體力高於對手則當回合受到的非真實、第三方傷害減少50%，若自身體力低於對手則回合結束後恢復自身最大體力的35%。',
         combatLog: '🌸 繁花盛開！【芳】之魂印發動，星芳之纏纏繞對手！'
       },
       mechanics: {
@@ -28,8 +28,8 @@ export const LisaDeconstructedProfile: ElfDeconstructedProfile = {
       polarity: 'NEGATIVE',
       flavor: {
         name: '星芳之纏',
-        description: '持有者造成的非真實傷害額外減少50%；每次受到攻擊傷害後擁有者額外受到傷害值50%的百分比傷害並恢復對方在場精靈1點PP值，若對手為火系則星芳之纏消失並額外附加傷害值100%的真實傷害。',
-        combatLog: '🌸 星芳之纏緊束對手，大幅削弱其非真實傷害並引發侵蝕與反噬！'
+        description: '持有者造成的非真實、第三方傷害額外減少50%；每次受到攻擊傷害後擁有者額外受到傷害值50%的百分比傷害並恢復對方在場精靈1點PP值，若對手為火系則星芳之纏消失並額外附加傷害值100%的真實傷害。',
+        combatLog: '🌸 星芳之纏緊束對手，大幅削弱其非真實、第三方傷害並引發侵蝕與反噬！'
       },
       mechanics: {
         target: 'OPPONENT',

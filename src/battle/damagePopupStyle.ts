@@ -1,11 +1,11 @@
-import { normalizeDamageType, isSkillDamageType } from './damageSemantics';
+import { isThirdPartyDamageType, normalizeDamageType, isSkillDamageType } from './damageSemantics';
 
 /** 演出只讀分類，不因技能名或日誌內含「汲取」而改變傷害類型。 */
 export function damagePopupStyle(type: string) {
   const normalized = normalizeDamageType({ damageType: type });
   const heal = type === 'heal' || type === 'adjust_up';
-  // 藥劑反噬傷害：與回復同色（綠字黃框），以負號表示。
-  const potion = normalized === 'potion_backlash';
+  // 第三方傷害：與回復同色（綠字黃框），以負號表示。
+  const potion = isThirdPartyDamageType(normalized);
   const pink = normalized === 'fixed' || normalized === 'percent' || type === 'adjust_down';
   const white = normalized === 'true';
   const skill = isSkillDamageType(normalized) || type === 'crit';

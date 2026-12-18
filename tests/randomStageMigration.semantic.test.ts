@@ -120,12 +120,14 @@ try{
       assert.ok(h.statuses(r[4].opp).includes('中毒'),'第5回合仍反彈毒實際附加對手');
       assert.ok(h.statuses(r[5].self).includes('中毒'),'免疫期限後中毒附加自身');
     });
-    await check(`${side} 下兩回合全類別受傷提升150%，100→250→250→100`,async()=>{
+    await check(`${side} 下兩回合技能傷害提升150%（原文只寫技能傷害，其他種類不受影響）`,async()=>{
+      // 原文第 5 條：「🎯 下2回合對手受到的技能傷害提升150%」——只提升技能傷害。
+      // 舊斷言把固定／百分比／真實也一起要求 250，與原文不符（實作一直是 kind:'技能'），已改正。
       for(const type of ['固定','百分比','技能','真實']){
         const hit=h.kitSkill('測量',[a('dmg',{flat:100,type,...(type==='技能'?{elem:'普通'}:{})})]);
         const r=await h.play(side,{self:h.unit('S',10000,[skill(),hit]),opp:h.unit('E',10000,[h.wait()]),turns:(_,t)=>[t===1?0:1,0]},4);
         const loss=r.slice(1).map((x,i)=>r[i].opp.currentHp-x.opp.currentHp);
-        assert.deepEqual(loss,[250,250,100],type+': '+r[3].logs.join('\n'));
+        assert.deepEqual(loss,type==='技能'?[250,250,100]:[100,100,100],type+': '+r[3].logs.join('\n'));
       }
     });
     await check(`${side} 下兩回合先制+2實際排序，到期恢復；附加封印與換人不留下監控`,async()=>{

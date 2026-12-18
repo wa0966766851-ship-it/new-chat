@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { registerHooks } from 'node:module';
 import React, { act } from 'react';
+// Node 不會像 Vite 載入樣式。仍讀取檔案，確保缺失的 CSS 不會被略過。
+registerHooks({ load(url, context, next) {
+  if (!url.endsWith('.css')) return next(url, context);
+  return { format:'module', source:'export default '+JSON.stringify(readFileSync(new URL(url),'utf8')), shortCircuit:true };
+} });
 const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost/' });
 Object.assign(globalThis, { window: dom.window, document: dom.window.document, localStorage: dom.window.localStorage, sessionStorage: dom.window.sessionStorage,
   HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, SVGElement: dom.window.SVGElement, Node: dom.window.Node, IS_REACT_ACT_ENVIRONMENT: true,

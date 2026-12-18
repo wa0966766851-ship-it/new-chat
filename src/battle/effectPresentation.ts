@@ -4,6 +4,7 @@ export interface EffectPresentation {
   label: string;
   description?: string;
   iconTag?: string;
+  durationAsTurns?: boolean;
   sourceName?: string;
   polarity?: 'positive' | 'negative' | 'neutral';
 }
@@ -40,9 +41,9 @@ export function payloadPresentation(payload: Record<string, any> = {}): EffectPr
   if (payload.preventAttackDamage && block.addInvalid === '攻擊') add('attack_damage_and_attached_lock', '無法造成攻擊傷害且附加效果失效', '技能無效');
   else if (block.addInvalid) add(`attached_invalid:${block.addInvalid}`, `${block.addInvalid}技能附加效果無效`, '技能無效', block.addInvalid === '屬性' ? UTILITY_INVALID : block.addInvalid === '攻擊' ? '攻擊技能附加效果失效（仍造成技能傷害）。' : '技能附加效果失效（仍造成技能傷害）。');
   if (block.ppMult !== undefined) add('pp_cost', `PP消耗×${block.ppMult}`, '減PP');
-  if (block.dmgIn !== undefined) add('received_damage', `受到${block.kind || '指定類型'}傷害${block.dmgIn >= 0 ? '提升' : '降低'}${percent(Math.abs(block.dmgIn))}`, block.dmgIn < 0 ? '減傷' : '增傷');
-  if (block.dmgOut !== undefined) add('outgoing_damage', `造成${block.kind || '指定類型'}傷害${block.dmgOut >= 0 ? '提升' : '降低'}${percent(Math.abs(block.dmgOut))}`, block.dmgOut < 0 ? '減傷' : '增傷');
-  if (block.dmgOutMult !== undefined) add('outgoing_damage', `造成${block.kind || '指定類型'}傷害×${block.dmgOutMult}`, block.dmgOutMult < 1 ? '減傷' : '增傷');
+  if (block.dmgIn !== undefined) add('received_damage', `受到${block.kind === '非真實' ? '非真實、第三方' : block.kind || '指定類型'}傷害${block.dmgIn >= 0 ? '提升' : '降低'}${percent(Math.abs(block.dmgIn))}`, block.dmgIn < 0 ? '減傷' : '增傷');
+  if (block.dmgOut !== undefined) add('outgoing_damage', `造成${block.kind === '非真實' ? '非真實、第三方' : block.kind || '指定類型'}傷害${block.dmgOut >= 0 ? '提升' : '降低'}${percent(Math.abs(block.dmgOut))}`, block.dmgOut < 0 ? '減傷' : '增傷');
+  if (block.dmgOutMult !== undefined) add('outgoing_damage', `造成${block.kind === '非真實' ? '非真實、第三方' : block.kind || '指定類型'}傷害×${block.dmgOutMult}`, block.dmgOutMult < 1 ? '減傷' : '增傷');
   if (block.crit || block.critChanceBonus !== undefined) add('critical', block.crit ? '必定致命一擊' : `致命機率增加${percent(block.critChanceBonus)}`, '致命一擊');
   if (block.blockAttack) add('attack_immunity', '抵擋攻擊', '免傷');
   for (const rawKey of payload.mirrorRegistryKeys || []) {
@@ -64,8 +65,8 @@ export function payloadPresentation(payload: Record<string, any> = {}): EffectPr
   if (payload.roundPpAbsorb) add('round_pp_absorb', '回合開始吸取PP', '吸取PP',
     `每回合開始吸取${payload.roundPpAbsorb.amount}點PP${payload.roundPpAbsorb.doubleWhenLostHalf ? '，損失半血時翻倍' : ''}。`);
   if (payload.incomingPhysicalSkillMultiplier !== undefined) add('physical_received_multiplier', `受到物理技能傷害×${payload.incomingPhysicalSkillMultiplier}`, payload.incomingPhysicalSkillMultiplier < 1 ? '減傷' : '增傷');
-  if (payload.nonTrueOutputLimit !== undefined) add('non_true_output_cap', `非真實傷害上限${payload.nonTrueOutputLimit}`, '傷害限制');
-  if (payload.inherentInvalid) add('inherent_invalid', '固有效果無效', '技能無效');
+  if (payload.nonTrueOutputLimit !== undefined) add('non_true_output_cap', `非真實、第三方傷害上限${payload.nonTrueOutputLimit}`, '傷害限制');
+  if (payload.inherentInvalid) add('inherent_invalid', payload.inherentInvalid === true ? '固有效果無效' : `${payload.inherentInvalid}技能固有效果失效`, '技能無效');
   if (payload.preventAction) add('prevent_action', '禁止行動');
   if (payload.banish) add('banish', '放逐', '切換限制', '對手背包中的精靈無法主動切換上場。');
   else if (payload.lockSwitch) add('switch_lock', '禁止主動切換', '切換限制');
@@ -75,7 +76,7 @@ export function payloadPresentation(payload: Record<string, any> = {}): EffectPr
   if (payload.roundHealEqualPercent) add('round_heal_damage', '回合開始恢復與附傷', '恢復');
   if (payload.blockSkillDamage) add('block_skill_damage', '免疫技能傷害', '免傷');
   if (payload.spaceShift) add('space_shift', '空間轉移');
-  if (payload.halveNonTrue) add('halve_non_true', '非真實傷害減半', '減傷');
+  if (payload.halveNonTrue) add('halve_non_true', '非真實、第三方傷害減半', '減傷');
   if (payload.halveReflectSkill) add('halve_reflect_skill', '技能傷害減半並反彈', '反傷');
   if (payload.reflectSkillQuarter) add('reflect_skill_quarter', '技能傷害¼反彈', '反傷');
   if (payload.sleepOnFixed) add('sleep_on_fixed', '受到固定傷害附加睡眠', '施加異常');
@@ -120,7 +121,7 @@ const MIRROR_PRESENTATIONS: Record<string, EffectPresentation> = {
 };
 
 function damageScope(types?: string[]): string {
-  return (types || []).map(t => ({ attack: '攻擊', skill: '技能', non_true: '非真實', fixed: '固定', percent: '百分比', true: '真實' }[t] || t)).join('／');
+  return (types || []).map(t => ({ attack: '攻擊', skill: '技能', non_true: '非真實、第三方', fixed: '固定', percent: '百分比', true: '真實' }[t] || t)).join('／');
 }
 
 const STAT_NAME: Record<string, string> = { atk: '攻擊', def: '防禦', spatk: '特攻', spdef: '特防', speed: '速度' };
@@ -133,7 +134,7 @@ export function baseText(base?: string): string {
 
 /** 觸發時點的顯示前綴；涵蓋 Trigger 全部值，未知者不加前綴（不輸出籠統的「觸發時」）。 */
 export const TRIGGER_CAPTIONS: Record<string, string> = {
-  team_before_damage:'受到傷害前（全隊）',team_action_failed:'技能使用失敗時（全隊）',
+  team_before_damage:'受到傷害前（全隊）',team_action_failed:'技能使用失敗時（全隊）', team_before_skill:'技能使用前（全隊）',
   team_battle_start: '戰鬥開始時（全隊）', team_entrance: '精靈登場時（全隊）', team_after_action: '行動結束後（全隊）', team_round_end: '回合結束時（全隊）',
   team_before_status: '受到異常前（全隊）', team_status_received: '受到異常時（全隊）', team_defeated: '精靈被擊敗時（全隊）', team_phase_end: '戰鬥階段結束時（全隊）',
   team_opponent_skill: '對手使用技能時（全隊）', team_action_end: '行動結束時（全隊）', team_round_start: '回合開始時（全隊）',
@@ -141,16 +142,16 @@ export const TRIGGER_CAPTIONS: Record<string, string> = {
   opp_damaged_skill: '對手受到技能傷害後', opp_damaged_true: '對手受到真實傷害後', opp_damage_settled: '對手傷害結算後', skill_selected: '選擇技能時', outgoing_power: '攻擊威力結算時', incoming_power: '受到攻擊威力結算時',
   resource_changed: '資源變化後', use: '使用技能時', before_action: '行動前', before_skill: '技能使用前', before_stat_change: '能力等級改變前', modify_priority: '先制判定時',
   before_instant_kill: '秒殺前', extra_action_start: '額外行動開始時', extra_action_end: '額外行動結束時', after_hit: '技能傷害結算後', attack_hit: '每次攻擊命中後',
-  on_invalid: '技能無效時', self_invalid: '自身技能無效時', battle_start: '戰鬥開始時', entrance: '登場時', round_start: '回合開始時', round_end: '回合結束時', phase_end: '戰鬥階段結束時',
+  on_invalid: '技能無效時', self_invalid: '自身技能無效時', battle_start: '戰鬥開始時', entrance: '登場時', round_start: '回合開始時', round_end: '回合結束時', phase_end: '戰鬥階段結束時', battle_end:'戰鬥結束時',
   self_skill: '使用技能時', self_attack: '使用攻擊技能時', self_status: '使用屬性技能時', self_after_skill: '成功使用技能後', self_after_attack: '成功使用攻擊技能後',
   self_after_status: '成功使用屬性技能後', self_after_physical: '使用物理攻擊後', self_after_special: '使用特殊攻擊後', self_after_use: '使用技能後（含未命中／無效）',
   opp_skill: '對手使用技能時', opp_attack: '對手使用攻擊技能時', opp_status: '對手使用屬性技能時', opp_used_skill: '對手使用技能後', opp_used_attack: '對手使用攻擊技能後',
   opp_used_status: '對手使用屬性技能後', opp_before_skill: '對手出手前', opp_before_attack: '對手攻擊出手前', opp_before_status: '對手屬性技能出手前',
   opp_after_skill: '對手使用技能結算後', opp_after_attack: '對手攻擊結算後', opp_after_status: '對手屬性技能結算後', damaged: '受傷後', damaged_skill: '受到技能傷害後',
-  damaged_attack: '受到攻擊傷害後', damaged_true: '受到真實傷害後', damaged_fixed: '受到固定傷害後', damaged_percent: '受到百分比傷害後', damaged_nontrue: '受到非真實傷害後',
-  incoming: '受到傷害時', incoming_skill: '受到技能傷害時', incoming_attack: '受到攻擊傷害時', incoming_nontrue: '受到非真實傷害時', outgoing: '造成傷害時',
+  damaged_attack: '受到攻擊傷害後', damaged_true: '受到真實傷害後', damaged_fixed: '受到固定傷害後', damaged_percent: '受到百分比傷害後', damaged_nontrue: '受到非真實、第三方傷害後',
+  incoming: '受到傷害時', incoming_skill: '受到技能傷害時', incoming_attack: '受到攻擊傷害時', incoming_nontrue: '受到非真實、第三方傷害時', outgoing: '造成傷害時',
   outgoing_skill: '造成技能傷害時', outgoing_attack: '造成攻擊傷害時', defeated: '被擊敗時', kill: '擊敗對手時', not_killed: '行動結束仍未擊敗時', fatal: '受到致命傷害時',
-  before_status: '受到異常前', pp_consumed: 'PP被消耗時', pp_cleared: 'PP被清空時', turn_effects_cleared: '回合類效果被消除時', stat_boost_cleared: '能力提升被消除時',
+  before_status: '受到異常前', pp_consumed: 'PP被消耗時', pp_cleared: 'PP被清空時', pp_changed: 'PP實際減少時', turn_effects_cleared: '回合類效果被消除時', stat_boost_cleared: '能力提升被消除時',
   status_end: '異常結束時', status_immune: '免疫異常時', status_tick: '異常回合遞減前', switch_out: '下場時', opponent_switch_out: '對手下場時', status_received: '受到異常時', bench: '位於背包時',
   action_phase_enter:'進入出手階段（含受控）',team_action_phase_enter:'雙方進入出手階段（全隊觀察，含受控）',
   team_opponent_status_received:'敵方受到異常後（全隊觀察）',

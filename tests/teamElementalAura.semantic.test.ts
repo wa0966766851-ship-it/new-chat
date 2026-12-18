@@ -4,13 +4,34 @@ const server=await createServer({server:{middlewareMode:true,hmr:false,watch:nul
 const {createBattleEngine}=await server.ssrLoadModule('/src/engine/battleEngine.ts');
 const {getBattleSkillRegistry}=await server.ssrLoadModule('/src/effects/battleEventRegistry.ts');
 const {sequenceIssue}=await server.ssrLoadModule('/src/effects/sequenceContract.ts');
-const {applyTeamElementalAuraToSkill,settleElementalEnvironmentAura}=await server.ssrLoadModule('/src/battle/teamElementalAura.ts');
+const {buildEffectViewModels}=await server.ssrLoadModule('/src/battle/effectViewModel.ts');
+const {teamElementalAuraOperations,applyTeamElementalAuraToSkill,settleElementalEnvironmentAura}=await server.ssrLoadModule('/src/battle/teamElementalAura.ts');
 const {createDamageComp}=await server.ssrLoadModule('/src/battle/damagePipeline.ts');
 const {resolveDamageBlocking}=await server.ssrLoadModule('/src/battle/damageBlocking.ts');
 const {brinkkOperations}=await server.ssrLoadModule('/src/blocks/ops/brinkk.ts');
 const {handleAnnihilationLordSoulMark}=await server.ssrLoadModule('/src/effects/elves/zhakesi-annihilation/registry.ts');
 const {EffectTiming}=await server.ssrLoadModule('/src/effects/types.ts');
 const cfg={id:'fixture_aura',name:'元素測試',turns:3,elements:['水','火','草'],convertRatio:1.5,damageIncrease:15,ppPerSkill:3,protectMaxHp:true};
+// Verify the official mark remains a round counter with intact presentation for either seat.
+for (const actor of ['p1','p2']) {
+  const displays:any[]=[];
+  teamElementalAuraOperations.team_elemental_aura({
+    actor, addTimerTo:(side:string,t:any)=>{assert.equal(side,actor);displays.push(t);},
+    getPlayerState:()=>0, setPlayerState:()=>{},
+  } as any, {...cfg,id:'shendai_taboo_elements',name:'神代禁忌元素',description:'免疫指定屬性以外的技能傷害'});
+  const record=()=>buildEffectViewModels([],displays).find((view:any)=>view.semanticId==='team_elemental_aura:shendai_taboo_elements');
+  assert.equal(record()?.icon,'/seer/signbuff/236.png');
+  assert.equal(record()?.label,'神代禁忌元素');
+  assert.equal(record()?.description,'免疫指定屬性以外的技能傷害');
+  assert.equal(record()?.value,3);
+  assert.equal(record()?.turns,3,'時間徽標應在圖標上方');
+  assert.equal(record()?.unit,'回合');
+  displays[0].remaining=1;
+  assert.equal(record()?.value,1);
+  assert.equal(record()?.turns,1);
+  displays[0].remaining=0;
+  assert.equal(record(),undefined);
+}
 const clause={raw:'陣營效果測試',trig:'entrance',parsed:true,body:[{acts:[{op:'team_elemental_aura',p:cfg,label:cfg.name}]}]};
 assert.equal(sequenceIssue(clause,'on_entered'),null);
 assert.notEqual(sequenceIssue({...clause,body:[{acts:[{op:'team_elemental_aura',p:{...cfg,elements:[{op:'heal'}]},label:cfg.name}]}]},'on_entered'),null);

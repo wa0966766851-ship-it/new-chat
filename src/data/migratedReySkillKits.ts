@@ -32,7 +32,7 @@ MIGRATED_REY_SKILL_KITS.push({elfIds:['5029'],name:'異境神霆',description:OT
   a('timed',{turns:5,from:'now',trig:'self_skill',initial:true,body:[{acts:[a('checked_percent_drain',{ratio:.5,failTrue:210})]}]}),
   a('timed',{turns:5,from:'now',trig:'round_end',body:[{cond:[{c:'alive',p:{side:'opp'},label:'對手仍存活'}],acts:[a('checked_percent_drain',{ratio:1/3,failTrue:210})]}]}),
  ]}],3),
- sequence('令自身下2回合造成非真實傷害提升210%',[{acts:[a('dmg_mod_turns',{dir:'out',kind:'非真實',boost:2.1,turns:2,next:true})]}],4),
+ sequence('令自身下2回合造成非真實、第三方傷害提升210%',[{acts:[a('dmg_mod_turns',{dir:'out',kind:'非真實',boost:2.1,turns:2,next:true})]}],4),
  sequence('下2回合自身所有技能先制+3',[{acts:[a('prio_turns',{turns:2,v:3,next:true})]}],5),
 ]});
 const reyParalyzed={c:'has_status',p:{side:'self',status:'麻痺'},label:'自身處於麻痺狀態'};

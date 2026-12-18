@@ -240,32 +240,19 @@
     [data-status-tray] [data-tray-row] {
       display: contents !important;
     }
-    /* 籌碼縮小：能力等級方塊 44px → 30px */
-    [data-status-tray] button.inline-flex {
-      width: 30px !important;
-      height: 30px !important;
+    /* 狀態圖標縮小（2026-12-14 全面圖標化）：36px → 28px，回合／層數角標同步縮小 */
+    [data-status-tray] [data-status-icon] {
+      width: 28px !important;
+      height: 28px !important;
     }
-    [data-status-tray] button.inline-flex > span:first-child {
-      font-size: 8px !important;
-      line-height: 1 !important;
-    }
-    [data-status-tray] button.inline-flex > span:last-child {
-      font-size: 11px !important;
-      margin-top: 0 !important;
-    }
-    /* 狀態膠囊：縮小內距與圖示 */
-    [data-status-tray] .bt-tile {
-      padding: 0 3px !important;
-      font-size: 8.5px !important;
-      line-height: 16px !important;
+    [data-status-tray] [data-status-icon] img {
+      width: 18px !important;
       height: 18px !important;
-      max-width: 90px !important;
-      border-radius: 4px !important;
     }
-    [data-status-tray] .bt-tile img,
-    [data-status-tray] .bt-tile span.rounded-sm {
-      width: 12px !important;
-      height: 12px !important;
+    [data-status-tray] [data-icon-turns],
+    [data-status-tray] [data-icon-amount] {
+      font-size: 8px !important;
+      line-height: 11px !important;
     }
     /* p2 的托盤靠右（原本就有，這裡確保不會被上面的 flex 覆蓋） */
     [data-status-tray="p2"] {

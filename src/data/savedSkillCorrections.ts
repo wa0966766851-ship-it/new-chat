@@ -2,9 +2,8 @@ import { correctSavedDimensionalDragon } from './savedDimensionalDragonCorrectio
 import type {Elf,Skill} from '../types';
 import {correctSavedCorruptedRey} from './savedCorruptedReyCorrection';
 import {correctSavedOdinPp} from './savedOdinPpCorrection';
-import legacyRey from './legacyReyDescriptions.json';
-import legacyBuiltin from './legacyBuiltinDescriptions.json';
-import legacySoulKits from './legacySoulKitFingerprints.json';
+import {legacyReyDescriptions as legacyRey, legacyBuiltinDescriptions as legacyBuiltin,
+  legacySoulKitFingerprints as legacySoulKits} from './legacyCorrectionData';
 import { correctSavedJiuqing } from './savedJiuqingCorrection';
 import { restoreBuiltinFifthFlags } from '../battle/skillSlot';
 import {synchronizeBuiltinEffectBindings,modifiedBuiltinDefinitions} from './builtinEffectBindings';

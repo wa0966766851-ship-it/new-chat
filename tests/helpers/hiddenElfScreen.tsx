@@ -29,7 +29,7 @@ export async function createHiddenElfHarness() {
   });
 
   const { createRoot } = await import('react-dom/client');
-  const server = await createServer({ server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'silent' });
+  const server = await createServer({ configFile:false, optimizeDeps:{noDiscovery:true,include:[]},resolve:{preserveSymlinks:true},server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'silent' });
   const root = createRoot(document.getElementById('root')!);
 
   const { DEFAULT_ELVES } = await server.ssrLoadModule('/src/data/defaultElvesLoaded.ts');
@@ -40,8 +40,10 @@ export async function createHiddenElfHarness() {
   const { createDamageLedger, recordDamage } = await server.ssrLoadModule('/src/battle/damageLedger.ts');
 
   const rich = DEFAULT_ELVES.filter((e: any) => e.name?.length >= 3 && e.soulMark?.name?.length >= 2 && e.skills?.length >= 4 && new Set(e.skills.map((s: any) => s.name)).size === e.skills.length);
-  const A = rich[0];
-  const B = rich.find((e: any) => e.name !== A.name && e.soulMark.name !== A.soulMark.name && !e.name.includes(A.name) && !A.name.includes(e.name));
+  // 名冊有魂印直接命名「專屬特性」，與正常 UI 的通用標籤撞名。用獨有測試字串追蹤隱匿外洩。
+  const fixture = (elf:any,side:string)=>({...elf,soulMark:{...elf.soulMark,name:'隱匿驗證魂印'+side}});
+  const A = fixture(rich[0],'甲');
+  const B = fixture(rich.find((e: any) => e.name !== A.name && e.soulMark.name !== rich[0].soulMark.name && !e.name.includes(A.name) && !A.name.includes(e.name)),'乙');
   const secretsOf = (e: any) => [e.name, e.soulMark.name, ...e.skills.slice(0, 5).map((s: any) => s.name)].filter((t: string) => t.length >= 3);
   const [secA, secB] = [secretsOf(A), secretsOf(B)];
   const team = (e: any, side: string) => prepareSavedBattleRoster([structuredClone(e)], [structuredClone(e)], false, side);
@@ -73,8 +75,9 @@ export async function createHiddenElfHarness() {
     return ledger;
   };
 
-  const html = async (mode: 'PVE' | 'PVP', concealA: boolean, concealB: boolean, phase = 'p1_select', ended = false, retain = false) => {
+  const html = async (mode: 'PVE' | 'PVP', concealA: boolean, concealB: boolean, phase = 'p1_select', ended = false, retain = false, levels?: [number,number]) => {
     const value: any = build(mode, concealA, concealB, phase);
+    if(levels){value.p1.level=levels[0];value.p2.level=levels[1];}
     if (ended) value.winner = 'p1';
     await act(async () => root.render(
       <BattleContext.Provider value={value}>
@@ -84,6 +87,10 @@ export async function createHiddenElfHarness() {
           ledger={ended ? makeLedger(value) : undefined} />
       </BattleContext.Provider>,
     ));
+    // End-of-battle UI now loads only when needed; wait for its actual DOM.
+    if (ended) for(let i=0;i<250&&!document.querySelector('[data-testid="battle-result"]');i++) {
+      await act(async()=>{await new Promise(resolve=>setTimeout(resolve,20));});
+    }
     const out = document.body.innerHTML;
     if (!retain) await act(async () => root.render(<></>));
     return out;

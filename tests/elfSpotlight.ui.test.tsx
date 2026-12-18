@@ -85,12 +85,12 @@ try{
  };
  const {effectDefinitionEntries}=await server.ssrLoadModule('/src/battle/effectSources.ts');
  const {getElfTraitEntries}=await server.ssrLoadModule('/src/components/ElfTraitCards.tsx');
- assert.deepEqual(effectDefinitionEntries(classified).map((e:any)=>e.kind),['專屬特性','通用特性','二代特質','專屬特質','異能','通用特性']);
+ assert.deepEqual(effectDefinitionEntries(classified).map((e:any)=>e.kind),['專屬特性','通用特性','二代特質','專屬特質','通用特質','通用特性']);
  assert.equal(effectDefinitionEntries(classified).filter((e:any)=>e.configurable).length,2,'戰鬥完整效果來源仍包含兩種舊配置欄位');
  assert.equal(getElfTraitEntries(classified).length,6,'配置/戰鬥檢視仍可查通用特性');
  await act(async()=>root.render(<ElfSpotlight elves={[classified]} selectedElf={classified} onClose={()=>closed++}/>));
- assert.equal(document.querySelector('.spot-traits h2')?.textContent,'魂印');
- assert.deepEqual([...document.querySelectorAll('.spot-prose small')].map(e=>e.textContent),['專屬特性','二代特質','專屬特質','異能']);
+ assert.equal(document.querySelector('.spot-traits h2')?.textContent,'特性與特質');
+ assert.deepEqual([...document.querySelectorAll('.spot-prose small')].map(e=>e.textContent),['專屬特性','二代特質','專屬特質','通用特質']);
  assert.ok(document.querySelector('.spot-identity')?.textContent?.includes('異能精靈'),'異能精靈是身分標記');
  for(const text of ['可調配置甲','可調配置乙','通用特性','異能特質','異能特性'])assert.ok(!document.querySelector('.spot-traits')?.textContent?.includes(text),text);
  assert.deepEqual(classified.alienTraits.generalTrait,{name:'可調配置乙',description:'乙的配置效果'},'僅篩選展示，不改動配置');

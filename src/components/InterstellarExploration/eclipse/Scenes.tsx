@@ -55,7 +55,7 @@ export function DraftScene({ run, pool, dispatch }: SceneProps) {
   const sc = run.scene;
   return (
     <Stage kicker="The Lantern Bearers" title="選擇持燈者" wide>
-      <p className="ecl-muted mb-5">回廊只容得下三盞燈。選出三隻精靈與你同行；之後的夥伴，要在黑暗裡找。</p>
+      <p className="ecl-muted mb-5">勘測隊只准三個名額進第一段航道。挑三隻精靈當持燈者；後面的夥伴，得在回廊裡自己想辦法遇上。</p>
       <div className="grid grid-cols-3 ecl-md:grid-cols-6 gap-3">
         {sc.offer.map(id => { const e = E.findElf(pool, id); if (!e) return null; const picked = sc.picks.includes(id);
           return <ElfTarot key={id} elf={e} picked={picked} onClick={() => dispatch(r => E.toggleDraft(r, id))}
@@ -110,7 +110,7 @@ export function ShopScene({ run, pool, dispatch }: SceneProps) {
   return (
     <Stage kicker="Guild of Pupils" title="瞳孔商會" wide>
       <div className="absolute right-4 top-4 w-40 h-48 ecl-md:w-56 ecl-md:h-64 opacity-80 pointer-events-none"><NpcArt id={NPC.shop} className="w-full h-full" /></div>
-      <p className="ecl-muted mb-4 pr-44 ecl-md:pr-60">「每一件都看過很多主人。你會是最後一個嗎？」</p>
+      <p className="ecl-muted mb-4 pr-44 ecl-md:pr-60">「標價就寫在牌子上，不二價。庫存一件一件清，賣完這輪就換下一批。你要問這東西跟過幾個主人——我建議你別問。」</p>
       <div className="grid grid-cols-[minmax(0,1fr)] ecl-md:grid-cols-2 gap-3 relative">
         {stock.map((s, i) => {
           const can = s.currency === "beans" && run.beans >= s.price && !s.sold && !(s.kind === "purge" && !run.relics.some(r => r.startsWith("curse_")));
@@ -150,7 +150,7 @@ export function RestScene({ run, dispatch }: SceneProps) {
   const heal = Math.round(35 * E.mods(run).restHealMult);
   return (
     <Stage npc={NPC.rest} kicker="Star Furnace" title="星爐">
-      <Prose text="爐火是冷的藍色，燒的不是木頭。燭燈使者把你的夥伴一一點名，問你要把火用在哪裡。" />
+      <Prose text="爐火是冷的藍色，燒的不是木頭。燭燈使者一手拿板手、一手拿點名單，把你的夥伴一個一個念過去：「修復、復甦、淬鍊，三種爐火一次只開一種。你挑，我燒。」" />
       <div className="mt-6 space-y-2">
         {done ? (<><div className="border-l-2 border-[var(--ecl-teal)] pl-4 py-2 italic">{done}</div><button className="ecl-btn mt-3" onClick={() => dispatch(r => E.backToMap(r))}>繼續前行</button></>) : (
           <>
@@ -207,7 +207,7 @@ export function TreasureScene({ run, dispatch }: SceneProps) {
   const sc = run.scene;
   return (
     <Stage kicker="Reliquary" title="寶匣" wide>
-      <p className="ecl-muted mb-5">匣子裡有三樣東西，但只有一隻手伸得進去。</p>
+      <p className="ecl-muted mb-5">匣子裡有三樣東西，一次只能取一件；剩下的會留在原地，等下一批勘測隊。</p>
       <RelicChoice ids={sc.offer} taken={sc.done ? sc.offer.find(id => RELIC_BY_ID[id]?.name === sc.done) : undefined} onTake={id => dispatch(r => E.takeTreasure(r, id))} />
       <div className="pt-6"><button className="ecl-btn" onClick={() => dispatch(r => E.backToMap(r))}>{sc.done ? "闔上寶匣" : "什麼都不拿"}</button></div>
     </Stage>
@@ -219,7 +219,7 @@ export function AltarScene({ run, dispatch }: SceneProps) {
   const done = run.scene.done;
   return (
     <Stage npc={NPC.altar} kicker="Altar of the Eclipse" title="蝕之祭壇">
-      <Prose text="祭壇上沒有神像，只有一個凹槽，形狀像你。詛咒之神從石縫裡伸出手指：「代價先付，恩賜後給。」" />
+      <Prose text="祭壇中央鑿著一個凹槽，形狀像你，沒有神像。詛咒之神從石縫裡伸出手指，敲了敲凹槽邊緣：「代價先付，恩賜後給。不接受賒帳。」" />
       <div className="mt-6 space-y-2">
         {done ? (<><div className="border-l-2 border-[var(--ecl-blood-hi)] pl-4 py-2 italic">{done}</div><button className="ecl-btn mt-3" onClick={() => dispatch(r => E.backToMap(r))}>離開祭壇</button></>) : (
           <>
@@ -302,6 +302,10 @@ export function RewardScene({ run, pool, dispatch, onOpenRecruit }: SceneProps) 
           {onOpenRecruit && <button className="text-xs ml-2 px-3 py-1 border border-[rgba(217,180,90,.5)] hover:bg-[rgba(217,180,90,.1)]" onClick={onOpenRecruit}>前往招募</button>}
         </div>
       )}
+      {(reward.guaranteedRelics?.length ?? 0) > 0 && <div className="mb-5 p-3 border border-[rgba(217,180,90,.5)]" data-testid="guaranteed-relics">
+          <p className="ecl-gilt font-bold">首領必得收藏品 · 已收入收藏</p>
+          {reward.guaranteedRelics!.map(id => <p key={id} className="mt-2 text-sm"><b>{RELIC_BY_ID[id]?.name || id}</b>：{RELIC_BY_ID[id]?.desc}</p>)}
+        </div>}
       {reward.relicChoices.length > 0 && (<>
         <div className="ecl-roman text-xs ecl-muted mb-2">Choose a relic</div>
         <RelicChoice ids={reward.relicChoices} taken={reward.relicTaken} onTake={id => dispatch(r => E.takeRewardRelic(r, id))} />
@@ -342,7 +346,9 @@ export function EndScene({ run, onExit }: SceneProps) {
       {!win && <div className="mb-4 border border-[rgba(224,71,95,.55)] bg-[rgba(155,28,49,.14)] px-4 py-2" data-testid="defeat-banner" role="status" title={E.FAIL_RULE}>
         <b className="ecl-blood">敗北</b>・{E.DEFEAT_TEXT[cause ?? "lives"]}{by ? `・${by}` : ""}{run.lastLifeLoss?.fallen.length ? `・${run.lastLifeLoss.fallen.join("、")}倒下` : ""}
       </div>}
-      <Prose text={win ? "王座空了。你回頭看，來時的路一盞一盞亮起，像是有人替你點的。" : "黑暗沒有聲音。等你醒來，回廊的門已經關上，只剩下這份紀錄。"} />
+      <Prose text={win
+        ? "王座空了。吞掉太陽的那一圈蝕帶，從背面開始退；回廊一節一節亮回來，是你們走過的路在重新通電。航道被改過了，不會再回到出發時的形狀——但勘測隊的紀錄完整帶了回來，太陽也重新升起，只是比出發那天小了一點。"
+        : "黑暗沒有聲音。等你醒來，回廊的門已經關上，只剩下這份紀錄：座標、深度、誰在哪一段掉隊。殘骸會被下一支勘測隊找到，他們會知道有人先來過——這大概就是你們留下的全部。"} />
       <div className="grid grid-cols-2 gap-3 my-6 text-sm" data-testid="end-stats">
         <div>抵達章節 <b className="ecl-gilt text-lg">{run.act}</b></div>
         <div>戰鬥 <b className="ecl-gilt text-lg">{run.stats.fights}</b>　精英 {run.stats.elites}　首領 {run.stats.bosses}</div>

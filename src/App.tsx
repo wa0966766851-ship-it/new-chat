@@ -10,12 +10,17 @@ import { Elf, BattleMode } from "./types";
 import { DEFAULT_ELVES } from "./data/defaultElves";
 import { applySavedSkillCorrections } from './data/savedSkillCorrections';
 import { resetElfStateForBattle, setDynamicMatchups } from "./utils/statCalculator";
+import {readFreeBattleSetup} from './battle/freeBattleSetup';
 import { useShellMode } from "./shell/shellMode";
-import { LegacyShell, ShellSwitchButton } from "./shell/LegacyShell";
+import { ONLINE_ENTRY_FROM_URL } from "./online/onlineEntry";
+import { ShellSwitchButton } from "./shell/ShellSwitchButton";
 
 import { controlScene, type ShellBridge, type AppView, type BattleFormat } from "./shell/bridge";
+import { FullscreenProvider } from "./contexts/FullscreenContext";
 import { GameDataProvider, useGameData } from "./contexts/GameDataContext";
 import TechLoadingScreen from "./components/TechLoadingScreen";
+// 2026-12-12 效能：桌面預設的舊版外框也延後載入，首頁初始 JS 不再含兩套外框。
+const LegacyShell = lazy(() => import('./shell/LegacyShell').then(module => ({ default: module.LegacyShell })));
 const AegisShell = lazy(() => import('./shell/AegisShell').then(module => ({ default: module.AegisShell })));
 const ControlHub = lazy(() => import('./components/ControlHub'));
 const PerformanceProbe = lazy(() => import('./components/PerformanceProbe'));
@@ -37,7 +42,7 @@ export default function App() {
     <MotionConfigContext.Provider value={motionConfig}>
     <GameDataProvider>
       <style>{`@keyframes appHeaderBtnIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}`}</style>
-      <AppContent />
+      <FullscreenProvider><AppContent /></FullscreenProvider>
     </GameDataProvider>
     </MotionConfigContext.Provider>
   );
@@ -45,9 +50,14 @@ export default function App() {
 
 function AppContent() {
   const { allElves, customElves, addCustomElf, updateElf, deleteCustomElf, restoreDeletedElves, deletedCount } = useGameData();
-  const { mode: shellMode, toggle: toggleShell } = useShellMode();
+  const { mode: storedShellMode, toggle: toggleStoredShell } = useShellMode();
+  // 「雙人連線」捷徑（?online=1）一律用新版殼並直接進背包頁；切換介面後回到使用者自己的偏好。
+  const [onlineEntry, setOnlineEntry] = useState(ONLINE_ENTRY_FROM_URL);
+  const shellMode = onlineEntry ? "aegis" : storedShellMode;
+  // 原本偏好就是舊版時，解除強制就等於切到舊版；原本是新版則照常切換。
+  const toggleShell = () => { if (onlineEntry) { setOnlineEntry(false); if (storedShellMode === "legacy") return; } toggleStoredShell(); };
 
-  const [view, setView] = useState<AppView>("start");
+  const [view, setView] = useState<AppView>(ONLINE_ENTRY_FROM_URL ? "bag" : "start");
   /**
    * 2026-10-29：記錄「進入 bag 之前在哪」。
    * 背包已從主導航隱藏，只能從編成（custom）或大廳（start）進入；
@@ -71,17 +81,29 @@ function AppContent() {
     typeof window === "undefined" || !window.matchMedia("(max-width: 767px)").matches
   );
 
+  const [battleKey, setBattleKey] = useState<number>(0);
+  const [battleChrome, setBattleChrome] = useState<{ battle: number | null; sidebar: boolean }>({ battle: null, sidebar: false });
+  const showBattleChrome = view === "battle" && battleChrome.battle === battleKey;
   useEffect(() => {
-    if (view === "battle" && typeof window !== "undefined" && (window.innerHeight <= 560 || window.innerWidth < 1100)) setShowHeader(false);
-  }, [view]);
+    if (view !== "battle") {
+      setBattleChrome({ battle: null, sidebar: false });
+      return;
+    }
+    const toggle = () => setBattleChrome(previous => ({
+      battle: previous.battle === battleKey ? null : battleKey, sidebar: false,
+    }));
+    window.addEventListener('toggle-battle-shell-tools', toggle);
+    return () => window.removeEventListener('toggle-battle-shell-tools', toggle);
+  }, [view, battleKey]);
 
   const [showEncyclopedia, setShowEncyclopedia] = useState(false);
   const [showPerformanceProbe, setShowPerformanceProbe] = useState(false);
+  // 新版大廳進戰鬥會換成舊版外框：閒置時先預載，避免開戰時多一段等待。
+  useEffect(() => { const t = window.setTimeout(() => { void import('./shell/LegacyShell'); }, 2500); return () => window.clearTimeout(t); }, []);
   useEffect(() => { const open = () => setShowPerformanceProbe(true); window.addEventListener('open-performance-probe', open); return () => window.removeEventListener('open-performance-probe', open); }, []);
 
   const [battleMode, setBattleMode] = useState<BattleMode>("PVE");
   const [battleFormat, setBattleFormat] = useState<BattleFormat>("normal_6v6");
-  const [battleKey, setBattleKey] = useState<number>(0);
   const restartedRef = React.useRef(false);
   const [isTransitioning, setIsTransitioning] = useState<boolean>(false);
   const [p1Team, setP1Team] = useState<Elf[]>([]);
@@ -97,6 +119,7 @@ function AppContent() {
   const [p2Title, setP2Title] = useState<string>("");
   const [editingElf, setEditingElf] = useState<Elf | null>(null);
   const [specialMode, setSpecialMode] = useState<"destiny" | "interstellar" | undefined>();
+  const [battlefieldId,setBattlefieldId]=useState<string>();
   const [interstellarOptions, setInterstellarOptions] = useState<any>(null);
   const [battleFlames, setBattleFlames] = useState<{ p1?: string; p2?: string } | null>(null);
   const elvesRef = React.useRef<Elf[]>([]);
@@ -155,6 +178,8 @@ function AppContent() {
         const elf = applySavedSkillCorrections(saved, DEFAULT_ELVES);
         return options?.preparedTeams ? elf : resetElfStateForBattle(elf, elf.id === starterId || elf.battleId === starterId, suit);
       });
+      // NONO 戰略簡報：開戰當下就在背景預取，入場動畫期間完成（未開決策模型時不做事）。
+      if (mode === 'PVE') void import('./battle/ai/strategicPrefetch').then(m => m.prefetchStrategicPlan(team2, team1)).catch(() => {});
       setP1Team(resetTeam(team1, suit1, starter1Id));
       setP2Team(resetTeam(team2, suit2, starter2Id));
       setP1StarterId(starter1Id);
@@ -169,7 +194,9 @@ function AppContent() {
       setBattleMode(mode);
       setSpecialMode(options?.specialMode);
       setInterstellarOptions(options?.interstellarOptions || null);
-      setBattleFlames(options?.flames || null);
+      const free=!options?.specialMode&&(!format||format==='normal_6v6'||format==='solo_1v1')?readFreeBattleSetup():undefined;
+      setBattleFlames(options?.flames || free?.flames || null);
+      setBattlefieldId(options?.fieldId||free?.fieldId);
 
       restartedRef.current = false;
       setIsTransitioning(true);
@@ -191,7 +218,7 @@ function AppContent() {
     p1Team, p2Team, p1StarterId, p2StarterId,
     p1Suit, p1Eyewear, p2Suit, p2Eyewear, p1Title, p2Title,
     hostPlayer, setHostPlayer,
-    specialMode, interstellarOptions, setInterstellarOptions, battleFlames,
+    specialMode, interstellarOptions, setInterstellarOptions, battleFlames,battlefieldId,
     editingElf, setEditingElf, editorTab, setEditorTab,
     showEncyclopedia, setShowEncyclopedia,
     showPerformanceProbe, setShowPerformanceProbe,
@@ -203,24 +230,25 @@ function AppContent() {
         ? <Suspense fallback={<TechLoadingScreen />}>
             <AegisShell b={bridge} onSwitchShell={() => { if (view === "bag") setView("start"); toggleShell(); }} />
           </Suspense>
-        : <LegacyShell
+        : <Suspense fallback={<TechLoadingScreen />}><LegacyShell
             b={bridge}
-            showHeader={showHeader}
-            setShowHeader={setShowHeader}
+            showHeader={view === "battle" ? showBattleChrome && battleChrome.sidebar : showHeader}
+            setShowHeader={view === "battle" ? sidebar => setBattleChrome(previous => ({ ...previous, sidebar })) : setShowHeader}
+            hideSidebarTrigger={view === "battle" && !showBattleChrome}
             isCompactLayout={isCompactLayout}
-          />}
+          /></Suspense>}
 
       <Suspense fallback={null}>
-        <ControlHub currentScene={controlScene(bridge)} canApplyUpdates={view === 'start' && !editingElf && !showEncyclopedia} />
+        <ControlHub preferModern={shellMode === "aegis"} hideTriggers={view === "battle" && !showBattleChrome} currentScene={controlScene(bridge)} canApplyUpdates={view === 'start' && !editingElf && !showEncyclopedia} />
       </Suspense>
 
       {/* Legacy 殼的切換鈕：掛在 body，不受任何 overflow 裁切 */}
-      {shellMode === "legacy" && (
+      {shellMode === "legacy" && (view !== "battle" || showBattleChrome) && (
         <ShellSwitchButton onClick={toggleShell} target="aegis" />
       )}
       {showPerformanceProbe && (
         <Suspense fallback={null}>
-          <PerformanceProbe onClose={() => setShowPerformanceProbe(false)} />
+          <PerformanceProbe skin={shellMode === "aegis" ? "aegis" : "legacy"} onClose={() => setShowPerformanceProbe(false)} />
         </Suspense>
       )}
     </>

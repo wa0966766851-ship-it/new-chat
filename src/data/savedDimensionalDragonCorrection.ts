@@ -1,6 +1,5 @@
 import type { Elf, Skill } from '../types';
-import historical from './legacyDimensionalDragon.json';
-import historicalWrappers from './legacyDimensionalDragonWrappers.json';
+import {legacyDimensionalDragon as historical, legacyDimensionalDragonWrappers as historicalWrappers} from './legacyCorrectionData';
 import { buildWrappedKit, wrappedKey, wrappedLabel } from '../blocks/ops/legacyWrappedKit';
 import { unpackReviewedKits } from './packedReviewedKits';
 

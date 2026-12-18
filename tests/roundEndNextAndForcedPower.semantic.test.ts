@@ -1,7 +1,7 @@
 /**
  * 2026-11-17 底層修正驗收（P1／P2）：
  * 一、回合結束效果期間建立的「下回合」計時器在下回合即生效（滄嵐「下回合開始時解除自身異常」原本永遠不觸發）。
- * 二、強制執行命中效果：連擊次數＝變威力、攻擊方魂印威力條款（outgoing_power）也算變威力 → 對攻擊免疫／攻擊技能無效重算出傷害；
+ * 二、強制執行命中效果：技能內連擊與變威力才允許重算，魂印威力不作觸發來源 → 對攻擊免疫／攻擊技能無效重算出傷害；
  *     沒有強制執行時，連擊或變威力都不能穿透。
  * 三、「無視對手不高於N的先制」（oppPriorityCeiling）單獨生效，不再依附「對手先制無法高於自身」。
  */
@@ -55,7 +55,8 @@ try {
   };
   const cases: [string, any[], any, boolean][] = [
     ['三連', [hits], undefined, false], ['魂印增威', [], powerSoul, false], ['強制', [force], undefined, false],
-    ['強制三連', [force, hits], undefined, true], ['強制魂印增威', [force], powerSoul, true],
+    ['強制三連', [force, hits], undefined, true], ['強制魂印增威', [force], powerSoul, false], ['強制技能增威', [force, e('技能威力翻倍', 'outgoing_power', [act(a('power_mod', { boost: 1, final: true }))], 3, 'skill', true)], undefined, true],
+    ['強制但印記不存在', [force, e('每層威力+50', 'outgoing_power', [act(a('power_mod', {flat:50,perMark:{side:'self',id:'missing-test-mark'}}))], 3, 'skill', true)], powerSoul, false],
   ];
   for (const side of ['p1', 'p2'] as const) for (const [gn, guard] of Object.entries(guards)) for (const [cn, kit, soul, dmg] of cases) {
     const n = `D${gn}${cn}${side}`;

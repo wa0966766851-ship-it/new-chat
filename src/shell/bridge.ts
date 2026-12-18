@@ -20,9 +20,9 @@ export type AppView =
   | "bag";
 
 /** 控制中心用的頁面鍵（背景／音樂）：星蝕回廊的戰鬥另有專屬音樂。 */
-export function controlScene(b: Pick<ShellBridge, 'showEncyclopedia' | 'view' | 'specialMode'>): string {
+export function controlScene(b: Pick<ShellBridge, 'showEncyclopedia' | 'view' | 'specialMode'> & {interstellarOptions?:{variant?:'legacy'|'eclipse'}|null}): string {
   if (b.showEncyclopedia) return 'encyclopedia';
-  if (b.view === 'battle' && b.specialMode === 'interstellar') return 'eclipse_battle';
+  if (b.view === 'battle' && b.specialMode === 'interstellar'&&b.interstellarOptions?.variant!=='legacy') return 'eclipse_battle';
   return b.view;
 }
 
@@ -82,6 +82,7 @@ export interface ShellBridge {
   interstellarOptions: any;
   /** 戰鬥火焰（命運之輪等模式抽選；data/battleFlames.ts）。 */
   battleFlames?: { p1?: string; p2?: string } | null;
+  battlefieldId?:string;
   setInterstellarOptions: (o: any) => void;
 
   // ── 編輯器 ──

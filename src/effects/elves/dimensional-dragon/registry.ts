@@ -318,7 +318,7 @@ export const DIMENSIONAL_SKILLS: Record<string, BattleSkillHandler> = {
         addLog(`🐉 【敕界歸元】(龍魂)：對手處於異常狀態，自身免疫下 2 次異常狀態！`, "effect");
       } else {
         setPlayerState("dmgBarrier", 10000); // 1回合抵擋非真實傷害
-        addLog(`🐉 【敕界歸元】(龍魂)：對手無異常，1回合內自身抵擋所有非真實傷害！`, "effect");
+        addLog(`🐉 【敕界歸元】(龍魂)：對手無異常，1回合內自身抵擋所有非真實、第三方傷害！`, "effect");
       }
     }
   },

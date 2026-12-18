@@ -1,9 +1,11 @@
 // 純時點對照；資料建構不需載入完整合約與戰鬥動作。
 import {TEAM_KIT_TRIGGERS} from './teamKitContract';
 export const SEQUENCE_TRIGGERS: Record<string,string> = {
+  recovery_resolved:'recovery_resolved',
   active_hp_changed:'active_hp_changed',
   stat_changed:'stat_changed',
   battle_node:'battle_node',
+  battle_end:'battle_end',
   any_node:'any_battle_node',
   before_round_start:'before_round_start',
   action_phase_enter:'action_phase_enter',
@@ -20,6 +22,7 @@ export const SEQUENCE_TRIGGERS: Record<string,string> = {
   turn_effects_cleared:'on_turn_effects_cleared',
   pp_consumed:'pp_consumed',
   pp_cleared:'pp_cleared',
+  pp_changed:'pp_changed',
   self_invalid:'on_invalid',
   status_reflected:'on_status_reflected',status_end:'on_status_ended',status_received:'on_status_received',status_immune:'on_status_immunized',damage_immune:'on_damage_immunized',status_tick:'before_status_tick',
   fatal:'self_fatal',before_status:'before_status_apply',bench:'opponent_entered',team_round_start:'round_start',

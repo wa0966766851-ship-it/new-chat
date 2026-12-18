@@ -132,27 +132,28 @@ export function applySoulPower(c: ArenaContext): void {
 }
 
 /** 龍魂印記（來源站程式）：每次使用技能後，層數 × 已喚醒龍數次，每次 150 點龍系技能傷害；
- *  擁有龍魂之源時每次額外 + 本場已喚醒過的龍數 × 50；真龍・治癒喚醒後按最高克制（4 倍）計算。 */
+ *  擁有龍魂之源時每次額外 + 本場已喚醒過的龍數 × 50；真龍・治癒喚醒後按最高克制（4 倍）計算。
+ *  2026-12-04：改為「合併為一次傷害結算」（比照六刃碎界斷連擊慣例：單次計算 × 次數、只播一次），
+ *  避免逐次結算各自觸發 hook 造成無限循環卡頓。 */
 export function triggerDragonSoulMarks(c: ArenaContext): number {
   const marks = read(c, 'soulMark');
   const dragons = awakeCount(read(c, 'dragons'));
   if (!marks || !dragons || c.target.currentHp <= 0) return 0;
   const base = 150 + (read(c, 'dragonSoulSource') ? dragons * 50 : 0);
   const hits = marks * dragons;
-  let dealt = 0;
-  for (let i = 0; i < hits; i++) {
-    const foe = c.actor === 'p1' ? c.activeP2 : c.activeP1;
-    if (!foe || foe.currentHp <= 0) break;
-    dealt += read(c, 'trueDragon')
-      ? Number(c.applySkillTypeDamage(c.targetSide, Math.floor(base * 4), '龍魂印記（最高克制）', { elem: '普通' } as any) || 0)
-      : Number(c.applySkillTypeDamage(c.targetSide, base, '龍魂印記', { elem: '龍' } as any) || 0);
-  }
-  c.addLog(`🐉 【龍魂印記】×${marks}：${dragons} 條龍共攻擊 ${hits} 次（每次基礎 ${base}）。`, 'effect');
+  const trueDragon = !!read(c, 'trueDragon');
+  // 合併：每次金額 × 次數，一次送出。
+  const total = (trueDragon ? Math.floor(base * 4) : base) * hits;
+  const dealt = Number(c.applySkillTypeDamage(c.targetSide, total, '龍魂印記',
+    { elem: trueDragon ? '普通' : '龍', appendToAttack: true } as any) || 0);
+  c.addLog(`🐉 【龍魂印記】×${marks}：${dragons} 條龍共攻擊 ${hits} 次（每次基礎 ${base}），合併為 ${total} 點一次結算。`, 'effect');
   return dealt;
 }
 
 /** 真龍・治癒取消四龍追加效果的觸發條件（來源站程式）：使用技能後無條件觸發
- *  赤龍（屬性技能時結算累計值）→ 金龍消除對手回合類效果 → 玄龍下 3 回合固定／百分比傷害提升 50% → 蒼龍吸取對手最大體力 50% → 屬性技能每條龍 150 龍系技能傷害。 */
+ *  赤龍（屬性技能時結算累計值）→ 金龍消除對手回合類效果 → 玄龍下 3 回合固定／百分比傷害提升 50% → 蒼龍吸取對手最大體力 50%。
+ *  2026-12-05：屬性技能「每條龍 150 龍系」改由額外行動（queueTrueDragonEcho）統一結算，
+ *  這裡不再重複呼叫 dragonTypeDamage，否則同一招會算兩次（違反六刃連擊合併慣例）。 */
 export function triggerTrueDragonEffects(c: ArenaContext): void {
   if (c.skill?.category === '屬性') settleRedDragon(c);
   c.clearTurnEffectsOf(c.targetSide);
@@ -161,10 +162,10 @@ export function triggerTrueDragonEffects(c: ArenaContext): void {
     const drained = percent(c, Math.floor(c.target.maxHp * .5), '蒼龍');
     if (drained > 0) c.applyHeal(c.actor, drained);
   }
-  if (c.skill?.category === '屬性') dragonTypeDamage(c);
 }
 
-/** 真龍・治癒：使用技能時額外使用 4 次（額外行動節點；不扣 PP、不再觸發額外使用）。 */
+/** 真龍・治癒：使用技能時額外使用 4 次（額外行動節點；不扣 PP、不再觸發額外使用）。
+ *  2026-12-04：4 次合併為「一次傷害結算」（比照六刃碎界斷連擊慣例），避免逐次結算各自觸發 hook。 */
 export function queueTrueDragonEcho(c: ArenaContext): void {
   const skill = c.skill;
   if (!skill || !c.queueExtraAction) return;
@@ -172,35 +173,40 @@ export function queueTrueDragonEcho(c: ArenaContext): void {
   c.queueExtraAction(c.actor, {
     label: `真龍・治癒：${name} ×4`,
     run: cx => {
-      let dealt = 0;
       const opp = cx.actor === 'p1' ? 'p2' : 'p1';
-      for (let i = 0; i < 4; i++) {
-        const self = cx.actor === 'p1' ? cx.activeP1 : cx.activeP2;
-        const foe = cx.actor === 'p1' ? cx.activeP2 : cx.activeP1;
-        if (!self || !foe || self.currentHp <= 0 || foe.currentHp <= 0) break;
-        const use = Object.create(cx); use.skill = skill; use.self = self; use.target = foe;
-        DRAGON_HEALING_SKILLS[name]?.(use);
-        if (skill.category !== '屬性' && skill.power) {
-          const res = calculateDamage(self, foe, skill, cx.actor, undefined, undefined, (217 + (cx.rng?.() ?? Math.random()) * 38) / 255);
-          dealt += Number(cx.applySkillTypeDamage(opp, Math.max(0, Math.floor(res.damage)), `${name}（額外使用 ${i + 1}/4）`, { elem: skill.type, category: 'skill_extra_action' } as any) || 0);
-        } else {
-          dealt += dragonTypeDamage(use);
-        }
+      const self = cx.actor === 'p1' ? cx.activeP1 : cx.activeP2;
+      const foe = cx.actor === 'p1' ? cx.activeP2 : cx.activeP1;
+      if (!self || !foe || self.currentHp <= 0 || foe.currentHp <= 0) return 0;
+      // 屬性技能：每條龍 150 龍系；同樣是「額外使用 4 次」→ 4 次加總後合併為一次結算。
+      if (skill.category === '屬性' || !skill.power) {
+        // 只取「每龍 150」的總額，不在此直接送出（避免多一筆獨立傷害）。
+        const n = awakeCount(read(cx, 'dragons'));
+        if (!n) return 0;
+        const total = 150 * n * 4;
+        return Number(cx.applySkillTypeDamage(opp, total, `${name}（額外使用 4 次合併）`,
+          { elem: '龍', category: 'skill_extra_action', appendToAttack: true } as any) || 0);
       }
+      // 攻擊技能：4 次傷害先加總，再一次送出（單次計算 × 次數、只播一次）。
+      let total = 0;
+      for (let i = 0; i < 4; i++) {
+        if (foe.currentHp <= 0) break;
+        const res = calculateDamage(self, foe, skill, cx.actor, undefined, undefined, (217 + (cx.rng?.() ?? Math.random()) * 38) / 255);
+        total += Math.max(0, Math.floor(res.damage));
+      }
+      const dealt = Number(cx.applySkillTypeDamage(opp, total, `${name}（額外使用 4 次合併）`,
+        { elem: skill.type, category: 'skill_extra_action', appendToAttack: true } as any) || 0);
       return dealt;
     },
   });
 }
 
-/** 真龍喚醒後使用屬性技能：每條龍額外造成 150 點龍系技能傷害。 */
+/** 真龍喚醒後使用屬性技能：每條龍額外造成 150 點龍系技能傷害（合併為一次結算）。 */
 export function dragonTypeDamage(c: ArenaContext): number {
   const n = awakeCount(read(c, 'dragons'));
-  let dealt = 0;
-  for (let i = 0; i < n; i++) {
-    if (c.target.currentHp <= 0) break;
-    dealt += Number(c.applySkillTypeDamage(c.targetSide, 150, '真龍・治癒', { elem: '龍' } as any) || 0);
-  }
-  return dealt;
+  if (!n || c.target.currentHp <= 0) return 0;
+  const total = 150 * n;
+  return Number(c.applySkillTypeDamage(c.targetSide, total, '真龍・治癒',
+    { elem: '龍', appendToAttack: true } as any) || 0);
 }
 
 export const DRAGON_HEALING_SKILLS: Record<string, BattleSkillHandler> = {

@@ -33,7 +33,7 @@ await check("共用預設資料不共用可修改物件", () => {
 });
 await check("悲歌 C 級優先於舊 S 標籤", () => assert.equal(getElfDisplayRank({ ...elf, name: "悲歌.索比拉特", destinyRank: "S" }), "C"));
 await check("命運之輪特殊效果文本固定 C 級", () => assert.equal(getElfDisplayRank({ ...elf, description: "命運之輪特殊效果：測試", destinyRank: "S" }), "C"));
-await check("未驗證精靈不因多技能／第五技能自動升 S", () => assert.equal(getElfDisplayRank({ ...elf, skills: Array(7).fill({ ...elf.skills[0], isFifthSkill: true }) }), "A"));
+await check("未驗證精靈不因多技能／第五技能自動升 S", () => assert.equal(getElfDisplayRank({ ...elf, skills: Array(7).fill({ ...elf.skills[0], isFifthSkill: true }) }), "B")); // 2026-12-05：無機制文本只算種族值（評分 30 < A 門檻 48）
 await check("已列名雷伊參考 S 保留", () => assert.equal(getElfDisplayRank({ ...elf, name: "異境神霆·雷伊" }), "S"));
 for (const text of ["bad json", "[]", "null", "12", '"文字"']) {
   await check(`損壞或非物件存檔不使頁面崩潰 (${text})`, () => {

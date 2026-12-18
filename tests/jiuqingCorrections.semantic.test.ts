@@ -116,7 +116,13 @@ try {
   const evade=clone('聖鈞無雙隕',[1]);evade.category='屬性';evade.power=0;
   const incoming={...attack,isSureHit:false,accuracy:100};
   const dodges=await h.play(side,{self:h.unit('S',100000,[evade,h.wait()],{speed:200}),opp:h.unit('E',100000,[incoming]),turns:(_e,t)=>[t===1?0:1,0]},3);
-  assert.equal(dodges[0].self.currentHp,100000);assert.equal(dodges[1].self.currentHp,100000);assert.ok(dodges[2].self.currentHp<100000);
+  assert.equal(dodges[0].self.currentHp,100000);assert.equal(dodges[1].self.currentHp,100000);
+  // 兩個弱化異常可能抽出噩夢，第三回合攻擊會轉向己方，不能以原目標掉血驗證閃避到期。
+  assert.equal(dodges[2].logs.filter((s:string)=>s.includes('閃避了【普通攻擊】')).length,2);
+  const evadeOnly=structuredClone(evade);
+  evadeOnly.kit[0].params.clause.body[0].acts=evadeOnly.kit[0].params.clause.body[0].acts.filter((x:any)=>x.op==='evade_turns');
+  const isolated=await h.play(side,{self:h.unit('S',100000,[evadeOnly,h.wait()],{speed:200}),opp:h.unit('E',100000,[incoming]),turns:(_e,t)=>[t===1?0:1,0]},3);
+  assert.equal(isolated[0].self.currentHp,100000);assert.equal(isolated[1].self.currentHp,100000);assert.ok(isolated[2].self.currentHp<100000);
   assert.ok(h.statuses(dodges[0].opp).length>=2);assert.ok(h.statuses(dodges[1].opp).length>=2);checks++;
   // 擊殺後的下一次屬性無效屬於對方陣營，穿插攻擊不消耗。
   const fifthKill=clone('清璨星辰落',[3]);

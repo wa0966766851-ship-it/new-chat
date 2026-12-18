@@ -230,7 +230,7 @@ export function rosterStatsOperations() {
         remaining: p.turns, tickAt: 'round_end', scope: 'elf', persistsOffField: false,
         payload: { damageReductionOverridePercent: p.percent },
       } as any, (ctx as any).moveIndex === 1);
-      ctx.addLog(`👑 【后】：${p.turns} 回合內自身受到非真實傷害降低效果觸發時比例變為 ${p.percent}%。`, 'effect');
+      ctx.addLog(`👑 【后】：${p.turns} 回合內自身受到非真實、第三方傷害降低效果觸發時比例變為 ${p.percent}%。`, 'effect');
       return true;
     },
     // 對手本次使用技能的 PP 封印：身分／技能於建立時快照，戰鬥階段結束（phase_end 計時器觸發）才結算。

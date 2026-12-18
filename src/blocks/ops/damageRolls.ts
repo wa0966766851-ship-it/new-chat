@@ -1,5 +1,6 @@
 import type {BattleEventContext} from '../../effects/types';
 import type {RunState} from '../runtime';
+import {repeatAgainst} from '../../battle/repeatSettlement';
 
 export const DAMAGE_ROLL_FIELDS={random_damage:['side','source','min','max','type','elem','perStack']} as const;
 export function damageRollIssue(p:any):string|null{
@@ -17,7 +18,8 @@ export function randomDamageOperation(send:Send){return (ctx:BattleEventContext,
  if(!source)return false;
  const side=p.side==='self'?ctx.actor:ctx.targetSide,rng=ctx.rng||Math.random;
  let sum=0;
- for(let i=0;i<count;i++)sum+=send(source,side,p.min+Math.floor(rng()*(p.max-p.min+1)),p.type,p.elem,st);
+ // 層數無上限：陣亡／連續無變化即停；固定值（min＝max）穩態時合併，隨機值逐次擲（battle/repeatSettlement）。
+ sum=repeatAgainst(ctx,side,count,()=>send(source,side,p.min+Math.floor(rng()*(p.max-p.min+1)),p.type,p.elem,st),undefined,{merge:p.min===p.max}).total;
  st.lastAmount=sum;
  return true;
 };}

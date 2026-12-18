@@ -24,6 +24,11 @@ export function elfForViewer(elf: Elf, side?: Side): Elf {
 export type Side = 'p1' | 'p2';
 /** 本地對戰畫面以 P1 為己方視角。 */
 export const VIEWER_SIDE: Side = 'p1';
+/** 僅供展示。未知身分不留等級標籤，超等首領不公開實際等級。 */
+export function battleLevelLabel(level:number|undefined,hidden=false){
+  if(hidden)return '';
+  return level && Number.isFinite(level) && level>0 && level<=100 ? level+'級' : '??級';
+}
 export const UNKNOWN_ELF = '未知精靈';
 export const UNKNOWN_SKILL = '未知技能';
 export const UNKNOWN_EFFECT = '未知效果';
@@ -58,7 +63,7 @@ export function maskViewerDeep<T>(value: T, terms: [string, string][]): T {
 /** 結算畫面用：不可見的隱匿精靈換成不含任何識別資訊的替身（保留 id/battleId 以便對應）。 */
 export function maskElfIdentity(elf: Elf, owner: Side, mode: BattleViewMode): Elf {
   if (!hiddenFromViewer(elf, owner, mode)) return elf;
-  return { ...elf, name: UNKNOWN_ELF, type: '', interceptorEffect: undefined, groupIds: [], groupTags: [], isAlienElf: undefined, category: undefined, soulMark: undefined as any, trait: undefined as any, alienTraits: undefined as any,
+  return { ...elf, name: UNKNOWN_ELF, level: undefined, type: '', interceptorEffect: undefined, groupIds: [], groupTags: [], isAlienElf: undefined, category: undefined, soulMark: undefined as any, trait: undefined as any, alienTraits: undefined as any,
     skills: (elf.skills || []).map(s => ({ ...s, name: UNKNOWN_SKILL, description: '' })), path: '', seerId: undefined as any, illusion: undefined } as Elf;
 }
 

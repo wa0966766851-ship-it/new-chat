@@ -21,7 +21,7 @@ export const WUJI_MARK_DEFS: Record<string, { name: string; displayChar: string;
     description: '自身機率不高於50%的異常狀態附加效果機率下降至0；每回合結束時，為對手PP值為0的技能恢復5點PP值',
     effects: { statusChanceZeroAtMost50: true } },
   [WEIYUE]: { name: '威怯', displayChar: '怯', polarity: 'negative',
-    description: '自身造成的非真實傷害額外減少60%',
+    description: '自身造成的非真實、第三方傷害額外減少60%',
     effects: { nonTrueDamageDealtMultiplier: 0.4 } },
 };
 

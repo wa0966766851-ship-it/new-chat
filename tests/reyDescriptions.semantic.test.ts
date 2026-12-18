@@ -5,7 +5,9 @@ import { OTHERWORLD_REY_TEXT, syncOtherworldReyDescriptions } from '../src/data/
 import { applyElfOverrides } from '../src/data/elfRegistry';
 import { plainDescription, formatEffectText } from '../src/utils/descFormat';
 
-const txt = readFileSync(new URL('../elf_source_files/elf_files/5029_異境神霆雷伊.txt', import.meta.url), 'utf8').replace(/\r/g, '');
+// 保留原始檔，只套用已裁定的全站傷害詞條更名，其他字句仍逐字核對。
+const txt = readFileSync(new URL('../elf_source_files/elf_files/5029_異境神霆雷伊.txt', import.meta.url), 'utf8')
+  .replace(/\r/g, '').replaceAll('非真實傷害', '非真實、第三方傷害');
 const block = (a: string, b: string) => txt.split(a)[1].split(b)[0].trim();
 assert.equal(OTHERWORLD_REY_SEED.soulMark.description, block('◆ 專屬特性/魂印：異', '---'));
 assert.equal(OTHERWORLD_REY_SEED.alienTraits?.gen2Trait?.description, block('◆ 特質2.0：電氣纏繞', '---'));

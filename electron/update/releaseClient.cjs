@@ -113,7 +113,15 @@ async function downloadVerified(asset, directory, { signal, progress = () => {},
     const finished = once(stream, 'finish'); stream.end(); await finished;
     if (size !== asset.size || hash.digest('hex') !== asset.sha256) throw new Error('檔案完整性校驗失敗，未套用更新');
     // Exclusive hard link prevents a race from replacing an existing user file.
-    await fsp.link(partial, final); await fsp.unlink(partial); return final;
+    try {
+      await fsp.link(partial, final);
+    } catch (error) {
+      // 受限 Windows 帳戶或不支援硬連結的磁碟仍須排他建立，不能覆蓋並行寫入的檔案。
+      if (!['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'EXDEV', 'ENOSYS'].includes(error.code)) throw error;
+      await fsp.copyFile(partial, final, fs.constants.COPYFILE_EXCL);
+      if (await hashFile(final) !== asset.sha256) throw new Error('複製後校驗失敗，未套用更新');
+    }
+    return final;
   } finally {
     if (stream && !stream.closed) { stream.destroy(); await new Promise(done => stream.once('close', done)); }
     await fsp.unlink(partial).catch(e => { if (e.code !== 'ENOENT') throw e; });

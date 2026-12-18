@@ -9,11 +9,12 @@ import { TRIGGER_CAPTIONS } from '../battle/effectPresentation';
 import { OP_CATALOG, opCode } from './opCatalog';
 import { ELF_GROUPS, ELF_GROUP_CODES, ELF_GROUP_EFFECTS, ELF_GROUP_KIND_LABEL } from './elfGroups';
 import { ALIAS_BY_OP } from './opAliases';
-import { OP_DISPLAY_NAMES } from '../battle/opDisplayNames';
 import { StatusRegistry } from '../effects/statusRegistry';
 import { EFFECT_CATALOG } from './effectCatalog';
 import { MAJOR_EFFECT_CATEGORIES, INVALIDATION_MECHANISMS, DAMAGE_CATEGORIES, EXECUTION_MECHANICS } from './effectClassificationCatalog';
-import { MECHANIC_TOPICS, MECHANIC_GROUPS, MODE_GUIDES, CONDITION_DISPLAY_NAMES } from './encyclopediaGuide';
+import { MECHANIC_TOPICS, MECHANIC_GROUPS, MODE_GUIDES } from './encyclopediaGuide';
+import { opTitle } from './opTitle';
+export { opTitle } from './opTitle';
 
 export type IndexKind = 'battleNode' | 'effectNode' | 'trigger' | 'op' | 'status' | 'effect' | 'rule' | 'mechanic' | 'mode' | 'template';
 /** 'search'＝只在總索引內顯示（原「效果查詢」分頁已併入總索引，2026-11-16）。 */
@@ -35,11 +36,6 @@ export const INDEX_KIND_LABEL: Record<IndexKind, string> = {
 };
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
-
-/** 積木的顯示名稱：動作看 OP_DISPLAY_NAMES，條件看 CONDITION_DISPLAY_NAMES；兩者都沒有時回傳 undefined。 */
-export function opTitle(op: string): string | undefined {
-  return OP_DISPLAY_NAMES[op] ?? CONDITION_DISPLAY_NAMES[op];
-}
 
 function safeDescribe(e: any): string {
   try { return typeof e.describe === 'function' ? String(e.describe({}) ?? '') : text(e.description); } catch { return text(e.description); }

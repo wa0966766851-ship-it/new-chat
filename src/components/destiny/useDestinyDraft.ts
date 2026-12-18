@@ -3,6 +3,8 @@ import type { Elf, BattleMode } from "../../types";
 import { bindInitialCounterparts } from "../../battle/illusionPresentation";
 import { DestinyElfInstance, buildDestinyPool, pullFromDestinyPool, simulateAiBan, simulateAiPick } from "../../utils/destinyGacha";
 import { drawLoadoutOptions, defaultLoadout, aiChooseLoadout, type Loadout, type LoadoutOptions } from "../../utils/destinyLoadout";
+import { mergeBans } from "../../battle/ai/strategicPrefetch";
+import { banStrongest, poolAfterPreBan, pullShortfall, readPreBans, togglePreBan as togglePreBanIn, writePreBans } from "../../utils/destinyPreBan";
 
 export type DraftPhase = "intro" | "pulling" | "reveal" | "ban" | "pick";
 export const DRAFT_PHASES: readonly DraftPhase[] = ["intro", "pulling", "reveal", "ban", "pick"];
@@ -55,6 +57,13 @@ export function useDestinyDraft(props: DestinyScreenProps, opts: { pullMs?: numb
   const [loadoutOptions, setLoadoutOptions] = useState<{ p1: LoadoutOptions; p2: LoadoutOptions } | null>(null);
   const [p1Loadout, setP1Loadout] = useState<Loadout | null>(null);
   const [p2Loadout, setP2Loadout] = useState<Loadout | null>(null);
+  // 禁用名單（2026-12-12）：抽卡前由玩家決定、不設上限；名單內的精靈雙方都抽不到。
+  const [preBans, setPreBansRaw] = useState<string[]>(() => readPreBans());
+  const setPreBans = (ids: string[]) => { if (phase !== "intro") return; setPreBansRaw(ids); writePreBans(ids); };
+  const togglePreBan = (id: string) => setPreBans(togglePreBanIn(preBans, id));
+  const banStrongestN = (n: number) => setPreBans(banStrongest(sessionPool, preBans, n));
+  const clearPreBans = () => setPreBans([]);
+  const preBanShortfall = useMemo(() => pullShortfall(sessionPool, preBans), [sessionPool, preBans]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clearTimer = () => { if (timer.current) { clearTimeout(timer.current); timer.current = null; } };
   useEffect(() => clearTimer, []);
@@ -71,8 +80,9 @@ export function useDestinyDraft(props: DestinyScreenProps, opts: { pullMs?: numb
   const handleStartPull = () => {
     if (phase === "pulling") return;
     let r1: DestinyElfInstance[], r2: DestinyElfInstance[];
-    try { r1 = pullFromDestinyPool(sessionPool, Math.random, "p1"); r2 = pullFromDestinyPool(sessionPool, Math.random, "p2"); }
-    catch (error) { setPullError((error as Error).message); return; }
+    const open = poolAfterPreBan<DestinyElfInstance>(sessionPool, preBans);
+    try { r1 = pullFromDestinyPool(open, Math.random, "p1"); r2 = pullFromDestinyPool(open, Math.random, "p2"); }
+    catch (error) { setPullError((error as Error).message + (preBans.length ? `（目前禁用 ${preBans.length} 隻，可減少後再試）` : '')); return; }
     setPullError(""); clearTimer();
     setP1Pool(r1); setP2Pool(r2); setRevealedIds([]); setIsRevealingAll(false);
     setP1BannedIds([]); setP2BannedIds([]); setP1PickedIds([]); setP2PickedIds([]); setP1StarterId(""); setP2StarterId("");
@@ -94,9 +104,18 @@ export function useDestinyDraft(props: DestinyScreenProps, opts: { pullMs?: numb
   };
   const isCardRevealed = (instanceId: string) => isRevealingAll || revealedIds.includes(instanceId);
 
+  // NONO 參與選禁（2026-12-14）：先用本地演算法立即定案；開了決策模型時同時在背景詢問，
+  // 玩家按下確認時若模型已回覆就改用模型的禁用順位（AI 的禁用本來就在確認後才揭曉）。
+  const modelBan = useRef<{ ids?: string[] }>({});
   const handleProceedToBan = () => {
     enter("ban"); setP1BannedIds([]);
     setP2BannedIds(battleMode === "PVE" ? simulateAiBan(p1Pool, 3, p2Pool) : []);
+    const slot: { ids?: string[] } = {};
+    modelBan.current = slot;
+    if (battleMode === "PVE") void import("../../battle/ai/strategicPrefetch").then(m => {
+      const brief = (pool: DestinyElfInstance[]) => pool.map(e => ({ id: e.instanceId, name: e.name, type: e.type, roleHint: `${e.destinyRank}級 ${e.skills?.slice(0, 4).map(k => k.name).join('/') || ''}` }));
+      return m.requestBanBrief(brief(p2Pool), brief(p1Pool))?.then(ids => { slot.ids = ids; });
+    }).catch(() => {});
   };
   const toggleIn = (setter: Dispatch<SetStateAction<string[]>>, ids: string[], id: string, max: number) => {
     if (ids.includes(id)) setter(ids.filter(x => x !== id)); else if (ids.length < max) setter([...ids, id]);
@@ -107,7 +126,10 @@ export function useDestinyDraft(props: DestinyScreenProps, opts: { pullMs?: numb
 
   const handleConfirmBan = () => {
     if (!canConfirmBan) return;
-    const updatedP1 = p1Pool.map(e => ({ ...e, isBanned: p2BannedIds.includes(e.instanceId) }));
+    const aiBans = battleMode === "PVE" && modelBan.current.ids
+      ? mergeBans(modelBan.current.ids, p2BannedIds, p1Pool.map(e => e.instanceId), 3) : p2BannedIds;
+    if (aiBans !== p2BannedIds) setP2BannedIds(aiBans);
+    const updatedP1 = p1Pool.map(e => ({ ...e, isBanned: aiBans.includes(e.instanceId) }));
     const updatedP2 = p2Pool.map(e => ({ ...e, isBanned: p1BannedIds.includes(e.instanceId) }));
     setP1Pool(updatedP1); setP2Pool(updatedP2);
     if (battleMode === "PVE") {
@@ -181,6 +203,7 @@ export function useDestinyDraft(props: DestinyScreenProps, opts: { pullMs?: numb
     p1PickedIds, p2PickedIds, p1StarterId, p2StarterId, setP1StarterId, setP2StarterId, togglePick, toggleP2Pick,
     loadoutOptions, p1Loadout, p2Loadout, chooseLoadout,
     canLaunch, handleLaunchBattle, inspectElf, setInspectElf, canGoPhase, goPhase, maxPhaseIdx,
+    preBans, togglePreBan, banStrongestN, clearPreBans, preBanShortfall,
   };
 }
 export type DestinyDraft = ReturnType<typeof useDestinyDraft>;

@@ -62,8 +62,8 @@ function buildSkills(s:Spec):Skill[]{
   ...(u?[
    {raw:'🎯 直接造成對手自身最大體力50%的混沌·電系技能傷害',body:[act(a('dmg',{base:'最大體力',of:'opp',ratio:.5,type:'技能',elem:s.type}))]},
    {raw:'🎯 技能無效時，上述傷害提升150%',trig:'on_invalid',body:[act(a('dmg',{base:'最大體力',of:'opp',ratio:1.25,type:'技能',elem:s.type}))]},
-   {raw:'🎯 7回合內，對手若使用屬性技能則下7回合造成非真實傷害不超過70',body:[act(timed(7,'opp_used_status',[act(a('damage_cap_turns',{side:'opp',dir:'out',kind:'非真實',cap:70,turns:7,next:true}))]))]},
-   {raw:'🎯 下7回合對手受到的非真實傷害提升170%',body:[act(a('damage_multiplier_turns',{side:'opp',dir:'in',kind:'非真實',mult:2.7,turns:7,next:true}))]},
+   {raw:'🎯 7回合內，對手若使用屬性技能則下7回合造成非真實、第三方傷害不超過70',body:[act(timed(7,'opp_used_status',[act(a('damage_cap_turns',{side:'opp',dir:'out',kind:'非真實',cap:70,turns:7,next:true}))]))]},
+   {raw:'🎯 下7回合對手受到的非真實、第三方傷害提升170%',body:[act(a('damage_multiplier_turns',{side:'opp',dir:'in',kind:'非真實',mult:2.7,turns:7,next:true}))]},
   ]:[
    {raw:'🎯 消除雙方能力上升、下降狀態與護盾、護罩效果，並附加自身最大體力50%的電·暗影系技能傷害',body:[act(a('stat_clear',{side:'both',kind:'all'}),a('clear_shield',{side:'both',kind:'both'}),a('dmg',{base:'最大體力',of:'self',ratio:.5,type:'技能',elem:s.type}))]},
    {raw:'🎯 抵擋下次受到的攻擊，抵擋成功則附加對手等同抵擋傷害100%的真實傷害',body:[act(block('counterAttack'))]},
@@ -90,7 +90,7 @@ function buildSkills(s:Spec):Skill[]{
 function buildSoul(s:Spec){
  const u=s.upgraded;
  const clauses=[
-  {raw:u?'> 每次登場展開混沌雷翼：自身入魔3回合，直到本次入魔結束前抵擋所有技能傷害；降低敵方背包所有精靈實戰六項面板7%，每實際降低7點，自身六項各提升70點':'> 戰鬥開始展開魔化.雷光之翼：降低敵方背包所有精靈實戰六項面板20%，每實際降低70點，自身六項各提升70點',trig:u?'entrance':'battle_start',body:[act(...(u?[a('status',{side:'self',status:'入魔',turns:3}),a('status_guard_instance',{status:'入魔',kind:'技能'})]:[]),a('panel_pool_transfer',{ratio:u?.07:.2,unit:u?7:70,gain:70}))]},
+  {raw:u?'> 每次登場展開混沌雷翼：自身入魔3回合，直到本次入魔結束前抵擋所有技能傷害；以本次登場觸發時的雙方實戰面板為準，降低敵方背包所有精靈實戰六項面板7%，每實際降低7點，自身六項各提升70點':'> 戰鬥開始展開魔化.雷光之翼：降低敵方背包所有精靈實戰六項面板20%，每實際降低70點，自身六項各提升70點',trig:u?'entrance':'battle_start',body:[act(...(u?[a('status',{side:'self',status:'入魔',turns:3}),a('status_guard_instance',{status:'入魔',kind:'技能'})]:[]),a('panel_pool_transfer',{ratio:u?.07:.2,unit:u?7:70,gain:70}))]},
   {raw:'> 回合開始時，若對手處於能力提升狀態則100%令對手麻痺並反轉對手能力提升狀態'+(u?'；反轉失敗則消除提升':''),trig:'round_start',body:[{cond:[c('stage',{side:'opp',kind:'up'})],acts:[a('status',{side:'opp',status:'麻痺'}),a('stat_reverse',{side:'opp',kind:'up',...(u?{failClear:true}:{})})],elseActs:[a('prio_turns',{turns:1,v:u?2:1,current:true}),a('timed',{turns:1,from:'now',trig:'self_after_use',body:[act(a('status',{side:'opp',status:'繳械'})),...(u?[{chain:'fail',acts:[penalty(7)]}]:[])]})]}]},
   {raw:`> 戰鬥階段結束時，若雙方在場精靈任一存在回合類效果，恢復自身最大體力${u?'1/1':'1/3'}並造成等量百分比傷害`+(u?'，且恢復自身所有技能全部PP':''),trig:'phase_end',body:[{cond:[c('either_turn_effect',{})],acts:[a('heal',{side:'self',ratio:u?1:1/3}),a('dmg',{base:'最大體力',of:'self',ratio:u?1:1/3,type:'百分比'}),...(u?[a('pp_op',{side:'self',mode:'recover',amount:1})]:[])]}]},
   {raw:'> 戰鬥階段結束時，令雙方回合類效果變為1回合'+(u?'；合計縮短n回合則入魔增加n回合，下次攻擊額外附加自身最大體力70%×n百分比傷害（僅保留最近一次）':''),trig:'phase_end',body:[act(a('compress_turn_effects',{side:'both',remaining:1})),...(u?[{chain:'success',acts:[a('pending_damage_write',{key:'durationCompression',ratio:.7}),a('status_extend_by_last',{status:'入魔'})]}]:[])]},

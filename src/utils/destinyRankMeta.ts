@@ -27,9 +27,9 @@ export function describeRankRule(rank: DestinyRank): string {
   const join = (xs: readonly string[]) => xs.join("、");
   switch (rank) {
     case "C": return `C：文本含「${R.cTextLabel}」，或名稱屬 ${join(R.cNames)}；優先於其他規則。C 級綁定一種命運攔截。`;
-    case "S": return `S：資料已預設 S，或名稱屬 ${join(R.sNames)}。`;
-    case "A": return `A：資料已預設 A，或名稱屬 ${join(R.aNames)}；其餘未列名者種族值總和 ≥ ${R.aTotalThreshold}。`;
-    case "B": return `B：資料已預設 B，或名稱屬 ${join(R.bNames)}；其餘未列名者種族值總和 < ${R.aTotalThreshold}。`;
+    case "S": return `S：資料已預設 S，或名稱屬 ${join(R.sNames)}；其餘強度評分 ≥ ${R.sScore}。`;
+    case "A": return `A：資料已預設 A；其餘強度評分 ${R.aScore}～${R.sScore}。`;
+    case "B": return `B：資料已預設 B，或名稱屬 ${join(R.bNames)}；其餘強度評分 < ${R.aScore}。強度評分＝種族值＋機制密度。`;
   }
 }
 
@@ -39,5 +39,5 @@ export function describeAllRankRules(): string {
 
 export const RANK_SOURCE_LABEL: Record<DisplayRankSource, string> = {
   "text-c": "文本標記", "name-c": "名單 C", preset: "資料預設", "name-s": "名單 S",
-  "name-a": "名單 A", "name-b": "名單 B", "total-a": "種族值總和", "total-b": "種族值總和",
+  "name-b": "名單 B", "score-s": "強度評分", "score-a": "強度評分", "score-b": "強度評分",
 };

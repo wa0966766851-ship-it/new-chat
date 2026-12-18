@@ -30,7 +30,7 @@ export const MIGRATED_HOLY_MILES_SOUL_KIT: ReviewedSequenceSkill & { kind: 'soul
   kind: 'soul',
   elfIds: ['5030'],
   name: '聖',
-  description: '【四象】專屬特性的效果每次執行時，若額外執行次數不為0且自身處於異常狀態，則下次回合開始時額外解除自身控制類、弱化類異常，且當回合對手先制效果失效；\n【八荒】自身每次受到非真實傷害時減半1次，回合開始時自身每有最大體力10%的當前體力值則額外減半1次；\n【天佑】回合結束時恢復自身最大體力10%並造成對手等量百分比傷害，自身已損失體力每有最大體力10%則額外執行1次；\n【聖怒】自身使用攻擊技能時吸取對手等同於自身最大體力10%的體力值，若對手受到百分比傷害後體力未減少則本回合受到攻擊技能所造成的技能傷害翻倍1次，對方所有精靈中體力比例最高的精靈最大體力每有10%的當前體力值則額外翻倍1次。',
+  description: '【四象】專屬特性的效果每次執行時，若額外執行次數不為0且自身處於異常狀態，則下次回合開始時額外解除自身控制類、弱化類異常，且當回合對手先制效果失效；\n【八荒】自身每次受到非真實、第三方傷害時減半1次，回合開始時自身每有最大體力10%的當前體力值則額外減半1次；\n【天佑】回合結束時恢復自身最大體力10%並造成對手等量百分比傷害，自身已損失體力每有最大體力10%則額外執行1次；\n【聖怒】自身使用攻擊技能時吸取對手等同於自身最大體力10%的體力值，若對手受到百分比傷害後體力未減少則本回合受到攻擊技能所造成的技能傷害翻倍1次，對方所有精靈中體力比例最高的精靈最大體力每有10%的當前體力值則額外翻倍1次。',
   kit: [
     // 【四象】專屬特性額外執行時處於異常 → 下次回合開始時額外解除控制／弱化類異常＋當回合對手先制失效。
     //   以印記旗標（cleansPending）記錄「待解除」，回合開始兌現（原文時點：下次執行回合開始時效果）。
@@ -43,14 +43,14 @@ export const MIGRATED_HOLY_MILES_SOUL_KIT: ReviewedSequenceSkill & { kind: 'soul
       ] },
     ], 0),
     // 【八荒】回合開始：halves 印記＝1＋floor(當前體力/最大體力×10)（滿血＝11 層→實際以 1+10 計）
-    entry('round_start', 'round_start', '【八荒】回合開始時自身每有最大體力10%的當前體力值則額外減半1次（每次受到非真實傷害減半1次）', [
+    entry('round_start', 'round_start', '【八荒】回合開始時自身每有最大體力10%的當前體力值則額外減半1次（每次受到非真實、第三方傷害減半1次）', [
       { acts: [
         a('hp_steps', { side: 'self', basis: 'current', base: 1, cap: 11 }),
-        a('resource_mark_set', { id: HALVES, name: '八荒減半', displayChar: '荒', unit: '層', side: 'self', scope: 'elf', persistsOffField: false, fromLastAmount: true, description: '受到非真實傷害時逐次減半的層數' }),
+        a('resource_mark_set', { id: HALVES, name: '八荒減半', displayChar: '荒', unit: '層', side: 'self', scope: 'elf', persistsOffField: false, fromLastAmount: true, description: '受到非真實、第三方傷害時逐次減半的層數' }),
       ] },
     ], 1),
     // 【八荒】受到非真實傷害：依印記層數乘性逐次減半
-    entry('before_damage', 'incoming_nontrue', '【八荒】自身每次受到非真實傷害時減半1次（依層數逐次減半）', [
+    entry('before_damage', 'incoming_nontrue', '【八荒】自身每次受到非真實、第三方傷害時減半1次（依層數逐次減半）', [
       { acts: [a('incoming_halve_per_mark', { id: HALVES })] },
       { ...extraPending([c('mark_count', { side: 'self', id: HALVES, op: '不小於', amount: 2 })]), chain: 'success' },
     ], 2),

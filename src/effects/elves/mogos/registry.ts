@@ -1,3 +1,4 @@
+import { repeatAgainst } from '../../../battle/repeatSettlement';
 import type { BattleEventContext as C, BattleSkillHandler, BattleSkillAfterHitHandler } from '../../types';
 import { EffectTiming as E } from '../../types';
 import { active, alive, identity, hasStatus, boosted, weakened, allStages, purge, timed, uses, changePp, restorePp, drain, constraint } from '../../newElfOperations';
@@ -50,7 +51,7 @@ function markOnMogosEnemy(c: C, skill: any, markedSide = c.targetSide, ownerCont
   const before = stacks(c, markedSide), count = Math.min(3, before + 1);
   c.setMark({ id: MOGOS_MARK, name: '埒殘銜闕', displayChar: '闕', count, maxCount: 3, unit: '道',
     source: NAME, scope: 'elf', ownerBattleId: identity(markedElf), persistsOffField: true, clearable: false,
-    description: '非真實傷害提升50%；每道獨立吸取該傷害50%；上限3道，下場後保留。',
+    description: '非真實、第三方傷害提升50%；每道獨立吸取該傷害50%；上限3道，下場後保留。',
     effects: { nonTrueDamageTakenMultiplier: 1.5 } }, markedSide);
   const actual = stacks(c, markedSide);
   if (!(actual > before || before === 3)) return;
@@ -77,8 +78,8 @@ export function runMogosTeamEffects(c: C, event: E, data?: any): void {
     const n = stacks(c, c.actor), amount = data.receipt?.settledAmount ?? data.damage;
     if (n && amount > 0) {
       const natural = c.target.name === NAME || getTypeMatchup(c.target.type, c.self.type) > 1;
-      for (let i = 0; i < n; i++) c.applyDamageToElf?.(c.actor, identity(c.self), Math.floor(amount / 2), 'percent', { reaction: true, pure: true,
-        onSettled: r => { if (natural) c.applyHeal(c.targetSide, r.settledAmount); } });
+      repeatAgainst(c, c.actor, n, () => c.applyDamageToElf?.(c.actor, identity(c.self), Math.floor(amount / 2), 'percent', { reaction: true, pure: true,
+        onSettled: r => { if (natural) c.applyHeal(c.targetSide, r.settledAmount); } }), identity(c.self));
       const threshold = (data.skillPower ?? c.opponentSkill?.power ?? 0) * (1 + n);
       if (amount !== threshold) c.applyStatusWithImmunityCheck(c.actor, '害怕', 3);
       if (amount < threshold) uses(c, c.actor, 'mogos_next_priority', 1, { priorityAtMost: -3, priorityDelta: -3 });

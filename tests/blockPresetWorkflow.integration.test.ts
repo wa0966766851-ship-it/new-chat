@@ -38,7 +38,12 @@ try {
   assert.match(document.querySelector('[aria-label="預設積木"]')!.textContent!,/恢復自身37點體力/);
   assert.equal(writes,0);assert.equal(document.querySelector('.blocklySvg'),null);checks++;
   await click('套用既存效果');
-  for(let i=0;i<80&&!document.querySelector('article button:not(:disabled)');i++) await act(async()=>{await new Promise(r=>setTimeout(r,20));});
+  const readyPresetButton='[aria-label="可執行效果庫"] article button:not(:disabled)';
+  const presetWatchdog=performance.now()+15000;
+  while(!document.querySelector(readyPresetButton)&&performance.now()<presetWatchdog) {
+    await act(async()=>{await new Promise(r=>setTimeout(r,20));});
+  }
+  assert.ok(document.querySelector(readyPresetButton),'效果庫索引須完成並提供可操作的效果卡，再進行搜尋');
   const search=document.querySelector('[aria-label="搜尋可套用效果"]') as HTMLInputElement;assert.ok(search);
   await act(async()=>{Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype,'value')!.set!.call(search,'雙重暗影');search.dispatchEvent(new dom.window.Event('input',{bubbles:true}));});
   assert.ok(document.querySelectorAll('article').length>0);

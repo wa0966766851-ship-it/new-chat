@@ -129,3 +129,28 @@ assert.equal(itemUseActionIssue('potion_backlash_damage', { side: 'opp', maxHpRa
 assert.ok(itemUseActionIssue('potion_backlash_damage', { side: 'opp' }));
 ok();
 console.log(`藥劑反噬／百分比藥劑／行動限制／積木契約 ${n} 組通過`);
+
+import {matchesDamageSource,thirdPartyAmount,isThirdPartyDamageType} from '../src/battle/damageSemantics';
+import {parseMarkLine} from '../src/blocks/parse';
+const oldMark = parseMarkLine('> 持有者造成的非真實傷害額外減少50%', '試驗');
+const newMark = parseMarkLine('> 持有者造成的非真實、第三方傷害額外減少50%', '試驗');
+assert.ok(newMark?.parsed);
+assert.equal(newMark.raw,'> 持有者造成的非真實、第三方傷害額外減少50%');
+assert.deepEqual(newMark.body, oldMark?.body);
+for(const type of ['environment','potion_backlash'] as const){
+  assert.ok(isThirdPartyDamageType(type));
+  assert.equal(isNonTrueDamageType(type),false);
+  assert.equal(damagePopupStyle(type).colorClass,'text-green-400');
+  assert.equal(damagePopupStyle(type).heal,false);
+  assert.equal(thirdPartyAmount(type,100),100);
+  assert.equal(thirdPartyAmount(type,100,{environment:0.25}),type==='environment'?75:100);
+  assert.equal(matchesDamageSource({damageType:type,sourceSide:'p1',sourceBattleId:'A'},'p1',makeElf()),false);
+}
+for (const alias of ['environment_damage','potion_damage','環境傷害','藥劑傷害']) {
+  assert.equal(damagePopupStyle(alias).colorClass,'text-green-400');
+  assert.equal(matchesDamageSource({damageType:alias,sourceSide:'p1',sourceBattleId:'A'},'p1',makeElf()),false);
+}
+const identityEvent={damageType:'fixed',sourceSide:'p1',sourceBattleId:'A',sourceElfName:'A'} as const;
+assert.equal(matchesDamageSource(identityEvent,'p1',makeElf()),true);
+assert.equal(matchesDamageSource(identityEvent,'p2',makeElf()),false);
+assert.equal(matchesDamageSource(identityEvent,'p1',{...makeElf(),battleId:'other'}),false);

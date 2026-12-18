@@ -276,12 +276,27 @@ export const GameDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, []); // 僅在初次載入時執行一次
 
+  const saveStorageItem = (key: string, value: string) => {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // 若曾留有舊一次性備份鍵，先清掉再重試一次，避免不必要地爆配額。
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith("seer_before_builtin_kit_repair_") || k.startsWith("seer_before_desktop_restore_"))) {
+          try { localStorage.removeItem(k); } catch { /* 略過 */ }
+        }
+      }
+      try { localStorage.setItem(key, value); } catch (error) { console.warn(`[存檔] 無法寫入 ${key}（儲存空間不足）`, error); }
+    }
+  };
+
   useEffect(() => {
-    localStorage.setItem("seer_custom_elves", JSON.stringify(customElves));
+    saveStorageItem("seer_custom_elves", JSON.stringify(customElves));
   }, [customElves]);
 
   useEffect(() => {
-    localStorage.setItem("seer_default_elves_overrides", JSON.stringify(compactBuiltinOverrides(defaultElvesOverrides, GLOBAL_ELVES)));
+    saveStorageItem("seer_default_elves_overrides", JSON.stringify(compactBuiltinOverrides(defaultElvesOverrides, GLOBAL_ELVES)));
   }, [defaultElvesOverrides]);
 
   const allElves = React.useMemo(() => {

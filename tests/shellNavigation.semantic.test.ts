@@ -22,7 +22,7 @@ const read = (rel: string) => readFileSync(path.join(root, rel), "utf8");
 // ── 1. 編成頁必須有背包入口 ──
 {
   const src = read("src/shell/scenes/TeamScene.tsx");
-  assert.ok(src.includes('b.setView("bag")'), "編成頁必須有連到背包的按鈕");
+  assert.ok(/b\.setView\(["']bag["']\)/.test(src), "編成頁必須有連到背包的按鈕");
   assert.ok(src.includes("背包"), "編成頁的背包入口必須有中文標籤");
 }
 
@@ -32,7 +32,7 @@ const read = (rel: string) => readFileSync(path.join(root, rel), "utf8");
   // 這裡改為「必須有入口，但不得攤開完整隊伍」（攤開的檢查在 bagArchitecture）。
   const src = read("src/shell/scenes/LobbyScene.tsx");
   assert.ok(
-    /b\.setView\("bag"\)/.test(src),
+    /b\.setView\(["']bag["']\)/.test(src),
     "首頁必須有進背包的入口（隊伍管理）",
   );
 }

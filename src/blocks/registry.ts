@@ -2,6 +2,7 @@ import {battleUsesKitFact,elfUsesKitFact,KIT_FACT} from './kitFactUsage';
 import {recordPhaseAttackUse} from './ops/combatStatScalars';
 import {recordRoundDamageReceipt} from './ops/receiptUtilities';
 import {recordActionDamageKind} from './ops/cappedSkillReceipt';
+import { reportFatalResult } from '../battle/fatalHold';
 import { activeAlienTrait } from '../data/elfGroups';
 // 積木程式快取與戰鬥接點
 import type { Program, Trigger } from "./model";
@@ -10,11 +11,12 @@ import { EffectTiming } from "../effects/types";
 import { parseSkill, parseSoulMark, matchCond } from "./parse";
 import { CUSTOM } from "./custom";
 import { eventTriggers, runSideTimers, runSkillProgram, runSoulProgram, runAct, runStmts, passiveEvade, runHolderMarks, setSoulProgramProvider, findBlockTimer, evalCond, statusTriggers, settleNoDmgFollowUps, surviveAt1, addBlockTimer } from "./runtime";
-import { isSkillDamageType } from "../battle/damageSemantics";
+import { matchesDamageSource, isSkillDamageType } from "../battle/damageSemantics";
 import {hasForcedHitEffects} from '../battle/forcedHitRules';
 export { blockStatusGuard, statusInClass } from "./runtime";
 import { SKILL_MODE, SOUL_MODE } from "./specs";
-import { BoundedCache } from '../utils/boundedCache';
+import {getSkillProgram,getSoulProgram,soulText,skillMode,isSoulBlocksOnly} from './programs';
+export {getSkillProgram,getSoulProgram,soulText,skillMode,isSoulBlocksOnly} from './programs';
 import { acquiredEffectContext } from '../battle/acquiredEffectContext';
 import { compileEffectPlan, effectRoute } from '../effects/effectConnection';
 import { runConnectedKit, runConnectedLifecycle, usesAuthoredSkill, usesAuthoredSoul, soulDefinition, hasConnectedSkillHandler } from '../effects/connectedEffects';
@@ -30,38 +32,12 @@ import {runDeferredAllyEntry} from '../effects/deferredEntryEffects';
 import {runConditionalRebirth} from '../effects/conditionalRebirth';
 import {getMaxPp} from '../utils/battleHelpers';
 import {skillSlot} from '../battle/skillSlot';
+import {sideFieldLifecycle} from '../battle/sideFields';
 
-const skillCache = new BoundedCache<string, Program>(1024);
 setSoulProgramProvider((elf) => getSoulProgram(elf));
-const soulCache = new BoundedCache<string, Program>(128);
 let soulHandlerProvider: (elf: any) => boolean = () => false;
 export function setSoulHandlerProvider(provider: (elf: any) => boolean) { soulHandlerProvider = provider; }
 
-export function getSkillProgram(skill: { name: string; description?: string }): Program {
-  const key = skill.name + "\u0000" + (skill.description || "");
-  let p = skillCache.get(key);
-  if (!p) { p = parseSkill(skill.name, skill.description || ""); skillCache.set(key, p); }
-  return p;
-}
-
-/** 魂印描述（不含命運之輪段） */
-export function soulText(elf: any): string {
-  return String(elf?.soulMark?.description || "").split(/\n\s*\n?【命運之輪/)[0];
-}
-export function getSoulProgram(elf: any): Program {
-  const text = soulText(elf);
-  const key = (elf?.name || "") + "\u0000" + text;
-  let p = soulCache.get(key);
-  if (!p) { p = parseSoulMark(elf?.soulMark?.name || "魂印", text); soulCache.set(key, p); }
-  return p;
-}
-
-/** 技能積木執行模式：handler＝專屬程式、blocks＝全部積木、number[]＝專屬程式＋指定子句積木 */
-export function skillMode(name: string, hasHandler: boolean): "handler" | "blocks" | number[] {
-  const m = SKILL_MODE[name];
-  if (m) return m;
-  return hasHandler ? "handler" : "blocks";
-}
 
 /** 技能效果（使用時／傷害結算後） */
 export function runSkillBlocks(ctx: BattleEventContext, phase: "use" | "after_hit" | "on_invalid", hasHandler: boolean, invalid = false, role?: "innate" | "attached"): { unparsedLines: string[] } {
@@ -69,6 +45,7 @@ export function runSkillBlocks(ctx: BattleEventContext, phase: "use" | "after_hi
   // failed：本次出手屬於「技能無效時」場景（技能無效／未命中／閃避／攻擊免疫／BOSS 技能無效），供「技能無效」條件統一判定。
   if (phase === 'on_invalid') ctx = Object.assign(Object.create(ctx), { invalid, failed: true });
   else if (hasForcedHitEffects(ctx)) ctx = Object.assign(Object.create(ctx), { forcedHitEffects: true });
+  if(phase!=='on_invalid'&&ctx.getPlayerState?.('forceHitReplayDoneThisAction'))return {unparsedLines:[]};
   const sk = ctx.skill;
   const useRole = role ?? (ctx.innateSkillUseHandled ? 'attached' : undefined);
   if (!sk) return { unparsedLines: [] };
@@ -101,6 +78,7 @@ const ACTIVE_ONLY = new Set<string>([EffectTiming.ROUND_START, EffectTiming.ROUN
 
 /** 魂印事件：側邊持續效果 + 精靈魂印積木（依 SOUL_MODE） */
 export function runBlockEvent(ctx: BattleEventContext, event: string, data: any, elf: any, hasHandler = false): boolean {
+  sideFieldLifecycle(ctx,event,data);
   portableMarkLifecycle(ctx,event,data,runAct);
   const trigs:Trigger[]=event===EffectTiming.SKILL_SELECTED?['skill_selected']:eventTriggers(ctx,event,data);
   const current=ctx.actor==='p1'?ctx.activeP1:ctx.activeP2;
@@ -133,6 +111,7 @@ export function runBlockEvent(ctx: BattleEventContext, event: string, data: any,
       .filter((t: any) => t.scope === 'team' || !t.ownerBattleId || String(t.ownerBattleId) === ownerId);
     const rb = findBlockTimer(timers, b => b.rebirth);
     if (rb) {
+      reportFatalResult(ctx, 'rebirth');
       ctx.consumeTimer?.(ctx.actor, rb.id);
       // 重生是致死節點的同步生命轉移，不是會被禁療或排隊的普通恢復。
       ctx.updateElf(ctx.actor, { currentHp: ctx.self.maxHp,
@@ -153,9 +132,18 @@ export function runBlockEvent(ctx: BattleEventContext, event: string, data: any,
 function recordBattleFacts(ctx: BattleEventContext, event: string, data: any) {
   if(event===EffectTiming.ON_DAMAGED&&isSkillDamageType(String(data?.damageType||''))&&battleUsesKitFact(ctx,KIT_FACT.roundDamage)) recordRoundDamageReceipt(ctx,event,data);
   if(event===EffectTiming.OPPONENT_DAMAGE&&elfUsesKitFact(ctx.self,KIT_FACT.actionDamage)) recordActionDamageKind(ctx,data);
+  // 正式收據：雙方／場下皆可記錄真傷，PP 清除僅記入實際被清除的持有者。
+  if(event===EffectTiming.ON_DAMAGED&&data&&(!data.targetSide||data.targetSide===ctx.actor)&&data.damageType==='true'&&Number(data.receipt?.settledAmount??data.amount??data.damage)>0)ctx.setPlayerState('teamReceivedTrueDamageRound',ctx.roundNumber??0);
+  if(event===EffectTiming.PP_CHANGED&&data?.reason==='clear'&&Number(data.removed)>0)ctx.setPlayerState('receivedPpClearRound',ctx.roundNumber??0);
+  if(event===EffectTiming.OPPONENT_DAMAGE&&data&&data.sourceSide===ctx.actor&&data.sourceBattleId===String(ctx.self.battleId||ctx.self.id)){
+    const point=Number(data.receipt?.settledAmount??data.amount);
+    if(Number.isFinite(point)&&point>0){
+      ctx.setPlayerState('lastSettledDamageDealt',point);
+      if(isSkillDamageType(String(data.damageType||'')))ctx.setPlayerState('lastSettledSkillDamageDealt',point);
+    }
+  }
   if(event===EffectTiming.OPPONENT_DAMAGE&&data&&Number(data.amount)>0&&isSkillDamageType(String(data.damageType||''))&&
-    (data.sourceSide===undefined||data.sourceSide===ctx.actor)&&
-    (data.sourceBattleId?String(data.sourceBattleId)===String(ctx.self.battleId||ctx.self.id):data.sourceElfName===ctx.self.name))
+    matchesDamageSource(data,ctx.actor,ctx.self))
   {
     ctx.setPlayerState('lastSkillDamageDealtRound',ctx.roundNumber??0);
     const previous=ctx.getPlayerState('skillDamageDealtThisAction');
@@ -286,10 +274,6 @@ export function emitSkillUse(actorCtx: BattleEventContext, oppCtx: BattleEventCo
   emitCurrentSouls(oppCtx, oppT, data);
 }
 
-/** 魂印完全改由積木執行（不跑手寫 handler） */
-export function isSoulBlocksOnly(elf: any): boolean {
-  return (SOUL_MODE[String(elf?.id)] ?? SOUL_MODE[elf?.name]) === "blocks";
-}
 
 /** 常駐閃避（僅限登記為積木魂印的精靈） */
 export function soulPassiveEvade(elf: any, skill: any): number {

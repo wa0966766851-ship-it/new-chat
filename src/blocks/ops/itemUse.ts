@@ -1,3 +1,4 @@
+import { repeatAgainst } from '../../battle/repeatSettlement';
 // 戰鬥藥劑通用 op（legacyWrapped 拆解；DSH 20261017）。
 // 「偷取對手藥劑並立即使用」：消耗對手庫存中指定藥劑，效果歸自身；
 // 未配置正式庫存時不可憑空偷取（與 ctx.useBattleItem 的防護一致）。
@@ -22,6 +23,7 @@ type AddBlockTimer = (ctx: BattleEventContext, side: 'p1' | 'p2', name: string, 
 /** 契約欄位（登記於 sequenceContract.SEQUENCE_ACTION_FIELDS）。 */
 export const ITEM_USE_ACTION_FIELDS: Record<string, readonly string[]> = {
   use_stolen_item: ['itemId'],
+  unlock_item_on_resource_spend:['itemId','resourceId'],
   grant_item: ['side', 'itemId', 'count', 'snapshotStats'],
   convert_item: ['side', 'fromId', 'ids'],
   use_items_in_order:['side','ids'],
@@ -72,6 +74,7 @@ export function itemUseActionIssue(op: string, p: any, trig?:string): string | n
     if(!sideOk(p.side)||typeof p.itemId!=='string'||!p.itemId||p.itemId.length>100||!Array.isArray(p.stats)||!p.stats.length||new Set(p.stats).size!==p.stats.length||p.stats.some((k:string)=>!['hp','atk','def','spatk','spdef','speed'].includes(k))||!Number.isFinite(p.ratio)||p.ratio<=0||p.ratio>10)return '道具來源同種族面板調整需明確陣營、道具、能力與正比例';
     return null;
   }
+  if(op==='unlock_item_on_resource_spend')return trig==='resource_changed'&&[p.itemId,p.resourceId].every(v=>typeof v==='string'&&/^[a-z0-9_]{1,100}$/.test(v))?null:'道具解鎖需正式資源變動及物品識別碼';
   if (op === 'grant_item') {
     if (!sideOk(p.side) || typeof p.itemId !== 'string' || !p.itemId || p.itemId.length > 100 || !Number.isSafeInteger(p.count) || p.count < 1 || p.count > 1000) return '加入道具需明確陣營、物品識別碼與正整數數量';
     if (p.snapshotStats !== undefined && typeof p.snapshotStats !== 'boolean') return '加入時紀錄能力必須為是／否';
@@ -132,11 +135,13 @@ export function itemUseOperations(deps: { addBlockTimer?: AddBlockTimer } = {}) 
         changePp(ctx,ctx.targetSide,opponent,s=>Math.min(getMaxPp(s,opponent),s.pp+Math.floor(pp*p.restoreRatio)),true);
       }
       const elf=ctx.getFullTeam(ctx.actor).find(e=>identity(e)===identity(active))||active;
-      changePp(ctx,ctx.actor,elf,s=>Math.max(0,s.pp-pp));
+      // 倍率扣除（2×1.15＝2.3）會出現小數：扣除後的 PP 與 PP 上限一律無條件捨去（2026-12-01 使用者規則）。
+      changePp(ctx,ctx.actor,elf,s=>Math.max(0,Math.floor(s.pp-pp)));
       const now=ctx.getFullTeam(ctx.actor).find(e=>identity(e)===identity(elf))||elf;
       ctx.updateElf(ctx.actor,{skills:now.skills.map(s=>{
-        const max=Math.max(0,getMaxPp(s,now)-pp);
-        return {...s,ppMaxOffset:(s.ppMaxOffset||0)-pp,pp:Math.min(s.pp,max),currentPp:Math.min(s.pp,max)};
+        const before=getMaxPp(s,now),max=Math.max(0,Math.floor(before-pp));
+        const cur=Math.floor(Math.min(s.pp,max));
+        return {...s,ppMaxOffset:(s.ppMaxOffset||0)-(before-max),pp:cur,currentPp:cur};
       })});return true;
     },
     damage_parity_next:(ctx:BattleEventContext,p:any,st:RunState):boolean=>{
@@ -165,10 +170,11 @@ export function itemUseOperations(deps: { addBlockTimer?: AddBlockTimer } = {}) 
       if(!own?.applyDamageToElf)return false;
       const n=Math.max(0,Number(ctx.getStatuses(ctx.self)?.[p.status])||0);
       st.lastAmount=0;
-      for(let i=0;i<1+n*p.perTurn;i++){
+      repeatAgainst(ctx,ctx.targetSide,1+n*p.perTurn,()=>{
         const settled=own.applyDamageToElf(ctx.targetSide,opponent.battleId||opponent.id,amount,p.type,{reaction:true,label:'道具紀錄逐次汲取'});
         if(settled>0){own.applyHeal(ctx.actor,settled);st.lastAmount+=settled;}
-      }
+        return settled;
+      },String(opponent.battleId||opponent.id));
       return st.lastAmount>0;
     },
     item_source_panel_scale:(ctx:BattleEventContext,p:any):boolean=>{
@@ -185,6 +191,10 @@ export function itemUseOperations(deps: { addBlockTimer?: AddBlockTimer } = {}) 
         ctx.updateAnyElf(side,elf.battleId||elf.id,{calculatedStats:stats,...(p.stats.includes('hp')?{maxHp:stats.hp,currentHp:Math.min(elf.currentHp,stats.hp)}:{})});changed=true;
       }
       return changed;
+    },
+    unlock_item_on_resource_spend:(ctx:BattleEventContext,p:any,st:RunState)=>{
+      const data=(ctx as any).effectEventData||st.event?.data;
+      return data?.id===p.resourceId&&data.side===ctx.actor&&data.after<data.before&&ctx.unlockBattleItem?.(ctx.actor,p.itemId)===true;
     },
     grant_item: (ctx: BattleEventContext, p: any): boolean => {
       // 來源可能在板凳，不能拿在場隊友的面板冒充來源能力。

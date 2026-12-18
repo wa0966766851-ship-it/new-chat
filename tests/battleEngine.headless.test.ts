@@ -5,6 +5,7 @@ import { createServer } from 'vite';
 import type { BattleEngine } from '../src/engine/battleEngine';
 const server = await createServer({ server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'silent' });
 const { createBattleEngine } = await server.ssrLoadModule('/src/engine/battleEngine.ts');
+const { relayFromSnapshot } = await server.ssrLoadModule('/src/battle/relaySnapshot.ts');
 const { getBattleSkillRegistry, getSoulMarkRegistry } = await server.ssrLoadModule('/src/effects/battleEventRegistry.ts');
 const { EffectTiming } = await server.ssrLoadModule('/src/effects/types.ts');
 assert.equal(typeof (globalThis as any).window, 'undefined', '沒有 DOM');
@@ -31,6 +32,28 @@ async function turn(engine: BattleEngine, a: (e: BattleEngine) => void, b: (e: B
   await engine.idle();
 }
 const use = (side: 'p1' | 'p2', i: number) => (e: BattleEngine) => e.onSkillSelect(side, e.getState()[side].skills[i]);
+await check('接力只在正式換入後移交操作權，拒絕舊回合或錯席', async () => {
+  const { engine } = battle([elf('A',5000,[skill('等')]),elf('B',5000,[skill('等')])],[elf('X',5000,[skill('等')])]);
+  const owners = { p1:new Map([['A','one'],['B','two']]), p2:new Map([['X','boss']]) };
+  const a={side:'p1',battleId:'A'}, b={side:'p1',battleId:'B'};
+  try {
+    await engine.idle();
+    const initial=engine.getState();
+    const turnNo=initial.turnNumber;
+    assert.equal(relayFromSnapshot(initial,owners,'two',a,turnNo,b),undefined);
+    const action=relayFromSnapshot(initial,owners,'one',a,turnNo,b);
+    assert.deepEqual(action,{kind:'switch',index:1,nextSeat:'two'});
+    engine.onSwitchElf('p1',action.index);
+    assert.equal(relayFromSnapshot(engine.getState(),owners,'two',b,turnNo),undefined);
+    use('p2',0)(engine);
+    await engine.idle();
+    const next=engine.getState();
+    assert.equal(next.p1.battleId,'B');
+    assert.equal(relayFromSnapshot(next,owners,'two',b,turnNo),undefined);
+    assert.equal(relayFromSnapshot(next,owners,'one',a,next.turnNumber),undefined);
+    assert.equal(relayFromSnapshot(next,owners,'two',b,next.turnNumber)?.kind,'act');
+  } finally { engine.unmount(); }
+});
 const ids = (nodes: { id: string }[]) => nodes.map(n => n.id);
 const sub = (seq: string[], want: string[]) => { let i = 0; for (const x of seq) if (x === want[i]) i++; return i === want.length; };
 
@@ -80,6 +103,13 @@ await check('額外行動在死亡節點一之前執行，對手已倒下仍執�
   assert.ok(sub(seq, ['3.7', '3.8', '3.9', '3.10', '6.2', '6.4', '6.5', '6.6', '4.10', '4.11', '5', '5.4']), seq.join(','));
   assert.equal(nodes.filter(n => n.id === '3.1').length, 1, '後手已倒下，不出手');
   assert.equal(engine.getState().phase, 'forced_switch_p2');
+  const snapshot=engine.getState();
+  const dead=snapshot.p2.battleId, reserve=snapshot.p2Team.find(e=>e.battleId!==dead)?.battleId;
+  assert.ok(dead && reserve);
+  const owners={p1:new Map(),p2:new Map([[dead,'one'],[reserve,'two']])};
+  const actor={side:'p2',battleId:dead}, incoming={side:'p2',battleId:reserve};
+  assert.equal(relayFromSnapshot(snapshot,owners,'one',actor,snapshot.turnNumber),undefined);
+  assert.equal(relayFromSnapshot(snapshot,owners,'one',actor,snapshot.turnNumber,incoming)?.nextSeat,'two');
 });
 
 await check('死亡節點二：戰鬥階段結束效果造成的陣亡在回合結束前結算（被擊敗時 data.node＝2）', async () => {

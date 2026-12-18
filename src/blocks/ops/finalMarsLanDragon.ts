@@ -7,10 +7,11 @@ import { multiplyDamageReduction } from '../../battle/damageReduction';
 import { queueActionPowerAdd } from '../../battle/actionDamageModifiers';
 import { queueHpDrain } from '../../battle/hpDrain';
 import { requestSkillRecalculation } from '../../battle/skillRecalculation';
+import {statStepMultiplier} from './powerStat';
 import {installTeamForcedHit} from '../../battle/forcedHitRules';
 
 export const FINAL_MARS_LAN_DRAGON_ACTION_FIELDS: Record<string, readonly string[]> = {
-  recalculate_skill: ['powerMultiplier'],
+  recalculate_skill: ['powerMultiplier','stat','step'],
   team_force_hit: ['untilSkill','powerAdd','perMarkId','perMarkAdd'],
   charge_add: ['amount', 'fromLast', 'onlyBelowMax'],
   charge_if: ['mode', 'body'],
@@ -25,6 +26,7 @@ export const FINAL_MARS_LAN_DRAGON_ACTION_FIELDS: Record<string, readonly string
   receipt_shields: ['ratio', 'shield', 'barrier'],
   hp_difference_damage: ['ratio', 'type', 'doublePerFullPp'],
   resource_query_rule: ['id', 'min', 'ignorePpLimit', 'selfDownAsUp', 'oppUpAsDown', 'ignoreDamageLimit', 'ignoreDamageBlock', 'ignoreAttackImmunity', 'oppDownFloorPerStack', 'ignoreOppUp'],
+  typed_skill_invalid_passive: ['kind', 'ppZeroAfterUse'],
   flag_set: ['key', 'value','thisRound'],
   resource_drain: ['id', 'baseRatio', 'bonusPerGroup', 'step'],
   next_skill_reduction: ['ratio'],
@@ -32,7 +34,7 @@ export const FINAL_MARS_LAN_DRAGON_ACTION_FIELDS: Record<string, readonly string
 };
 export function finalMarsLanDragonActionIssue(op: string, p: any, nested?: (body: any[], trig: string) => string | null, trig = 'use'): string | null {
   if(op==='team_force_hit'&&(typeof p.untilSkill!=='string'||!p.untilSkill||typeof p.perMarkId!=='string'||![p.powerAdd,p.perMarkAdd].every(v=>Number.isFinite(v)&&v>=0)))return '全隊強制命中效果需解除技能及有限非負固定威力參數';
-  if (op === 'recalculate_skill' && (trig !== 'self_invalid' || !Number.isFinite(p.powerMultiplier) || p.powerMultiplier <= 0)) return '傷害公式重算需技能無效入口及正威力倍率';
+  if (op === 'recalculate_skill' && (trig !== 'self_invalid' || (p.stat===undefined ? (!Number.isFinite(p.powerMultiplier) || p.powerMultiplier<=0 || p.step!==undefined) : (!['atk','spatk'].includes(p.stat)||!Number.isSafeInteger(p.step)||p.step<1||p.powerMultiplier!==undefined)))) return '傷害公式重算需技能無效入口及正威力倍率';
   if (op === 'consume_skill_reduction' && trig !== 'incoming') return '下次技能減傷消耗需正式受傷修正入口';
   if (op === 'resource_drain' && (typeof p.id !== 'string' || !(p.baseRatio > 0) || !(p.bonusPerGroup > 0) || !Number.isInteger(p.step) || p.step < 1)) return '印記比例吸取需明確基礎比例、階梯和增幅';
   if (op === 'next_skill_reduction' && (!(p.ratio > 0) || p.ratio > 1)) return '下次技能減傷需0至100%正比例';
@@ -76,7 +78,7 @@ export function finalMarsLanDragonOperations(h: { liveElf: (ctx: BattleEventCont
   return {
     team_force_hit: (ctx:BattleEventContext,p:any)=>installTeamForcedHit(ctx,p),
     // 2026-11-16：「技能無效時」含未命中／閃避／攻擊免疫（使用者規範），重算同樣適用。
-    recalculate_skill: (ctx: BattleEventContext, p: any, st: RunState) => (st.event?.data?.failed === true || st.event?.data?.invalid === true) && requestSkillRecalculation(ctx, { powerMultiplier: p.powerMultiplier }),
+    recalculate_skill: (ctx: BattleEventContext, p: any, st: RunState) => (st.event?.data?.failed === true || st.event?.data?.invalid === true) && requestSkillRecalculation(ctx, { powerMultiplier: p.stat===undefined?p.powerMultiplier:statStepMultiplier(h.liveElf(ctx,ctx.actor),p.stat,p.step) }),
     next_skill_reduction: (ctx: BattleEventContext, p: any) => {
       ctx.setPlayerState('resourceNextSkillReduction', { ownerBattleId: ctx.self.battleId || ctx.self.id, ratio: p.ratio });
       return true;

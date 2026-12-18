@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="魂珠">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="58%">
+      <stop offset="0%" stop-color="#1d3a2a"/>
+      <stop offset="60%" stop-color="#10261c"/>
+      <stop offset="100%" stop-color="#08140f"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#a8f08a"/>
+      <stop offset="35%" stop-color="#54c96b"/>
+      <stop offset="70%" stop-color="#1f8f4a"/>
+      <stop offset="100%" stop-color="#0d5230"/>
+    </linearGradient>
+    <linearGradient id="gem" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e8ffd0"/>
+      <stop offset="30%" stop-color="#8be89a"/>
+      <stop offset="60%" stop-color="#2fae5c"/>
+      <stop offset="100%" stop-color="#0f6636"/>
+    </linearGradient>
+    <radialGradient id="core" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#d8ffb0"/>
+      <stop offset="100%" stop-color="#6fdc7c"/>
+    </radialGradient>
+  </defs>
+  <circle cx="64" cy="64" r="62" fill="url(#ring)"/>
+  <circle cx="64" cy="64" r="52" fill="url(#bg)"/>
+  <circle cx="64" cy="64" r="52" fill="none" stroke="#0a2b1c" stroke-width="1.5"/>
+  <path d="M64 28 L76 52 L100 64 L76 76 L64 100 L52 76 L28 64 L52 52 Z"
+        fill="url(#gem)" stroke="#0c4a2a" stroke-width="1.2"/>
+  <path d="M64 28 L64 100 M28 64 L100 64 M52 52 L76 76 M76 52 L52 76"
+        stroke="#0e5a33" stroke-width="0.8" opacity="0.55"/>
+  <circle cx="64" cy="64" r="9" fill="url(#core)"/>
+  <circle cx="64" cy="64" r="9" fill="none" stroke="#0c4a2a" stroke-width="1"/>
+</svg>

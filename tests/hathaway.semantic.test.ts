@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createHash} from 'node:crypto';
+import {createHarness} from './helpers/migrationHarness';
+const h=await createHarness();let checks=0;
+const ok=(v:any,s:string)=>{assert.ok(v,s);checks++;};
+try{
+ const {DEFAULT_ELVES}=await h.server.ssrLoadModule('/src/data/defaultElves.ts');
+ const e=DEFAULT_ELVES.find((x:any)=>x.id==='5058');ok(e,'已載入幻世·海瑟薇');
+ const raw=fs.readFileSync('elf_source_files/elf_files/幻世·海瑟薇.txt');
+ const source=JSON.parse(fs.readFileSync('src/data/hathawaySource.json','utf8'));
+ assert.equal(createHash('sha256').update(raw).digest('hex'),source.sourceSha256);
+ const {skillDescriptionText}=await h.server.ssrLoadModule('/src/utils/skillDescription.ts');
+ const {normalizeSkillText}=await h.server.ssrLoadModule('/src/data/skillTextNormalize.ts');
+ assert.equal(Object.values(e.baseStats).reduce((a:any,b:any)=>a+b,0),790);
+ assert.deepEqual(e.skills.map((s:any)=>s.name),['歸魂天裁','王.夢蝕神律','仙元返照','幻世夢獄','王·天幻神光']);
+ assert.equal(e.soulMark.description,source.soul);ok(e.soulMark.description.includes(source.blood)&&e.soulMark.description.includes(source.suit),'魂印詳情含完整血光、套裝與異常原文');
+ for(const s of e.skills){assert.equal(s.description,source.skills[s.name]);assert.equal(skillDescriptionText(s),s.description);assert.equal(normalizeSkillText(s),s);ok(s.displayHints?.[0].includes('不包括第五技能'),'套裝排除第五技能有獨立提示');}
+ const {availableElfSkins}=await h.server.ssrLoadModule('/src/data/elfSkins.ts');
+ ok(availableElfSkins(e).some((s:any)=>s.name==='萌瞳薇薇'&&s.body==='/seer/body/1400239.png'),'正確萌皮');
+ const self=(skills:any[],hp=300,maxHp=hp)=>h.unit('5058',hp,skills,{maxHp,speed:250,extra:{name:e.name,soulMark:e.soulMark,type:'超能'}});
+ for(const side of ['p1','p2'] as const){
+  const fixed=h.kitSkill('千點固定',[{op:'dmg',p:{flat:1000,type:'固定'}}]);
+  const [r]=await h.play(side,{self:self([h.wait(),h.wait(),h.wait(),h.wait(),{...h.wait(),isFifthSkill:true}]),opp:h.unit('target',20000,[fixed]),turns:()=>['pass',0]});
+  ok(r.self.currentHp===300,`${side} 滿血非真傷減半六次，按減免量恢復：${r.self.currentHp}`);
+  ok(r.self.skills[0].battleAttachment?.id==='hathaway_gear_0',`${side} 滿血恢復附加仙冠`);
+  ok(!r.self.skills[4].battleAttachment,`${side} 第五技能不接受套裝`);
+  const trueHit=h.kitSkill('百點真傷',[{op:'dmg',p:{flat:100,type:'真實'}}]);
+  const [t]=await h.play(side,{self:self([h.wait()]),opp:h.unit('target',20000,[trueHit]),turns:()=>['pass',0]});
+  ok(t.self.currentHp===200,`${side} 真實傷害不減半：${t.self.currentHp}`);
+  const [regen]=await h.play(side,{self:self([h.find('5058','仙元返照'),h.wait(),h.wait(),h.wait(),{...h.wait(),isFifthSkill:true}],200,300),opp:h.unit('target',20000,[h.wait()]),turns:()=>[0,'pass']});
+  ok(regen.self.statStages.spatk===2&&regen.self.statStages.spdef===2,`${side} 保留原文特防重複強化`);
+  ok(regen.self.currentHp===300,`${side} 仙元返照回復體力：${regen.self.currentHp}`);
+  ok(regen.opp.currentHp<20000,`${side} 回復連動百分比傷害`);
+  const fullSkills=e.skills.map((s:any)=>({...s,pp:0,currentPp:0}));
+  fullSkills[0].specialBadge={id:'prior-badge',text:'舊',description:'原有技能徽章'};
+  const eight=await h.play(side,{self:self(fullSkills),opp:h.unit('target',20000,[h.healSkill(1)]),turns:()=>['pass',0]},8);
+  const complete=eight[7].self;
+  ok(complete.skills.slice(0,4).every((s:any)=>s.battleAttachment?.active),`${side} 四件依序附加後依序激活`);
+  ok(complete.skills[4].battleAttachment?.id==='hathaway_gear_resonance',`${side} 四件全激活才給第五技能PP豁免`);
+  const {isZeroPpExempt,isPpCostFree}=await h.server.ssrLoadModule('/src/battle/ppExemptions.ts');
+  const early=eight[0].self;
+  ok(isPpCostFree(early,early.skills[0])&&!isZeroPpExempt(early,{...early.skills[1],pp:0}),`${side} 仙冠未激活僅自身技能不消耗PP，說明不外洩`);
+  ok(isZeroPpExempt(complete,{...complete.skills[4],pp:0})&&!isPpCostFree(complete,complete.skills[4]),`${side} 不受PP限制與不消耗PP分開`);
+  const [clamp]=await h.play(side,{self:self([h.wait()],1000),opp:h.unit('target',2000,[h.wait()]),turns:()=>['pass','pass']});
+  ok(clamp.opp.currentHp===350&&clamp.opp.maxHp===350,`${side} 回合結束壓至350體力與上限`);
+  const other=side==='p1'?'p2':'p1';
+  const blood=clamp.state[`${other}Marks`].find((m:any)=>m.id==='hathaway_returning_blood');
+  ok(blood?.count===1650&&blood.persistsOffField===true,`${side} 歸魂血光等於扣除上限，離場保留`);
+  const burn=h.kitSkill('測試異常附加',[{op:'status',p:{side:'opp',status:'燒傷',turns:3,chance:100}}]);
+  const mirror=h.kitSkill('測試反彈',[{op:'immune_status_turns',p:{turns:4,reflect:true,cls:''}}]);
+  const cursed=await h.play(side,{self:self([h.wait(),burn],1000),opp:h.unit('target',2000,[mirror,h.wait()]),turns:(_engine,t)=>t===1?['pass',0]:[1,'pass']},2);
+  ok(cursed[1].opp.currentHp===300,`${side} 血光也替換反彈的異常、附加50真傷：${cursed[1].opp.currentHp}`);
+  ok(!h.statuses(cursed[1].self).includes('燒傷'),`${side} 原異常改給持有者，不反射至海瑟薇`);
+  const switched=await h.play(side,{self:self(fullSkills),selfBench:[h.unit('bench',300,[h.wait()])],opp:h.unit('target',20000,[h.healSkill(1)]),turns:(_engine,t)=>t===9?[{switch:1},'pass']:['pass',0]},9);
+  const previous=switched[8].state[`${side}Team`].find((x:any)=>x.id==='5058');
+  ok(!previous.skills.some((s:any)=>s.battleAttachment?.id.startsWith('hathaway_gear_')),`${side} 下場清除套裝與第五共鳴`);
+  assert.deepEqual(previous.skills[0].specialBadge,fullSkills[0].specialBadge,`${side} 下場還原原有徽章`);checks++;
+  const [otherFull]=await h.play(side,{self:self(e.skills.map((s:any)=>({...s})),100,300),opp:h.unit('target',1000,[h.healSkill(1)]),turns:()=>['pass',0]});
+  ok(otherFull.self.currentHp===100&&!!otherFull.self.skills[0].battleAttachment,`${side} 看回血者滿血：海瑟薇未滿血仍取得套裝`);
+  const [otherNotFull]=await h.play(side,{self:self(e.skills.map((s:any)=>({...s}))),opp:h.unit('target',100,[h.healSkill(1)],{maxHp:1000}),turns:()=>['pass',0]});
+  ok(!otherNotFull.self.skills.some((s:any)=>s.battleAttachment),`${side} 海瑟薇滿血但回血者未滿血，不推進套裝`);
+ }
+ console.log(`✓ 幻世·海瑟薇 ${checks} 項`);
+}finally{await h.close();}

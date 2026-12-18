@@ -60,7 +60,7 @@ await check('原廠 29 條（百度百科 iconId 0–28）逐條對上；其餘�
 await check('每條特性都是 BOSS_ONLY 狀態（神話沿用既有），含說明、參數預設與圖示', () => {
   for (const t of BOSS_TRAITS) {
     const entry = StatusRegistry[t.status];
-    assert.ok(entry, `${t.name}：已登記`); assert.deepEqual(entry.categories, ['AUXILIARY', 'BOSS_ONLY'], `${t.name}：附屬類 + BOSS_ONLY`);
+    assert.ok(entry, `${t.name}：已登記`); assert.deepEqual(entry.categories, ['AUXILIARY', 'BOSS_ONLY', 'STRENGTHENING'], `${t.name}：附屬類 + BOSS_ONLY + 強化類（2026-12-05）`);
     assert.ok(entry.description.length > 10, `${t.name}：有說明`); assert.ok(!/\{[xys]\}/.test(bossTraitText(t)), `${t.name}：說明沒有殘留佔位`);
     if (t.conf === 'existing') { assert.equal(t.status, '神話'); continue; }
     assert.equal(entry.name, t.status); assert.equal((entry.mechanics[0].params as any).bossTrait, t.id);
@@ -72,7 +72,7 @@ await check('每條特性都是 BOSS_ONLY 狀態（神話沿用既有），含�
   assert.equal(statusVisual('神話')?.icon, '/seer/abnormal/17.png', '神話圖示不動');
   assert.ok(StatusRegistry['神話'].description.includes('命中率強制 100%') && StatusRegistry['神話'].description.includes('我方當回合出手後'), '神話補說明');
   assert.deepEqual(StatusRegistry['神話'].mechanics[0].params, { immuneStatDebuff: true, immuneStatus: true, infinitePP: true, sureHit: true }, '神話機制不變');
-  assert.deepEqual(StatusRegistry['特性·力量'].categories, ['AUXILIARY'], '覺醒的力量是有回合數的附屬類');
+  assert.deepEqual(StatusRegistry['特性·力量'].categories, ['AUXILIARY', 'STRENGTHENING'], '覺醒的力量是有回合數的附屬類（2026-12-05 並列強化類）');
 });
   await check('圖示對應：依官方 bossEffectIcon 一對一、確定／推測／無圖數量與文件一致，圖檔與徽記存在', () => {
   const withIcon = BOSS_TRAITS.filter(t => t.conf === 'sure' || t.conf === 'guess');

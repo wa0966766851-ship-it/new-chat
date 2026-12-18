@@ -5,7 +5,11 @@ const h=await createHarness();try{
  for(const side of ['p1','p2'] as const)for(const attack of [false,true]){
   const hits:any[]=[];h.S['重播受方']=(_c:any,event:string,data:any)=>{if(event==='AFTER_DAMAGE')hits.push(data.damageType);};
   const use=h.kitSkill('完整技能重播',[{op:'dmg',p:{flat:11,type:'固定'}}],{pp:10,maxPp:10,category:attack?'物理':'屬性',power:attack?100:0});
-  const [v]=await h.play(side,{self:h.unit('重播持有者',5000,[use],{speed:300,extra:{soulMark:{...source,effectMode:'kit',kit:[repeat]}}}),opp:h.unit('重播受方',20000,[h.wait()])});
+  const animations:any[]=[];
+  const [v]=await h.play(side,{self:h.unit('重播持有者',5000,[use],{speed:300,extra:{soulMark:{...source,effectMode:'kit',kit:[repeat]}}}),opp:h.unit('重播受方',20000,[h.wait()]),
+   observeEngine:(engine:any)=>{const original=engine.presentation.animate.bind(engine.presentation);engine.presentation.animate=(anim:any,...args:any[])=>{animations.push(anim);return original(anim,...args);};}} as any);
+  assert.equal(animations.filter(a=>a.side===side&&a.category!=='extra').length,1,'普通出招只播放原始使用一次');
+  assert.equal(animations.filter(a=>a.side===side&&a.category==='extra').length,1,'四次完整重播共用一次額外行動動畫');
   assert.equal(hits.filter(k=>k==='fixed').length,5,'原使用一次加額外四次，每次都執行自己的命中效果');
   assert.equal(hits.filter(k=>k==='skill_attack').length,attack?5:0,'攻擊技能每次都進正式攻擊公式，屬性技能沒有假傷害');
   if(!attack)assert.equal(v.opp.currentHp,19945);

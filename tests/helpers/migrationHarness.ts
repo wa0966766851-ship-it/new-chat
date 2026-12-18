@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 
-type ScriptedPick = number | { switch: number } | 'pass';
+type ScriptedPick = number | { switch: number } | {item: any} | 'pass';
 
 export async function createHarness() {
   const server = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true, include: [] }, resolve: { preserveSymlinks: true }, server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'silent' });
@@ -39,6 +39,7 @@ export async function createHarness() {
     const other = selfSide === 'p1' ? 'p2' : 'p1';
     const p1 = selfSide === 'p1' ? mk.self : mk.opp, p2 = selfSide === 'p2' ? mk.self : mk.opp;
     const engine = createBattleEngine({ initialP1Team: [p1, ...((selfSide === 'p1' ? mk.selfBench : mk.oppBench) || [])], initialP2Team: [p2, ...((selfSide === 'p2' ? mk.selfBench : mk.oppBench) || [])], p1StarterId: p1.id, p2StarterId: p2.id, battleMode: 'PVP', p1Suit:selfSide==='p1'?mk.selfSuit:mk.oppSuit, p2Suit:selfSide==='p2'?mk.selfSuit:mk.oppSuit, preparedTeams: true, isFast: () => true, onNode: mk.onNode });
+    (mk as any).observeEngine?.(engine);
     engine.mount(); engine.start();
     const history: any[] = [];
     for (let t = 1; t <= turns; t++) {
@@ -49,6 +50,7 @@ export async function createHarness() {
       for (const side of ['p1', 'p2'] as const) {
         const a = idx[side];
         if (a === 'pass') engine.onPass(side);
+        else if (typeof a === 'object' && 'item' in a) engine.onUseItem(side,a.item);
         else if (typeof a === 'object') engine.onSwitchElf(side, a.switch);
         else engine.onSkillSelect(side, st[side].skills[a]);
       }

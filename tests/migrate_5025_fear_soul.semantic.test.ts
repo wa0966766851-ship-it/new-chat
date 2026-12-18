@@ -1,7 +1,7 @@
 // 5025 恐懼的化身·咤克斯 魂印「懼」真 Kit 拆解驗收（DSH 20261018 第十三批·第一波）。
 // 雙側（P1/P2）正式 headless 引擎實戰；合成精靈帶真名（恐懼的化身·咤克斯）與真 soulMark
 // （structuredClone 後只改身份／技能／數值）。恐懼之種/花的其餘語句由引擎既有讀取端承載
-// （免疫害怕PP歸0／擋異常／禁秒殺／非真實傷害倍率／攻擊保底機率），本測試驗證 Kit 寫入端
+// （免疫害怕PP歸0／擋異常／禁秒殺／非真實、第三方傷害倍率／攻擊保底機率），本測試驗證 Kit 寫入端
 // 與讀取端串接後的整套行為。
 import assert from 'node:assert/strict';
 import { createHarness } from './helpers/migrationHarness';
@@ -70,8 +70,8 @@ try {
       const seed = oppMarks(r).find((m: any) => m.id === 'fear_seed');
       assert.ok(seed, side + ' 戰鬥開始種下恐懼之種');
       assert.equal(seed.count, 1, side + ' 初始 1 層');
-      assert.equal(seed.effects.nonTrueDamageDealtMultiplier, 0.8, side + ' 造成非真實傷害×0.8');
-      assert.equal(seed.effects.nonTrueDamageTakenMultiplier, 1.4, side + ' 受到非真實傷害×1.4');
+      assert.equal(seed.effects.nonTrueDamageDealtMultiplier, 0.8, side + ' 造成非真實、第三方傷害×0.8');
+      assert.equal(seed.effects.nonTrueDamageTakenMultiplier, 1.4, side + ' 受到非真實、第三方傷害×1.4');
       assert.equal(seed.effects.guaranteedMaxHpDamageChance, 0.2, side + ' 保底機率 20%');
       assert.equal(seed.effects.instantKillDisabled, true, side + ' 禁秒殺旗標');
       assert.equal(r.self.maxHp, 50020, side + ' 吸取：自身 50000-20+40=50020');
@@ -102,7 +102,7 @@ try {
       assert.equal(r.self.currentHp, 50000, side + ' 滿體力吸取夾血後回復（49980+20）');
       checks++;
     }
-    // ③ 恐懼之種造成非真實傷害×0.8：對手固傷1000→自身傷800；對照場（無魂印普通精靈）1000
+    // ③ 恐懼之種造成非真實、第三方傷害×0.8：對手固傷1000→自身傷800；對照場（無魂印普通精靈）1000
     {
       const mkSelf = (plain: boolean) => plain
         ? h.unit('P', 40000, [h.wait(), h.wait()], { maxHp: 50000 })
@@ -114,19 +114,19 @@ try {
       // 魂印場：吸取後上限50020；固傷×0.8=800；戰鬥階段結束恢復已損失50%
       const afterHit = 40000 - 800;
       assert.equal(withFear.self.currentHp, afterHit + Math.floor((50020 - afterHit) / 2), side + ' 固傷×0.8＋階段結束恢復（=800+回復）');
-      assert.ok(withFear.logs.some(l => l.includes('使造成的非真實傷害調整為 80%')), side + ' 倍率日誌');
+      assert.ok(withFear.logs.some(l => l.includes('使造成的非真實、第三方傷害調整為 80%')), side + ' 倍率日誌');
       checks++;
     }
-    // ④ 恐懼之種受到非真實傷害×1.4：自身固傷1000→對手傷1400
+    // ④ 恐懼之種受到非真實、第三方傷害×1.4：自身固傷1000→對手傷1400
     {
       const self = fearUnit('S', 49999, [fixedAtk(1000), h.wait()], { maxHp: 50000 });
       const opp = h.unit('E', 100000, [h.wait()]);
       const [r] = await h.play(side, { self, opp, turns: () => [0, 0] }, 1);
       // 吸取：自身上限 50000→49980（49999 夾至 49980）→+40=50020；對手上限 99980
       // 固傷1000×1.4=1400；階段結束：自身恢復20、對手受20×1.4=28
-      assert.ok(Math.abs(r.opp.currentHp - (99980 - 1400 - 28)) <= 1, side + ' 受到非真實傷害×1.4（+等量反饋，實收 ' + r.opp.currentHp + '）');
+      assert.ok(Math.abs(r.opp.currentHp - (99980 - 1400 - 28)) <= 1, side + ' 受到非真實、第三方傷害×1.4（+等量反饋，實收 ' + r.opp.currentHp + '）');
       assert.equal(r.self.currentHp, 50000, side + ' 自身夾血後恢復');
-      assert.ok(r.logs.some(l => l.includes('使受到的非真實傷害調整為 140%')), side + ' 受方倍率日誌');
+      assert.ok(r.logs.some(l => l.includes('使受到的非真實、第三方傷害調整為 140%')), side + ' 受方倍率日誌');
       checks++;
     }
     // ⑤ 恐懼之種層數：對手每次精靈登場（主動換人於選擇階段完成，正式登場事件即時計數）+1層、

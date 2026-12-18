@@ -12,7 +12,7 @@ const reactiveMark=(name:string,element:string)=>({
   description:`持有者受到攻擊後追加等量百分比傷害並回復對方；對方為${element}系時解除並追加等量真實傷害。3回合，重新獲取重置。`,
   side:'opp',mode:'set',count:1,maxCount:1,scope:'elf',persistsOffField:false,unit:'層',turns:3,
   rules:[
-    ...(name==='星芳之纏'?[{raw:'持有者造成的非真實傷害額外減少50%',trig:'outgoing',parsed:true,
+    ...(name==='星芳之纏'?[{raw:'持有者造成的非真實、第三方傷害額外減少50%',trig:'outgoing',parsed:true,
       body:[{acts:[a('dmg_mod',{dir:'out_reduce',kind:'非真實',reduce:.5})]}]}]:[]),
     {raw:`持有者每次受到攻擊傷害後額外受到傷害值100%的百分比傷害，並恢復對方等量體力與1點所有技能PP；若對手為${element}系則解除並追加等量真實傷害，回復等量體力與全部PP`,
       trig:'damaged_attack',parsed:true,body:[
@@ -28,11 +28,11 @@ const fang=reactiveMark('星芳之纏','火'),burn=reactiveMark('星火之灼','
 /** 完整定義遷移；2026-10-13 起依使用者指示先接線，未授予逐句驗收。 */
 export const MIGRATED_MARK_SOUL_KITS=[{
   kind:'soul' as const,elfIds:['5011'],name:'芳',
-  description:'每次登場時：\n> 為對手附加3回合的星芳之纏\n自身每次使用攻擊後：\n> 附加3回合的星芳之纏\n回合開始時：\n> 若自身體力高於對手則當回合受到的非真實傷害減少50%\n> 若自身體力低於對手則回合結束後恢復自身最大體力的35%\n星芳之纏：\n> 持有者造成的非真實傷害額外減少50%\n> 持有者每次受到攻擊傷害後額外受到傷害值100%的百分比傷害\n> 並恢復對方在場精靈等量體力與1點所有技能PP值\n> 若對手為火系則星芳之纏消失並額外附加傷害值100%的真實傷害\n> 並恢復對方在場精靈等量體力與所有技能全部PP值\n> 持續3回合，重複獲取時重置為3回合',
+  description:'每次登場時：\n> 為對手附加3回合的星芳之纏\n自身每次使用攻擊後：\n> 附加3回合的星芳之纏\n回合開始時：\n> 若自身體力高於對手則當回合受到的非真實、第三方傷害減少50%\n> 若自身體力低於對手則回合結束後恢復自身最大體力的35%\n星芳之纏：\n> 持有者造成的非真實、第三方傷害額外減少50%\n> 持有者每次受到攻擊傷害後額外受到傷害值100%的百分比傷害\n> 並恢復對方在場精靈等量體力與1點所有技能PP值\n> 若對手為火系則星芳之纏消失並額外附加傷害值100%的真實傷害\n> 並恢復對方在場精靈等量體力與所有技能全部PP值\n> 持續3回合，重複獲取時重置為3回合',
   kit:[
     entry('on_entered','entrance','每次登場時為對手附加3回合的星芳之纏',[{acts:[a('mark_program',fang)]}],0),
     entry('after_action','self_after_attack','自身每次使用攻擊後附加3回合的星芳之纏',[{acts:[a('mark_program',fang)]}],1),
-    entry('round_start','round_start','回合開始時若自身體力高於對手則當回合受到的非真實傷害減少50%',[
+    entry('round_start','round_start','回合開始時若自身體力高於對手則當回合受到的非真實、第三方傷害減少50%',[
       {cond:[c('hp_cmp',{side:'self',op:'高於'})],acts:[a('dmg_mod_turns',{turns:1,dir:'in',kind:'非真實',reduce:.5})]},
     ],2),
     entry('round_start','round_start','回合開始時若自身體力低於對手則回合結束後恢復自身最大體力的35%',[

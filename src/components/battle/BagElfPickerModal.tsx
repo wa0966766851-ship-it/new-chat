@@ -11,12 +11,13 @@ import { useBattleViewMode } from "../../battle/viewerMode";
 const ZONE_LABEL: Record<BagEntry["zone"], string> = { active: "出戰", standby: "待命", extra: "額外精靈" };
 
 /** 幻化指令等手動目標道具的共用清單，依出戰、待命與額外身分標示。 */
-export default function BagElfPickerModal({ teams, viewerSide = "p1", title, onPick, onClose }: {
+export default function BagElfPickerModal({ teams, viewerSide = "p1", filter, title, onPick, onClose }: {
   teams: Record<"p1" | "p2", readonly Elf[]>; viewerSide?: "p1" | "p2"; title: string;
+  filter?: (entry:BagEntry)=>boolean;
   onPick: (side: "p1" | "p2", battleId: string) => void; onClose: () => void;
 }) {
   const mode = useBattleViewMode();
-  const entries = useMemo(() => listBagElves(teams), [teams]);
+  const entries = useMemo(() => listBagElves(teams).filter(e=>!filter||filter(e)), [teams,filter]);
   // 搜尋框會比對名稱／屬性：不可見的隱匿精靈先換成無識別替身，搜尋也洩漏不了。
   const shown = useMemo(() => entries.map(x => ({ x, elf: maskElfIdentity(x.elf, x.side, mode) })), [entries, mode]);
   const entryOf = useMemo(() => new Map(shown.map(y => [y.elf, y.x] as const)), [shown]);
@@ -31,10 +32,11 @@ export default function BagElfPickerModal({ teams, viewerSide = "p1", title, onP
         <div className="p-4 overflow-y-auto custom-scrollbar">
           <ElfPicker
             elves={elves}
+            groupBy={elf => entryOf.get(elf)?.zone === "extra" ? "額外精靈" : "普通精靈"}
             getKey={(elf, i) => `${entryOf.get(elf)?.side}-${elf.battleId || elf.id}-${i}`}
             gridClassName="grid grid-cols-1 sm:grid-cols-2 gap-2"
             itemClassName="group bg-[#050608] border border-slate-800 hover:border-amber-500/60 rounded-xl p-2.5 text-left transition-all flex items-center gap-3 cursor-pointer"
-            onPick={elf => { const x = entryOf.get(elf); if (x) onPick(x.side, String(elf.battleId || elf.id)); }}
+            onPick={elf => { const x = entryOf.get(elf); if (x) onPick(x.side, String(x.elf.battleId || x.elf.id)); }}
             renderItem={elf => {
               const x = entryOf.get(elf)!;
               const hidden = hiddenFromViewer(elf, x.side, mode);

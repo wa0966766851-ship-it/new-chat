@@ -28,7 +28,12 @@ async function startServer() {
     silent: true,
     env: { ...process.env, NODE_ENV: "production", PORT: String(PORT), ELECTRON_RUN_AS_NODE: "1",
       SEER_HOST: "127.0.0.1", SEER_CACHE_DIR: path.join(app.getPath("userData"), "seer-cache"),
-      SEER_PLAYER_DATA_DIR: path.join(app.getPath("userData"), "player-saves") },
+      SEER_PLAYER_DATA_DIR: path.join(app.getPath("userData"), "player-saves"),
+      // 2026-11-29：雙人連線做在新版背包頁，信令服務隨本機伺服器啟動（只聽 127.0.0.1）。
+      // 沒有設定 TURN 中繼時改用直連（同一台或區網測試）；公開服務請設定 SEER_P2P_TURN_URLS／SECRET。
+      SEER_P2P_ENABLED: process.env.SEER_P2P_ENABLED ?? "1",
+      SEER_P2P_ALLOW_DIRECT: process.env.SEER_P2P_ALLOW_DIRECT ?? (process.env.SEER_P2P_TURN_URLS ? "0" : "1"),
+      SEER_P2P_STUN_URLS: process.env.SEER_P2P_STUN_URLS ?? "stun:stun.l.google.com:19302" },
     execPath: process.execPath,
   });
   serverProcess.stderr?.on("data", (data) => console.error(`[server] ${data}`));
@@ -63,6 +68,11 @@ async function createWindow() {
     if (!mainWindow || event.sender !== mainWindow.webContents || event.senderFrame !== mainWindow.webContents.mainFrame || new URL(event.senderFrame.url).origin !== url) throw new Error('不允許的桌面功能呼叫');
   };
   for (const [channel, handler] of Object.entries({
+    'seer:fullscreen:status': () => mainWindow.isFullScreen(),
+    'seer:fullscreen:set': enabled => {
+      if (typeof enabled !== 'boolean') throw new TypeError('全螢幕須指定開啟或關閉');
+      mainWindow.setFullScreen(enabled);
+    },
     'seer:launcher:status': () => shortcuts.status(),
     'seer:launcher:preferences': enabled => shortcuts.preferences(enabled),
     'seer:launcher:create': confirm => shortcuts.create(confirm),
@@ -87,6 +97,8 @@ async function createWindow() {
       autoplayPolicy: "no-user-gesture-required",
     },
   });
+  mainWindow.on('enter-full-screen', () => mainWindow.webContents.send('seer:fullscreen:changed', true));
+  mainWindow.on('leave-full-screen', () => mainWindow.webContents.send('seer:fullscreen:changed', false));
   await mainWindow.loadURL(url);
   console.log(`Desktop ready: ${url}`);
 }

@@ -119,7 +119,7 @@ export default function InterstellarRun({ allElves, startingDiamonds, initialEqu
       title1: saved.equipType === "title" ? saved.equipId : undefined,
       format: b.p2.length === 1 ? "solo_1v1" : "normal_6v6", preparedTeams: true, specialMode: "interstellar",
       interstellarOptions: {
-        runId, battleId, battleSeed: b.battleSeed, potionUsage: 0, maxPotionUsage: saved.potions, relics: b.relics, enemyRelics: b.enemyRelics,
+          variant:'eclipse',runId, battleId, battleSeed: b.battleSeed, potionUsage: 0, maxPotionUsage: saved.potions, relics: b.relics, enemyRelics: b.enemyRelics,
         onPotionUse: () => E.consumePotionV2(localStorage, runId, battleId),
         // 結算失敗（舊快照與新版不相容）不得讓戰鬥結束流程卡住；局面留在戰前，可回地圖重打。
         onBattleEnd: (winner: string, team?: Elf[]) => { try { return E.settleStoredBattleV2(localStorage, runId, battleId, winner, team, pool); } catch (error) { console.error('[星蝕迴廊] 戰鬥結算失敗', error); return null; } },
@@ -143,7 +143,7 @@ export default function InterstellarRun({ allElves, startingDiamonds, initialEqu
       {backdrop && <img src={backdrop.src} alt="" aria-hidden className={`absolute -z-[1] pointer-events-none ${backdrop.className}`} />}
       <div className="absolute right-[-6%] top-[8%] h-[80%] w-[44%] -z-[1] pointer-events-none opacity-[.13] mix-blend-screen"><NpcArt id={act.npc} className="w-full h-full" /></div>
 
-      {/* 頂部：章名、資源、蝕月 */}
+      {/* 頂部：章名、資源、蝕日 */}
       <header className="relative z-20 flex flex-wrap items-center gap-x-8 gap-y-3 pl-16 pr-6 ecl-md:pr-56 pt-5 pb-3">
         <div className="min-w-0">
           <div className="ecl-roman text-[10px] ecl-muted">Act {["Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ", "Ⅵ"][run.act - 1]} · Eclipse Corridor</div>

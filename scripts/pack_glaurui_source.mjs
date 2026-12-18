@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const sourcePath='docs/sources/3994-glaurui.txt';
+const target='src/data/glauruiSource.ts';
+const source=fs.readFileSync(sourcePath,'utf8');
+assert.ok(!source.includes('\r'),'來源使用 LF；不在打包時悄悄更動文字');
+assert.ok(source.startsWith('暴亂·格勞瑞\n')&&source.includes('魂印:\n')&&source.includes('王·天極九隕'),'完整來源標頭及末段');
+const output=`/** 由 ${sourcePath} 逐字產生；修改原文後執行 node scripts/pack_glaurui_source.mjs。 */\nexport const GLAURUI_SOURCE=${JSON.stringify(source)};\n`;
+if(process.argv.includes('--check'))assert.equal(fs.readFileSync(target,'utf8'),output,'原文與展示來源不一致，先重新打包');
+else fs.writeFileSync(target,output);
+console.log('3994 原文與展示來源逐字一致');

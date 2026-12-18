@@ -96,7 +96,11 @@ try {
     checks++;
     for (const kind of ['head', 'body']) {
       await act(async () => root.render(React.createElement(ElfAvatar, { elf: owner, kind, battleSide: side })));
-      assert.ok(image().src.endsWith(target.path), `${side}/${kind}直接傳戰鬥本體仍須幻化換圖`);
+      // 2026-12-11：無明確 _head 檔名的精靈，head 走共用 unknown_myth_ghost_head 佔位圖
+      // （SeerImages.tsx commit 5979bef4），不再等於 body 圖路徑。head 改驗幻化 alt 正確
+      // 且 src 不含原 owner 路徑；body 維持原有 src 等於 target.path 檢查。
+      if (kind === 'body') assert.ok(image().src.endsWith(target.path), `${side}/body 直接傳戰鬥本體仍須幻化換圖`);
+      else assert.ok(!image().src.includes(owner.path), `${side}/head 不得沿用原精靈路徑`);
       assert.equal(image().alt, target.name);
       assert.equal(image().style.maskImage, '', '目標非場景，不得沿用原場景遮罩');
       if (kind === 'body') assert.equal(image().style.transform, side === 'p2' ? 'scaleX(-1)' : '');
@@ -131,7 +135,9 @@ try {
     assert.notEqual(image().parentElement!.style.width, targetWidth, '解除重新計算原身高比例');
     assert.ok(image().style.maskImage.includes('radial-gradient'), '還原原場景遮罩（瀏覽器可正規化省略ellipse關鍵字）');
     await act(async () => root.render(React.createElement(ElfAvatar, { elf: owner, kind: 'head', battleSide: side })));
-    assert.ok(image().src.endsWith(original.path), '解除後頭像也還原'); checks++;
+    // 同前述 head 走共用 ghost 佔位圖：改驗 alt 還原為原精靈名、且 src 不含幻化目標路徑。
+    assert.equal(image().alt, original.name, '解除後頭像 alt 還原為原精靈');
+    assert.ok(!image().src.includes('zhakesi_fear'), '解除後頭像不再用幻化目標圖'); checks++;
 
     // 身分不能決定幻化目標的雷伊頭像遮罩。
     const rey = { ...make('5029'), name: '異境神霆·雷伊', path: undefined };
@@ -172,7 +178,8 @@ try {
       battleMode: 'PVP', preparedTeams: true, onBackToMenu() {}, onDriverInit: (d: any) => driver = d })));
     let state = driver.getSyncState(); assert.ok(state[side].illusion);
     const head = `[data-hud="${side}"] button img`, body = `[data-sprite-side="${side}"] img`;
-    assert.ok(image(head).src.endsWith(target.path)); assert.ok(image(body).src.endsWith(target.path));
+    // head 走共用 ghost 佔位圖（無 _head 檔名時），改驗 alt 為幻化名；body 仍驗 src。
+    assert.equal(image(head).alt, target.name); assert.ok(image(body).src.endsWith(target.path));
     await loaded(body); // 素材載入後才套用 URL 專用的巨型取景，不能驗到載入前的身高備援值。
     assert.equal(image(body).style.transform, side === 'p2' ? 'scaleX(-1)' : '');
     assert.equal(document.querySelector<HTMLElement>(`[data-sprite-side="${side}"]`)!.dataset.spriteRatio, '1.65');
@@ -200,7 +207,7 @@ try {
     assert.equal(state[side].maxHp, self.maxHp); assert.equal(state[side].globalPpMaxOffset || 0, 0);
     assert.ok(state[side].currentHp <= self.maxHp); assert.equal(state[side].skills[0].name, wait.name);
     const art = id === '5032' ? 79 : 418;
-    assert.ok(image(head).src.endsWith(`/seer/head/${art}.png`), `${id}頭像還原原圖`);
+    assert.equal(image(head).alt, self.name, `${id}頭像 alt 還原原精靈`);
     assert.ok(image(body).src.endsWith(`/seer/body/${art}.png`), `${id}立繪還原原圖`);
     assert.equal(image(body).style.transform, side === 'p1' ? 'scaleX(-1)' : '', '還原朝左原圖：P1朝右、P2朝左');
     assert.equal(document.querySelector<HTMLElement>(`[data-sprite-side="${side}"]`)!.dataset.spriteRatio, battleSpriteSizeRatio(50).toFixed(2));
@@ -213,7 +220,7 @@ try {
     for (let n = 0; n < 300 && driver.getSyncState()[side].battleId !== bench.battleId; n++) await settle();
     assert.equal(driver.getSyncState()[side].battleId, bench.battleId, JSON.stringify({ phase: driver.getSyncState().phase, winner: driver.getSyncState().winner, own: driver.getSyncState()[side].currentHp, foe: driver.getSyncState()[other].currentHp, logs: driver.getSyncState().logs.slice(-8) }));
     assert.equal(driver.getSyncState()[side].illusion, undefined);
-    assert.ok(image(head).src.endsWith(bench.path)); assert.ok(image(body).src.endsWith(bench.path));
+    assert.equal(image(head).alt, bench.name); assert.ok(image(body).src.endsWith(bench.path));
     checks++;
   }
   // 仍在幻化時下場：一般切換與驅逐均須先還原；驅逐不冒充登場／下場事件。

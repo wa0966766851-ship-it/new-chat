@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { BlockProgramView } from "./BlockProgramView";
 import { describeExecution } from '../blocks/audit';
 import { EffectConnectionInspector } from './EffectConnectionInspector';
-import { usesAuthoredSkill, usesAuthoredSoul, soulDefinition } from '../effects/connectedEffects';
-import { hasSkillHandler, getSoulMarkRegistry } from '../effects/battleEventRegistry';
+import { usesAuthoredSkill, usesAuthoredSoul } from '../effects/effectDefinitionPolicy';
+import {soulDefinition} from '../effects/soulDefinitionSource';
+import {hasRegisteredSoul,hasRegisteredSkill as hasSkillHandler} from '../effects/registryMetadata';
 import type { EffectDefinition } from '../effects/effectConnection';
 import { defaultEffectKit } from '../effects/effectPresets';
 import { DefaultEffectBlocks } from './DefaultEffectBlocks';
@@ -14,7 +15,7 @@ import { EffectDescription } from './EffectDescription';
 function ExecutionView(props: { elf?: Elf; skill?: Skill; trait?: EffectDefinition }) {
   if (props.skill && usesAuthoredSkill(props.skill, hasSkillHandler(props.skill.name), props.elf)) return <EffectConnectionInspector definition={props.skill} kind="skill" hasHandler={hasSkillHandler(props.skill.name)} />;
   if (props.trait?.effectMode === 'kit' || props.trait?.effectMode === 'description') return <EffectConnectionInspector definition={props.trait} kind="soul" />;
-  if (!props.skill && !props.trait && props.elf && usesAuthoredSoul(props.elf, !!getSoulMarkRegistry()[props.elf.name])) return <EffectConnectionInspector definition={soulDefinition(props.elf)} kind="soul" hasHandler={!!getSoulMarkRegistry()[props.elf.name]} />;
+  if (!props.skill && !props.trait && props.elf && usesAuthoredSoul(props.elf, hasRegisteredSoul(props.elf.name))) return <EffectConnectionInspector definition={soulDefinition(props.elf)} kind="soul" hasHandler={hasRegisteredSoul(props.elf.name)} />;
   const { program, source } = describeExecution(props);
   return <BlockProgramView program={program} source={source} />;
 }

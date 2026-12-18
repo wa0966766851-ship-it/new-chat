@@ -1,3 +1,4 @@
+import { gamePlanBonus } from './gamePlan';
 import type { Elf } from '../../types';
 import type { AIContext, AIDeps, ElfHint } from './legacyScoring';
 import { isStatusActive } from '../../utils/statusManager';
@@ -76,7 +77,16 @@ export interface AIHook {
 const hooks = new Map<string, AIHook>();
 export const registerAIHook = (id: string, hook: AIHook) => { hooks.set(id, hook); };
 export function strategyAdjustment(state: BattleState, side: AISide, action: PlannedAction) {
-  const result = hooks.get(String(state[side].id))?.strategy?.(structuredClone(state), side, action);
-  return result && Number.isFinite(result.bonus) ? { bonus: Math.max(-100, Math.min(100, result.bonus)), reason: result.reason } : { bonus: 0, reason: '' };
+  const registered = hooks.get(String(state[side].id))?.strategy?.(structuredClone(state), side, action);
+  if (registered && Number.isFinite(registered.bonus))
+    return { bonus: Math.max(-100, Math.min(100, registered.bonus)), reason: registered.reason };
+  // 大局觀接線點：显式 id hook 未註冊時，直接問 gamePlan（從精靈資料自動推導，新精靈零配置）。
+  // search.ts 呼叫本函式，Worker 亦載入同一模組 → 本地 AI 與模型共用同一份打法先驗。
+  try {
+    const result = gamePlanBonus(state, side, action);
+    return Number.isFinite(result.bonus)
+      ? { bonus: Math.max(-100, Math.min(100, result.bonus)), reason: result.reason }
+      : { bonus: 0, reason: '' };
+  } catch { return { bonus: 0, reason: '' }; }
 }
 

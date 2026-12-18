@@ -19,6 +19,11 @@ check('稽核JSON原文與巢狀子句跨換行一致，數值及其他空白仍
   const windows = { sourceText: '先制+3\r\n恢復150點', clauses: [{ raw: '技能\r\n命中', amount: 150 }] };
   const linux = { sourceText: '先制+3\n恢復150點', clauses: [{ raw: '技能\n命中', amount: 150 }] };
   assert.equal(serializeAuditJson(windows), serializeAuditJson(linux));
+  const a = { entries: [{ opts: { side: 'opp', amount: 150 }, id: 1 }, { id: 2 }] };
+  const b = { entries: [{ id: 1, opts: { amount: 150, side: 'opp' } }, { id: 2 }] };
+  assert.equal(serializeAuditJson(a), serializeAuditJson(b));
+  assert.deepEqual(JSON.parse(serializeAuditJson(a)), a);
+  assert.notEqual(serializeAuditJson(a), serializeAuditJson({ entries: [...b.entries].reverse() }));
   assert.notEqual(serializeAuditJson(linux), serializeAuditJson({ ...linux, sourceText: '先制+1\n恢復150點' }));
   assert.notEqual(serializeAuditJson(linux), serializeAuditJson({ ...linux, clauses: [{ raw: '技能\n命中', amount: 151 }] }));
   assert.notEqual(serializeAuditJson(linux), serializeAuditJson({ ...linux, sourceText: '先制+3\n 恢復150點' }));
