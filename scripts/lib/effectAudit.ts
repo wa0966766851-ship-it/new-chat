@@ -8,7 +8,15 @@ export const digest = (text: string | Buffer) => createHash('sha256')
   .update(text.toString().replace(/\r\n/g, '\n')).digest('hex');
 /** 稽核JSON包含原文：巢狀字串也統一換行，不刪空白或更動任何數值。 */
 export const serializeAuditJson = (value: unknown): string => JSON.stringify(value,
-  (_key, item) => typeof item === 'string' ? item.replace(/\r\n/g, '\n') : item, 2) + '\n';
+  (_key, item) => {
+    if (typeof item === 'string') return item.replace(/\r\n/g, '\n');
+    if (item && !Array.isArray(item) && typeof item === 'object' &&
+        (Object.getPrototypeOf(item) === Object.prototype || Object.getPrototypeOf(item) === null)) {
+      // Report-only order; preserve array order and original values, including nested Kit parameters.
+      return Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]]));
+    }
+    return item;
+  }, 2) + '\n';
 /** 封裝的證據比較完整解碼資料；壓縮器版本／字典順序不應改變語意指紋。 */
 export function reviewedKitDigest(text: string | Buffer): string {
   const canonical = (value: any): any => Array.isArray(value) ? value.map(canonical)
