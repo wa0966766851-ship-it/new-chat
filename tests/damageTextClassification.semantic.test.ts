@@ -86,9 +86,12 @@ try {
     ...Object.values(weiershiText.WEIERSHI_SKILL_TEXT as Record<string, string>),
     readFileSync(new URL('../docs/sources/3994-glaurui.txt', import.meta.url), 'utf8'),
   ];
+  const rebirthSource = readFileSync(new URL('../docs/sources/2987-rebirth-wing.txt', import.meta.url), 'utf8').replace(/\r\n/g,'\n');
   const exempt: string[] = [];
   const norm = (s: string) => s.replace(/[\s，。；、：]/g, '');
-  const inVerbatimSource = (text: string) => {
+  const inVerbatimSource = (text: string, id: string) => {
+    // 2987：「固定傷害排除…」只指被反彈的傷害種類，保留核對過的逐字原文。
+    if (id === '2987') return !!text.trim() && rebirthSource.includes(text.replace(/\r\n/g,'\n').trim());
     const t = norm(text);
     return t.length > 0 && verbatimSources.some((s) => norm(s).includes(t));
   };
@@ -109,7 +112,7 @@ try {
     }
   };
   for (const d of defs) {
-    if (inVerbatimSource(d.description)) {
+    if (inVerbatimSource(d.description,String(d.elf.id))) {
       for (const {phrase} of damageTextProblems(d.description)) exempt.push(`${d.elf.id} ${d.label}：${phrase.text}`);
     } else {
       report(d.elf.id, d.label, d.description, damageTextProblems(d.description));
@@ -121,7 +124,7 @@ try {
       if (typeof entry.params?.clause?.raw === 'string') kitTexts.add(entry.params.clause.raw);
     }
     for (const text of kitTexts) {
-      if (inVerbatimSource(text)) {
+      if (inVerbatimSource(text,String(d.elf.id))) {
         for (const {phrase} of damageTextProblems(text)) exempt.push(`${d.elf.id} ${d.label}詞條：${phrase.text}`);
       } else {
         report(d.elf.id, `${d.label}詞條`, text, damageTextProblems(text));
@@ -131,6 +134,8 @@ try {
   }
   // 豁免清單逐字釘住：來源改了、或有人把自家改寫寫進來源檔想繞過檢查，都會在這裡失敗。
   assert.deepEqual([...new Set(exempt)].sort(), [
+    '2987 魂印「耀」詞條：固定傷害',
+    '2987 魂印「耀」：固定傷害',
     '5058 技能「仙元返照」：固定傷害',
     '5058 魂印「薇」：的超能系傷害',
     '5061 技能「白皚紛爭」詞條：點冰系傷害',

@@ -65,7 +65,14 @@ try {
 
 
  const controls = document.querySelector('[data-battle-controls]')!;
- const trigger = controls.querySelector<HTMLButtonElement>('[aria-expanded]')!;
+ const shortcuts = controls.querySelector<HTMLButtonElement>('button[title="收合快捷操作"]')!;
+ assert.ok(shortcuts,'原廠風同時提供快捷操作與獨立的對戰控制面板');
+ assert.equal(shortcuts.getAttribute('aria-expanded'),'true');
+ assert.ok(controls.querySelector('[data-pass-button]'),'展開的快捷列有空過按鈕');
+ await act(async()=>shortcuts.click());
+ assert.equal(shortcuts.getAttribute('aria-expanded'),'false');
+ const trigger = controls.querySelector<HTMLButtonElement>('button[title="對戰控制"]')!;
+ assert.ok(trigger,'面板有獨立的展開按鈕');
  assert.equal(trigger.getAttribute('aria-expanded'), 'false');
  assert.equal(controls.querySelector('[data-pass-button]'), null);
  await act(async()=>trigger.click());
