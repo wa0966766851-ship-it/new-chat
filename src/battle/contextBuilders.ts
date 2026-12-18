@@ -1053,16 +1053,13 @@ export function buildStatusAPIs(shared: SharedContextDeps): StatusAPIs {
       if (Object.keys(zeroKeys).length) dispatch({ type: 'UPDATE_SCOPED_REGISTRY_STATE', side: s,owner:protectedElf, state: zeroKeys });
       // 「效果結束或被消除時…」：計時器被消除也算結束，須執行 expireBody（與自然到期同一子流程）。
       // 必須在 syncStateRef／dispatch 之後執行，否則 revive／PP 寫入會被舊快照覆蓋。
-      // 只處理 payload.block.expireBody，一次性戳記防止 round_end 自然到期時重複結算。
+      // 已從計時器清單移除，後續自然到期不會重複結算；同一技能下次施放可再次觸發。
       for (const t of removed) {
         const b: any = t.payload?.block;
         // 只有明確標記 expireOnClear 的計時器（目前 evade_turns「結束或被消除時重置」）在被消除時執行，
         // 一般 timed 的 onExpire 仍只在自然到期執行，避免與「監聽清除事件」的計時器雙重觸發。
         if (b?.expireOnClear !== true || !Array.isArray(b?.expireBody)) continue;
-        const firedKey = `expireBodyFired:${t.id}`;
         const expireCtx = getBattleEventContext(s, true, 0, protectedElf);
-        if (expireCtx.getPlayerState?.(firedKey) === 1) continue;
-        expireCtx.setPlayerState?.(firedKey, 1);
         try { runStmts(expireCtx, b.expireBody, { last:null, lastAmount:0, originName:b.src,
           sourceKind:b.sourceKind || (t.kind === 'turn_effect' ? 'skill' : 'soul'),
           event:{ trig:'round_end', data:{} } } as any); }

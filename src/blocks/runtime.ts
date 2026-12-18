@@ -1813,9 +1813,8 @@ export const OPS: Record<string, OpFn> = {
   },
   attack_extra_turns: (ctx, p) => { addBlockTimer(ctx, ctx.actor, `攻擊附加${p.type}傷害`, p.turns + 1, "turns", { trig: "self_after_attack", body: [{ acts: [{ op: "dmg", p: { flat: p.flat, type: p.type }, label: "" }] }] }); return true; },
   // 閃避支援 onExpire（「效果結束後恢復…」5027 星河入眸）：到期時執行子流程。
-  // 原文「此效果結束或被消除時立刻重置」：evade_turns 的 onExpire 同時適用自然到期與被消除，
-  // 故標記 expireOnClear，讓 clearTurnEffectsOf 也執行 expireBody（一般 timed 的 onExpire 只自然到期）。
-  evade_turns: (ctx, p, st) => { addBlockTimer(ctx, ctx.actor, `閃避${p.chance}%`, p.turns, "turns", { evade: p.chance, kind: p.kind, ...(p.onExpire ? { expireBody: p.onExpire, expireOnClear: true } : {}), sourceKind: isSkillCtx(st) ? 'skill' : 'soul' },false,undefined,true); return true; },
+  // 主動消除不是自然到期；只讓明寫「被消除時」的閃避條款額外執行到期分支。
+  evade_turns: (ctx, p, st) => { addBlockTimer(ctx, ctx.actor, `閃避${p.chance}%`, p.turns, "turns", { evade: p.chance, kind: p.kind, ...(p.onExpire ? { expireBody: p.onExpire, expireOnClear: p.expireOnClear } : {}), sourceKind: isSkillCtx(st) ? 'skill' : 'soul' },false,undefined,true); return true; },
   survive_turns: (ctx, p) => { addBlockTimer(ctx, ctx.actor, `死亡時保留1體力`, p.turns, "turns", { survive: true },false,undefined,true); return true; },
   no_pos_prio_turns: (ctx, p, st) => { setTurnKey(ctx, ctx.targetSide, st, "正先制失效", { blkNoPosPrioTurns: p.turns + (p.next ? 1 : 0) }, "blkNoPosPrioTurns"); return true; },
   consume_hp_all: (ctx) => { ctx.adjustHp(ctx.actor, -consumedHealthAmount(ctx,ctx.self.currentHp)); return true; },

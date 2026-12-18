@@ -1,7 +1,7 @@
 /** 已核對讀取端的閉合原子；未知鍵仍不可執行。 */
 export const CLOSURE_ACTION_FIELDS: Record<string, readonly string[]> = {
   crit_uses: ['uses', 'scope'], immune_attack_turns: ['turns','extendByStatusTurns'], block_attack: ['count','timerId','pairTimerId'],
-  evade_turns: ['turns', 'chance', 'kind', 'onExpire'], survive_turns: ['turns'],
+  evade_turns: ['turns', 'chance', 'kind', 'onExpire','expireOnClear'], survive_turns: ['turns'],
   pp_zero_random: ['count'], pp_cost_mult: ['turns', 'mult', 'kind'],
   no_pos_prio_turns: ['turns', 'next'], power_streak: ['step', 'cap'],
   hp_adjust: ['side', 'delta', 'ratio', 'base', 'direction','perStack'], rebirth_once: ['restorePp'],
@@ -45,6 +45,7 @@ export function closureActionIssue(op: string, p: any): string | null {
   if (['immune_attack_turns', 'survive_turns', 'no_pos_prio_turns'].includes(op) && !(p.turns > 0)) return '效果需正整數回合期限';
   if (['block_attack', 'pp_zero_random'].includes(op) && !(p.count > 0)) return '效果需正整數次數';
   if (op === 'evade_turns' && (!(p.turns > 0) || !(p.chance > 0 && p.chance <= 100) || !['攻擊', '屬性', 'all', ''].includes(p.kind ?? ''))) return '閃避需期限、機率與技能範圍';
+  if (op === 'evade_turns' && p.expireOnClear!==undefined && (p.expireOnClear!==true || !Array.isArray(p.onExpire))) return '閃避被消除觸發需明確啟用及到期效果';
   if (op === 'pp_cost_mult' && (!(p.turns > 0) || !(p.mult > 0) || !['攻擊', '屬性', ''].includes(p.kind ?? ''))) return 'PP倍率需期限、倍率與範圍';
   if (op === 'power_streak' && (!Number.isInteger(p.step) || p.step <= 0 || !Number.isInteger(p.cap) || p.cap <= 0)) return '連續威力需正整數增量與威力上限';
   if (op === 'hp_adjust' && (!['self', 'opp'].includes(p.side) || (typeof p.delta === 'number') === (typeof p.ratio === 'number') || (p.delta !== undefined && !Number.isFinite(p.delta)) || (p.ratio !== undefined && (!['最大體力', '當前體力'].includes(p.base) || !['add', 'subtract'].includes(p.direction))))) return '體力調整需單一目標與明確數值／基數及方向';

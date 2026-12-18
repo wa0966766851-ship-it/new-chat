@@ -182,7 +182,7 @@ const veil: KitEntry[] = [
   property('必中', 'sure_hit', true, 0),
   entry('5回合內免疫並反彈所有異常狀態', 'use', [act(a('immune_status_turns', { turns: 5, reflect: true, cls: '' }))], 1),
   entry('5回合100%機率閃避對手技能，此效果結束或被消除時立刻重置自身體力與技能PP值為100%', 'use', [
-    act(a('evade_turns', { turns: 5, chance: 100, kind: '', onExpire: [{ acts: [a('heal', { side: 'self', ratio: 1 }), a('pp_op', { side: 'self', mode: 'recover' })] }] })),
+    act(a('evade_turns', { turns: 5, chance: 100, kind: '', expireOnClear: true, onExpire: [{ acts: [a('heal', { side: 'self', ratio: 1 }), a('pp_op', { side: 'self', mode: 'recover' })] }] })),
   ], 2),
   entry('3回合內，對手使用攻擊技能則有100%機率令對手進入噩夢', 'use', [
     act(a('timed', { turns: 3, from: 'now', trig: 'opp_used_attack', body: [{ acts: [a('status', { side: 'opp', status: '噩夢', chance: 100, turns: 3 })] }] })),
