@@ -41,6 +41,7 @@ export const teamElementalAuraOperations = {
     if (teamElementalAuraIssue(p)) return false;
     ctx.addTimerTo(ctx.actor, {
       id: timerId(p.id), name: p.name, kind: 'round_counter', tickAt: 'round_end', source: 'soulmark',
+      presentation: { semanticId: timerId(p.id), label: p.name, description: p.description, iconTag: p.name },
       description: p.description, scope: 'team', clearable: false, remaining: p.turns,
       stackRule: 'refresh', payload: { teamElementalAura: p },
     }, false);

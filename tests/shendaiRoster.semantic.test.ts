@@ -8,6 +8,7 @@ import packed from '../src/data/defaultElfSeeds.packed.json';
 import legacyPacked from '../src/data/newElves.packed.json';
 import eagerReviewed from '../src/data/reviewedKits.homepage.json';
 import deferredReviewed from '../src/data/reviewedKits.deferred.json';
+import fullReviewed from '../src/data/reviewedKits.compressed.json';
 import source from '../src/data/shendai/source.json';
 
 execFileSync(process.execPath,['scripts/pack_shendai_source.mjs','--check'],{stdio:'inherit'});
@@ -25,7 +26,8 @@ for (const seed of SHENDAI_SEEDS) {
   assert.deepEqual(unpackReviewedKits<{id:string}[]>(packed).find(x=>x.id===seed.id),canonical[0]);
   assert.ok(!unpackReviewedKits<{id:string}[]>(legacyPacked).some(x=>x.id===seed.id),'初始名冊不可重複進舊版來源 '+seed.id);
   assert.ok(!unpackReviewedKits<{elfIds:string[]}[]>(eagerReviewed).some(x=>x.elfIds.includes(seed.id)),'首頁不可重複裝載 Kit '+seed.id);
-  assert.equal(unpackReviewedKits<{elfIds:string[]}[]>(deferredReviewed).filter(x=>x.elfIds.includes(seed.id)).length,original.skills.length+1);
+  assert.ok(!unpackReviewedKits<{elfIds:string[]}[]>(deferredReviewed).some(x=>x.elfIds.includes(seed.id)),'延後目錄不可重複裝載 Kit '+seed.id);
+  assert.equal(unpackReviewedKits<{elfIds:string[]}[]>(fullReviewed).filter(x=>x.elfIds.includes(seed.id)).length,original.skills.length+1,'完整稽核保留神代定義');
   for(const s of seed.skillPool) {
     const raw=original.skills.find(x=>x.name===s.name)!;
     assert.equal(s.description,raw.description);

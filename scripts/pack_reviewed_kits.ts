@@ -51,13 +51,14 @@ for(const definition of source)for(const owner of definition.elfIds){
 for (const definition of source) validateKit(definition.kit);
 // 統一物件鍵序提高壓縮率；陣列順序、完整原文及圖紙數值保持不變，下方深比較核對還原。
 const builtInReviewedIds=new Set<string>(SHENDAI_SEEDS.map(seed=>seed.id));
-// 神代 Kit 已隨正式預設名冊載入；審核目錄的同一份定義只隨延後目錄載入。
-const isDeferred=(definition:typeof source[number])=>definition.elfIds.every(id=>/^(arena_|wiki_)/.test(id)||builtInReviewedIds.has(id));
+// 神代 Kit 已隨正式預設名冊載入；完整審核目錄保留，不重複放入任一執行時目錄。
+const runtimeSource=source.filter(definition=>definition.elfIds.some(id=>!builtInReviewedIds.has(id)));
+const isDeferred=(definition:typeof source[number])=>definition.elfIds.every(id=>/^(arena_|wiki_)/.test(id));
 // 首頁封裝的「專屬機制包裝」只存種類／持有者／名稱／原文指紋（執行時用精靈自己的原文還原，見 reviewedKitCatalogue）；
 // 完整原文仍在來源檔與完整封裝(compressed)、延後封裝(deferred)，並由 tests/legacyWrappedSlim 逐一深比較還原結果。
 const slimWrapped=(d:typeof source[number]):any=>isLegacyWrappedKit(d.kit)
   ?{wrapped:true,kind:('kind' in d&&d.kind)||'skill',elfIds:d.elfIds,name:d.name,fp:textFingerprint(d.description)}:d;
-const groups=[['reviewedKits.compressed.json',source],['reviewedKits.homepage.json',source.filter(d=>!isDeferred(d)).map(slimWrapped)],['reviewedKits.deferred.json',source.filter(isDeferred)]] as const;
+const groups=[['reviewedKits.compressed.json',source],['reviewedKits.homepage.json',runtimeSource.filter(d=>!isDeferred(d)).map(slimWrapped)],['reviewedKits.deferred.json',runtimeSource.filter(isDeferred)]] as const;
 for(const [name,definitions] of groups){
   // 物件鍵順序不影響語意；比較兩種穩定字典順序的等價串流，不改解碼格式。
   const candidates=(['alphabetical','long-first'] as const).map(order=>{

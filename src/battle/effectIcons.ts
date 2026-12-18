@@ -128,6 +128,7 @@ const SIGN_ICON_IDS: Record<string, number> = {
   // 暴亂·格勞瑞（3994）官方印記：SeerAPI sign 234「狂怒之雷」/ 235「鸣銮之罚」，圖檔 /seer/signbuff/<id>.png。
   狂怒之雷: 234,
   鳴鑾之罰: 235, 鸣銮之罚: 235,
+  神代禁忌元素: 236,
 };
 
 /**
